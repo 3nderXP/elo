@@ -524,8 +524,9 @@ elo_ui_providers() {
 }
 
 elo_ui_init() {
-  local path
-  path="$(elo_ui_input "Minecraft directory" "$HOME/.minecraft" "$HOME/.minecraft")" || return 0
+  local path default
+  default="$(elo_default_minecraft_path)"
+  path="$(elo_ui_input "Minecraft directory" "$default" "$default")" || return 0
   [[ -n "$path" ]] || return 0
   elo_cmd_init --minecraft-path "$path"
 }

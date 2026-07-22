@@ -15,7 +15,7 @@ EOF
 
 elo_help_general() {
   elo_help_header
-  cat <<'EOF'
+  cat <<EOF
 
 Usage:
   elo
@@ -34,7 +34,7 @@ Commands:
 Run without a command to open the Gum-powered interactive interface.
 
 Getting started:
-  elo init --minecraft-path "$HOME/.minecraft"
+  elo init --minecraft-path "$(elo_default_minecraft_path)"
   elo instances create fabric-1_21 --version 1.21 --loader fabric
   elo instances activate fabric-1_21
   elo addons install fabric-1_21 sodium

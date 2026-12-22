@@ -1,0 +1,70 @@
+name: Link preview banner
+
+# Re-render the og:image / twitter:image card when a release changes the version
+# shown on it, or when its template changes. develop is protected, so the result
+# arrives as a pull request instead of a direct push.
+on:
+  release:
+    types: [released]
+  push:
+    branches: [develop]
+    paths:
+      - scripts/og-banner.html
+      - scripts/og-banner.sh
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: og-banner
+  cancel-in-progress: false
+
+jobs:
+  banner:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      BRANCH: chore/og-banner
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: develop
+
+      - uses: browser-actions/setup-firefox@v1
+
+      - name: Install ImageMagick and the terminal font
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq imagemagick fonts-jetbrains-mono
+
+      - name: Write the released version into the page
+        if: github.event_name == 'release'
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: python3 scripts/inject-version.py "$TAG"
+
+      - name: Render the banner
+        run: ./scripts/og-banner.sh
+
+      - name: Open a pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git add -A site/assets/img site/index.html
+          if git diff --cached --quiet; then
+            echo "Nothing changed."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -C "$BRANCH"
+          git commit -m "chore(site): update link preview banner"
+          git push --force origin "$BRANCH"
+          if [ -z "$(gh pr list --head "$BRANCH" --base develop --state open --json number --jq '.[].number')" ]; then
+            gh pr create --base develop --head "$BRANCH" \
+              --title "chore(site): update link preview banner" \
+              --body "Rendered by scripts/og-banner.sh."
+          fi

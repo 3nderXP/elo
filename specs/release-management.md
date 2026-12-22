@@ -106,7 +106,11 @@ construction. After the tag exists, write that version into the page:
 
 ```bash
 python3 scripts/inject-version.py
+./scripts/og-banner.sh
 ```
+
+The `og-banner.yml` workflow does both for stable releases and opens the pull
+request; run them by hand only when it did not.
 
 Commit the result as a site-only merge, with no new tag. Running the script
 before tagging publishes a version that does not exist yet.

@@ -11,8 +11,10 @@ This folder is the published root. The production site is
 directory in the Netlify UI; the repository holds no deploy config, so there is
 no `netlify.toml` to keep in sync.
 
-Push a merged commit to `develop` and Netlify publishes it. Pull requests get
-their own Deploy Preview URL, which is not the canonical one.
+Netlify publishes production from `main`. A merge into `develop` does not change
+the live site: open a site-only pull request from `develop` to `main`, with no
+tag, as described in `specs/release-management.md`. A pull request may get its
+own Deploy Preview URL, which is not the canonical one.
 
 `canonical`, `og:url` and the social image URLs are absolute and pinned to the
 production host. A custom domain means changing the host in six places in

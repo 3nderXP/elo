@@ -1,0 +1,229 @@
+(function () {
+  "use strict";
+
+  // Progressive enhancement. The page is complete without this file: every
+  // layout below also works static, for reduced motion or a blocked script.
+  var gsap = window.gsap;
+  var ScrollTrigger = window.ScrollTrigger;
+  var root = document.documentElement;
+  var relink = document.querySelector("[data-relink]");
+  var goToStep = null;
+  var pins = {};
+  var lenis = null;
+
+  function $(sel, scope) {
+    return (scope || document).querySelector(sel);
+  }
+
+  function $$(sel, scope) {
+    return Array.prototype.slice.call((scope || document).querySelectorAll(sel));
+  }
+
+  function setStep(step) {
+    if (!relink || relink.getAttribute("data-step") === String(step)) return;
+    relink.setAttribute("data-step", step);
+    markStep(step);
+  }
+
+  function markStep(step) {
+    $$("[data-step-item]", relink).forEach(function (item) {
+      var on = item.getAttribute("data-step-item") === String(step);
+      item.classList.toggle("is-on", on);
+      $("[data-step-go]", item).setAttribute("aria-pressed", on ? "true" : "false");
+    });
+  }
+
+  if (relink) {
+    markStep(relink.getAttribute("data-step"));
+    $$("[data-step-go]", relink).forEach(function (button) {
+      button.addEventListener("click", function () {
+        var step = Number(button.getAttribute("data-step-go"));
+        if (goToStep) goToStep(step);
+        else setStep(step);
+      });
+    });
+  }
+
+  // Swiped by hand, the tunnel still moves its minecart.
+  var dig = $("[data-dig]");
+  var track = $("[data-dig-track]");
+  var cart = $("[data-dig-cart]");
+  if (track && cart) {
+    track.addEventListener("scroll", function () {
+      var range = track.scrollWidth - track.clientWidth;
+      if (range <= 0 || dig.classList.contains("is-pinned")) return;
+      var room = dig.clientWidth - cart.offsetWidth - 80;
+      cart.style.transform = "translateX(" + (track.scrollLeft / range) * room + "px)";
+    }, { passive: true });
+  }
+
+  if (!gsap || !ScrollTrigger) return;
+
+  var BAR = 59;
+  var HOTBAR = 88;
+
+  gsap.registerPlugin(ScrollTrigger);
+  ScrollTrigger.config({ ignoreMobileResize: true });
+
+  // XP bar over the hotbar: how far down the player has dug.
+  gsap.fromTo("[data-xp]", { scaleX: 0 }, {
+    scaleX: 1,
+    ease: "none",
+    scrollTrigger: { start: 0, end: "max", scrub: true, refreshPriority: -10 }
+  });
+
+  var media = gsap.matchMedia();
+
+  media.add("(prefers-reduced-motion: no-preference)", function () {
+    root.classList.add("has-motion");
+
+    if (window.Lenis) {
+      lenis = new window.Lenis({ lerp: 0.12, autoRaf: false });
+      lenis.on("scroll", ScrollTrigger.update);
+      gsap.ticker.lagSmoothing(0);
+    }
+    function raf(time) {
+      if (lenis) lenis.raf(time * 1000);
+    }
+    gsap.ticker.add(raf);
+
+    function onAnchor(event) {
+      var link = event.target.closest && event.target.closest('a[href^="#"]:not(.skip-link)');
+      if (!link || !lenis || event.defaultPrevented) return;
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      var target = document.getElementById(link.getAttribute("href").slice(1));
+      if (!target) return;
+      event.preventDefault();
+      history.pushState(null, "", link.getAttribute("href"));
+      // Lenis already honours the scroll-padding-top of the page.
+      // A pinned section is best seen from the moment it locks.
+      var pin = pins[target.id];
+      lenis.scrollTo(target.id === "top" ? 0 : pin ? pin.start + 2 : target, { duration: 1.3 });
+      // Keep keyboard order in step with the view, as a native jump would.
+      target.setAttribute("tabindex", "-1");
+      target.focus({ preventScroll: true });
+    }
+    document.addEventListener("click", onAnchor);
+
+    // Hero: far layers trail behind the ground, the sign lifts away.
+    var hero = { trigger: ".hero", start: "top top", end: "bottom top", scrub: true };
+    $$("[data-depth]").forEach(function (layer) {
+      gsap.to(layer, { y: 420 * Number(layer.getAttribute("data-depth")), ease: "none", scrollTrigger: hero });
+    });
+    gsap.to(".sign", { y: 90, ease: "none", scrollTrigger: hero });
+
+    // Example: commands arrive one after the other.
+    gsap.from("#example .out__row", {
+      autoAlpha: 0, x: -24, duration: 0.45, ease: "power2.out", stagger: 0.16, clearProps: "all",
+      scrollTrigger: { trigger: "#example .session", start: "top 72%", once: true }
+    });
+
+    // Safety: blocks being placed.
+    gsap.from(".bento__cell", {
+      autoAlpha: 0, y: -46, scale: 0.94, duration: 0.5, ease: "bounce.out", stagger: 0.07, clearProps: "all",
+      scrollTrigger: { trigger: "[data-bento]", start: "top 74%", once: true }
+    });
+
+    // Requirements: the scroll crafts Elo, one ingredient at a time, and
+    // scrolling back takes the recipe apart. Done once the section is in place.
+    gsap.timeline({
+      scrollTrigger: { trigger: "[data-craft]", start: "top 90%", endTrigger: "#requirements", end: "top 80px", scrub: 0.3 }
+    })
+      .from(".craft__in > *", { autoAlpha: 0, y: -70, rotation: -25, duration: 1, ease: "power1.in", stagger: 0.7 })
+      .from(".craft__arrow path", { opacity: 0.2, duration: 0.8, ease: "none" })
+      .from(".craft__out img", { scale: 0, duration: 1.4, ease: "back.out(2)" });
+
+    gsap.from(".faq .qa", {
+      autoAlpha: 0, x: 60, duration: 0.45, ease: "power3.out", stagger: 0.07, clearProps: "all",
+      scrollTrigger: { trigger: ".faq", start: "top 76%", once: true }
+    });
+
+    gsap.from("[data-final] > *", {
+      autoAlpha: 0, y: 50, duration: 0.6, ease: "power3.out", stagger: 0.08, clearProps: "all",
+      scrollTrigger: { trigger: "[data-final]", start: "top 68%", once: true }
+    });
+
+    return function () {
+      root.classList.remove("has-motion");
+      document.removeEventListener("click", onAnchor);
+      gsap.ticker.remove(raf);
+      if (lenis) lenis.destroy();
+      lenis = null;
+    };
+  });
+
+  // Tunnel: vertical scroll drives the track sideways. Smaller screens swipe it.
+  media.add("(prefers-reduced-motion: no-preference) and (min-width: 861px) and (min-height: 600px)", function () {
+    if (!dig || !track || !cart) return;
+
+    track.scrollLeft = 0;
+    cart.style.transform = "";
+    dig.classList.add("is-pinned");
+    if (dig.scrollHeight > dig.clientHeight + 1) {
+      dig.classList.remove("is-pinned");
+      return;
+    }
+    function distance() {
+      return Math.max(0, track.scrollWidth - dig.clientWidth);
+    }
+    var trigger = {
+      trigger: dig, start: "top " + BAR, end: function () { return "+=" + distance(); },
+      pin: true, scrub: true, invalidateOnRefresh: true, refreshPriority: 2
+    };
+    var tunnel = gsap.timeline({ defaults: { ease: "none" }, scrollTrigger: trigger })
+      .to(track, { x: function () { return -distance(); } }, 0)
+      .to(cart, { x: function () { return dig.clientWidth - cart.offsetWidth - 80; } }, 0);
+    pins.why = tunnel.scrollTrigger;
+
+    return function () {
+      delete pins.why;
+      dig.classList.remove("is-pinned");
+    };
+  });
+
+  // Relink: the stage holds still while the scroll walks through the four steps.
+  media.add("(prefers-reduced-motion: no-preference) and (min-height: 600px)", function () {
+    if (!relink) return;
+    relink.classList.add("is-pinned");
+    // Pin only what fits between the two bars; otherwise the steps stay buttons.
+    var spare = window.innerHeight - BAR - HOTBAR - relink.offsetHeight;
+    if (spare < 0) {
+      relink.classList.remove("is-pinned");
+      return;
+    }
+    setStep(1);
+    var pin = ScrollTrigger.create({
+      trigger: relink, start: "top " + Math.round(BAR + spare / 2), end: "+=1500", pin: true, refreshPriority: 1,
+      onUpdate: function (self) {
+        setStep(Math.min(4, Math.floor(self.progress * 4) + 1));
+      }
+    });
+    pins.instances = pin;
+    goToStep = function (step) {
+      var y = pin.start + (pin.end - pin.start) * ((step - 0.5) / 4);
+      if (lenis) lenis.scrollTo(y, { duration: 0.7 });
+      else window.scrollTo(0, y);
+    };
+    return function () {
+      goToStep = null;
+      delete pins.instances;
+      relink.classList.remove("is-pinned");
+      setStep(2);
+    };
+  });
+
+  // Text length changes with the language, and with it every trigger position.
+  document.addEventListener("elo:lang", function () {
+    ScrollTrigger.refresh();
+  });
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(function () {
+      ScrollTrigger.refresh();
+    });
+  }
+  $$("details.qa").forEach(function (item) {
+    item.addEventListener("toggle", function () {
+      ScrollTrigger.refresh();
+    });
+  });
+})();

@@ -43,8 +43,6 @@ window.ELO_I18N["pt-BR"] = {
 
   "in.title": "Relink, não copie",
   "in.lede": "O Elo guarda cada setup em <code>~/.elo</code>. O ativo aparece dentro do seu <code>.minecraft</code> por links que o Elo criou e é dono.",
-  "in.symlink": "symlink",
-  "in.diagram.note": "# originais movidos uma vez para\n# backups/original/",
   "in.s1.t": "criar",
   "in.s1.d": "Escolha nome, versão e loader (fabric, neoforge, forge, quilt ou vanilla). Ou importe um <code>.mrpack</code> que você já tenha.",
   "in.s2.t": "ativar",
@@ -69,6 +67,7 @@ window.ELO_I18N["pt-BR"] = {
 
   "rq.title": "Traga a sua pasta do Minecraft",
   "rq.lede": "O Elo não instala Minecraft, Java, loaders ou perfis. Monte a versão e o loader do jeito que você já faz, e depois aponte o Elo pro resultado.",
+  "rq.craft": "Bancada",
   "rq.s1.t": "sistemas",
   "rq.s1.d": "Linux e macOS. Windows nativo não é suportado.",
   "rq.s2.t": "dependências",

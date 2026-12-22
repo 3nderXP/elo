@@ -139,25 +139,25 @@ def frame():
 
 
 def scene():
-    """Hero landscape. 640x200, seamless on x, drawn at 3x by the stylesheet."""
+    """Hero landscape as three parallax layers, 640x200, seamless on x."""
     width, height = 640, 200
-    img = Image.new("RGBA", (width, height), (0, 0, 0, 0))
+    back, middle, img = (Image.new("RGBA", (width, height), (0, 0, 0, 0)) for _ in range(3))
     rnd = random.Random(64)
 
     def wave(x, *parts):
         return sum(a * math.sin(2 * math.pi * f * x / width + p) for a, f, p in parts)
 
-    def ridge(step, base, parts, colors, seed):
+    def ridge(layer, step, base, parts, colors, seed):
         local = random.Random(seed)
         for x0 in range(0, width, step):
             top = int(base + wave(x0, *parts)) // step * step
             for y in range(max(top, 0), height):
                 for x in range(x0, x0 + step):
                     lit = 1.12 if y < top + 2 else 1.0
-                    img.putpixel((x, y), rgb(local.choice(colors), lit))
+                    layer.putpixel((x, y), rgb(local.choice(colors), lit))
 
-    ridge(8, 78, ((22, 2, 0.4), (14, 5, 1.9), (6, 11, 0.7)), ["#8791ab", "#828ca6", "#8c96af"], 1)
-    ridge(8, 104, ((12, 3, 2.2), (8, 7, 0.3)), ["#5f8568", "#5a7f63", "#648a6c"], 2)
+    ridge(back, 8, 78, ((22, 2, 0.4), (14, 5, 1.9), (6, 11, 0.7)), ["#8791ab", "#828ca6", "#8c96af"], 1)
+    ridge(middle, 8, 104, ((12, 3, 2.2), (8, 7, 0.3)), ["#5f8568", "#5a7f63", "#648a6c"], 2)
 
     tops = []
     for column in range(width // 16):
@@ -209,6 +209,42 @@ def scene():
                 img.putpixel((x, y), rgb("#47782d"))
             for dx, dy in ((0, -6), (-1, -5), (1, -5), (0, -5), (0, -4)):
                 img.putpixel((x + dx, top + dy), petal)
+    return back, middle, img
+
+
+def cart():
+    """Minecart carrying a chest."""
+    img = Image.new("RGBA", (28, 24), (0, 0, 0, 0))
+
+    def box(x0, y0, x1, y1, color):
+        for y in range(y0, y1):
+            for x in range(x0, x1):
+                img.putpixel((x, y), rgb(color))
+
+    box(6, 0, 22, 12, "#15100c")
+    box(7, 1, 21, 5, "#b98a4e")
+    box(7, 6, 21, 12, "#a67c4a")
+    box(13, 4, 15, 8, "#d8d3cf")
+    box(1, 9, 27, 21, "#15100c")
+    box(2, 10, 26, 20, "#7d7875")
+    box(2, 10, 26, 12, "#b9b4b0")
+    box(4, 13, 24, 18, "#5f5b58")
+    box(2, 18, 26, 20, "#4a4644")
+    for x in (4, 18):
+        box(x, 19, x + 6, 24, "#15100c")
+        box(x + 1, 20, x + 5, 23, "#8b8380")
+        box(x + 2, 21, x + 4, 22, "#2b2826")
+    return img
+
+
+def rail():
+    img = Image.new("RGBA", (16, 8), (0, 0, 0, 0))
+    for x in range(16):
+        for y, color in ((0, "#15100c"), (1, "#c9c3bf"), (2, "#8b8380"), (3, "#15100c")):
+            img.putpixel((x, y), rgb(color))
+    for x in range(4, 12):
+        for y in range(4, 8):
+            img.putpixel((x, y), rgb("#15100c" if x in (4, 11) or y == 7 else "#7a5633"))
     return img
 
 
@@ -392,7 +428,10 @@ def main():
     save(planks(), "tile-planks.png")
     save(block(STONE, 40, 1.0, run=4), "tile-button.png")
     save(frame(), "frame.png")
-    save(scene(), "scene.png")
+    for layer, name in zip(scene(), ("back", "middle", "front")):
+        save(layer, f"scene-{name}.png")
+    save(cart(), "cart.png")
+    save(rail(), "rail.png")
     save(clouds(), "clouds.png")
     save(icons(), "icons.png")
     save(sign(), "sign.png")

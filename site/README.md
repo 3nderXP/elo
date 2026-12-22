@@ -43,7 +43,8 @@ site/
     ├── css/style.css
     ├── fonts/{monocraft.woff2,OFL.txt}
     ├── i18n/pt-BR.js
-    ├── js/{main,i18n,terminal,sound}.js
+    ├── js/{main,i18n,terminal,sound,motion}.js
+    ├── vendor/{gsap,ScrollTrigger,lenis}.min.js
     └── img/   # brand icons, social card and generated pixel art
 ```
 
@@ -149,12 +150,21 @@ sky and grass through dirt and stone to deepslate.
   `assets/fonts/OFL.txt`) for headings, labels and buttons. `--mono` for prose
   and everything inside a terminal, where legibility and alignment matter.
 - **Edges:** square corners, hard bevels, no blur, no glassmorphism, no smooth
-  gradients, no scroll-reveal. Clouds and the splash text are the only ambient
-  motion. Animate `transform` with continuous easing, never `steps()` (the
-  caret blink aside): the art is pixelated, the frame rate is not. `prefers-reduced-motion` stops both.
+  gradients. Clouds and the splash text are the only ambient
+  motion, and `prefers-reduced-motion` stops both. Animate `transform` with
+  continuous easing, never `steps()` (the caret blink aside): the art is
+  pixelated, the frame rate is not.
 - **Terminal colors** still come from `lib/interactive.sh`: `--grass`,
   `--wood`, `--sky`, `--text`, `--alert`. The `-lit` variants and `--oak` are
   lighter versions for small text on wood.
+- **Sections:** each one has its own composition: a sideways tunnel (01), copy
+  beside a terminal (02), the relink stage (03), a bento grid (04), a crafting
+  recipe (05), a sticky title with answers (06) and a full-height ending (07).
+  Do not go back to seven equal panels.
+- **Motion:** `assets/js/motion.js`, on self-hosted GSAP, ScrollTrigger and
+  Lenis in `assets/vendor/`. It only enhances: the page must stay complete with
+  the script blocked, with JavaScript off and under `prefers-reduced-motion`. A
+  section is pinned only when it fits between the top bar and the hotbar.
 - **Strata:** `.sec--dirt`, `.sec--stone`, `.sec--deep`. Add `.sec--edge` to the
   first section of a new stratum to get the ragged transition.
 - **Hotbar:** the section navigation. Keys 1 to 7 jump to a section, except

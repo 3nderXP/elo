@@ -15,8 +15,8 @@
 <meta property="og:type" content="website">
 <meta property="og:title" content="Elo — Minecraft instance manager">
 <meta property="og:description" data-i18n-content="meta.card" content="Give every Minecraft setup its own folder. Switch setups by relinking, next to the launcher you already use.">
-<meta property="og:image" content="https://elo-cli.netlify.app/assets/img/og-banner-v0.6.1-e3746a2.jpg">
-<meta property="og:image:secure_url" content="https://elo-cli.netlify.app/assets/img/og-banner-v0.6.1-e3746a2.jpg">
+<meta property="og:image" content="https://elo-cli.netlify.app/assets/img/og-banner-v0.6.1-0637e78.jpg">
+<meta property="og:image:secure_url" content="https://elo-cli.netlify.app/assets/img/og-banner-v0.6.1-0637e78.jpg">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="2400">
 <meta property="og:image:height" content="1260">
@@ -31,7 +31,7 @@
 <meta name="twitter:creator" content="@3nderXP">
 <meta name="twitter:title" content="Elo — Minecraft instance manager">
 <meta name="twitter:description" data-i18n-content="meta.card" content="Give every Minecraft setup its own folder. Switch setups by relinking, next to the launcher you already use.">
-<meta name="twitter:image" content="https://elo-cli.netlify.app/assets/img/og-banner-v0.6.1-e3746a2.jpg">
+<meta name="twitter:image" content="https://elo-cli.netlify.app/assets/img/og-banner-v0.6.1-0637e78.jpg">
 <meta name="twitter:image:alt" content="Elo sign over a pixel landscape, with the install command in a terminal window">
 
 <link rel="icon" href="assets/img/favicon.png" sizes="32x32">
@@ -61,7 +61,7 @@
   "url": "https://github.com/3nderXP/elo",
   "downloadUrl": "https://github.com/3nderXP/elo/releases/latest",
   "codeRepository": "https://github.com/3nderXP/elo",
-  "image": "https://elo-cli.netlify.app/assets/img/og-banner-v0.6.1-e3746a2.jpg",
+  "image": "https://elo-cli.netlify.app/assets/img/og-banner-v0.6.1-0637e78.jpg",
   "keywords": "Minecraft, mods, resource packs, shaders, instance manager, Fabric, Forge, NeoForge, Quilt"
 }
 </script>
@@ -129,6 +129,7 @@
 </header>
 
 <nav class="hotbar" aria-label="Sections">
+  <span class="xp" aria-hidden="true"><i data-xp></i></span>
   <a class="hotbar__slot" href="#why"><span class="hotbar__key" aria-hidden="true">1</span><span class="ico ico--book" aria-hidden="true"></span><span class="hotbar__tip" data-i18n="sec.why">why</span></a>
   <a class="hotbar__slot" href="#example"><span class="hotbar__key" aria-hidden="true">2</span><span class="ico ico--terminal" aria-hidden="true"></span><span class="hotbar__tip" data-i18n="sec.example">example</span></a>
   <a class="hotbar__slot" href="#instances"><span class="hotbar__key" aria-hidden="true">3</span><span class="ico ico--chest" aria-hidden="true"></span><span class="hotbar__tip" data-i18n="sec.instances">instances</span></a>
@@ -143,7 +144,12 @@
   <!-- ────────────────────────────── hero ────────────────────────────── -->
   <section class="hero" id="top">
 
-    <span class="clouds" aria-hidden="true"></span>
+    <div class="scene" aria-hidden="true">
+      <span class="clouds"></span>
+      <span class="scene__layer scene__layer--back" data-depth="0.45"></span>
+      <span class="scene__layer scene__layer--middle" data-depth="0.22"></span>
+      <span class="scene__layer scene__layer--front"></span>
+    </div>
     <div class="wrap hero__title-screen">
       <div class="sign">
         <img class="sign__img" src="assets/img/sign.png" width="886" height="458" alt="Elo modpack manager" fetchpriority="high">
@@ -247,63 +253,69 @@
   </section>
 
   <!-- ────────────────────────────── 01 why ───────────────────────────── -->
-  <section class="sec sec--dirt" id="why">
-
-    <div class="wrap sec__grid">
-      <aside class="sec__aside">
+  <section class="sec sec--dirt sec--dig" id="why">
+    <div class="dig" data-dig>
+      <div class="dig__track" data-dig-track>
+        <div class="dig__head panel">
+          <div class="tag">
         <span class="slot" aria-hidden="true"><span class="ico ico--book"></span></span>
         <p class="sec__num">01</p>
         <p class="sec__label" data-i18n="sec.why">why</p>
-      </aside>
-
-      <div class="sec__body panel">
-        <h2 data-i18n="why.title">A launcher manages the game. Elo manages what is inside the folder.</h2>
-        <p class="lede" data-i18n="why.lede">Two different jobs. Elo never installs Java, picks versions, or manages launcher profiles. It works on the content your launcher already reads.</p>
-
-        <dl class="defs">
+      </div>
+          <h2 data-i18n="why.title">A launcher manages the game. Elo manages what is inside the folder.</h2>
+          <p class="lede" data-i18n="why.lede">Two different jobs. Elo never installs Java, picks versions, or manages launcher profiles. It works on the content your launcher already reads.</p>
+        </div>
+        <dl class="dig__cards">
           <div class="def">
             <dt data-i18n="why.d1.t">Works with your launcher</dt>
+            <dd class="def__icon" aria-hidden="true"><span class="slot"><span class="ico ico--terminal"></span></span></dd>
             <dd data-i18n="why.d1.d">Most launchers don't manage modpacks — vanilla, Legacy Launcher, Shiginima just point at one folder. Prism, PolyMC, MultiMC use profiles. Elo works at the content layer, so you keep your launcher and just swap folder contents. Your <code>.minecraft</code> stays put; only folders inside become links.</dd>
           </div>
           <div class="def">
             <dt data-i18n="why.d2.t">Owns content, nothing else</dt>
+            <dd class="def__icon" aria-hidden="true"><span class="slot"><span class="ico ico--chest"></span></span></dd>
             <dd data-i18n="why.d2.d">Mods, resource packs, shaders, config and saves. Java, Minecraft versions, accounts and the game itself stay entirely your launcher's business.</dd>
           </div>
           <div class="def">
             <dt data-i18n="why.d3.t">Switching is a relink</dt>
+            <dd class="def__icon" aria-hidden="true"><span class="slot"><span class="ico ico--pickaxe"></span></span></dd>
             <dd data-i18n="why.d3.d">Changing setups moves five symlinks. No copying, no duplicated worlds, no waiting on gigabytes to finish duplicating.</dd>
           </div>
           <div class="def">
             <dt data-i18n="why.d4.t">Knows if a file is still original</dt>
+            <dd class="def__icon" aria-hidden="true"><span class="slot"><span class="ico ico--book"></span></span></dd>
             <dd data-i18n="why.d4.d">Every managed file is verified by SHA-512, so a mod you edited by hand is reported as modified instead of being silently replaced.</dd>
           </div>
           <div class="def">
             <dt data-i18n="why.d5.t">Refuses instead of overwriting</dt>
+            <dd class="def__icon" aria-hidden="true"><span class="slot"><span class="ico ico--shield"></span></span></dd>
             <dd data-i18n="why.d5.d">A name collision, an unknown symlink or a mismatched hash stops the command and tells you what it found.</dd>
           </div>
           <div class="def">
             <dt data-i18n="why.d6.t">Same engine, two front-ends</dt>
+            <dd class="def__icon" aria-hidden="true"><span class="slot"><span class="ico ico--sign"></span></span></dd>
             <dd data-i18n="why.d6.d">The guided menu and the command line call the same handlers, with the same checks and the same exit codes.</dd>
           </div>
         </dl>
       </div>
+      <div class="dig__rail" aria-hidden="true"><span class="dig__cart" data-dig-cart></span></div>
     </div>
   </section>
 
   <!-- ─────────────────────────── 02 example ─────────────────────────── -->
   <section class="sec sec--dirt" id="example">
-    <div class="wrap sec__grid">
-      <aside class="sec__aside">
+    <div class="wrap split">
+      <div class="split__copy">
+        <div class="tag">
         <span class="slot" aria-hidden="true"><span class="ico ico--terminal"></span></span>
         <p class="sec__num">02</p>
         <p class="sec__label" data-i18n="sec.example">example</p>
-      </aside>
-
-      <div class="sec__body panel">
+      </div>
         <h2 data-i18n="ex.title">Or script it</h2>
         <p class="lede" data-i18n="ex.lede">The menu isn't a separate product. Every entry is a real command, so anything you click also fits in a cron, modpack script, or Makefile.</p>
-
-        <div class="session">
+        <p class="note" data-i18n="ex.note">Commands that change something ask first. <code>--yes</code> is the deliberate opt-out for automation, and <code>--dry-run</code> shows you the whole plan before a single file is written.</p>
+      </div>
+      <div class="session">
           <div class="term term--flat term--fit" data-window>
             <div class="term__bar">
               <span class="term__title">session</span>
@@ -340,95 +352,72 @@
             </div>
           </div>
         </div>
-
-        <p class="note" data-i18n="ex.note">Commands that change something ask first. <code>--yes</code> is the deliberate opt-out for automation, and <code>--dry-run</code> shows you the whole plan before a single file is written.</p>
-      </div>
     </div>
   </section>
 
   <!-- ────────────────────────── 03 instances ────────────────────────── -->
   <section class="sec sec--stone sec--edge" id="instances">
-
-    <div class="wrap sec__grid">
-      <aside class="sec__aside">
+    <div class="wrap relink" data-relink data-step="2">
+      <div class="relink__head">
+        <div class="tag">
         <span class="slot" aria-hidden="true"><span class="ico ico--chest"></span></span>
         <p class="sec__num">03</p>
         <p class="sec__label" data-i18n="sec.instances">instances</p>
-      </aside>
-
-      <div class="sec__body panel">
+      </div>
         <h2 data-i18n="in.title">Relink, don't copy</h2>
         <p class="lede" data-i18n="in.lede">Elo keeps every setup under <code>~/.elo</code>. The active one appears inside your <code>.minecraft</code> via links Elo created and owns.</p>
-
-        <div class="diagram">
-          <div>
-            <p class="diagram__title">~/.elo/instances/</p>
-<pre class="tree">~/.elo/
-├── config.conf
-├── state.conf
-├── backups/original/
-└── instances/
-    └── cool-mine/
-        ├── instance.conf
-        ├── addons.conf
-        ├── mods/
-        ├── resourcepacks/
-        ├── shaderpacks/
-        └── config/</pre>
-          </div>
-
-          <p class="diagram__link" aria-hidden="true"><span data-i18n="in.symlink">symlink</span></p>
-
-          <div>
-            <p class="diagram__title">~/.minecraft/</p>
-<pre class="tree">~/.minecraft/
-├── mods           → cool-mine/mods
-├── resourcepacks  → cool-mine/…
-├── shaderpacks    → cool-mine/…
-├── config         → cool-mine/…
-└── saves          → cool-mine/…
-
-<span data-i18n="in.diagram.note"># originals moved once to
-# backups/original/</span></pre>
-          </div>
-        </div>
-
-        <ol class="steps">
-          <li><b data-i18n="in.s1.t">create</b><span data-i18n="in.s1.d">Pick a name, a Minecraft version and a loader: fabric, neoforge, forge, quilt or vanilla. Or import a <code>.mrpack</code> you already have.</span></li>
-          <li><b data-i18n="in.s2.t">activate</b><span data-i18n="in.s2.d">Safe mode moves your real folders into the backup once, then puts links in their place.</span></li>
-          <li><b data-i18n="in.s3.t">switch</b><span data-i18n="in.s3.d">Changing the active instance only moves links. Nothing is copied between instances.</span></li>
-          <li><b data-i18n="in.s4.t">reset</b><span data-i18n="in.s4.d">Removes Elo's links and hands your originals back. A link that does not match what Elo created is never deleted.</span></li>
-        </ol>
       </div>
+      <div class="relink__stage panel" aria-hidden="true">
+        <p class="relink__title">~/.elo/</p>
+        <p class="relink__title relink__title--right">~/.minecraft/</p>
+        <ul class="relink__nodes">
+          <li class="node node--a"><span class="slot"><span class="ico ico--chest"></span></span><code>instances/cool-mine</code></li>
+          <li class="node node--b"><span class="slot"><span class="ico ico--chest"></span></span><code>instances/clean-world</code></li>
+          <li class="node node--bak"><span class="slot"><span class="ico ico--shield"></span></span><code>backups/original</code></li>
+        </ul>
+        <svg class="relink__links" viewBox="0 0 100 100" preserveAspectRatio="none" focusable="false"><g class="link link--a"><path d="M0 16.67H30V10H100"></path><path d="M0 16.67H38V30H100"></path><path d="M0 16.67H46V50H100"></path><path d="M0 16.67H54V70H100"></path><path d="M0 16.67H62V90H100"></path></g><g class="link link--b"><path d="M0 50H30V10H100"></path><path d="M0 50H38V30H100"></path><path d="M0 50H46V50H100"></path><path d="M0 50H54V70H100"></path><path d="M0 50H62V90H100"></path></g></svg>
+        <ul class="relink__folders">
+          <li><code>mods</code><span class="to to--own">real directory</span><span class="to to--a">→ cool-mine</span><span class="to to--b">→ clean-world</span></li>
+          <li><code>resourcepacks</code><span class="to to--own">real directory</span><span class="to to--a">→ cool-mine</span><span class="to to--b">→ clean-world</span></li>
+          <li><code>shaderpacks</code><span class="to to--own">real directory</span><span class="to to--a">→ cool-mine</span><span class="to to--b">→ clean-world</span></li>
+          <li><code>config</code><span class="to to--own">real directory</span><span class="to to--a">→ cool-mine</span><span class="to to--b">→ clean-world</span></li>
+          <li><code>saves</code><span class="to to--own">real directory</span><span class="to to--a">→ cool-mine</span><span class="to to--b">→ clean-world</span></li>
+        </ul>
+      </div>
+      <ol class="steps relink__steps">
+          <li data-step-item="1"><button class="steps__btn" type="button" data-step-go="1"><b data-i18n="in.s1.t">create</b></button><span data-i18n="in.s1.d">Pick a name, a Minecraft version and a loader: fabric, neoforge, forge, quilt or vanilla. Or import a <code>.mrpack</code> you already have.</span></li>
+          <li data-step-item="2"><button class="steps__btn" type="button" data-step-go="2"><b data-i18n="in.s2.t">activate</b></button><span data-i18n="in.s2.d">Safe mode moves your real folders into the backup once, then puts links in their place.</span></li>
+          <li data-step-item="3"><button class="steps__btn" type="button" data-step-go="3"><b data-i18n="in.s3.t">switch</b></button><span data-i18n="in.s3.d">Changing the active instance only moves links. Nothing is copied between instances.</span></li>
+          <li data-step-item="4"><button class="steps__btn" type="button" data-step-go="4"><b data-i18n="in.s4.t">reset</b></button><span data-i18n="in.s4.d">Removes Elo's links and hands your originals back. A link that does not match what Elo created is never deleted.</span></li>
+        </ol>
     </div>
   </section>
 
   <!-- ─────────────────────────── 04 safety ─────────────────────────── -->
   <section class="sec sec--stone" id="safety">
-
-    <div class="wrap sec__grid">
-      <aside class="sec__aside">
+    <div class="wrap">
+      <div class="head-row">
+        <div>
+          <div class="tag">
         <span class="slot" aria-hidden="true"><span class="ico ico--shield"></span></span>
         <p class="sec__num">04</p>
         <p class="sec__label" data-i18n="sec.safety">safety</p>
-      </aside>
-
-      <div class="sec__body panel">
-        <h2 data-i18n="sa.title">Your Minecraft folder is your data</h2>
+      </div>
+          <h2 data-i18n="sa.title">Your Minecraft folder is your data</h2>
+        </div>
         <p class="lede" data-i18n="sa.lede">Elo never destroys what it can't put back. Every destructive path has a reversible counterpart, and the reversible one runs by default.</p>
-
-        <ul class="guarantees">
-          <li data-i18n="sa.g1">Your original folders are moved aside <b>once</b>, and never overwritten.</li>
-          <li data-i18n="sa.g2">Symlinks Elo does not own are reported, never removed.</li>
-          <li data-i18n="sa.g3">Every managed addon is verified by SHA-512 before it is reused and before it is removed.</li>
-          <li data-i18n="sa.g4">A file that already exists with a different hash stops the install as a <b>collision</b>, instead of being overwritten.</li>
-          <li data-i18n="sa.g5">Removing a modified file requires you to name it explicitly with <code>--file</code>.</li>
-          <li data-i18n="sa.g6">Commands that change something ask first. <code>--yes</code> is the only way past that, and you have to type it.</li>
-          <li data-i18n="sa.g7"><code>uninstall --purge</code> refuses paths like <code>/</code> and <code>$HOME</code>.</li>
-          <li data-i18n="sa.g8">Uninstalling keeps <code>~/.elo</code> by default, so your instances survive.</li>
-        </ul>
-
-        <figure class="figure">
+      </div>
+      <ul class="bento" data-bento>
+        <li class="bento__cell bento__cell--1"><span class="ico ico--chest" aria-hidden="true"></span><span data-i18n="sa.g1">Your original folders are moved aside <b>once</b>, and never overwritten.</span></li>
+        <li class="bento__cell bento__cell--2"><span class="ico ico--sign" aria-hidden="true"></span><span data-i18n="sa.g2">Symlinks Elo does not own are reported, never removed.</span></li>
+        <li class="bento__cell bento__cell--3"><span class="ico ico--book" aria-hidden="true"></span><span data-i18n="sa.g3">Every managed addon is verified by SHA-512 before it is reused and before it is removed.</span></li>
+        <li class="bento__cell bento__cell--4"><span class="ico ico--shield" aria-hidden="true"></span><span data-i18n="sa.g4">A file that already exists with a different hash stops the install as a <b>collision</b>, instead of being overwritten.</span></li>
+        <li class="bento__cell bento__cell--5"><span class="ico ico--pickaxe" aria-hidden="true"></span><span data-i18n="sa.g5">Removing a modified file requires you to name it explicitly with <code>--file</code>.</span></li>
+        <li class="bento__cell bento__cell--6"><span class="ico ico--terminal" aria-hidden="true"></span><span data-i18n="sa.g6">Commands that change something ask first. <code>--yes</code> is the only way past that, and you have to type it.</span></li>
+        <li class="bento__cell bento__cell--7"><span class="ico ico--table" aria-hidden="true"></span><span data-i18n="sa.g7"><code>uninstall --purge</code> refuses paths like <code>/</code> and <code>$HOME</code>.</span></li>
+        <li class="bento__cell bento__cell--8"><span class="ico ico--chest" aria-hidden="true"></span><span data-i18n="sa.g8">Uninstalling keeps <code>~/.elo</code> by default, so your instances survive.</span></li>
+        <li class="bento__cell bento__cell--status">
+          <figure class="figure">
           <figcaption class="figure__label" data-i18n="sa.fig.label">elo status — what every managed folder is doing right now</figcaption>
           <div class="term term--flat term--fit" data-window>
             <div class="term__bar">
@@ -454,23 +443,32 @@ saves            cool-mine            backed_up    ok</pre>
           </div>
           <p class="figure__note" data-i18n="sa.fig.note">Five managed folders, each one accounted for. <code>backed_up</code> means your original data is still in <code>~/.elo/backups/original</code>, ready for <code>elo instances reset</code>. The interactive menu renders the same table through Gum, where a folder can also come back as <code>broken link</code>, <code>divergent link</code>, <code>missing link</code>, <code>instance mismatch</code>, <code>external symlink</code>, <code>real directory</code> or <code>unmanaged</code>.</p>
         </figure>
-      </div>
+        </li>
+      </ul>
     </div>
   </section>
 
   <!-- ──────────────────────── 05 requirements ──────────────────────── -->
   <section class="sec sec--deep sec--edge" id="requirements">
-    <div class="wrap sec__grid">
-      <aside class="sec__aside">
+    <div class="wrap">
+      <div class="head-row">
+        <div>
+          <div class="tag">
         <span class="slot" aria-hidden="true"><span class="ico ico--table"></span></span>
         <p class="sec__num">05</p>
         <p class="sec__label" data-i18n="sec.requirements">requirements</p>
-      </aside>
-
-      <div class="sec__body panel">
-        <h2 data-i18n="rq.title">Bring your own Minecraft folder</h2>
+      </div>
+          <h2 data-i18n="rq.title">Bring your own Minecraft folder</h2>
+        </div>
         <p class="lede" data-i18n="rq.lede">Elo doesn't install Minecraft, Java, loaders, or launcher profiles. Set up the version and loader you want, then point Elo at it.</p>
-
+      </div>
+      <div class="bench">
+        <div class="craft" data-craft aria-hidden="true">
+          <p class="craft__title" data-i18n="rq.craft">Crafting</p>
+          <div class="craft__grid"><span class="slot craft__in"><b>bash</b></span><span class="slot craft__in"><b>curl</b></span><span class="slot craft__in"><b>jq</b></span><span class="slot craft__in"><b>tar</b></span><span class="slot craft__in"><span class="ico ico--chest"></span></span><span class="slot craft__in"><b>sha256</b></span><span class="slot"></span><span class="slot craft__in"><span class="ico ico--terminal"></span></span><span class="slot"></span></div>
+          <svg class="craft__arrow" viewBox="0 0 11 9" shape-rendering="crispEdges"><path d="M0 3h6V0h1v1h1v1h1v1h1v1h1v1h-1v1H9v1H8v1H7v1H6V6H0z"></path></svg>
+          <span class="slot craft__out"><img src="assets/img/icon.png" width="64" height="64" alt=""></span>
+        </div>
         <dl class="specs">
           <div class="spec">
             <dt data-i18n="rq.s1.t">systems</dt>
@@ -497,25 +495,23 @@ saves            cool-mine            backed_up    ok</pre>
             <dd data-i18n="rq.s6.d">Modrinth, the only one so far. One <code>.minecraft</code> directory at a time.</dd>
           </div>
         </dl>
-
-        <p class="note" data-i18n="rq.note">If <code>~/.local/bin</code> is not in your <code>PATH</code>, add <code>export PATH="$HOME/.local/bin:$PATH"</code> to your shell configuration, then run <code>elo --help</code> to confirm.</p>
       </div>
+      <p class="note" data-i18n="rq.note">If <code>~/.local/bin</code> is not in your <code>PATH</code>, add <code>export PATH="$HOME/.local/bin:$PATH"</code> to your shell configuration, then run <code>elo --help</code> to confirm.</p>
     </div>
   </section>
 
   <!-- ───────────────────────────── 06 faq ───────────────────────────── -->
   <section class="sec sec--deep" id="faq">
-    <div class="wrap sec__grid">
-      <aside class="sec__aside">
+    <div class="wrap split split--faq">
+      <div class="split__copy">
+        <div class="tag">
         <span class="slot" aria-hidden="true"><span class="ico ico--sign"></span></span>
         <p class="sec__num">06</p>
         <p class="sec__label" data-i18n="sec.faq">faq</p>
-      </aside>
-
-      <div class="sec__body panel">
+      </div>
         <h2 data-i18n="fq.title">Quick answers</h2>
-
-        <div class="faq">
+      </div>
+      <div class="faq">
           <details class="qa">
             <summary data-i18n="fq.q1">Do I have to replace my launcher?</summary>
             <p data-i18n="fq.a1">No, and that is the point. Most launchers don't manage modpacks — the vanilla launcher, Legacy Launcher, Shiginima and others just point at one <code>.minecraft</code>. Prism, PolyMC and MultiMC do, but via profiles. Elo works at the content layer: it points your existing <code>.minecraft</code> at different mod sets, so switching between a heavy modpack and a clean world is a relink, not a multi-GB copy. No launcher lock-in, no profile migration.</p>
@@ -540,22 +536,18 @@ saves            cool-mine            backed_up    ok</pre>
             <summary data-i18n="fq.q6">Does it need root?</summary>
             <p data-i18n="fq.a6">No. The installer never uses <code>sudo</code> and never changes your system package manager. Update and uninstall work without privileges.</p>
           </details>
-        </div>
       </div>
     </div>
   </section>
 
   <!-- ──────────────────────────── 07 install ────────────────────────── -->
-  <section class="sec sec--deep" id="install">
-
-    <div class="wrap sec__grid">
-      <aside class="sec__aside">
+  <section class="sec sec--deep sec--final" id="install">
+    <div class="wrap final" data-final>
+      <div class="tag">
         <span class="slot" aria-hidden="true"><span class="ico ico--pickaxe"></span></span>
         <p class="sec__num">07</p>
         <p class="sec__label" data-i18n="sec.install">install</p>
-      </aside>
-
-      <div class="sec__body panel">
+      </div>
         <pre class="ascii ascii--cta" aria-hidden="true" data-ascii-logo>           /$$          
           | $$          
   /$$$$$$ | $$  /$$$$$$ 
@@ -584,7 +576,6 @@ saves            cool-mine            backed_up    ok</pre>
           <a href="https://github.com/3nderXP/elo#readme" target="_blank" rel="noopener" data-i18n="it.l2">readme ↗</a>
           <a href="https://github.com/3nderXP/elo/issues" target="_blank" rel="noopener" data-i18n="it.l3">issues ↗</a>
         </p>
-      </div>
     </div>
   </section>
 
@@ -644,5 +635,9 @@ saves            cool-mine            backed_up    ok</pre>
 <script src="assets/js/terminal.js" defer></script>
 <script src="assets/js/sound.js" defer></script>
 <script src="assets/js/main.js" defer></script>
+<script src="assets/vendor/lenis.min.js" defer></script>
+<script src="assets/vendor/gsap.min.js" defer></script>
+<script src="assets/vendor/ScrollTrigger.min.js" defer></script>
+<script src="assets/js/motion.js" defer></script>
 </body>
 </html>

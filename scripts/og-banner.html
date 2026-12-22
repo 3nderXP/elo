@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Link preview banner (og:image / twitter:image)</title>
+<!--
+  Template rendered by scripts/og-banner.sh. The {{placeholders}} are filled
+  from site/index.html, and the look comes from the site's own stylesheet, so
+  the card and the page cannot drift apart. Designed at 1200x630.
+-->
+<link rel="stylesheet" href="assets/css/style.css">
+<style>
+html { zoom: {{scale}}; overflow: hidden; }
+body { padding: 0; background: none; }
+*, *::before, *::after { animation: none !important; }
+.og {
+  position: relative;
+  isolation: isolate;
+  width: 1200px;
+  height: 630px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: 26px;
+  background:
+    url("assets/img/scene-front.png") 50% 100% / 1280px 400px repeat-x,
+    url("assets/img/scene-middle.png") 50% 100% / 1280px 400px repeat-x,
+    url("assets/img/scene-back.png") 50% 100% / 1280px 400px repeat-x,
+    linear-gradient(#5E92D6 0 18%, #6C9DDB 18% 36%, #79A7E0 36% 54%, #8DB6E6 54% 72%, #A6C8EC 72%);
+}
+.og .clouds { left: 0; height: 192px; background-size: 1024px 192px; background-position: 40px 10px; }
+.og .sign { width: 500px; }
+.og .splash { right: -120px; bottom: 6px; font-size: 25px; }
+.og .hero__title { font-size: 43px; line-height: 1.2; margin: 18px 0 20px; white-space: nowrap; }
+.og .term { width: 880px; }
+.og .term__bar { font-size: 16px; padding: 5px 8px 6px 14px; }
+.og .term__body { padding: 17px 18px; }
+.og .term__cmd { margin: 0; font-size: 16px; text-align: center; }
+.og .hotbar { position: absolute; bottom: 20px; }
+.og .meta {
+  position: absolute;
+  bottom: 30px;
+  font-family: var(--pixel);
+  font-size: 18px;
+  text-shadow: 2px 2px 0 var(--ink);
+}
+.og .meta--left { left: 34px; }
+.og .meta--right { right: 34px; }
+</style>
+</head>
+<body>
+<div class="og">
+  <span class="clouds"></span>
+  <div class="sign">
+    <img class="sign__img" src="assets/img/sign.png" alt="">
+    <p class="splash">{{splash}}</p>
+  </div>
+  <h1 class="hero__title">{{title}}</h1>
+  <div class="term">
+    <div class="term__bar">
+      <span>elo</span><span class="term__size">{{version}}</span>
+      <span class="ctl"><i class="ctl__btn ctl__btn--min"></i><i class="ctl__btn ctl__btn--max"></i><i class="ctl__btn ctl__btn--close"></i></span>
+    </div>
+    <div class="term__body"><p class="term__cmd"><span class="prompt">$</span> {{install}}</p></div>
+  </div>
+  <span class="meta meta--left">{{host}}</span>
+  <div class="hotbar">
+    <span class="hotbar__slot is-current"><span class="ico ico--book"></span></span>
+    <span class="hotbar__slot"><span class="ico ico--terminal"></span></span>
+    <span class="hotbar__slot"><span class="ico ico--chest"></span></span>
+    <span class="hotbar__slot"><span class="ico ico--shield"></span></span>
+    <span class="hotbar__slot"><span class="ico ico--table"></span></span>
+    <span class="hotbar__slot"><span class="ico ico--sign"></span></span>
+    <span class="hotbar__slot"><span class="ico ico--pickaxe"></span></span>
+  </div>
+  <span class="meta meta--right">linux + macos</span>
+</div>
+</body>
+</html>

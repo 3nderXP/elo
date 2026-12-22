@@ -23,7 +23,7 @@ README or `docs/`. Runtime data must never be created in the repository.
 vanilla JavaScript with no build step, no bundler, no external runtime
 dependency, and no tracking. It MUST resolve every asset through relative
 paths, because Netlify serves nothing above the selected root, so brand
-artwork used by the website is copied into `site/assets/img/`. The website
+artwork used by the website is copied into `site/assets/img/`. The website terminal
 palette MUST stay aligned with the interactive theme colors in
 `lib/interactive.sh`, and its ASCII wordmark MUST be the byte-exact content of
 `assets/branding/elo.asc`.

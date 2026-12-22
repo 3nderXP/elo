@@ -37,11 +37,11 @@ var OUTPUTS = {
         "Minecraft: ~/.minecraft",
         "Active instance: cool-mine",
         "FOLDER           LINK                 ORIGINAL     STATE",
-        "mods             cool-mine              backed_up    ok",
-        "resourcepacks    cool-mine              backed_up    ok",
-        "shaderpacks      cool-mine              backed_up    missing link",
-        "config           cool-mine              backed_up    divergent link",
-        "saves            cool-mine              backed_up    ok"
+        "mods             cool-mine            backed_up    ok",
+        "resourcepacks    cool-mine            backed_up    ok",
+        "shaderpacks      cool-mine            backed_up    missing link",
+        "config           cool-mine            backed_up    divergent link",
+        "saves            cool-mine            backed_up    ok"
       ]
     },
     install: {

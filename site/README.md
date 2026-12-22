@@ -170,7 +170,8 @@ sky and grass through dirt and stone to deepslate.
   first section of a new stratum to get the ragged transition.
 - **Level:** the number over the XP bar is a visit counter in `localStorage`
   under `elo.level`. It gains one, at most once per page load, when the bar
-  fills. It never leaves the browser.
+  fills. The orbs and the chime play only for that gain. It never leaves the
+  browser.
 - **Hotbar:** the section navigation. Keys 1 to 7 jump to a section, except
   while the live terminal has focus.
 

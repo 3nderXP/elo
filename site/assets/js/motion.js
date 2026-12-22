@@ -139,17 +139,14 @@
     if (window.ELO_SOUND) window.ELO_SOUND.play("xp", true);
   }
 
-  var lastBurst = -Infinity;
   ScrollTrigger.create({
     trigger: "#install", start: "top 80px", refreshPriority: -10,
     onEnter: function () {
-      var gained = levelUp();
-      if (!root.classList.contains("has-motion")) return;
-      if (gained && levelOut) {
+      // The burst and its chime are the reward for a level, so no level, no show.
+      if (!levelUp() || !root.classList.contains("has-motion")) return;
+      if (levelOut) {
         gsap.fromTo(levelOut, { xPercent: -50, x: 0, scale: 2.2 }, { scale: 1, duration: 0.6, ease: "back.out(3)", clearProps: "transform" });
       }
-      if (performance.now() - lastBurst < 1500) return;
-      lastBurst = performance.now();
       burst();
     }
   });

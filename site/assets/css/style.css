@@ -390,6 +390,7 @@ dd code {
   transform: translateX(-50%);
   font-family: var(--pixel);
   font-size: 13px;
+  z-index: 2;
   white-space: nowrap;
   color: #FFF;
   background: #1A0B1F;
@@ -1743,6 +1744,21 @@ dd code {
   position: absolute;
   inset: 0;
   background: repeating-linear-gradient(to right, transparent 0 calc(5% - 2px), var(--ink) calc(5% - 2px) 5%);
+}
+
+/* Level: one per visit that reaches the bottom. Hidden at zero, as in game. */
+.level {
+  position: absolute;
+  bottom: calc(100% + 9px);
+  left: 50%;
+  z-index: 1;
+  font-family: var(--pixel);
+  font-size: 20px;
+  line-height: 1;
+  color: #80FF20;
+  text-shadow: 2px 0 0 var(--ink), -2px 0 0 var(--ink), 0 2px 0 var(--ink), 0 -2px 0 var(--ink);
+  transform: translateX(-50%);
+  pointer-events: none;
 }
 
 .orbs {

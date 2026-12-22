@@ -57,6 +57,43 @@
     }, { passive: true });
   }
 
+  // Level: kept in the browser, one more for each page load that fills the bar.
+  var LEVEL_KEY = "elo.level";
+  var levelOut = $("[data-level]");
+  var level = readLevel();
+  var levelled = false;
+
+  function readLevel() {
+    try {
+      var stored = Number(window.localStorage.getItem(LEVEL_KEY));
+      return Number.isSafeInteger(stored) && stored > 0 ? stored : 0;
+    } catch (err) {
+      return 0;
+    }
+  }
+
+  function showLevel() {
+    if (!levelOut) return;
+    levelOut.textContent = level;
+    levelOut.hidden = level === 0;
+  }
+
+  function levelUp() {
+    if (levelled) return false;
+    levelled = true;
+    // Read again: another tab may have levelled up since this one loaded.
+    level = Math.max(level, readLevel()) + 1;
+    try {
+      window.localStorage.setItem(LEVEL_KEY, String(level));
+    } catch (err) {
+      // Storage blocked: the level still counts for this visit.
+    }
+    showLevel();
+    return true;
+  }
+
+  showLevel();
+
   if (!gsap || !ScrollTrigger) return;
 
   var BAR = 59;
@@ -101,6 +138,21 @@
     }
     if (window.ELO_SOUND) window.ELO_SOUND.play("xp", true);
   }
+
+  var lastBurst = -Infinity;
+  ScrollTrigger.create({
+    trigger: "#install", start: "top 80px", refreshPriority: -10,
+    onEnter: function () {
+      var gained = levelUp();
+      if (!root.classList.contains("has-motion")) return;
+      if (gained && levelOut) {
+        gsap.fromTo(levelOut, { xPercent: -50, x: 0, scale: 2.2 }, { scale: 1, duration: 0.6, ease: "back.out(3)", clearProps: "transform" });
+      }
+      if (performance.now() - lastBurst < 1500) return;
+      lastBurst = performance.now();
+      burst();
+    }
+  });
 
   var media = gsap.matchMedia();
 
@@ -162,16 +214,6 @@
       .from(".craft__in > *", { autoAlpha: 0, y: -70, rotation: -25, duration: 1, ease: "power1.in", stagger: 0.7 })
       .from(".craft__arrow path", { opacity: 0.2, duration: 0.8, ease: "none" })
       .from(".craft__out img", { scale: 0, duration: 1.4, ease: "back.out(2)" });
-
-    var lastBurst = -Infinity;
-    ScrollTrigger.create({
-      trigger: "#install", start: "top 80px",
-      onEnter: function () {
-        if (performance.now() - lastBurst < 1500) return;
-        lastBurst = performance.now();
-        burst();
-      }
-    });
 
     gsap.from(".faq .qa", {
       autoAlpha: 0, x: 60, duration: 0.45, ease: "power3.out", stagger: 0.07, clearProps: "all",

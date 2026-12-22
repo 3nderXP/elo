@@ -168,6 +168,9 @@ sky and grass through dirt and stone to deepslate.
   section is pinned only when it fits between the top bar and the hotbar.
 - **Strata:** `.sec--dirt`, `.sec--stone`, `.sec--deep`. Add `.sec--edge` to the
   first section of a new stratum to get the ragged transition.
+- **Level:** the number over the XP bar is a visit counter in `localStorage`
+  under `elo.level`. It gains one, at most once per page load, when the bar
+  fills. It never leaves the browser.
 - **Hotbar:** the section navigation. Keys 1 to 7 jump to a section, except
   while the live terminal has focus.
 

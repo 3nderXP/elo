@@ -148,6 +148,17 @@
       voice(ac, out, at, [[0, 150], [0.08, 172], [0.17, 138]], nose, 0.18, p);
       voice(ac, out, at + 0.21, [[0, 140], [0.1, 124], [0.3, 92]], nose, 0.3, p);
     },
+    // XP orbs being collected: a flurry of small glass pings, never the same.
+    xp: function (ac, out, at) {
+      for (var i = 0; i < 9; i += 1) {
+        var note = 1050 * Math.pow(2, (i * 0.9 + Math.random() * 5) / 12);
+        var when = at + i * 0.075 + Math.random() * 0.03;
+        tone(ac, out, when, "sine", note * 0.97, note, 0.2, 0.3);
+        tone(ac, out, when, "sine", note * 2.76, note * 2.76, 0.07, 0.08);
+      }
+      bell(ac, out, at + 0.78, 1568, 0.28);
+      bell(ac, out, at + 0.86, 2093, 0.24);
+    },
     // Levelling up: a quick run of glassy bells.
     level: function (ac, out, at) {
       [784, 988, 1175, 1568, 1976].forEach(function (note, i) {
@@ -158,7 +169,7 @@
   };
 
   // Loudness match between effects, measured rather than guessed.
-  var LEVEL = { click: 0.63, tick: 1.2, pop: 1.2, slot: 1.2, open: 1.2, shut: 0.5, hurt: 0.66, fail: 1.1, level: 1 };
+  var LEVEL = { click: 0.63, tick: 1.2, pop: 1.2, slot: 1.2, open: 1.2, shut: 0.5, hurt: 0.66, fail: 1.1, level: 1, xp: 1.2 };
 
   function perform(ac, out, name, at, p) {
     var gain = ac.createGain();
@@ -167,8 +178,11 @@
     SOUNDS[name](ac, gain, at, p);
   }
 
-  function play(name) {
+  // passive: set by scroll-driven effects. Browsers keep audio locked until the
+  // first click, tap or key, and a sound queued before that would go off late.
+  function play(name, passive) {
     if (!enabled || !Context || !SOUNDS[name]) return;
+    if (passive && !(navigator.userActivation ? navigator.userActivation.hasBeenActive : ctx && ctx.state === "running")) return;
     if (!ctx) {
       ctx = new Context();
       // Safety net for overlapping effects; a single one stays below it.

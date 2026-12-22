@@ -1745,6 +1745,29 @@ dd code {
   background: repeating-linear-gradient(to right, transparent 0 calc(5% - 2px), var(--ink) calc(5% - 2px) 5%);
 }
 
+.orbs {
+  position: absolute;
+  inset: auto 0 calc(100% + 8px);
+  height: 0;
+  pointer-events: none;
+}
+
+.orbs i {
+  position: absolute;
+  bottom: 0;
+  width: 12px;
+  height: 12px;
+  margin-left: -6px;
+  visibility: hidden;
+  background: #80E81F;
+  border: 2px solid #2F5F0A;
+  box-shadow: inset 2px 2px 0 #E9FF8A, inset -2px -2px 0 #4D9110;
+}
+
+.orbs i:nth-child(3n) {
+  background: #C8F53C;
+}
+
 html.lenis,
 html.has-motion {
   scroll-behavior: auto;

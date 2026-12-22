@@ -143,7 +143,8 @@ sky and grass through dirt and stone to deepslate.
   maximize or close. No decorative controls.
 - **Sound:** `assets/js/sound.js` synthesizes every effect with Web Audio. No
   samples, least of all from the game. Sound only answers a user action, never
-  autoplay (the terminal tour is silent), and the top bar toggle persists the
+  autoplay (the terminal tour is silent). The XP chime is triggered by scroll,
+  so it stays quiet until the visitor has clicked or typed. The top bar toggle persists the
   choice in `localStorage` under `elo.sound`. `LEVEL` in that file is a measured
   loudness match: remeasure it when an effect changes.
 - **Type:** `--pixel` (Monocraft, self-hosted subset, OFL in

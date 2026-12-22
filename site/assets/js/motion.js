@@ -65,12 +65,42 @@
   gsap.registerPlugin(ScrollTrigger);
   ScrollTrigger.config({ ignoreMobileResize: true });
 
-  // XP bar over the hotbar: how far down the player has dug.
+  // XP bar over the hotbar: how far down the player has dug. It is full on
+  // reaching the last section, not at the end of the footer.
   gsap.fromTo("[data-xp]", { scaleX: 0 }, {
     scaleX: 1,
     ease: "none",
-    scrollTrigger: { start: 0, end: "max", scrub: true, refreshPriority: -10 }
+    scrollTrigger: { start: 0, endTrigger: "#install", end: "top 80px", scrub: true, refreshPriority: -10 }
   });
+
+  // Orbs jump out of the full bar, tumble and fall, like a broken XP bottle.
+  function burst() {
+    var bar = $(".xp");
+    var hotbar = $(".hotbar");
+    if (!bar || !hotbar) return;
+    var random = gsap.utils.random;
+    var layer = document.createElement("span");
+    layer.className = "orbs";
+    layer.setAttribute("aria-hidden", "true");
+    hotbar.appendChild(layer);
+
+    var show = gsap.timeline({ onComplete: function () { layer.remove(); } });
+    show.fromTo(bar, { filter: "brightness(2.2)" }, { filter: "brightness(1)", duration: 0.7, clearProps: "filter" }, 0);
+    for (var i = 0; i < 34; i += 1) {
+      var orb = document.createElement("i");
+      var delay = random(0, 0.45);
+      var rise = random(0.35, 0.6);
+      var fall = random(0.5, 0.8);
+      orb.style.left = random(2, 98) + "%";
+      layer.appendChild(orb);
+      show.set(orb, { scale: random([0.5, 0.75, 1, 1.25]), autoAlpha: 1 }, delay)
+        .to(orb, { x: random(-110, 110), duration: rise + fall, ease: "none" }, delay)
+        .to(orb, { y: random(-210, -70), duration: rise, ease: "power2.out" }, delay)
+        .to(orb, { y: 40, duration: fall, ease: "power2.in" }, delay + rise)
+        .to(orb, { autoAlpha: 0, duration: 0.2 }, delay + rise + fall - 0.2);
+    }
+    if (window.ELO_SOUND) window.ELO_SOUND.play("xp", true);
+  }
 
   var media = gsap.matchMedia();
 
@@ -132,6 +162,16 @@
       .from(".craft__in > *", { autoAlpha: 0, y: -70, rotation: -25, duration: 1, ease: "power1.in", stagger: 0.7 })
       .from(".craft__arrow path", { opacity: 0.2, duration: 0.8, ease: "none" })
       .from(".craft__out img", { scale: 0, duration: 1.4, ease: "back.out(2)" });
+
+    var lastBurst = -Infinity;
+    ScrollTrigger.create({
+      trigger: "#install", start: "top 80px",
+      onEnter: function () {
+        if (performance.now() - lastBurst < 1500) return;
+        lastBurst = performance.now();
+        burst();
+      }
+    });
 
     gsap.from(".faq .qa", {
       autoAlpha: 0, x: 60, duration: 0.45, ease: "power3.out", stagger: 0.07, clearProps: "all",

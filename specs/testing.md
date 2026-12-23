@@ -39,7 +39,6 @@ test it.
 
 The port must add Go tests for these, because the shared tests do not cover them:
 
-- invalid or duplicate instance names, and an invalid Minecraft directory;
 - `status` for links that are broken, missing, or changed outside Elo;
 - recovery after an operation is interrupted or a download fails;
 - confirmation answered at a terminal instead of with `--yes`;

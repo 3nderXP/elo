@@ -1,33 +1,18 @@
 package cli
 
 import (
-	"bytes"
 	"strings"
 	"testing"
 
 	"github.com/3nderXP/elo/internal/i18n"
 )
 
-type result struct {
-	code   int
-	stdout string
-	stderr string
-}
-
 func run(args ...string) result {
 	return runIn(i18n.English, args...)
 }
 
 func runIn(language i18n.Language, args ...string) result {
-	var stdout, stderr bytes.Buffer
-	app := App{
-		Version:  "v1.2.3",
-		Messages: i18n.MessagesIn(language),
-		Stdout:   &stdout,
-		Stderr:   &stderr,
-	}
-	code := app.Run(args)
-	return result{code: code, stdout: stdout.String(), stderr: stderr.String()}
+	return session{language: language}.run(args...)
 }
 
 func TestVersionIsTheSameInEveryForm(t *testing.T) {

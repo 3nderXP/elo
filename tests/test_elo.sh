@@ -90,6 +90,50 @@ test_instance_lifecycle() {
   pass "link, switch, and reset preserve the original state"
 }
 
+test_instance_records() {
+  local output config
+  setup_environment records
+
+  output="$("$ELO" instances list)"
+  assert_contains "$output" "No instances found."
+
+  "$ELO" instances create alpha --version 1.20.1 --loader fabric >/dev/null
+  "$ELO" instances create beta >/dev/null
+  config="$(cat "$ELO_HOME/instances/alpha/instance.conf")"
+  assert_contains "$config" "INSTANCE_NAME=alpha"
+  assert_contains "$config" "MINECRAFT_VERSION=1.20.1"
+  assert_contains "$config" "LOADER=fabric"
+  output="$("$ELO" instances list)"
+  assert_contains "$output" "alpha                    1.20.1       fabric       -"
+  assert_contains "$output" "beta                     unknown      vanilla      -"
+
+  for name in alpha "two words" ../escape a/b ""; do
+    if "$ELO" instances create "$name" >/dev/null 2>&1; then
+      fail "instance name should be refused: '$name'"
+    fi
+  done
+  assert_absent "$ELO_HOME/escape"
+
+  if "$ELO" instances remove alpha </dev/null >/dev/null 2>&1; then
+    fail "non-interactive removal should require --yes"
+  fi
+  assert_file "$ELO_HOME/instances/alpha/instance.conf"
+  "$ELO" instances remove alpha --yes >/dev/null
+  assert_absent "$ELO_HOME/instances/alpha"
+  assert_file "$ELO_HOME/instances/beta/instance.conf"
+
+  if "$ELO" init --minecraft-path "$MINECRAFT_PATH" >/dev/null 2>&1; then
+    fail "a second initialization should be refused"
+  fi
+  export ELO_HOME="$TEST_ROOT/records/other-home"
+  if "$ELO" init --minecraft-path "$TEST_ROOT/records/missing" >/dev/null 2>&1; then
+    fail "a missing Minecraft directory should be refused"
+  fi
+  assert_absent "$ELO_HOME"
+
+  pass "instances are created, listed, and removed safely"
+}
+
 test_replace_mode() {
   setup_environment replace
   mkdir -p -- "$MINECRAFT_PATH/config"
@@ -279,6 +323,7 @@ test_confirmation_is_required() {
 }
 
 all_tests=(
+  test_instance_records
   test_instance_lifecycle
   test_replace_mode
   test_foreign_symlink_is_protected

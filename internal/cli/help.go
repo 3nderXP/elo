@@ -6,10 +6,11 @@ import (
 	"github.com/3nderXP/elo/internal/i18n"
 )
 
-func newHelpCommand(description string) *cobra.Command {
+func (a App) newHelpCommand() *cobra.Command {
 	return &cobra.Command{
 		Use:   "help [command] [subcommand]",
-		Short: description,
+		Short: a.Messages.Commands.Help.Summary,
+		Long:  a.Messages.Commands.Help.Details,
 		RunE: func(cmd *cobra.Command, path []string) error {
 			target, unmatched, err := cmd.Root().Find(path)
 			if err != nil {

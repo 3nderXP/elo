@@ -43,7 +43,7 @@ jobs:
         if: runner.os != 'Windows'
         env:
           ELO_TEST_EXECUTABLE: ${{ github.workspace }}/elo
-        run: ./tests/test_elo.sh test_version_command
+        run: ./tests/test_elo.sh test_version_command test_instance_records
 
   bash:
     name: Bash

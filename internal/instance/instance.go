@@ -1,0 +1,32 @@
+// Package instance manages the life of Minecraft instances.
+package instance
+
+import "regexp"
+
+const (
+	UnknownVersion MinecraftVersion = "unknown"
+	Vanilla        Loader           = "vanilla"
+)
+
+type (
+	Name             string
+	MinecraftVersion string
+	Loader           string
+)
+
+type Instance struct {
+	Name             Name
+	MinecraftVersion MinecraftVersion
+	Loader           Loader
+	Active           bool
+}
+
+// The name becomes a directory, so it must not be able to form another path.
+var validName = regexp.MustCompile(`^[a-zA-Z0-9_-]+$`)
+
+func ParseName(text string) (Name, error) {
+	if !validName.MatchString(text) {
+		return "", InvalidNameError{Text: text}
+	}
+	return Name(text), nil
+}

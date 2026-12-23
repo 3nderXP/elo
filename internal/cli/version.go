@@ -7,14 +7,15 @@ const (
 	versionExamples = "  elo version\n  elo --version\n  elo -v"
 )
 
-func newVersionCommand(version, description string) *cobra.Command {
+func (a App) newVersionCommand() *cobra.Command {
 	return &cobra.Command{
 		Use:     "version",
-		Short:   description,
+		Short:   a.Messages.Commands.Version.Summary,
+		Long:    a.Messages.Commands.Version.Details,
 		Example: versionExamples,
 		Args:    rejectArguments,
 		Run: func(cmd *cobra.Command, _ []string) {
-			cmd.Printf("Elo %s\n", version)
+			cmd.Printf("Elo %s\n", a.Version)
 		},
 	}
 }

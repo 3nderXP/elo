@@ -14,6 +14,7 @@ links simbólicos, sem depender de um launcher específico.`,
 	Help: HelpMessages{
 		Usage:       "Uso:",
 		Commands:    "Comandos disponíveis:",
+		Examples:    "Exemplos:",
 		Flags:       "Opções:",
 		GlobalFlags: "Opções globais:",
 		MoreAbout:   "Mais sobre um comando:",

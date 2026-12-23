@@ -39,6 +39,11 @@ jobs:
       - run: go vet ./...
       - run: go test ./...
       - run: go build ./cmd/elo
+      - name: Shared tests already ported
+        if: runner.os != 'Windows'
+        env:
+          ELO_TEST_EXECUTABLE: ${{ github.workspace }}/elo
+        run: ./tests/test_elo.sh test_version_command
 
   bash:
     name: Bash

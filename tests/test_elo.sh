@@ -3,7 +3,8 @@
 set -euo pipefail
 
 PROJECT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
-ELO="$PROJECT_DIR/elo.sh"
+ELO="${ELO_TEST_EXECUTABLE:-$PROJECT_DIR/elo.sh}"
+export ELO_LANG=en
 TEST_ROOT="$(mktemp -d "${TMPDIR:-/tmp}/elo-tests.XXXXXX")"
 trap 'rm -rf -- "$TEST_ROOT"' EXIT
 
@@ -277,16 +278,25 @@ test_confirmation_is_required() {
   pass "state-changing operations require confirmation"
 }
 
-test_instance_lifecycle
-test_replace_mode
-test_foreign_symlink_is_protected
-test_remove_requires_reset
-test_paths_with_spaces
-test_help_is_explicit
-test_version_command
-test_confirmation_is_required
-test_instance_version_change
-test_interactive_mode_requires_terminal
-test_legacy_commands_are_removed
+all_tests=(
+  test_instance_lifecycle
+  test_replace_mode
+  test_foreign_symlink_is_protected
+  test_remove_requires_reset
+  test_paths_with_spaces
+  test_help_is_explicit
+  test_version_command
+  test_confirmation_is_required
+  test_instance_version_change
+  test_interactive_mode_requires_terminal
+  test_legacy_commands_are_removed
+)
+
+if (($# == 0)); then
+  set -- "${all_tests[@]}"
+fi
+for test_name in "$@"; do
+  "$test_name"
+done
 
 printf '1..%d\n' "$pass_count"

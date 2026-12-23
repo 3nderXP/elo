@@ -11,6 +11,7 @@ This repository contains **Elo**, a Minecraft instance manager in Bash. The stat
 - Features in `feat/<name>` from `develop`
 - Commits follow Conventional Commits
 - `git diff --check` must pass before commit
+- Delete a branch on the remote and locally once its PR is merged; checks and commands in `specs/release-management.md`, "Cleaning up merged branches"
 
 ### Mandatory validation (run before PR/commit)
 ```bash

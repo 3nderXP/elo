@@ -121,6 +121,15 @@ elo_require_value() {
   fi
 }
 
+# Prints the default Minecraft directory of the current system. The directory may
+# not exist.
+elo_default_minecraft_path() {
+  case "$(uname -s)" in
+    Darwin) printf '%s\n' "$HOME/Library/Application Support/minecraft" ;;
+    *) printf '%s\n' "$HOME/.minecraft" ;;
+  esac
+}
+
 elo_absolute_existing_dir() {
   local path="$1"
   if [[ ! -d "$path" ]]; then

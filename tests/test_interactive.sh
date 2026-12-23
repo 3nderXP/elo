@@ -242,6 +242,39 @@ elo_ui_import_mrpack
 assert_call $'import-mrpack\nimported-pack\n'"$TEST_ROOT"$'/example.mrpack'
 assert_contains "$GUM_CALLS" "file $HOME --file"
 
+# Another file type is refused and the picker reopens in the same folder.
+elo_test_queue "Local .mrpack file" "$TEST_ROOT/wrong/mod.jar" yes "$TEST_ROOT/example.mrpack" retried-pack
+elo_ui_import_mrpack 2>/dev/null
+assert_call $'import-mrpack\nretried-pack\n'"$TEST_ROOT"$'/example.mrpack'
+assert_contains "$GUM_CALLS" "Not a .mrpack file: mod.jar"
+assert_contains "$GUM_CALLS" "file $TEST_ROOT/wrong --file"
+
+elo_test_queue alpha "Local .mrpack file" "$TEST_ROOT/wrong/mod.jar" yes "$TEST_ROOT/example.mrpack" "Preview only (dry run)"
+elo_ui_install 2>/dev/null
+assert_call $'install\nalpha\n'"$TEST_ROOT"$'/example.mrpack\n--dry-run'
+
+: >"$CALLS"
+elo_test_queue "Local .mrpack file" "$TEST_ROOT/wrong/mod.jar" no
+elo_ui_import_mrpack 2>/dev/null
+[[ ! -s "$CALLS" ]] || fail "declining another file should cancel the import"
+
+for system in Darwin Linux; do
+  if [[ "$system" == "Darwin" ]]; then
+    expected_path="$HOME/Library/Application Support/minecraft"
+  else
+    expected_path="$HOME/.minecraft"
+  fi
+  actual_path="$(uname() { printf '%s\n' "$system"; }; elo_default_minecraft_path)"
+  [[ "$actual_path" == "$expected_path" ]] || fail "wrong default Minecraft path on $system: $actual_path"
+done
+(
+  elo_default_minecraft_path() { printf '%s\n' "/suggested/path with space"; }
+  elo_ui_input() { printf '%s\n' "$3"; }
+  elo_cmd_init() { elo_test_record init "$@"; }
+  elo_ui_init
+)
+assert_call $'init\n--minecraft-path\n/suggested/path with space'
+
 elo_test_queue "Provider project" fabulously-optimized "Use preferred (modrinth)" imported-from-provider
 elo_ui_import_mrpack
 assert_call $'import\nimported-from-provider\nfabulously-optimized'

@@ -47,6 +47,33 @@ branch or infer permission to return to `develop`. Release and hotfix work that
 needs a different base therefore requires explicit user direction before the
 LLM changes repository state.
 
+## Cleaning up merged branches
+
+A temporary branch lives only until its pull request is merged. Delete it then,
+both on the remote and locally, so no leftovers pile up. `main` and `develop`
+are permanent and MUST NOT be deleted.
+
+Before deleting, confirm that the pull request state is `MERGED` and that its
+head commit equals the local and remote branch tips. A different tip means
+commits that were never merged: stop and ask instead of deleting.
+
+```bash
+gh pr view <number> --json state,headRefOid
+git fetch <remote>
+git rev-parse <branch> <remote>/<branch>
+
+git switch develop
+git pull --ff-only <remote> develop
+git push <remote> --delete <branch>
+git branch -D <branch>
+git fetch --prune <remote>
+```
+
+`-D` is required because a squash merge creates a new commit, so `git branch -d`
+reports the branch as unmerged. That is why the check above comes first. A branch
+whose pull request is open, or closed without merging, stays until the user
+decides.
+
 ## Versioning
 
 Use `vMAJOR.MINOR.PATCH`. PATCH fixes compatibility, MINOR adds compatible

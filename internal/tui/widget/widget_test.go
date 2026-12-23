@@ -1,0 +1,160 @@
+package widget
+
+import (
+	"fmt"
+	"image"
+	"strings"
+	"testing"
+
+	"charm.land/lipgloss/v2"
+	"github.com/charmbracelet/x/ansi"
+
+	"github.com/3nderXP/elo/internal/tui/theme"
+)
+
+var palette = theme.Overworld.Palette
+
+func plain(block Block) string { return ansi.Strip(block.Text) }
+
+func requireSize(t *testing.T, block Block, want image.Point) {
+	t.Helper()
+	lines := strings.Split(plain(block), "\n")
+	if len(lines) != want.Y {
+		t.Errorf("height = %d, want %d", len(lines), want.Y)
+	}
+	for i, line := range lines {
+		if got := lipgloss.Width(line); got != want.X {
+			t.Errorf("line %d is %d wide, want %d: %q", i, got, want.X, line)
+		}
+	}
+}
+
+func TestWindowKeepsItsSize(t *testing.T) {
+	tests := map[string]string{
+		"short content":   "one",
+		"long content":    strings.Repeat("wide ", 40) + strings.Repeat("\ntall", 40),
+		"wide letters":    "日本語のテキスト",
+		"accents":         "instâncias não gerenciadas",
+		"without content": "",
+	}
+	for name, content := range tests {
+		t.Run(name, func(t *testing.T) {
+			window := Window{Title: "a title that does not fit in here", Size: image.Pt(30, 10)}
+			requireSize(t, window.Draw(palette, Text(content)), window.Size)
+		})
+	}
+}
+
+func TestWindowControlsAreOnTheRight(t *testing.T) {
+	window := Window{Title: "elo", Size: image.Pt(30, 6)}.Draw(palette, Text(""))
+	bar := strings.Split(plain(window), "\n")[1]
+	if !strings.HasSuffix(bar, " -  +  x  ▐") {
+		t.Errorf("title bar = %q", bar)
+	}
+	for x, want := range map[int]string{3: TitleBar, 20: MinimizeButton, 23: MaximizeButton, 26: CloseButton} {
+		if target, _ := window.TargetAt(image.Pt(x, 1)); target.ID != want {
+			t.Errorf("target at %d = %q, want %q", x, target.ID, want)
+		}
+	}
+}
+
+func TestTargetsFollowTheirContentIntoTheWindow(t *testing.T) {
+	button := Button{ID: "ok", Label: "OK"}.Draw(palette)
+	window := Window{Size: image.Pt(30, 8)}.Draw(palette, Stack(Text("title"), Centered(26, button)))
+	lines := strings.Split(plain(window), "\n")
+	for y, line := range lines {
+		before, _, ok := strings.Cut(line, "OK")
+		if !ok {
+			continue
+		}
+		column := lipgloss.Width(before)
+		if target, _ := window.TargetAt(image.Pt(column, y)); target.ID != "ok" {
+			t.Errorf("clicking the label hit %q", target.ID)
+		}
+		return
+	}
+	t.Error("the button was not drawn")
+}
+
+func TestFocusIsVisibleWithoutColors(t *testing.T) {
+	idle := plain(Button{Label: "Play"}.Draw(palette))
+	focused := plain(Button{Label: "Play", Focused: true}.Draw(palette))
+	if idle == focused {
+		t.Error("a focused button looks the same without colors")
+	}
+	if lipgloss.Width(idle) != lipgloss.Width(focused) {
+		t.Error("a button changes its width with the focus")
+	}
+	if plain(Window{Size: image.Pt(20, 5)}.Draw(palette, Text(""))) == plain(Window{Size: image.Pt(20, 5), Focused: true}.Draw(palette, Text(""))) {
+		t.Error("a focused window looks the same without colors")
+	}
+}
+
+func TestListScrollsToTheCursor(t *testing.T) {
+	list := List{ID: "list"}
+	for i := range 20 {
+		list.Items = append(list.Items, Item{Title: fmt.Sprintf("item %02d", i)})
+	}
+	size := image.Pt(20, 5)
+	tests := []struct {
+		position int
+		want     string
+	}{{0, "item 00"}, {4, "item 04"}, {12, "item 12"}, {99, "item 19"}, {3, "item 03"}, {-5, "item 00"}}
+	for _, test := range tests {
+		list.Cursor.MoveTo(test.position, len(list.Items), size.Y)
+		block := list.Draw(palette, size, true)
+		requireSize(t, block, size)
+		if !strings.Contains(plain(block), "▸ "+test.want) {
+			t.Errorf("moving to %d does not show %q selected:\n%s", test.position, test.want, plain(block))
+		}
+	}
+}
+
+func TestRowTargetsKnowTheirIndex(t *testing.T) {
+	list := List{ID: "list", Items: make([]Item, 20)}
+	list.Cursor.MoveTo(12, 20, 5)
+	target, _ := list.Draw(palette, image.Pt(20, 5), true).TargetAt(image.Pt(2, 0))
+	if target.ID != "list" || target.Index != 8 {
+		t.Errorf("got %+v, want row 8 of list", target)
+	}
+}
+
+func TestEmptyListAndTable(t *testing.T) {
+	var cursor Cursor
+	cursor.MoveBy(1, 0, 5)
+	if cursor.Position() != 0 {
+		t.Errorf("position = %d, want 0", cursor.Position())
+	}
+	List{}.Draw(palette, image.Pt(20, 5), true)
+	Table{Columns: []string{"NAME"}}.Draw(palette, image.Pt(20, 5), true)
+}
+
+func TestTableAlignsColumns(t *testing.T) {
+	table := Table{Columns: []string{"NAME", "VERSÃO"}, Rows: [][]string{{"alpha", "1.21"}, {"instância", "1.20"}}}
+	want := "  NAME       VERSÃO     \n────────────────────────\n▸ alpha      1.21       \n  instância  1.20       "
+	if got := plain(table.Draw(palette, image.Pt(24, 4), true)); got != want {
+		t.Errorf("got:\n%s\nwant:\n%s", got, want)
+	}
+}
+
+func TestProgress(t *testing.T) {
+	tests := map[string]struct {
+		progress Progress
+		filled   int
+		percent  string
+	}{
+		"empty":         {Progress{Done: 0, Total: 10}, 0, "  0%"},
+		"half":          {Progress{Done: 5, Total: 10}, 10, " 50%"},
+		"complete":      {Progress{Done: 10, Total: 10}, 20, "100%"},
+		"beyond":        {Progress{Done: 11, Total: 10}, 20, "100%"},
+		"unknown total": {Progress{Done: 3}, 0, "  0%"},
+	}
+	for name, test := range tests {
+		t.Run(name, func(t *testing.T) {
+			got := plain(test.progress.Draw(palette, 20))
+			if strings.Count(got, "█") != test.filled || !strings.Contains(got, test.percent) {
+				t.Errorf("got:\n%s", got)
+			}
+		})
+	}
+}

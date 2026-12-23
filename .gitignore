@@ -47,4 +47,6 @@ __pycache__/
 # Go build output
 /elo
 /elo.exe
+/elo-gallery
+/elo-gallery.exe
 /dist/

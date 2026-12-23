@@ -1,0 +1,32 @@
+package widget
+
+import (
+	"image"
+	"strings"
+
+	"charm.land/lipgloss/v2"
+
+	"github.com/3nderXP/elo/internal/tui/theme"
+)
+
+type Item struct {
+	Title  string
+	Detail string
+}
+
+// List lets the user choose one item. The detail is aligned to the right.
+type List struct {
+	ID     string
+	Items  []Item
+	Cursor Cursor
+}
+
+func (l List) Draw(palette theme.Palette, size image.Point, focused bool) Block {
+	rows := make([]string, len(l.Items))
+	for i, item := range l.Items {
+		const markerAndScrollBar = 3
+		space := size.X - markerAndScrollBar - lipgloss.Width(item.Title) - lipgloss.Width(item.Detail)
+		rows[i] = item.Title + strings.Repeat(" ", max(1, space)) + item.Detail
+	}
+	return drawRows(palette, l.ID, rows, l.Cursor, size, focused)
+}

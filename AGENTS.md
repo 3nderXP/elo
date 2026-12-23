@@ -18,7 +18,7 @@ Mandatory for every LLM. Full rules and examples: `specs/code-style.md`.
 4. **Object calisthenics** — shallow nesting, no `else`, domain types instead of
    bare strings, no abbreviations.
 5. **Modern and efficient** — current idioms of each language; check the official
-   documentation; no repeated disk or network work.
+   documentation, linked in `specs/references.md`; no repeated disk or network work.
 6. **Every language** — text shown to the user lives in `internal/i18n`, in
    English and Brazilian Portuguese, never inside other packages. See
    `specs/localization.md`.

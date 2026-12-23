@@ -16,13 +16,25 @@ func rejectArguments(_ *cobra.Command, args []string) error {
 	return unexpectedArgumentError{argument: args[0]}
 }
 
-func requireOne(argument string) cobra.PositionalArgs {
+func requireAll(arguments ...string) cobra.PositionalArgs {
 	return func(_ *cobra.Command, args []string) error {
-		if len(args) == 0 {
-			return missingArgumentError{argument: argument}
+		if len(args) < len(arguments) {
+			return missingArgumentError{argument: arguments[len(args)]}
 		}
-		if len(args) > 1 {
-			return unexpectedArgumentError{argument: args[1]}
+		if len(args) > len(arguments) {
+			return unexpectedArgumentError{argument: args[len(arguments)]}
+		}
+		return nil
+	}
+}
+
+func requireBetween(first string, minimum, maximum int) cobra.PositionalArgs {
+	return func(_ *cobra.Command, args []string) error {
+		if len(args) < minimum {
+			return missingArgumentError{argument: first}
+		}
+		if len(args) > maximum {
+			return unexpectedArgumentError{argument: args[maximum]}
 		}
 		return nil
 	}

@@ -65,6 +65,60 @@ Data previously removed by replace mode cannot be restored.`,
 			Details: `Show the active instance and check the managed links and backups. The exit code
 is 1 when something does not match.`,
 		},
+		Addons: CommandHelp{
+			Summary: "Search and manage the addons of an instance",
+			Details: `Search and manage mods, resource packs, and shaders of an instance.`,
+		},
+		SearchAddons: CommandHelp{
+			Summary: "Search public projects",
+			Details: `Search public projects. Types: mod, modpack, resourcepack, shader.
+
+The instance filters by Minecraft version, and also by loader when the type is
+mod. Without --instance, the active one is used.`,
+		},
+		InstallAddon: CommandHelp{
+			Summary: "Install an addon and what it needs",
+			Details: `Install a compatible addon and the addons it requires. The plan is shown before
+anything changes. Existing files are never overwritten, and a file that is
+already the right one is reused.
+
+A shader requires --platform iris or --platform optifine.`,
+		},
+		ListAddons: CommandHelp{
+			Summary: "List the addons of an instance",
+			Details: `List the addons of an instance. The state is managed, modified, missing, or
+external, which is a file that Elo does not manage.`,
+		},
+		AdoptAddon: CommandHelp{
+			Summary: "Start to manage a file that is already in an instance",
+			Details: `Start to manage a file directly inside mods, resourcepacks, or shaderpacks. It is
+not moved or copied.`,
+		},
+		RemoveAddon: CommandHelp{
+			Summary: "Remove an addon from an instance",
+			Details: `Remove an addon that Elo manages. --file removes one exact file, even when it is
+external or modified. --remove-orphans also offers to remove dependencies that
+nothing needs anymore.
+
+When other addons require it, Elo lists them and asks again. --yes does not
+accept this question; --force does, and the other addons may stop working.`,
+		},
+		Provider: CommandHelp{
+			Summary: "Show or change the preferred provider",
+			Details: `Show, list, or change the provider used to search and install addons.`,
+		},
+		ShowProvider: CommandHelp{
+			Summary: "Show the preferred provider",
+			Details: `Show the preferred provider.`,
+		},
+		ListProviders: CommandHelp{
+			Summary: "List the available providers",
+			Details: `List the available providers.`,
+		},
+		SetProvider: CommandHelp{
+			Summary: "Change the preferred provider",
+			Details: `Change the preferred provider.`,
+		},
 	},
 	Help: HelpMessages{
 		Usage:       "Usage:",
@@ -86,6 +140,15 @@ is 1 when something does not match.`,
 		Loader:           "mod `loader`, such as fabric or neoforge",
 		Mode:             "what to do with existing directories: backup or replace",
 		ResetFirst:       "Restore the original directories first if the instance is active",
+		AddonType:        "addon `type`: mod, modpack, resourcepack, or shader",
+		Instance:         "`name` of the instance",
+		Provider:         "`provider` of the addon",
+		Limit:            "`number` of results, from 1 to 100",
+		Platform:         "shader `platform`: iris or optifine",
+		DryRun:           "Show the plan without changing anything",
+		File:             "relative `path` of the file, such as mods/example.jar",
+		RemoveOrphans:    "Also remove dependencies that nothing needs anymore",
+		Force:            "Remove it even though other addons require it",
 	},
 	Prefixes: PrefixMessages{
 		Info:    "info:",
@@ -143,6 +206,92 @@ is 1 when something does not match.`,
 		NothingToReset: "Nothing to reset; Elo is not managing an instance.",
 		ConfirmReset:   "Stop managing this instance and restore the original directories?",
 		ResetCancelled: "Reset cancelled.",
+	},
+	Addons: AddonMessages{
+		IDColumn:        "ID",
+		SlugColumn:      "SLUG",
+		TypeColumn:      "TYPE",
+		NameColumn:      "NAME",
+		DownloadsColumn: "DOWNLOADS",
+		SourceColumn:    "SOURCE",
+		VersionColumn:   "VERSION",
+		StateColumn:     "STATE",
+		FileColumn:      "FILE",
+		KindColumn:      "KIND",
+		ActionColumn:    "ACTION",
+		NoneFound:       "No addons found.",
+		NoneInstalled:   "This instance has no addons.",
+
+		Managed:  "managed",
+		Modified: "modified",
+		Missing:  "missing",
+		External: "external",
+
+		Requested:  "addon",
+		Dependency: "dependency",
+		Download:   "download",
+		Keep:       "already managed",
+		Reuse:      "reuse verified",
+		Collide:    "collision",
+
+		Plan: func(addon, instance string) string {
+			return fmt.Sprintf("Installation plan for %s in %s:", addon, instance)
+		},
+		ConfirmInstall: func(addon, instance string) string {
+			return fmt.Sprintf("Install '%s' and required dependencies into '%s'?", addon, instance)
+		},
+		InstallCancelled: "Installation cancelled.",
+		Downloading: func(name string, number, total int) string {
+			return fmt.Sprintf("Downloading %d of %d: %s", number, total, name)
+		},
+		Reused: func(file string) string {
+			return "Reusing existing verified addon file: " + file
+		},
+		Installed: func(name, file string) string {
+			return fmt.Sprintf("Installed: %s (%s)", name, file)
+		},
+
+		ConfirmAdoption: func(file string) string {
+			return fmt.Sprintf("Adopt external addon file '%s' into Elo management?", file)
+		},
+		AdoptionCancelled: "Adoption cancelled.",
+		Adopted: func(file string) string {
+			return "Adopted: " + file
+		},
+
+		Dependents: func(name string) string {
+			return fmt.Sprintf("Other installed addons require '%s' and may stop working:", name)
+		},
+		ConfirmDependents: "Remove it even though other addons require it?",
+		ConfirmRemoval: func(name string) string {
+			return fmt.Sprintf("Permanently remove addon '%s'?", name)
+		},
+		RemovalCancelled: "Removal cancelled.",
+		Removed: func(name string) string {
+			return "Removed: " + name
+		},
+		OrphansKept: "Dependencies are kept; use --remove-orphans to remove the ones that nothing needs.",
+		NoOrphans:   "No orphaned dependencies found.",
+		Orphans:     "Orphaned dependencies:",
+		ConfirmOrphans: func(count int) string {
+			return fmt.Sprintf("Remove %d orphaned dependencies?", count)
+		},
+		OrphansRemoved: func(count int) string {
+			return fmt.Sprintf("Orphaned dependencies removed: %d", count)
+		},
+		CleanupCancelled: "The dependencies were kept.",
+		KeptOrphan: func(reason string) string {
+			return "Dependency kept. " + reason
+		},
+
+		Preferred: func(provider string) string {
+			return "Preferred provider: " + provider
+		},
+		Providers: "AVAILABLE PROVIDERS",
+		ConfirmProvider: func(provider string) string {
+			return fmt.Sprintf("Set '%s' as the preferred provider?", provider)
+		},
+		ProviderCancelled: "Provider change cancelled.",
 	},
 	Status: StatusMessages{
 		Minecraft: func(path string) string {
@@ -336,5 +485,54 @@ and its edges to resize it.`,
 			return cause + "\nThe operation stopped halfway, but no backup was discarded. Run the same command again to continue, or 'elo instances reset' to go back."
 		},
 		Inconsistent: "Some links do not match Elo's records. See the STATE column.",
+
+		InvalidAddonType: "Invalid type: use mod, modpack, resourcepack, or shader.",
+		InvalidPlatform:  "--platform must be iris or optifine.",
+		InvalidLimit:     "--limit must be between 1 and 100.",
+		InvalidAddonPath: "Use a file directly inside an addon folder, such as mods/example.jar.",
+		UnknownProvider: func(name string) string {
+			return "Provider is not available: " + name
+		},
+		ProviderFailed: func(provider, cause string) string {
+			return fmt.Sprintf("%s did not answer as expected. Check your connection and try again. %s", provider, cause)
+		},
+		ProjectNotFound: func(text string) string {
+			return "Not found on the provider: " + text
+		},
+		NoCompatibleRelease: func(name string) string {
+			return name + " has no version compatible with this instance."
+		},
+		ShaderPlatformNeeded: "A shader requires --platform iris or --platform optifine.",
+		PlatformNotAllowed:   "--platform is only for shaders.",
+		UnsupportedAddonType: func(name, kind string) string {
+			return fmt.Sprintf("Elo cannot install '%s' yet: its type is %s.", name, kind)
+		},
+		Collision: func(files []string) string {
+			return "Other files have the same names and will not be overwritten. Move them elsewhere and try again:\n  " + strings.Join(files, "\n  ")
+		},
+		CorruptDownload: func(name string) string {
+			return fmt.Sprintf("The download of '%s' did not match the file announced by the provider, so it was discarded. Try again.", name)
+		},
+		AddonChanged: func(file string) string {
+			return file + " changed after it was checked. Try again."
+		},
+		AddonNotInstalled: func(text string) string {
+			return "Addon is not installed: " + text
+		},
+		NotRegularFile: func(file string) string {
+			return "There is no regular file in " + file + "."
+		},
+		AlreadyManaged: func(file string) string {
+			return "Elo already manages this file: " + file
+		},
+		AddonModified: func(file string) string {
+			return fmt.Sprintf("%s was modified after it was installed. To remove it anyway, use --file %s.", file, file)
+		},
+		InvalidRegistryEntry: func(key string) string {
+			return "addons.conf has an invalid file name for " + key + "."
+		},
+		StillRequired: "Other addons require it. Use --force to remove it anyway.",
+		AddonOrFile:   "Provide either <id-or-slug> or --file, and not both.",
+		Interrupted:   "Interrupted. Nothing was changed.",
 	},
 }

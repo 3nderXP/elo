@@ -31,18 +31,16 @@ ELO_TEST_EXECUTABLE="$PWD/elo" ./tests/test_elo.sh test_version_command
 Without `ELO_TEST_EXECUTABLE` they test `elo.sh`. When a command is ported, add its
 tests to the "Shared tests already ported" step of `ci.yml`.
 
-`test_provider.sh` and `test_mrpack.sh` replace `curl` with an offline fake. The Go
-program does not run `curl`, so #44 must add a fake Modrinth server before they can
-test it.
+`tests/fake_modrinth.py` is a local server that stands in for Modrinth. Any Elo
+executable uses it through `ELO_MODRINTH_API`. `test_provider.sh` starts it and also
+accepts the names of the tests to run. `test_mrpack.sh` still replaces `curl` with a
+fake, which the Go program does not run; #45 must move it to the server.
 
 ### Behavior without shared tests
 
 The port must add Go tests for these, because the shared tests do not cover them:
 
-- recovery after a download fails;
-- confirmation answered at a terminal instead of with `--yes`;
-- `instances version --remove-incompatible` and `addons search --limit`;
-- the addon integrity cache, tested only through Bash functions;
+- `instances version --remove-incompatible`;
 - the interactive interface, tested only through Bash functions. Instances, setup,
   and status are done, in `internal/tui/app_test.go`;
 - `update` and `uninstall`, tested only through the Bash installer.

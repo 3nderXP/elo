@@ -5,7 +5,7 @@
 ├── config.conf
 ├── state.conf
 ├── instances/<instance-name>/{instance.conf,addons.conf,mods,resourcepacks,shaderpacks,config,saves,<MANAGED_PATHS>}
-├── cache/addons/<instance-name>/<addon-key-hash>.conf
+├── cache/addons/<instance-name>/integrity.conf
 └── backups/original/<folder>.bak
 ```
 
@@ -26,11 +26,13 @@ Instances imported from `.mrpack` files also record `MODPACK_NAME`,
 Imported direct addon files are added to
 `addons.conf`; nested configuration files remain instance data.
 
-`cache/addons` contains derived integrity results for managed addon files. Each
-entry records a schema version, addon key, expected and observed SHA-512,
-portable file fingerprint, and last displayed state. Cache files are parsed as
-data, written atomically, invalidated on registry changes, and removed with
-their instance. They are never authoritative for destructive operations.
+`cache/addons/<instance>/integrity.conf` has one line for each managed addon:
+`<addon-key>=<size>:<modification-time>:<SHA-512>`. A list hashes a file again only
+when its size or modification time changed. It is written only when it changes, is
+removed with the instance, and is never authoritative for destructive operations. The
+Bash version keeps its own `<addon-key-hash>.conf` files in the same directory; both
+can be deleted at any time.
+
 Each instance may store comma-separated `MANAGED_PATHS` for exact root files or
 trees supplied by a modpack. These paths are linked, backed up and restored like
 the standard managed folders.

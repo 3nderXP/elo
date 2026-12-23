@@ -28,10 +28,8 @@ internal/storage   Elo's files on disk: paths, parsing, atomic writes
 internal/platform  differences between Linux, macOS, and Windows
 ```
 
-A package is created together with its first real code, never empty. Today only
-`cmd/elo`, `internal/cli`, `internal/explain`, `internal/i18n`,
-`internal/instance`, `internal/link`, `internal/platform`, `internal/settings`,
-`internal/storage`, and `internal/tui` exist.
+A package is created together with its first real code, never empty.
+`internal/modpack` and `internal/update` do not exist yet.
 
 ### Dependency direction
 

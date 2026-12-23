@@ -19,7 +19,7 @@ func (a App) newActivateInstanceCommand() *cobra.Command {
 		Short:   a.Messages.Commands.ActivateInstance.Summary,
 		Long:    a.Messages.Commands.ActivateInstance.Details,
 		Example: activateExamples,
-		Args:    requireOne("<name>"),
+		Args:    requireAll("<name>"),
 		RunE: func(_ *cobra.Command, args []string) error {
 			return a.activateInstance(args[0], mode, assumeYes)
 		},

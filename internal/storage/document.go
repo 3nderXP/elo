@@ -43,6 +43,19 @@ func (d Document) Value(key string) string {
 	return ""
 }
 
+// Values returns every pair. It suits files with many keys, where looking for each one
+// would read the lines again and again.
+func (d Document) Values() map[string]string {
+	values := make(map[string]string, len(d.lines))
+	for _, line := range d.lines {
+		key, value, found := strings.Cut(line, "=")
+		if _, repeated := values[key]; found && !repeated {
+			values[key] = unquote(value)
+		}
+	}
+	return values
+}
+
 func (d *Document) Set(key, value string) error {
 	if strings.Contains(value, "\n") {
 		return NewlineInValueError{}

@@ -3,10 +3,12 @@
 package cli
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"time"
 
+	"github.com/3nderXP/elo/internal/addon"
 	"github.com/3nderXP/elo/internal/explain"
 	"github.com/3nderXP/elo/internal/i18n"
 	"github.com/3nderXP/elo/internal/instance"
@@ -26,7 +28,9 @@ type App struct {
 	Home     storage.Home
 	Now      func() time.Time
 	Files    link.Files
-	Console  Console
+	// Providers has the public catalogs of addons.
+	Providers addon.Providers
+	Console   Console
 	// OpenInterface runs the interactive interface until the user leaves.
 	OpenInterface func() error
 }
@@ -38,7 +42,7 @@ func (a App) Run(args []string) int {
 	root.SetOut(a.Console.Stdout)
 	root.SetErr(a.Console.Stderr)
 
-	err := root.Execute()
+	err := root.ExecuteContext(context.Background())
 	if err == nil {
 		return exitOK
 	}

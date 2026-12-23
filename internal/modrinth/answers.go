@@ -1,0 +1,113 @@
+package modrinth
+
+import (
+	"errors"
+	"net/http"
+	"strings"
+	"unicode"
+
+	"github.com/3nderXP/elo/internal/addon"
+)
+
+type hit struct {
+	ID        string `json:"project_id"`
+	Slug      string `json:"slug"`
+	Type      string `json:"project_type"`
+	Title     string `json:"title"`
+	Downloads int    `json:"downloads"`
+}
+
+func (h hit) result() addon.Result {
+	found := project{ID: h.ID, Slug: h.Slug, Type: h.Type, Title: h.Title}
+	return addon.Result{Project: found.project(), Downloads: h.Downloads}
+}
+
+type project struct {
+	ID    string `json:"id"`
+	Slug  string `json:"slug"`
+	Type  string `json:"project_type"`
+	Title string `json:"title"`
+}
+
+func (p project) project() addon.Project {
+	return addon.Project{
+		ID:   printable(p.ID),
+		Slug: printable(p.Slug),
+		Name: printable(p.Title),
+		Type: addon.Type(printable(p.Type)),
+	}
+}
+
+type version struct {
+	ID           string       `json:"id"`
+	ProjectID    string       `json:"project_id"`
+	Number       string       `json:"version_number"`
+	Loaders      []string     `json:"loaders"`
+	Files        []file       `json:"files"`
+	Dependencies []dependency `json:"dependencies"`
+}
+
+type file struct {
+	Address   string `json:"url"`
+	Name      string `json:"filename"`
+	IsPrimary bool   `json:"primary"`
+	Hashes    struct {
+		SHA512 string `json:"sha512"`
+	} `json:"hashes"`
+}
+
+type dependency struct {
+	ProjectID string `json:"project_id"`
+	VersionID string `json:"version_id"`
+	Kind      string `json:"dependency_type"`
+}
+
+func (v version) release() addon.Release {
+	main := v.mainFile()
+	release := addon.Release{
+		ID:        printable(v.ID),
+		ProjectID: printable(v.ProjectID),
+		Number:    printable(v.Number),
+		Loaders:   v.Loaders,
+		File:      addon.RemoteFile{Name: main.Name, Address: main.Address, SHA512: main.Hashes.SHA512},
+	}
+	for _, needed := range v.Dependencies {
+		// Some have only the name of a file outside of Modrinth.
+		if needed.Kind == "required" && needed.ProjectID+needed.VersionID != "" {
+			release.Dependencies = append(release.Dependencies, addon.Dependency{
+				ProjectID: needed.ProjectID,
+				ReleaseID: needed.VersionID,
+			})
+		}
+	}
+	return release
+}
+
+// mainFile returns the file marked as primary, or the first one when none is.
+func (v version) mainFile() file {
+	for _, candidate := range v.Files {
+		if candidate.IsPrimary {
+			return candidate
+		}
+	}
+	if len(v.Files) == 0 {
+		return file{}
+	}
+	return v.Files[0]
+}
+
+// printable drops what could control the terminal or break a line of a .conf file.
+// Anyone can choose the name of a project.
+func printable(text string) string {
+	return strings.TrimSpace(strings.Map(func(character rune) rune {
+		if unicode.IsControl(character) || unicode.Is(unicode.Cf, character) {
+			return -1
+		}
+		return character
+	}, text))
+}
+
+func isNotFound(err error) bool {
+	status, ok := errors.AsType[statusError](err)
+	return ok && status.code == http.StatusNotFound
+}

@@ -197,6 +197,18 @@ Modpack installation reports archive download, per-file progress, and override
 application stages. The plan labels indexed files as `Files to download` until
 their verified downloads complete.
 
+In the Go version, installing downloads and verifies every file before it changes the
+instance, so a failure or an interruption leaves it as it was. A managed addon whose
+file is missing is downloaded again by `install`, and `remove` only takes it out of
+the registry. A download without a SHA-512 is refused. The question about dependents
+and the regular one are separate, and the declined cleanup of orphans is not a
+failure. Installing also brings back missing dependencies of what is already managed. A
+file that the user adopted or asked for never becomes an orphan. Orphans that were
+modified are kept with everything they need, and missing ones only leave the registry.
+If the addon or its dependents change after the question, nothing is removed.
+`ELO_MODRINTH_API` selects another address for the Modrinth API, for tests.
+Modpacks are not supported until #45.
+
 `addons remove --remove-orphans` computes reachability from every remaining
 direct addon using persisted required-dependency edges. Only unreachable dependency
 entries with matching SHA-512 are offered for removal. Modified, missing,

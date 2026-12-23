@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/3nderXP/elo/internal/addon"
 	"github.com/3nderXP/elo/internal/i18n"
 	"github.com/3nderXP/elo/internal/platform"
 	"github.com/3nderXP/elo/internal/storage"
@@ -30,6 +31,7 @@ type session struct {
 	language i18n.Language
 	home     storage.Home
 	answer   string
+	provider fakeProvider
 }
 
 func newSession(t *testing.T) session {
@@ -42,11 +44,12 @@ func newSession(t *testing.T) session {
 func (s session) run(args ...string) result {
 	var stdout, stderr bytes.Buffer
 	app := App{
-		Version:  "v1.2.3",
-		Messages: i18n.MessagesIn(s.language),
-		Home:     s.home,
-		Now:      time.Now,
-		Files:    platform.Files{},
+		Version:   "v1.2.3",
+		Messages:  i18n.MessagesIn(s.language),
+		Home:      s.home,
+		Now:       time.Now,
+		Files:     platform.Files{},
+		Providers: addon.Providers{"modrinth": s.provider},
 		Console: Console{
 			Input:  fakeInput{Reader: strings.NewReader(s.answer), terminal: s.answer != ""},
 			Stdout: &stdout,

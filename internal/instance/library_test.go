@@ -118,7 +118,7 @@ func TestListReadsWhatIsOnDisk(t *testing.T) {
 	}
 }
 
-func TestRemovalChangesNothingUntilApplied(t *testing.T) {
+func TestRemoveDeletesOnlyOneInstance(t *testing.T) {
 	library, home := newLibrary(t)
 	create(t, library, "alpha")
 	create(t, library, "beta")
@@ -127,14 +127,7 @@ func TestRemovalChangesNothingUntilApplied(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	removal, err := library.PlanRemoval("alpha")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err := os.Stat(home.InstanceDirectory("alpha")); err != nil {
-		t.Fatal("planning removed the instance")
-	}
-	if err := removal.Apply(); err != nil {
+	if err := library.Remove("alpha"); err != nil {
 		t.Fatal(err)
 	}
 	for _, path := range []string{home.InstanceDirectory("alpha"), cache} {
@@ -142,26 +135,20 @@ func TestRemovalChangesNothingUntilApplied(t *testing.T) {
 			t.Errorf("%s still exists", path)
 		}
 	}
-	if _, err := os.Stat(home.InstanceDirectory("beta")); err != nil {
+	if !library.Contains("beta") {
 		t.Error("another instance was removed")
 	}
 }
 
-func TestRemovalRefusesTheActiveInstance(t *testing.T) {
-	library, home := newLibrary(t)
-	create(t, library, "alpha")
-	activate(t, home, "alpha")
-	_, err := library.PlanRemoval("alpha")
-	if _, refused := errors.AsType[ActiveError](err); !refused {
-		t.Errorf("got %v, want ActiveError", err)
-	}
-}
-
-func TestRemovalRefusesAMissingInstance(t *testing.T) {
+func TestContainsRequiresTheExactName(t *testing.T) {
 	library, _ := newLibrary(t)
-	_, err := library.PlanRemoval("alpha")
-	if _, refused := errors.AsType[NotFoundError](err); !refused {
-		t.Errorf("got %v, want NotFoundError", err)
+	create(t, library, "alpha")
+	if !library.Contains("alpha") {
+		t.Error("alpha was not found")
+	}
+	// On macOS and Windows, this is also the name of the same directory.
+	if library.Contains("Alpha") {
+		t.Error("Alpha was accepted as another name of alpha")
 	}
 }
 

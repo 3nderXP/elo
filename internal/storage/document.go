@@ -4,8 +4,13 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 )
+
+// LinkedKeyPrefix starts the keys of the state file that tell which instance a
+// path is linked to.
+const LinkedKeyPrefix = "LINKED_"
 
 type NewlineInValueError struct{}
 
@@ -54,6 +59,22 @@ func (d *Document) Set(key, value string) error {
 		d.lines = append(d.lines, prefix+value)
 	}
 	return nil
+}
+
+func (d *Document) Unset(key string) {
+	d.lines = slices.DeleteFunc(d.lines, func(line string) bool {
+		return strings.HasPrefix(line, key+"=")
+	})
+}
+
+func (d Document) Keys() []string {
+	var keys []string
+	for _, line := range d.lines {
+		if key, _, found := strings.Cut(line, "="); found {
+			keys = append(keys, key)
+		}
+	}
+	return keys
 }
 
 // Write replaces the file in one step, so a reader never sees half of it.

@@ -1,6 +1,6 @@
 # Current limitations
 
-- No concurrent-process lock or transaction journal
+- No transaction journal; only the Go version has a lock between processes
 - No user-facing rollback command
 - One configured `.minecraft` directory
 - Root instance files and pack-managed trees (`options.txt`, `servers.dat`,

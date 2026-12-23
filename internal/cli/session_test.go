@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/3nderXP/elo/internal/i18n"
+	"github.com/3nderXP/elo/internal/platform"
 	"github.com/3nderXP/elo/internal/storage"
 )
 
@@ -45,6 +46,7 @@ func (s session) run(args ...string) result {
 		Messages: i18n.MessagesIn(s.language),
 		Home:     s.home,
 		Now:      time.Now,
+		Files:    platform.Files{},
 		Console: Console{
 			Input:  fakeInput{Reader: strings.NewReader(s.answer), terminal: s.answer != ""},
 			Stdout: &stdout,

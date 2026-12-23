@@ -7,6 +7,7 @@ import (
 
 	"github.com/3nderXP/elo/internal/cli"
 	"github.com/3nderXP/elo/internal/i18n"
+	"github.com/3nderXP/elo/internal/platform"
 	"github.com/3nderXP/elo/internal/storage"
 )
 
@@ -24,6 +25,7 @@ func main() {
 		Messages: i18n.MessagesIn(i18n.Detect(os.Getenv)),
 		Home:     home,
 		Now:      time.Now,
+		Files:    platform.Files{},
 		Console: cli.Console{
 			Input:  cli.FileInput{File: os.Stdin},
 			Stdout: os.Stdout,

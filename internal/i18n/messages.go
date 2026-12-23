@@ -8,18 +8,22 @@ type Messages struct {
 	Confirmation ConfirmationMessages
 	Setup        SetupMessages
 	Instances    InstanceMessages
+	Status       StatusMessages
 	Errors       ErrorMessages
 }
 
 type CommandMessages struct {
-	Root           CommandHelp
-	Help           CommandHelp
-	Version        CommandHelp
-	Init           CommandHelp
-	Instances      CommandHelp
-	CreateInstance CommandHelp
-	ListInstances  CommandHelp
-	RemoveInstance CommandHelp
+	Root             CommandHelp
+	Help             CommandHelp
+	Version          CommandHelp
+	Init             CommandHelp
+	Instances        CommandHelp
+	CreateInstance   CommandHelp
+	ListInstances    CommandHelp
+	RemoveInstance   CommandHelp
+	ActivateInstance CommandHelp
+	ResetInstances   CommandHelp
+	Status           CommandHelp
 }
 
 // CommandHelp has the line shown in lists of commands and the full explanation.
@@ -46,6 +50,8 @@ type FlagMessages struct {
 	MinecraftPath    string
 	MinecraftVersion string
 	Loader           string
+	Mode             string
+	ResetFirst       string
 }
 
 type PrefixMessages struct {
@@ -75,6 +81,46 @@ type InstanceMessages struct {
 	Removed          func(name string) string
 	ConfirmRemoval   func(name string) string
 	RemovalCancelled string
+
+	Activated           func(name string) string
+	ConfirmActivation   func(name string) string
+	ConfirmSwitch       func(previous, name string) string
+	ConfirmReplacement  func(name string, paths []string) string
+	ActivationCancelled string
+	IgnoredPaths        func(paths []string) string
+
+	Reset          string
+	NothingToReset string
+	ConfirmReset   string
+	ResetCancelled string
+}
+
+type StatusMessages struct {
+	Minecraft      func(path string) string
+	ActiveInstance func(name string) string
+	FolderColumn   string
+	LinkColumn     string
+	OriginalColumn string
+	StateColumn    string
+	Originals      OriginalMessages
+	States         StateMessages
+}
+
+type OriginalMessages struct {
+	BackedUp string
+	Absent   string
+	Removed  string
+}
+
+type StateMessages struct {
+	Linked           string
+	BrokenLink       string
+	DivergentLink    string
+	MissingLink      string
+	InstanceMismatch string
+	ExternalLink     string
+	RealDirectory    string
+	Unmanaged        string
 }
 
 type ErrorMessages struct {
@@ -94,6 +140,26 @@ type ErrorMessages struct {
 	InstanceExists      func(name string) string
 	InstanceNotFound    func(name string) string
 	InstanceActive      func(name string) string
+
+	NoMinecraftPath    func(file string) string
+	InvalidManagedPath func(path string) string
+	InvalidMode        string
+	ForeignLink        func(path, target string) string
+	ReplacedLink       func(path string) string
+	UnexpectedFile     func(path string) string
+	BlockedParent      func(path string) string
+	BackupExists       func(path, backup string) string
+	BackupMissing      func(path, backup string) string
+	UnknownOriginal    func(path, original string) string
+	ChangedMeanwhile   func(path string) string
+	Overlap            func(path, other string) string
+	MinecraftChanged   func(recorded, configured string) string
+	InterruptedMove    func(path, aside string) string
+	LinksUnsupported   func(directory, cause string) string
+	Busy               string
+	PartialReset       string
+	Incomplete         func(cause string) string
+	Inconsistent       string
 }
 
 var catalogs = map[Language]Messages{

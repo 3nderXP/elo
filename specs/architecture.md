@@ -29,7 +29,8 @@ internal/platform  differences between Linux, macOS, and Windows
 
 A package is created together with its first real code, never empty. Today only
 `cmd/elo`, `internal/cli`, `internal/i18n`, `internal/instance`,
-`internal/settings`, `internal/storage`, and the drawing part of `internal/tui` exist.
+`internal/link`, `internal/platform`, `internal/settings`, `internal/storage`, and
+the drawing part of `internal/tui` exist.
 
 ### Dependency direction
 
@@ -57,6 +58,7 @@ A new module needs a reason in the pull request. Accepted:
 | --- | --- |
 | `github.com/spf13/cobra` | Nested commands, flags, and help |
 | `github.com/spf13/pflag` | Cobra's flag errors, needed to translate them |
+| `golang.org/x/sys` | File locks on Windows |
 | `golang.org/x/term` | Tells whether a person can answer a question |
 | `charm.land/bubbletea/v2`, `lipgloss/v2` | Interactive interface |
 | `github.com/charmbracelet/colorprofile`, `x/ansi` | What colors a terminal shows, and cutting styled text; already required by the two above |

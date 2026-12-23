@@ -31,6 +31,10 @@ type confirmationNeededError struct {
 
 func (e confirmationNeededError) Error() string { return "confirmation needed: " + e.question }
 
+type inconsistentError struct{}
+
+func (inconsistentError) Error() string { return "links do not match the records" }
+
 type cancelledError struct {
 	message string
 }

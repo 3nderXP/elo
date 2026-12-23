@@ -43,7 +43,18 @@ jobs:
         if: runner.os != 'Windows'
         env:
           ELO_TEST_EXECUTABLE: ${{ github.workspace }}/elo
-        run: ./tests/test_elo.sh test_version_command test_instance_records
+        run: >-
+          ./tests/test_elo.sh
+          test_version_command
+          test_instance_records
+          test_instance_lifecycle
+          test_replace_mode
+          test_foreign_symlink_is_protected
+          test_remove_requires_reset
+          test_paths_with_spaces
+          test_confirmation_is_required
+          test_switch_releases_old_paths
+          test_reset_requires_minecraft_directory
 
   bash:
     name: Bash

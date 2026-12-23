@@ -2,6 +2,7 @@ package cli
 
 import (
 	"cmp"
+	"errors"
 	"fmt"
 
 	"github.com/spf13/cobra"
@@ -11,7 +12,8 @@ import (
 
 const (
 	createExamples = "  elo instances create fabric-1_21 --version 1.21 --loader fabric"
-	removeExamples = "  elo instances remove fabric-1_21"
+	removeExamples = `  elo instances remove fabric-1_21
+  elo instances remove fabric-1_21 --reset`
 
 	instanceRow = "%-24s %-12s %-12s %s\n"
 )
@@ -24,7 +26,13 @@ func (a App) newInstancesCommand() *cobra.Command {
 		Args:  rejectUnknownCommand,
 		RunE:  showHelp,
 	}
-	command.AddCommand(a.newCreateInstanceCommand(), a.newListInstancesCommand(), a.newRemoveInstanceCommand())
+	command.AddCommand(
+		a.newActivateInstanceCommand(),
+		a.newCreateInstanceCommand(),
+		a.newListInstancesCommand(),
+		a.newRemoveInstanceCommand(),
+		a.newResetInstancesCommand(),
+	)
 	return command
 }
 
@@ -93,7 +101,7 @@ func (a App) listInstances() error {
 }
 
 func (a App) newRemoveInstanceCommand() *cobra.Command {
-	var assumeYes bool
+	var resetFirst, assumeYes bool
 	command := &cobra.Command{
 		Use:     "remove <name>",
 		Short:   a.Messages.Commands.RemoveInstance.Summary,
@@ -101,19 +109,26 @@ func (a App) newRemoveInstanceCommand() *cobra.Command {
 		Example: removeExamples,
 		Args:    requireOne("<name>"),
 		RunE: func(_ *cobra.Command, args []string) error {
-			return a.removeInstance(args[0], assumeYes)
+			return a.removeInstance(args[0], resetFirst, assumeYes)
 		},
 	}
+	command.Flags().BoolVar(&resetFirst, "reset", false, a.Messages.Flags.ResetFirst)
 	command.Flags().BoolVar(&assumeYes, "yes", false, a.Messages.Flags.Yes)
 	return command
 }
 
-func (a App) removeInstance(text string, assumeYes bool) error {
+func (a App) removeInstance(text string, resetFirst, assumeYes bool) error {
 	name, err := instance.ParseName(text)
 	if err != nil {
 		return err
 	}
-	removal, err := a.library().PlanRemoval(name)
+	removal, err := a.links().PlanRemoval(name)
+	if _, active := errors.AsType[instance.ActiveError](err); active && resetFirst {
+		if err := a.resetInstances(assumeYes); err != nil {
+			return err
+		}
+		removal, err = a.links().PlanRemoval(name)
+	}
 	if err != nil {
 		return err
 	}

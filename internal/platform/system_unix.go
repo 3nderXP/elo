@@ -1,0 +1,33 @@
+//go:build unix
+
+package platform
+
+import (
+	"errors"
+	"os"
+	"syscall"
+)
+
+const (
+	// errOtherDisk is what a rename returns when the destination is on another disk.
+	errOtherDisk = syscall.EXDEV
+	errLocked    = syscall.EWOULDBLOCK
+)
+
+func lockFile(file *os.File) error {
+	return syscall.Flock(int(file.Fd()), syscall.LOCK_EX|syscall.LOCK_NB)
+}
+
+// syncDirectory makes sure that new names in a directory are on the disk.
+func syncDirectory(path string) error {
+	directory, err := os.Open(path)
+	if err != nil {
+		return err
+	}
+	err = directory.Sync()
+	// Some network and FUSE disks cannot do it.
+	if errors.Is(err, syscall.EINVAL) || errors.Is(err, errors.ErrUnsupported) {
+		err = nil
+	}
+	return errors.Join(err, directory.Close())
+}

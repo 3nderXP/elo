@@ -19,7 +19,7 @@ func (a App) newRootCommand() *cobra.Command {
 	root.SetVersionTemplate(versionTemplate)
 	root.SetUsageTemplate(usageTemplate(a.Messages.Help))
 	root.SetHelpCommand(a.newHelpCommand())
-	root.AddCommand(a.newInitCommand(), a.newInstancesCommand(), a.newVersionCommand())
+	root.AddCommand(a.newInitCommand(), a.newInstancesCommand(), a.newStatusCommand(), a.newVersionCommand())
 	return root
 }
 

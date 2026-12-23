@@ -2,10 +2,13 @@
 package settings
 
 import (
+	"cmp"
 	"errors"
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
+	"strings"
 
 	"github.com/3nderXP/elo/internal/storage"
 )
@@ -16,11 +19,15 @@ const (
 	keyManagedFolders    = "MANAGED_FOLDERS"
 	keyPreferredProvider = "PREFERRED_PROVIDER"
 
-	defaultManagedFolders = "mods resourcepacks shaderpacks config saves"
+	defaultManagedFolders = "mods resourcepacks shaderpacks config " + SavesFolder
 	defaultProvider       = "modrinth"
 )
 
+// SavesFolder has the worlds of the user, so it is always managed.
+const SavesFolder = "saves"
+
 type Settings struct {
+	file     string
 	document storage.Document
 }
 
@@ -29,11 +36,41 @@ func Load(home storage.Home) (Settings, error) {
 	if errors.Is(err, fs.ErrNotExist) {
 		return Settings{}, NotInitializedError{}
 	}
-	return Settings{document: document}, err
+	return Settings{file: home.ConfigFile(), document: document}, err
 }
 
 func (s Settings) ActiveInstance() string {
 	return s.document.Value(keyActiveInstance)
+}
+
+func SetActiveInstance(home storage.Home, name string) error {
+	current, err := Load(home)
+	if err != nil {
+		return err
+	}
+	if err := current.document.Set(keyActiveInstance, name); err != nil {
+		return err
+	}
+	return current.document.Write(current.file)
+}
+
+func (s Settings) MinecraftDirectory() (string, error) {
+	path := s.document.Value(keyMinecraftPath)
+	if path == "" {
+		return "", MinecraftPathMissingError{File: s.file}
+	}
+	if info, err := os.Stat(path); err != nil || !info.IsDir() {
+		return "", DirectoryNotFoundError{Path: path}
+	}
+	return path, nil
+}
+
+func (s Settings) ManagedFolders() []string {
+	folders := strings.Fields(cmp.Or(s.document.Value(keyManagedFolders), defaultManagedFolders))
+	if slices.Contains(folders, SavesFolder) {
+		return folders
+	}
+	return append(folders, SavesFolder)
 }
 
 // Initialize prepares Elo to manage an existing Minecraft directory and returns
@@ -45,6 +82,9 @@ func Initialize(home storage.Home, minecraftPath string) (string, error) {
 	}
 	if _, err := os.Stat(home.ConfigFile()); err == nil {
 		return "", AlreadyInitializedError{Home: home}
+	}
+	if storage.Overlap(minecraftPath, string(home)) {
+		return "", storage.OverlapError{Path: minecraftPath, Other: string(home)}
 	}
 	config, err := initialConfig(minecraftPath)
 	if err != nil {

@@ -9,6 +9,7 @@ import (
 
 	"github.com/3nderXP/elo/internal/i18n"
 	"github.com/3nderXP/elo/internal/instance"
+	"github.com/3nderXP/elo/internal/link"
 	"github.com/3nderXP/elo/internal/storage"
 )
 
@@ -23,6 +24,7 @@ type App struct {
 	Messages i18n.Messages
 	Home     storage.Home
 	Now      func() time.Time
+	Files    link.Files
 	Console  Console
 }
 
@@ -38,11 +40,13 @@ func (a App) Run(args []string) int {
 		return exitOK
 	}
 	if cancelled, ok := errors.AsType[cancelledError](err); ok {
-		fmt.Fprintln(a.Console.Stderr, a.Messages.Prefixes.Warning, cancelled.message)
+		a.warn(cancelled.message)
 		return exitFailure
 	}
 
-	fmt.Fprintln(a.Console.Stderr, a.Messages.Prefixes.Error, describe(err, a.Messages))
+	for _, problem := range separate(err) {
+		fmt.Fprintln(a.Console.Stderr, a.Messages.Prefixes.Error, describe(problem, a.Messages))
+	}
 
 	if unknown, ok := errors.AsType[unknownCommandError](err); ok {
 		fmt.Fprintln(a.Console.Stderr, a.Messages.Help.SeeCommands(unknown.parent))
@@ -55,8 +59,16 @@ func (a App) library() instance.Library {
 	return instance.NewLibrary(a.Home, a.Now)
 }
 
+func (a App) links() link.Manager {
+	return link.NewManager(a.Home, a.library(), a.Files)
+}
+
 func (a App) inform(text string) {
 	fmt.Fprintln(a.Console.Stdout, a.Messages.Prefixes.Info, text)
+}
+
+func (a App) warn(text string) {
+	fmt.Fprintln(a.Console.Stderr, a.Messages.Prefixes.Warning, text)
 }
 
 // confirm returns nil only when the user, or --yes, accepted the question.

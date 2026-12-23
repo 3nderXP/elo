@@ -88,6 +88,13 @@ Exit codes: `0` success/consistent, `1` operational failure/inconsistency, and
 authorizes non-interactive execution. Flat instance and addon commands do not
 exist; unknown legacy forms return exit code `2` without compatibility aliases.
 
+In the Go version, activation in replace mode asks once and lists every path it will
+permanently delete, and warns about paths of the instance that it cannot link.
+`status` also reports `instance mismatch` for links that are not recorded or belong
+to another instance, `missing link` for a backup that nothing replaces, and explains
+an exit code of `1` on stderr. A reset that cannot release every path releases the
+others, explains each problem, keeps the instance active, and exits with `1`.
+
 `elo version` (aliases `--version` and `-v`) prints the installed Elo version
 and takes no options. Outside an installer-managed release the Bash version prints
 `unknown` and the Go version prints `development`.

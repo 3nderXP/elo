@@ -7,9 +7,12 @@ Read for every change:
 
 1. [Repository layout](repository-layout.md)
 2. [Development rules](development-rules.md)
-3. [Architecture](architecture.md)
-4. [Safety](safety.md)
-5. [Language and localization](localization.md)
+3. [Project tracking](project-tracking.md)
+4. [Code style](code-style.md)
+5. [Architecture](architecture.md)
+6. [Safety](safety.md)
+7. [Language and localization](localization.md)
+8. [References](references.md): official documentation of every tool
 
 Area-specific specs:
 
@@ -17,6 +20,7 @@ Area-specific specs:
 - [Storage](storage.md)
 - [Symlinks and backups](linking.md)
 - [CLI contract](cli-contract.md)
+- [Interactive interface](tui.md)
 - [Testing](testing.md)
 - [GitFlow and releases](release-management.md)
 - [Current limitations](limitations.md)

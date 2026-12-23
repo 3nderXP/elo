@@ -1,0 +1,38 @@
+package cli
+
+type unknownCommandError struct {
+	parent string
+	name   string
+}
+
+func (e unknownCommandError) Error() string { return "unknown command: " + e.name }
+
+type unexpectedArgumentError struct {
+	argument string
+}
+
+func (e unexpectedArgumentError) Error() string { return "unexpected argument: " + e.argument }
+
+type missingArgumentError struct {
+	argument string
+}
+
+func (e missingArgumentError) Error() string { return "missing argument: " + e.argument }
+
+type missingFlagError struct {
+	flag string
+}
+
+func (e missingFlagError) Error() string { return "missing flag: " + e.flag }
+
+type confirmationNeededError struct {
+	question string
+}
+
+func (e confirmationNeededError) Error() string { return "confirmation needed: " + e.question }
+
+type cancelledError struct {
+	message string
+}
+
+func (e cancelledError) Error() string { return "cancelled: " + e.message }

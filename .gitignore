@@ -43,3 +43,10 @@ __pycache__/
 /.github/instructions/
 /.github/prompts/
 /.github/skills/
+
+# Go build output
+/elo
+/elo.exe
+/elo-gallery
+/elo-gallery.exe
+/dist/

@@ -8,6 +8,27 @@ elo_original_key() {
   printf 'ORIGINAL_%s\n' "$1"
 }
 
+# Prints every path recorded in the state file, without repetition. Some may belong to an instance
+# that was active before.
+elo_recorded_paths() {
+  [[ -f "$ELO_STATE_FILE" ]] || return 0
+  sed -n -e 's/^LINKED_\([^=]*\)=.*$/\1/p' -e 's/^ORIGINAL_\([^=]*\)=.*$/\1/p' "$ELO_STATE_FILE" |
+    awk 'NF && !seen[$0]++'
+}
+
+# Prints the standard folders and the paths of an optional instance.
+elo_own_paths() {
+  local instance="$1"
+  elo_managed_folders | tr ' ' '\n'
+  [[ -z "$instance" ]] || elo_instance_managed_paths "$instance"
+}
+
+# Prints, without repetition, the own paths of an optional instance and the
+# recorded paths.
+elo_known_paths() {
+  { elo_own_paths "$1"; elo_recorded_paths; } | awk 'NF && !seen[$0]++'
+}
+
 elo_expected_link_target() {
   local instance="$1"
   local folder="$2"
@@ -40,7 +61,7 @@ elo_remove_managed_link() {
     return 1
   fi
 
-  rm -- "$destination"
+  rm -- "$destination" || return
   elo_state_unset "$(elo_linked_key "$folder")"
 }
 
@@ -65,7 +86,7 @@ elo_restore_original() {
         elo_die "Cannot restore safely: destination already exists at $destination"
         return 1
       fi
-      mv -- "$backup" "$destination"
+      mv -- "$backup" "$destination" || return
       ;;
     absent | removed)
       if [[ -e "$destination" || -L "$destination" ]]; then
@@ -87,6 +108,19 @@ elo_release_folder() {
   local minecraft_path="$2"
   elo_remove_managed_link "$folder" "$minecraft_path" || return
   elo_restore_original "$folder" "$minecraft_path"
+}
+
+# Releases what is still linked to an instance other than the new one.
+elo_release_other_instances() {
+  local name="$1" minecraft_path="$2" folder linked
+
+  for folder in $(elo_recorded_paths); do
+    linked="$(elo_state_get "$(elo_linked_key "$folder")" || true)"
+    [[ -n "$linked" && "$linked" != "$name" ]] || continue
+    elo_validate_managed_folder "$folder" || return
+    elo_release_folder "$folder" "$minecraft_path" ||
+      elo_warn "Left as it is: $minecraft_path/$folder"
+  done
 }
 
 elo_prepare_destination() {
@@ -177,6 +211,7 @@ elo_activate_instance() {
     ln -s -- "$source" "$destination"
     elo_state_set "$(elo_linked_key "$folder")" "$name"
   done
+  elo_release_other_instances "$name" "$minecraft_path" || return
 
   elo_config_set ACTIVE_INSTANCE "$name"
   elo_info "Active instance: $name"
@@ -253,12 +288,13 @@ elo_cmd_link() {
 }
 
 elo_cmd_reset() {
-  local minecraft_path folders folder active pending=0 failed=0
+  local minecraft_path folders own_paths folder active pending=0 failed=0
 
   elo_require_initialized || return
   minecraft_path="$(elo_minecraft_path)" || return
-  folders="$(elo_managed_folders)"
   active="$(elo_active_instance)"
+  folders="$(elo_known_paths "$active")"
+  own_paths="$(elo_own_paths "$active")"
 
   while (($# > 0)); do
     case "$1" in
@@ -273,9 +309,6 @@ elo_cmd_reset() {
     esac
   done
 
-  if [[ -n "$active" ]]; then
-    folders="${folders}"$'\n'"$(elo_instance_managed_paths "$active")"
-  fi
   for folder in $folders; do
     if [[ -n "$(elo_state_get "$(elo_linked_key "$folder")" || true)" ||
       -n "$(elo_state_get "$(elo_original_key "$folder")" || true)" ]]; then
@@ -294,13 +327,14 @@ elo_cmd_reset() {
     return 1
   }
 
-  if [[ -n "$active" ]]; then
-    folders="${folders}"$'\n'"$(elo_instance_managed_paths "$active")"
-  fi
   for folder in $folders; do
     elo_validate_managed_folder "$folder" || return
-    if ! elo_release_folder "$folder" "$minecraft_path"; then
+    elo_release_folder "$folder" "$minecraft_path" && continue
+    # A path of an earlier instance must not keep the current one active.
+    if grep -Fxq -- "$folder" <<<"$own_paths"; then
       failed=1
+    else
+      elo_warn "Left as it is: $minecraft_path/$folder"
     fi
   done
 
@@ -320,14 +354,11 @@ elo_cmd_status() {
   elo_require_initialized || return
   minecraft_path="$(elo_minecraft_path)" || return
   active="$(elo_active_instance)"
-  folders="$(elo_managed_folders)"
+  folders="$(elo_known_paths "$active")"
 
   printf 'Minecraft: %s\n' "$minecraft_path"
   printf 'Active instance: %s\n' "${active:--}"
 
-  if [[ -n "$active" ]]; then
-    folders="${folders}"$'\n'"$(elo_instance_managed_paths "$active")"
-  fi
   for folder in $folders; do
     elo_validate_managed_folder "$folder" || return
     linked="$(elo_state_get "$(elo_linked_key "$folder")" || true)"

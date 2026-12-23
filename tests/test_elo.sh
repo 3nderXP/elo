@@ -3,7 +3,8 @@
 set -euo pipefail
 
 PROJECT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
-ELO="$PROJECT_DIR/elo.sh"
+ELO="${ELO_TEST_EXECUTABLE:-$PROJECT_DIR/elo.sh}"
+export ELO_LANG=en
 TEST_ROOT="$(mktemp -d "${TMPDIR:-/tmp}/elo-tests.XXXXXX")"
 trap 'rm -rf -- "$TEST_ROOT"' EXIT
 
@@ -87,6 +88,99 @@ test_instance_lifecycle() {
   assert_absent "$MINECRAFT_PATH/resourcepacks"
 
   pass "link, switch, and reset preserve the original state"
+}
+
+test_switch_releases_old_paths() {
+  local output
+  setup_environment old-paths
+  printf 'original\n' >"$MINECRAFT_PATH/options.txt"
+  "$ELO" instances create modpack >/dev/null
+  "$ELO" instances create plain >/dev/null
+  printf 'modpack\n' >"$ELO_HOME/instances/modpack/options.txt"
+  printf 'MANAGED_PATHS=options.txt\n' >>"$ELO_HOME/instances/modpack/instance.conf"
+
+  "$ELO" instances activate modpack --yes >/dev/null
+  assert_link_target "$MINECRAFT_PATH/options.txt" "$ELO_HOME/instances/modpack/options.txt"
+  "$ELO" instances activate plain --yes >/dev/null
+  [[ ! -L "$MINECRAFT_PATH/options.txt" ]] || fail "options.txt should no longer be a symlink"
+  [[ "$(cat "$MINECRAFT_PATH/options.txt")" == "original" ]] || fail "options.txt should be the original"
+  "$ELO" status >/dev/null || fail "status should be consistent after a switch"
+  "$ELO" instances reset --yes >/dev/null
+
+  # What earlier versions left behind after a switch and a reset.
+  mv -- "$MINECRAFT_PATH/options.txt" "$ELO_HOME/backups/original/options.txt.bak"
+  ln -s -- "$ELO_HOME/instances/modpack/options.txt" "$MINECRAFT_PATH/options.txt"
+  printf 'ORIGINAL_options.txt=backed_up\nLINKED_options.txt=modpack\n' >"$ELO_HOME/state.conf"
+  output="$("$ELO" instances reset --yes)"
+  assert_contains "$output" "original directories restored"
+  [[ "$(cat "$MINECRAFT_PATH/options.txt")" == "original" ]] || fail "reset should restore options.txt"
+
+  pass "switch and reset release paths of earlier instances"
+}
+
+test_reset_requires_minecraft_directory() {
+  local records
+  setup_environment unmounted
+  mkdir -p -- "$MINECRAFT_PATH/saves/World"
+  "$ELO" instances create alpha >/dev/null
+  "$ELO" instances activate alpha --yes >/dev/null
+  records="$(cat "$ELO_HOME/state.conf")"
+
+  mv -- "$MINECRAFT_PATH" "$MINECRAFT_PATH-unmounted"
+  if "$ELO" instances reset --yes >/dev/null 2>&1; then
+    fail "reset should refuse a missing Minecraft directory"
+  fi
+  [[ "$(cat "$ELO_HOME/state.conf")" == "$records" ]] || fail "a refused reset should keep the records"
+
+  mv -- "$MINECRAFT_PATH-unmounted" "$MINECRAFT_PATH"
+  "$ELO" instances reset --yes >/dev/null
+  [[ -d "$MINECRAFT_PATH/saves/World" ]] || fail "saves should be restored"
+
+  pass "reset keeps its records while the Minecraft directory is missing"
+}
+
+test_instance_records() {
+  local output config
+  setup_environment records
+
+  output="$("$ELO" instances list)"
+  assert_contains "$output" "No instances found."
+
+  "$ELO" instances create alpha --version 1.20.1 --loader fabric >/dev/null
+  "$ELO" instances create beta >/dev/null
+  config="$(cat "$ELO_HOME/instances/alpha/instance.conf")"
+  assert_contains "$config" "INSTANCE_NAME=alpha"
+  assert_contains "$config" "MINECRAFT_VERSION=1.20.1"
+  assert_contains "$config" "LOADER=fabric"
+  output="$("$ELO" instances list)"
+  assert_contains "$output" "alpha                    1.20.1       fabric       -"
+  assert_contains "$output" "beta                     unknown      vanilla      -"
+
+  for name in alpha "two words" ../escape a/b ""; do
+    if "$ELO" instances create "$name" >/dev/null 2>&1; then
+      fail "instance name should be refused: '$name'"
+    fi
+  done
+  assert_absent "$ELO_HOME/escape"
+
+  if "$ELO" instances remove alpha </dev/null >/dev/null 2>&1; then
+    fail "non-interactive removal should require --yes"
+  fi
+  assert_file "$ELO_HOME/instances/alpha/instance.conf"
+  "$ELO" instances remove alpha --yes >/dev/null
+  assert_absent "$ELO_HOME/instances/alpha"
+  assert_file "$ELO_HOME/instances/beta/instance.conf"
+
+  if "$ELO" init --minecraft-path "$MINECRAFT_PATH" >/dev/null 2>&1; then
+    fail "a second initialization should be refused"
+  fi
+  export ELO_HOME="$TEST_ROOT/records/other-home"
+  if "$ELO" init --minecraft-path "$TEST_ROOT/records/missing" >/dev/null 2>&1; then
+    fail "a missing Minecraft directory should be refused"
+  fi
+  assert_absent "$ELO_HOME"
+
+  pass "instances are created, listed, and removed safely"
 }
 
 test_replace_mode() {
@@ -277,16 +371,28 @@ test_confirmation_is_required() {
   pass "state-changing operations require confirmation"
 }
 
-test_instance_lifecycle
-test_replace_mode
-test_foreign_symlink_is_protected
-test_remove_requires_reset
-test_paths_with_spaces
-test_help_is_explicit
-test_version_command
-test_confirmation_is_required
-test_instance_version_change
-test_interactive_mode_requires_terminal
-test_legacy_commands_are_removed
+all_tests=(
+  test_instance_records
+  test_instance_lifecycle
+  test_switch_releases_old_paths
+  test_reset_requires_minecraft_directory
+  test_replace_mode
+  test_foreign_symlink_is_protected
+  test_remove_requires_reset
+  test_paths_with_spaces
+  test_help_is_explicit
+  test_version_command
+  test_confirmation_is_required
+  test_instance_version_change
+  test_interactive_mode_requires_terminal
+  test_legacy_commands_are_removed
+)
+
+if (($# == 0)); then
+  set -- "${all_tests[@]}"
+fi
+for test_name in "$@"; do
+  "$test_name"
+done
 
 printf '1..%d\n' "$pass_count"

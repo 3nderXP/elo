@@ -1,0 +1,75 @@
+// Package cli turns command-line arguments into calls to Elo's core and prints
+// the results.
+package cli
+
+import (
+	"errors"
+	"fmt"
+	"time"
+
+	"github.com/3nderXP/elo/internal/i18n"
+	"github.com/3nderXP/elo/internal/instance"
+	"github.com/3nderXP/elo/internal/storage"
+)
+
+const (
+	exitOK             = 0
+	exitFailure        = 1
+	exitUnknownCommand = 2
+)
+
+type App struct {
+	Version  string
+	Messages i18n.Messages
+	Home     storage.Home
+	Now      func() time.Time
+	Console  Console
+}
+
+// Run executes one command and returns the process exit code.
+func (a App) Run(args []string) int {
+	root := a.newRootCommand()
+	root.SetArgs(args)
+	root.SetOut(a.Console.Stdout)
+	root.SetErr(a.Console.Stderr)
+
+	err := root.Execute()
+	if err == nil {
+		return exitOK
+	}
+	if cancelled, ok := errors.AsType[cancelledError](err); ok {
+		fmt.Fprintln(a.Console.Stderr, a.Messages.Prefixes.Warning, cancelled.message)
+		return exitFailure
+	}
+
+	fmt.Fprintln(a.Console.Stderr, a.Messages.Prefixes.Error, describe(err, a.Messages))
+
+	if unknown, ok := errors.AsType[unknownCommandError](err); ok {
+		fmt.Fprintln(a.Console.Stderr, a.Messages.Help.SeeCommands(unknown.parent))
+		return exitUnknownCommand
+	}
+	return exitFailure
+}
+
+func (a App) library() instance.Library {
+	return instance.NewLibrary(a.Home, a.Now)
+}
+
+func (a App) inform(text string) {
+	fmt.Fprintln(a.Console.Stdout, a.Messages.Prefixes.Info, text)
+}
+
+// confirm returns nil only when the user, or --yes, accepted the question.
+func (a App) confirm(question string, assumeYes bool, cancelled string) error {
+	if assumeYes {
+		return nil
+	}
+	accepted, err := a.Console.ask(question, a.Messages.Confirmation)
+	if err != nil {
+		return err
+	}
+	if !accepted {
+		return cancelledError{message: cancelled}
+	}
+	return nil
+}

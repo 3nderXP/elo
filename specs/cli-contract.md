@@ -78,7 +78,8 @@ number of browsable results. A new list operation invalidates the prior cache,
 and leaving the interactive process stops workers and removes its temporary
 files.
 
-All output must be English. Use `info:`, `warning:`, and `error:` prefixes.
+Output follows the user's [language](localization.md). In English, messages use
+the `info:`, `warning:`, and `error:` prefixes.
 General and command-specific help must explain required fields, defaults,
 risks, and examples.
 
@@ -88,7 +89,8 @@ authorizes non-interactive execution. Flat instance and addon commands do not
 exist; unknown legacy forms return exit code `2` without compatibility aliases.
 
 `elo version` (aliases `--version` and `-v`) prints the installed Elo version
-and takes no options. Outside an installer-managed release it prints `unknown`.
+and takes no options. Outside an installer-managed release the Bash version prints
+`unknown` and the Go version prints `development`.
 
 Opening the interactive interface (`elo` with no arguments) always checks for
 a newer stable release, caching the result for 24 hours. Its header renders

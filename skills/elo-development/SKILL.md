@@ -1,11 +1,12 @@
 ---
 name: elo-development
-description: Required knowledge for developing, reviewing, testing, or documenting Elo with Bash, symlinks, and Minecraft data. Use for changes to elo.sh, lib/*.sh, tests/*.sh, .conf files, backup/reset flows, repository structure, or Elo technical specifications.
+description: Required knowledge for developing, reviewing, testing, or documenting Elo with Go, Bash, symlinks, and Minecraft data. Use for changes to cmd/, internal/, elo.sh, lib/*.sh, tests/*.sh, .conf files, backup/reset flows, repository structure, or Elo technical specifications.
 ---
 
 # Elo Development
 
-Develop Elo as a modular Bash CLI that prioritizes user-data preservation.
+Develop Elo as a modular Go program that prioritizes user-data preservation. The
+Bash version is frozen and receives only critical fixes.
 
 ## Required preparation
 
@@ -16,7 +17,8 @@ Develop Elo as a modular Bash CLI that prioritizes user-data preservation.
    assume the remote name. On a dirty tree, divergence, missing upstream, pull
    failure, or any branch other than `develop`, stop and ask the user how to
    proceed.
-2. Read `specs/README.md`.
+2. Read `specs/README.md` and `specs/code-style.md`. Check the issues, pull requests,
+   and board as `specs/project-tracking.md` requires, now and during the task.
 3. Read every reference in this skill:
    - [Bash and shell](references/bash.md)
    - [Minecraft domain](references/minecraft.md)
@@ -31,8 +33,8 @@ Develop Elo as a modular Bash CLI that prioritizes user-data preservation.
 2. Confirm backup, state, and symlink-ownership invariants.
 3. Make the smallest architecture-consistent change.
 4. Add or update isolated tests.
-5. Run `bash -n install.sh elo.sh lib/*.sh tests/*.sh`.
-6. Run all integration test scripts and the interactive delegation test.
+5. Run the Go checks in `specs/testing.md`.
+6. When Bash changes, run its syntax check and every script in `tests/`.
 7. Update affected specs when contracts change.
 
 ## Non-negotiable rules
@@ -44,7 +46,9 @@ Develop Elo as a modular Bash CLI that prioritizes user-data preservation.
 - Validate user-controlled path components.
 - Keep CLI parsing separate from filesystem logic.
 - Never access real user data in tests.
-- Keep all tracked project text in English.
+- Keep all tracked project text in English, except translation catalogs.
+- Put text shown to the user in `internal/i18n`, in every language, following
+  `specs/localization.md`.
 - Never begin a task on stale `develop`; fast-forward it and create the task
   branch first. Never stash, switch, pull, rebase, merge, or discard work to
   resolve a blocked preparation flow without the user's decision.

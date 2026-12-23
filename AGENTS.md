@@ -2,9 +2,35 @@
 
 ## Overview
 
-This repository contains **Elo**, a Minecraft instance manager in Bash. The static landing page lives in `site/` and is published via Netlify from that directory.
+This repository contains **Elo**, a Minecraft instance manager. It is moving from
+Bash (`elo.sh`, `lib/`, frozen) to Go (`cmd/`, `internal/`); see
+`specs/architecture.md` and the roadmap in issue #65. The static landing page lives in `site/` and is published via Netlify from that directory.
+
+## How to write code here
+
+Mandatory for every LLM. Full rules and examples: `specs/code-style.md`.
+
+1. **Readable first** — a newcomer understands each function without help.
+2. **No useless comments** — never describe what the code already says. Comment
+   only a reason, constraint, workaround, or danger.
+3. **SOLID** — one responsibility each; small interfaces declared by their user;
+   dependencies passed in from `cmd/elo`.
+4. **Object calisthenics** — shallow nesting, no `else`, domain types instead of
+   bare strings, no abbreviations.
+5. **Modern and efficient** — current idioms of each language; check the official
+   documentation, linked in `specs/references.md`; no repeated disk or network work.
+6. **Every language** — text shown to the user lives in `internal/i18n`, in
+   English and Brazilian Portuguese, never inside other packages. See
+   `specs/localization.md`.
+7. **Organized** — each file goes where `specs/repository-layout.md` says. No
+   empty packages, no plans or notes in the repository.
 
 ## How to work in this repo
+
+### Issues and board — always check
+Before a task, while working on it, and after finishing it, check the issues, pull
+requests, and project board on GitHub. This avoids repeating work and forgetting
+planned tasks. Steps and commands: `specs/project-tracking.md`.
 
 ### Branches and commits
 - Main branch: `develop`
@@ -19,11 +45,18 @@ This repository contains **Elo**, a Minecraft instance manager in Bash. The stat
 bash -n install.sh elo.sh lib/*.sh tests/*.sh
 node --check site/assets/js/*.js site/assets/i18n/*.js
 
+# Go
+gofmt -l cmd internal && go fix -diff ./... && go mod tidy -diff   # must print nothing
+go vet ./... && go test ./...
+
 # HTML/CSS
 python3 -c "import re, pathlib; ..."  # see validator in scripts/
 
 # Tests
 ./tests/test_elo.sh
+./tests/test_provider.sh
+./tests/test_addon_cache.sh
+./tests/test_mrpack.sh
 ./tests/test_interactive.sh
 ./tests/test_install.sh
 
@@ -109,4 +142,4 @@ git diff --check
 4. **Tests before commit** — run full suite
 3. **Pixel design** — follow the Minecraft/terminal kit in `site/README.md`
 4. **Launchers** — Elo complements, doesn't replace; most don't manage modpacks
-5. **Document decisions** — in `specs/skills/` or `AGENTS.md`
+5. **Document decisions** — in the matching file under `specs/`

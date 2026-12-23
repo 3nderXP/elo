@@ -1,5 +1,87 @@
 # Architecture
 
+Elo is being rewritten from Bash to Go. Both live in this repository until
+v0.7.0. The Bash version is frozen: it receives only critical fixes.
+
+## Go program
+
+One executable contains the command line, the interactive interface, and every
+asset it needs. It requires no other program at run time.
+
+```text
+cmd/elo            creates the real dependencies and starts the program
+
+internal/cli       commands, arguments, printed output, exit codes
+internal/tui       interactive interface, described in tui.md
+
+internal/settings  initialization and choices that apply to all of Elo
+internal/instance  instance lifecycle and metadata
+internal/link      links, backups, activation, reset, status
+internal/addon     registry, dependencies, install and removal plans
+internal/modpack   modpack import and version migration
+internal/update    releases, self-update, self-uninstall
+
+internal/i18n      every text shown to the user, in each language
+internal/modrinth  Modrinth API
+internal/storage   Elo's files on disk: paths, parsing, atomic writes
+internal/platform  differences between Linux, macOS, and Windows
+```
+
+A package is created together with its first real code, never empty. Today only
+`cmd/elo`, `internal/cli`, `internal/i18n`, `internal/instance`,
+`internal/settings`, `internal/storage`, and the drawing part of `internal/tui` exist.
+
+### Dependency direction
+
+```text
+cmd/elo ──> interfaces (cli, tui) ──> core ──> storage
+   └──────> adapters (modrinth, platform) ──> core interfaces
+```
+
+- The core (`settings`, `instance`, `link`, `addon`, `modpack`, `update`) MUST NOT import
+  `cli` or `tui`, print, read input, or end the process. It returns data and
+  errors, so the CLI, TUI, and future GUI share it.
+- Operations that need confirmation are split in two: the core returns a plan, the
+  interface shows it, and the core applies the accepted plan.
+- The core declares the interfaces it needs, such as an addon provider or a link
+  creator. Adapters implement them, and `cmd/elo` connects both sides.
+- Operating system checks belong only in `internal/platform`.
+- User-facing text belongs only in `internal/i18n`; see
+  [localization](localization.md).
+
+### Dependencies
+
+A new module needs a reason in the pull request. Accepted:
+
+| Module | Reason |
+| --- | --- |
+| `github.com/spf13/cobra` | Nested commands, flags, and help |
+| `github.com/spf13/pflag` | Cobra's flag errors, needed to translate them |
+| `golang.org/x/term` | Tells whether a person can answer a question |
+| `charm.land/bubbletea/v2`, `lipgloss/v2` | Interactive interface |
+| `github.com/charmbracelet/colorprofile`, `x/ansi` | What colors a terminal shows, and cutting styled text; already required by the two above |
+
+### Installed files
+
+```text
+~/.local/share/elo/          the program
+├── install.conf             installation choices, parsed as data
+├── current -> releases/v0.7.0
+└── releases/
+    ├── v0.7.0/elo
+    └── v0.6.2/              previous version, kept for recovery
+~/.local/bin/elo             link to current/elo
+
+~/.elo/                      user data, described in storage.md
+```
+
+The program and the user data never share a directory: updating or removing Elo
+cannot touch an instance. The active and the previous release are kept; older ones
+are removed. #47 defines the upgrade from the Bash layout, and #39 the Windows
+equivalents.
+
+## Bash program (frozen)
+
 ```text
 install.sh            install and activate releases
 elo.sh                bootstrap and command dispatch
@@ -18,9 +100,9 @@ lib/interactive.sh     Gum UI that delegates to existing command functions
 lib/launcher.sh        graphical shortcut terminal adapter
 ```
 
-`elo.sh` must not contain business logic. Functions use the `elo_` prefix;
-command handlers use `elo_cmd_`. Sensitive filesystem operations belong in
-`lib/link.sh`. `install.sh` must not initialize runtime data or touch
+`elo.sh` contains no business logic. Functions use the `elo_` prefix; command
+handlers use `elo_cmd_`. Sensitive filesystem operations belong in `lib/link.sh`.
+`install.sh` must not initialize runtime data or touch
 `.minecraft`.
 
 The installer writes `install.conf` under its installation root with the

@@ -19,7 +19,7 @@ and authorization boundaries.
 2. Read [Git safety](references/git-safety.md).
 3. Read [GitHub workflow](references/github.md) for remote operations.
 4. Read [Versioning and releases](references/releases.md) for release work.
-5. Follow `specs/release-management.md`.
+5. Follow `specs/release-management.md` and `specs/project-tracking.md`.
 6. Inspect status and relevant diffs before mutation.
 
 ## Expected expertise

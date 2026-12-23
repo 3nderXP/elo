@@ -1,0 +1,25 @@
+package instance
+
+type InvalidNameError struct {
+	Text string
+}
+
+func (e InvalidNameError) Error() string { return "invalid instance name: " + e.Text }
+
+type AlreadyExistsError struct {
+	Name Name
+}
+
+func (e AlreadyExistsError) Error() string { return "instance already exists: " + string(e.Name) }
+
+type NotFoundError struct {
+	Name Name
+}
+
+func (e NotFoundError) Error() string { return "instance not found: " + string(e.Name) }
+
+type ActiveError struct {
+	Name Name
+}
+
+func (e ActiveError) Error() string { return "instance is active: " + string(e.Name) }

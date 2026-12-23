@@ -12,16 +12,9 @@ release PR reaches `main`. Verify the exact target commit.
 
 ## After every push
 
-After pushing a branch, ask the user whether to draft the PR description and
-release notes as `.md` files at the repository root (untracked, for the user
-to paste manually while opening the PR/release and to delete afterward — see
-[Versioning and releases](releases.md) for the suffix/version rule):
+When the user has asked you to handle pull requests, open it directly with the
+format in `specs/release-management.md`, follow its checks, and update the issue and
+the board. Do not write the description to a file for the user to paste.
 
-- If this push is meant to ship as a release now: suggest the next version
-  (and whether it needs an `-rc` suffix, per releases.md) and draft both the
-  PR description and the release notes.
-- If the user is instead accumulating commits on the remote branch toward a
-  future `-rc` that later gets promoted to latest: draft only the PR
-  description. Do not draft release notes or suggest a version yet — the user
-  will ask for the release notes later, even with no new local commits to
-  push, once they decide to cut the release.
+Do not suggest a version or draft release notes after an ordinary push. Do it when
+the user decides to release, following [Versioning and releases](releases.md).

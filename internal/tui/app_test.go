@@ -134,7 +134,7 @@ func (u *user) active() instance.Name {
 func TestSetupComesFirst(t *testing.T) {
 	u := newUser(t)
 	u.do(u.app.Init())
-	u.requireSees("Welcome to Elo", u.minecraft[:20])
+	u.requireSees("Welcome to Elo", u.minecraft[len(u.minecraft)-10:])
 	u.press("enter", "enter")
 	u.requireSees("Elo initialized", "No active instance")
 	u.press("enter")

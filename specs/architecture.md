@@ -20,13 +20,14 @@ internal/addon     registry, dependencies, install and removal plans
 internal/modpack   modpack import and version migration
 internal/update    releases, self-update, self-uninstall
 
+internal/i18n      every text shown to the user, in each language
 internal/modrinth  Modrinth API
 internal/storage   Elo's files on disk: paths, parsing, atomic writes
 internal/platform  differences between Linux, macOS, and Windows
 ```
 
 A package is created together with its first real code, never empty. Today only
-`cmd/elo` and `internal/cli` exist.
+`cmd/elo`, `internal/cli`, and `internal/i18n` exist.
 
 ### Dependency direction
 
@@ -43,6 +44,8 @@ cmd/elo ──> interfaces (cli, tui) ──> core ──> storage
 - The core declares the interfaces it needs, such as an addon provider or a link
   creator. Adapters implement them, and `cmd/elo` connects both sides.
 - Operating system checks belong only in `internal/platform`.
+- User-facing text belongs only in `internal/i18n`; see
+  [localization](localization.md).
 
 ### Dependencies
 
@@ -51,6 +54,7 @@ A new module needs a reason in the pull request. Accepted:
 | Module | Reason |
 | --- | --- |
 | `github.com/spf13/cobra` | Nested commands, flags, and help |
+| `github.com/spf13/pflag` | Cobra's flag errors, needed to translate them |
 | `charm.land/bubbletea/v2`, `bubbles/v2`, `lipgloss/v2` | Interactive interface, from #48 |
 
 ### Installed files

@@ -19,7 +19,10 @@ Mandatory for every LLM. Full rules and examples: `specs/code-style.md`.
    bare strings, no abbreviations.
 5. **Modern and efficient** — current idioms of each language; check the official
    documentation; no repeated disk or network work.
-6. **Organized** — each file goes where `specs/repository-layout.md` says. No
+6. **Every language** — text shown to the user lives in `internal/i18n`, in
+   English and Brazilian Portuguese, never inside other packages. See
+   `specs/localization.md`.
+7. **Organized** — each file goes where `specs/repository-layout.md` says. No
    empty packages, no plans or notes in the repository.
 
 ## How to work in this repo

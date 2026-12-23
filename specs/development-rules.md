@@ -24,10 +24,10 @@
 - The Go port keeps the commands in [CLI contract](cli-contract.md) and the files
   in [storage](storage.md) compatible with the Bash version.
 - Tests must never access real user data.
-- All tracked text must be English. The sole exception is a locale catalog
-  under `site/assets/i18n/`, which is data keyed by the English source string
-  rather than product copy. Authoritative product text stays English, and a
-  catalog is not allowed to drift: every key must exist in the English source.
+- All tracked text must be English, except the translation catalogs named in
+  [localization](localization.md). English is the source, and a catalog is not
+  allowed to drift from it.
+- Text shown to the user goes through `internal/i18n`, in every language.
 
 Before completion, run the checks in [testing](testing.md), skill validation
 when applicable, and diff checks. Update specs for changed contracts and record

@@ -538,7 +538,18 @@ Clone the repository and run Elo directly from the checkout:
 ./elo.sh --help
 ```
 
-Run all validation commands:
+Elo is being rewritten in Go, under `cmd/` and `internal/`. With Go 1.26 or newer:
+
+```bash
+go run ./cmd/elo --help
+go test ./...
+```
+
+The Bash version is frozen and receives only critical fixes. See the
+[roadmap](https://github.com/3nderXP/elo/issues/65) and
+[code style](specs/code-style.md) before contributing.
+
+Run the Bash validation commands:
 
 ```bash
 bash -n install.sh elo.sh lib/*.sh tests/*.sh

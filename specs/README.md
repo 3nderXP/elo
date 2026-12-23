@@ -7,9 +7,10 @@ Read for every change:
 
 1. [Repository layout](repository-layout.md)
 2. [Development rules](development-rules.md)
-3. [Architecture](architecture.md)
-4. [Safety](safety.md)
-5. [Language and localization](localization.md)
+3. [Code style](code-style.md)
+4. [Architecture](architecture.md)
+5. [Safety](safety.md)
+6. [Language and localization](localization.md)
 
 Area-specific specs:
 

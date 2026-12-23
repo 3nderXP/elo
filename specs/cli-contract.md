@@ -88,7 +88,8 @@ authorizes non-interactive execution. Flat instance and addon commands do not
 exist; unknown legacy forms return exit code `2` without compatibility aliases.
 
 `elo version` (aliases `--version` and `-v`) prints the installed Elo version
-and takes no options. Outside an installer-managed release it prints `unknown`.
+and takes no options. Outside an installer-managed release the Bash version prints
+`unknown` and the Go version prints `development`.
 
 Opening the interactive interface (`elo` with no arguments) always checks for
 a newer stable release, caching the result for 24 hours. Its header renders

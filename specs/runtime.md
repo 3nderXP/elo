@@ -1,5 +1,19 @@
 # Runtime
 
+## Go program
+
+- Go 1.26 or newer builds it; users do not need Go
+- Linux, macOS, and Windows on amd64 and arm64
+- One executable with embedded assets, built without cgo
+- No external programs: it does not call `curl`, `jq`, `unzip`, `tar`, or Gum
+- The build sets the version with `-ldflags "-X main.version=<tag>"`; other
+  builds report `development`
+- No authentication required for public Modrinth API access
+
+Windows builds and tests run in CI, but Windows is not supported until v0.12.0.
+
+## Bash program (frozen)
+
 - Bash `.sh` scripts
 - Linux and macOS MVP
 - Bash 3.2 compatibility where practical

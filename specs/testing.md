@@ -1,5 +1,22 @@
 # Testing
 
+Every pull request runs `.github/workflows/ci.yml`: Go checks on Linux, macOS, and
+Windows, and the Bash suites on Linux and macOS.
+
+## Go
+
+```bash
+gofmt -l cmd internal     # must print nothing
+go fix -diff ./...        # must print nothing
+go mod tidy -diff         # must print nothing
+go vet ./...
+go test ./...
+```
+
+Tests use `t.TempDir()`, never the network or real user data.
+
+## Bash
+
 `tests/test_elo.sh` covers instance management, backups, replace mode, external
 symlinks, active-instance removal, paths with spaces, help, and confirmations.
 `tests/test_install.sh` covers isolated installation, latest-stable updates,

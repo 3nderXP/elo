@@ -13,20 +13,22 @@
 - User-data preservation takes priority.
 - Default behavior must be reversible.
 - Each responsibility has one owning module.
-- Every change must document the affected layer(s): update the owning module's
-  function comments/API contract, the relevant user-facing README or CLI spec,
-  and tests when behavior changes. New utilities must document parameters,
-  output, and side effects next to the function.
+- Code follows [code style](code-style.md): SOLID, object calisthenics, current
+  idioms, and comments only for what the code cannot say.
+- A behavior change updates its tests and the affected spec or README in the same
+  pull request.
 - Configuration and state are data, never executable code.
 - Runtime dependencies require an explicit architecture decision.
-- Business logic must not be added to `elo.sh`.
-- Python, Node.js, Go, and Rust are outside the Bash MVP.
+- New features are written in Go. The Bash program receives only critical fixes
+  until v0.7.0 replaces it.
+- The Go port keeps the commands in [CLI contract](cli-contract.md) and the files
+  in [storage](storage.md) compatible with the Bash version.
 - Tests must never access real user data.
 - All tracked text must be English. The sole exception is a locale catalog
   under `site/assets/i18n/`, which is data keyed by the English source string
   rather than product copy. Authoritative product text stays English, and a
   catalog is not allowed to drift: every key must exist in the English source.
 
-Before completion, run syntax checks, integration and interactive delegation
-tests, skill validation when applicable, and diff checks. Update specs for
-changed contracts and record new limitations.
+Before completion, run the checks in [testing](testing.md), skill validation
+when applicable, and diff checks. Update specs for changed contracts and record
+new limitations.

@@ -2,54 +2,70 @@ package addon
 
 import (
 	"context"
+	"slices"
 
 	"github.com/3nderXP/elo/internal/instance"
 )
 
 // Cleanup is a checked removal of dependencies that nothing needs anymore.
 type Cleanup struct {
-	Orphans  []Record
+	Orphans []Record
+	// Kept tells why other orphans stay, and with them everything that they need.
+	Kept     []error
 	instance instance.Name
 	manager  Manager
 }
 
 func (m Manager) PlanCleanup(name instance.Name) (Cleanup, error) {
 	registered, err := m.registry(name)
-	return Cleanup{Orphans: registered.orphans(), instance: name, manager: m}, err
+	if err != nil {
+		return Cleanup{}, err
+	}
+	planned := Cleanup{instance: name, manager: m}
+	planned.Orphans, planned.Kept = removableOrphans(registered, m.directory(name))
+	return planned, nil
 }
 
-// Apply keeps the orphans that changed, and returns why.
-func (c Cleanup) Apply() (kept []error, err error) {
+// removableOrphans starts again whenever it finds one that must stay, because what that
+// one needs must stay too.
+func removableOrphans(registered registry, directory string) (removable []Record, kept []error) {
+	staying := map[Key]bool{}
+	for {
+		removable = registered.orphans(staying)
+		found := false
+		for _, orphan := range removable {
+			if problem := checkRemovable(orphan, directory); problem != nil {
+				staying[orphan.Key], found = true, true
+				kept = append(kept, problem)
+			}
+		}
+		if !found {
+			return removable, kept
+		}
+	}
+}
+
+// Apply removes only what the user accepted and is still an orphan.
+func (c Cleanup) Apply() (removed int, err error) {
 	err = c.manager.exclusively(func() error {
 		registered, err := c.manager.registry(c.instance)
 		if err != nil {
 			return err
 		}
-		kept, err = c.remove(&registered)
-		return err
+		directory := c.manager.directory(c.instance)
+		orphans, _ := removableOrphans(registered, directory)
+		for _, orphan := range orphans {
+			if !slices.Contains(keysOf(c.Orphans), orphan.Key) {
+				continue
+			}
+			if err := removeFile(&registered, orphan, directory); err != nil {
+				return err
+			}
+			removed++
+		}
+		return nil
 	})
-	return kept, err
-}
-
-func (c Cleanup) remove(registered *registry) (kept []error, err error) {
-	directory := c.manager.directory(c.instance)
-	stillOrphan := map[Key]bool{}
-	for _, record := range registered.orphans() {
-		stillOrphan[record.Key] = true
-	}
-	for _, orphan := range c.Orphans {
-		if !stillOrphan[orphan.Key] {
-			continue
-		}
-		if problem := checkRemovable(orphan, directory); problem != nil {
-			kept = append(kept, problem)
-			continue
-		}
-		if err := removeFile(registered, orphan, directory); err != nil {
-			return kept, err
-		}
-	}
-	return kept, nil
+	return removed, err
 }
 
 // CompleteDependencies records the dependencies that were never recorded, such as those

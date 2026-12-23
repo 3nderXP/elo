@@ -82,11 +82,13 @@ func TestCleanupRemovesOnlyWhatNothingNeeds(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	kept, err := cleanup.Apply()
-	if err != nil || len(kept) != 1 {
-		t.Fatalf("kept %v, %v", kept, err)
+	if len(cleanup.Kept) != 1 {
+		t.Fatalf("kept %v", cleanup.Kept)
 	}
-	requireError[addon.ModifiedError](t, kept[0])
+	requireError[addon.ModifiedError](t, cleanup.Kept[0])
+	if removed, err := cleanup.Apply(); err != nil || removed != 2 {
+		t.Fatalf("removed %d, %v", removed, err)
+	}
 	w.requireStates("SHARED managed", "CHANGED modified", "OTHER managed", "manual.jar external")
 }
 

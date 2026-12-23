@@ -2,12 +2,15 @@ package modrinth_test
 
 import (
 	"bytes"
+	"context"
 	"errors"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"reflect"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/3nderXP/elo/internal/addon"
 	"github.com/3nderXP/elo/internal/modrinth"
@@ -113,6 +116,40 @@ func TestDownloadRefusesAnInsecureAddress(t *testing.T) {
 	client := modrinth.NewClient("v1.2.3", modrinth.Address)
 	var content bytes.Buffer
 	if err := client.Download(t.Context(), insecure.URL+"/mod.jar", &content); err == nil || !strings.Contains(err.Error(), "insecure") {
+		t.Errorf("error is %v", err)
+	}
+}
+
+func TestSilentConnectionIsAbandoned(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+		if request.URL.Path == "/half.jar" {
+			writer.Write([]byte("half"))
+			writer.(http.Flusher).Flush()
+		}
+		<-request.Context().Done()
+	}))
+	defer server.Close()
+	client := modrinth.NewClient("v1.2.3", server.URL).WithPatience(50 * time.Millisecond)
+	for name, call := range map[string]func() error{
+		"before the answer": func() error { _, err := client.Project(t.Context(), "sodium"); return err },
+		"in the middle":     func() error { return client.Download(t.Context(), server.URL+"/half.jar", io.Discard) },
+	} {
+		err := call()
+		if err == nil || errors.Is(err, context.Canceled) || !strings.Contains(err.Error(), "stopped sending") {
+			t.Errorf("%s: error is %v", name, err)
+		}
+	}
+}
+
+type fullDisk struct{}
+
+func (fullDisk) Write([]byte) (int, error) { return 0, errors.New("no space left on device") }
+
+func TestFullDiskIsNotBlamedOnTheProvider(t *testing.T) {
+	client, last := serve(t, http.StatusOK, "content")
+	_, _ = client.Project(t.Context(), "sodium")
+	err := client.Download(t.Context(), "http://"+last.Host+"/mod.jar", fullDisk{})
+	if _, blamed := errors.AsType[addon.ProviderError](err); err == nil || blamed {
 		t.Errorf("error is %v", err)
 	}
 }

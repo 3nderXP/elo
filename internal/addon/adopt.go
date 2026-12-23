@@ -1,6 +1,12 @@
 package addon
 
 import (
+	"errors"
+	"io/fs"
+	"os"
+	"path/filepath"
+	"slices"
+
 	"github.com/3nderXP/elo/internal/instance"
 )
 
@@ -64,12 +70,16 @@ func (a Adoption) record(hash string) Record {
 	}
 }
 
+// requireRegular also requires the exact name. On disks that ignore letter case, another
+// spelling would open a file without finding its record.
 func requireRegular(file File, directory string) error {
-	regular, err := isRegular(file.in(directory))
-	if err != nil {
+	entries, err := os.ReadDir(filepath.Dir(file.in(directory)))
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return err
 	}
-	if !regular {
+	if !slices.ContainsFunc(entries, func(entry fs.DirEntry) bool {
+		return entry.Name() == file.Name && entry.Type().IsRegular()
+	}) {
 		return NotRegularError{File: file}
 	}
 	return nil

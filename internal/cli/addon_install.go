@@ -3,8 +3,6 @@ package cli
 import (
 	"context"
 	"fmt"
-	"os"
-	"os/signal"
 
 	"github.com/spf13/cobra"
 
@@ -92,8 +90,7 @@ func (a App) showPlan(requested string, installation addon.Installation) {
 }
 
 func (a App) applyInstallation(ctx context.Context, installation addon.Installation) error {
-	// Without this, ctrl+c would leave the unfinished downloads in the instance.
-	ctx, stop := signal.NotifyContext(ctx, os.Interrupt)
+	ctx, stop := stopWhenAsked(ctx)
 	defer stop()
 
 	text := a.Messages.Addons

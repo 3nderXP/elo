@@ -52,17 +52,18 @@ func (a App) removeAddon(ctx context.Context, args []string, options removeOptio
 	if err != nil {
 		return err
 	}
+	// First, because it may find more addons that need the one to remove.
+	if options.removeOrphans {
+		if err := a.addons().CompleteDependencies(ctx, name); err != nil {
+			return err
+		}
+	}
 	removal, err := a.planRemoval(name, args[1:], options)
 	if err != nil {
 		return err
 	}
 	if err := a.confirmRemoval(removal, options); err != nil {
 		return err
-	}
-	if options.removeOrphans {
-		if err := a.addons().CompleteDependencies(ctx, name); err != nil {
-			return err
-		}
 	}
 	if err := removal.Apply(); err != nil {
 		return err
@@ -124,6 +125,9 @@ func (a App) removeOrphans(name instance.Name, assumeYes bool) error {
 		return err
 	}
 	messages := a.Messages.Addons
+	for _, reason := range cleanup.Kept {
+		a.warn(messages.KeptOrphan(explain.Error(reason, a.Messages)))
+	}
 	if len(cleanup.Orphans) == 0 {
 		a.inform(messages.NoOrphans)
 		return nil
@@ -138,13 +142,10 @@ func (a App) removeOrphans(name instance.Name, assumeYes bool) error {
 	if err != nil {
 		return err
 	}
-	kept, err := cleanup.Apply()
-	for _, reason := range kept {
-		a.warn(messages.KeptOrphan(explain.Error(reason, a.Messages)))
-	}
+	removed, err := cleanup.Apply()
 	if err != nil {
 		return err
 	}
-	a.inform(messages.OrphansRemoved(len(cleanup.Orphans) - len(kept)))
+	a.inform(messages.OrphansRemoved(removed))
 	return nil
 }

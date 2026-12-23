@@ -2,6 +2,8 @@ package addon
 
 import (
 	"context"
+	"errors"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"slices"
@@ -134,20 +136,40 @@ func (i Installation) publish(staging string) error {
 		return err
 	}
 	for _, step := range i.Steps {
-		if err := register(&registered, step.Record); err != nil {
+		if err := register(&registered, step); err != nil {
 			return err
 		}
 	}
+	moved, err := i.moveDownloads(staging, directory)
+	if err == nil {
+		err = registered.write()
+	}
+	if err != nil {
+		return errors.Join(err, removeAll(moved))
+	}
+	return nil
+}
+
+func (i Installation) moveDownloads(staging, directory string) (moved []string, err error) {
 	for _, step := range i.downloads() {
 		destination := step.File.in(directory)
 		if err := os.MkdirAll(filepath.Dir(destination), 0o755); err != nil {
-			return err
+			return moved, err
 		}
 		if err := i.manager.files.Move(stagedPath(staging, step), destination); err != nil {
-			return err
+			return moved, err
 		}
+		moved = append(moved, destination)
 	}
-	return registered.write()
+	return moved, nil
+}
+
+func removeAll(paths []string) error {
+	var problems error
+	for _, path := range paths {
+		problems = errors.Join(problems, os.Remove(path))
+	}
+	return problems
 }
 
 func (i Installation) checkUnchanged(registered registry, directory string) error {
@@ -163,27 +185,36 @@ func (i Installation) checkUnchanged(registered registry, directory string) erro
 	return nil
 }
 
-// register replaces an adopted file by the addon it turned out to be.
-func register(registered *registry, record Record) error {
-	if previous, found := registered.findByFile(record.File); found && previous.Key != record.Key {
-		if err := registered.remove(previous.Key); err != nil {
-			return err
-		}
+// register never turns something that the user asked for, or adopted, into a dependency:
+// a cleanup would delete it.
+func register(registered *registry, step Step) error {
+	record := step.Record
+	existing, managed := registered.find(record.Key)
+	if managed && step.Action == Keep {
+		existing.IsDependency = existing.IsDependency && record.IsDependency
+		return registered.put(existing)
 	}
-	return registered.put(record)
+	record.IsDependency = record.IsDependency && (!managed || existing.IsDependency)
+	adopted, found := registered.findByFile(record.File)
+	if !found || adopted.Key == record.Key {
+		return registered.put(record)
+	}
+	record.IsDependency = record.IsDependency && adopted.IsDependency
+	return errors.Join(registered.remove(adopted.Key), registered.put(record))
 }
 
 func actionFor(record Record, registered registry, directory string) (Action, error) {
-	path := record.File.in(directory)
-	_, err := os.Lstat(path)
-	if os.IsNotExist(err) {
-		return Download, nil
-	}
-	if err != nil {
-		return "", err
-	}
-	if existing, managed := registered.find(record.Key); managed && existing.File == record.File {
+	existing, managed := registered.find(record.Key)
+	if managed && existing.File.isValid() && exists(existing.File.in(directory)) {
 		return Keep, nil
+	}
+	// Another project has the same file, and others may need that one.
+	if other, found := registered.findByFile(record.File); found && other.Key != record.Key && other.Key.provider() != localSource {
+		return Collide, nil
+	}
+	path := record.File.in(directory)
+	if !exists(path) {
+		return Download, nil
 	}
 	regular, err := isRegular(path)
 	if err != nil || !regular {
@@ -194,4 +225,10 @@ func actionFor(record Record, registered registry, directory string) (Action, er
 		return Collide, err
 	}
 	return Reuse, nil
+}
+
+// exists also answers yes when it cannot know, so nothing is overwritten.
+func exists(path string) bool {
+	_, err := os.Lstat(path)
+	return !errors.Is(err, fs.ErrNotExist)
 }

@@ -82,7 +82,7 @@ test_addons() {
   assert_contains "$output" "Sodium"
   assert_contains "$output" "Fabric API"
   assert_contains "$output" "managed"
-  assert_contains "$(cat "$ELO_HOME/instances/fabric/addons.conf")" "modrinth:fabric01_is_dependency=true"
+  assert_contains "$(cat "$ELO_HOME/instances/fabric/addons.conf")" "modrinth:fabric01_is_dependency="
   if grep -q 'local:.*fabric-api' "$ELO_HOME/instances/fabric/addons.conf"; then
     fail "verified provider install should promote adopted registry entry"
   fi

@@ -4,6 +4,7 @@ package modrinth
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -19,7 +20,7 @@ const (
 	Name    = "modrinth"
 	Address = "https://api.modrinth.com/v2"
 
-	answerTimeout    = 30 * time.Second
+	patience         = 30 * time.Second
 	largestAnswer    = 32 << 20
 	releasesByAnswer = 100
 )
@@ -29,16 +30,17 @@ type Client struct {
 	address   string
 	userAgent string
 	http      *http.Client
+	// patience is how long the provider may stay silent.
+	patience time.Duration
 }
 
 // NewClient identifies Elo to Modrinth, which requires it. Tests use another address.
 func NewClient(version, address string) Client {
-	transport := http.DefaultTransport.(*http.Transport).Clone()
-	transport.ResponseHeaderTimeout = answerTimeout
 	return Client{
 		address:   address,
 		userAgent: "3nderXP/elo/" + version + " (https://github.com/3nderXP/elo)",
-		http:      &http.Client{Transport: transport, CheckRedirect: refuseWeakerRedirect},
+		http:      &http.Client{CheckRedirect: refuseWeakerRedirect},
+		patience:  patience,
 	}
 }
 
@@ -67,20 +69,22 @@ func refuseWeakerRedirect(request *http.Request, previous []*http.Request) error
 }
 
 func (c Client) open(ctx context.Context, address string) (io.ReadCloser, error) {
-	request, err := http.NewRequestWithContext(ctx, http.MethodGet, address, nil)
+	watched, watch := watchSilence(ctx, c.patience)
+	request, err := http.NewRequestWithContext(watched, http.MethodGet, address, nil)
 	if err != nil {
-		return nil, err
+		return nil, errors.Join(err, watch.Close())
 	}
 	request.Header.Set("User-Agent", c.userAgent)
 	response, err := c.http.Do(request)
 	if err != nil {
-		return nil, err
+		err = watch.explain(err)
+		return nil, errors.Join(err, watch.Close())
 	}
+	watch.body = response.Body
 	if response.StatusCode != http.StatusOK {
-		response.Body.Close()
-		return nil, statusError{code: response.StatusCode}
+		return nil, errors.Join(statusError{code: response.StatusCode}, watch.Close())
 	}
-	return response.Body, nil
+	return watch, nil
 }
 
 func (c Client) read(ctx context.Context, endpoint string, parameters url.Values, answer any) error {
@@ -194,10 +198,12 @@ func (c Client) Download(ctx context.Context, address string, destination io.Wri
 		return failure(err)
 	}
 	defer body.Close()
-	if _, err := io.Copy(destination, body); err != nil {
-		return failure(err)
+	output := &recordingWriter{destination: destination}
+	_, err = io.Copy(output, body)
+	if err == nil || output.err != nil {
+		return output.err
 	}
-	return nil
+	return failure(err)
 }
 
 func schemeOf(address string) string {

@@ -45,12 +45,8 @@ func (p *planner) add(ctx context.Context, project Project, chosen Dependency, i
 		return "", UnsupportedTypeError{Name: project.Name, Type: project.Type}
 	}
 
-	existing, managed := p.registered.find(key)
-	isDependency = isDependency && (!managed || existing.IsDependency)
-	if managed && p.isPresent(existing) {
-		existing.IsDependency = isDependency
-		p.steps = append(p.steps, Step{Record: existing, Action: Keep})
-		return key, nil
+	if existing, managed := p.registered.find(key); managed && p.isPresent(existing) {
+		return key, p.keep(ctx, existing, isDependency)
 	}
 
 	release, err := p.release(ctx, project, chosen.ReleaseID)
@@ -71,8 +67,35 @@ func (p *planner) add(ctx context.Context, project Project, chosen Dependency, i
 }
 
 func (p *planner) isPresent(record Record) bool {
-	action, err := actionFor(record, p.registered, p.directory)
-	return record.File.isValid() && err == nil && action == Keep
+	return record.File.isValid() && exists(record.File.in(p.directory))
+}
+
+// keep also looks for what the addon needs, because the user may have deleted it.
+func (p *planner) keep(ctx context.Context, record Record, isDependency bool) error {
+	record.IsDependency = record.IsDependency && isDependency
+	p.steps = append(p.steps, Step{Record: record, Action: Keep})
+	for _, needed := range record.Dependencies {
+		if err := p.addNeeded(ctx, needed); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (p *planner) addNeeded(ctx context.Context, key Key) error {
+	if p.visited[key] || key.provider() != p.source {
+		return nil
+	}
+	if existing, managed := p.registered.find(key); managed && p.isPresent(existing) {
+		p.visited[key] = true
+		return p.keep(ctx, existing, true)
+	}
+	project, err := p.provider.Project(ctx, key.project())
+	if err != nil {
+		return err
+	}
+	_, err = p.add(ctx, project, Dependency{}, true)
+	return err
 }
 
 func (p *planner) addDependencies(ctx context.Context, release Release) ([]Key, error) {

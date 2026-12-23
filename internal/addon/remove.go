@@ -2,6 +2,7 @@ package addon
 
 import (
 	"os"
+	"reflect"
 
 	"github.com/3nderXP/elo/internal/instance"
 )
@@ -98,11 +99,23 @@ func (r Removal) Apply() error {
 		if err != nil {
 			return err
 		}
-		if err := r.check(); err != nil {
+		current, err := r.manager.planRemoval(r.instance, registered, r.currentRecord(registered), r.acceptsChanges)
+		if err != nil {
 			return err
+		}
+		// The user accepted to break only the addons of the question.
+		if !reflect.DeepEqual(current.Record, r.Record) || !reflect.DeepEqual(keysOf(current.Dependents), keysOf(r.Dependents)) {
+			return ChangedError{File: r.Record.File}
 		}
 		return removeFile(&registered, r.Record, r.manager.directory(r.instance))
 	})
+}
+
+func (r Removal) currentRecord(registered registry) Record {
+	if record, found := registered.findByFile(r.Record.File); found {
+		return record
+	}
+	return Record{Name: r.Record.File.Name, File: r.Record.File}
 }
 
 // removeFile deletes the file first. If it is interrupted, the addon is listed as

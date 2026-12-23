@@ -90,6 +90,14 @@ func splitKeys(text string) []Key {
 	return keys
 }
 
+func keysOf(records []Record) []Key {
+	keys := make([]Key, len(records))
+	for i, record := range records {
+		keys[i] = record.Key
+	}
+	return keys
+}
+
 func joinKeys(keys []Key) string {
 	texts := make([]string, len(keys))
 	for i, key := range keys {
@@ -158,11 +166,7 @@ func (r *registry) remove(key Key) error {
 }
 
 func (r *registry) setKeys() error {
-	keys := make([]Key, len(r.records))
-	for i, record := range r.records {
-		keys[i] = record.Key
-	}
-	return r.document.Set(keyAddons, joinKeys(keys))
+	return r.document.Set(keyAddons, joinKeys(keysOf(r.records)))
 }
 
 func (r registry) write() error {
@@ -180,8 +184,9 @@ func (r registry) dependents(key Key) []Record {
 	return dependents
 }
 
-// orphans returns the dependencies that nothing the user asked for needs anymore.
-func (r registry) orphans() []Record {
+// orphans returns the dependencies that nothing needs anymore: neither what the user
+// asked for, nor the addons that stay for another reason.
+func (r registry) orphans(staying map[Key]bool) []Record {
 	needed := map[Key]bool{}
 	var need func(record Record)
 	need = func(record Record) {
@@ -196,7 +201,7 @@ func (r registry) orphans() []Record {
 		}
 	}
 	for _, record := range r.records {
-		if !record.IsDependency {
+		if !record.IsDependency || staying[record.Key] {
 			need(record)
 		}
 	}

@@ -66,6 +66,11 @@ func (k Key) provider() string {
 	return provider
 }
 
+func (k Key) project() string {
+	_, project, _ := strings.Cut(string(k), ":")
+	return project
+}
+
 // File is an addon file directly inside its folder.
 type File struct {
 	Type Type

@@ -46,6 +46,7 @@ Also: [NO_COLOR](https://no-color.org/).
   [API](https://pkg.go.dev/github.com/spf13/cobra)
 - pflag: [README](https://raw.githubusercontent.com/spf13/pflag/master/README.md)
 - x/term: [API](https://pkg.go.dev/golang.org/x/term)
+- x/sync: [errgroup](https://pkg.go.dev/golang.org/x/sync/errgroup)
 
 ## Go
 
@@ -58,6 +59,7 @@ Also: [NO_COLOR](https://no-color.org/).
 ## Modrinth
 
 - [API](https://docs.modrinth.com/api/)
+- [Modrinth API](https://docs.modrinth.com/api/), with its limit of requests
 - [`.mrpack` format](https://support.modrinth.com/en/articles/8802351-modrinth-modpack-format-mrpack)
 
 ## Website

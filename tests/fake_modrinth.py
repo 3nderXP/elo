@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Offline stand-in for the Modrinth API, for tests of any Elo executable.
 
-Usage: fake_modrinth.py <address-file> <request-log>
+Usage: fake_modrinth.py <address-file> <request-log> [<files-directory>]
 
 Writes the address it listens on to the first file, and every request, decoded, to
-the second one.
+the second one. The directory has the files of /data/. Its fixture.mrpack is the only
+release of a modpack, with the hash in fixture.mrpack.sha512.
 """
 
 import hashlib
@@ -22,6 +23,7 @@ PROJECTS = {
     "second01": ("second", "Second Mod", "mod"),
     "broken01": ("broken", "Broken Mod", "mod"),
     "shader01": ("psx-core", "PSX-Core Shader", "shader"),
+    "pack01": ("fixture-pack", "Fixture Pack", "modpack"),
 }
 
 # Release: project, number, file, supported Minecraft versions (none means any),
@@ -68,6 +70,29 @@ def release(address: str, release_id: str) -> dict | None:
     }
 
 
+def modpack_release(address: str) -> dict:
+    return {
+        "id": "packver",
+        "project_id": "pack01",
+        "version_number": "1.0.0",
+        "loaders": ["fabric"],
+        "files": [
+            {
+                "url": f"{address}/data/pack01/versions/packver/fixture.mrpack",
+                "filename": "fixture.mrpack",
+                "primary": True,
+                "hashes": {"sha512": stored("fixture.mrpack.sha512").decode().strip()},
+            }
+        ],
+        "dependencies": [],
+    }
+
+
+def stored(filename: str) -> bytes | None:
+    path = Path(sys.argv[3]) / filename
+    return path.read_bytes() if path.is_file() else None
+
+
 def compatible(address: str, project_id: str, versions: list[str]) -> list[dict]:
     return [
         release(address, release_id)
@@ -91,6 +116,10 @@ class Handler(BaseHTTPRequestHandler):
         if self.path.startswith("/files/"):
             self.reply(CONTENT)
             return
+        if self.path.startswith("/data/"):
+            content = stored(self.path.rsplit("/", 1)[1])
+            self.reply(content or b"", 404 if content is None else 200)
+            return
         answer = self.answer()
         self.reply(json.dumps(answer).encode(), 404 if answer is None else 200)
 
@@ -103,6 +132,8 @@ class Handler(BaseHTTPRequestHandler):
                 return search(values["query"])
             case ["project", identifier]:
                 return project(identifier)
+            case ["project", "pack01", "version"]:
+                return [modpack_release(address)]
             case ["project", identifier, "version"]:
                 return compatible(address, identifier, json.loads(values.get("game_versions", "[]")))
             case ["version", release_id]:

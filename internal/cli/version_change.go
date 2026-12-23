@@ -1,0 +1,130 @@
+package cli
+
+import (
+	"cmp"
+	"context"
+	"errors"
+	"fmt"
+	"slices"
+
+	"github.com/spf13/cobra"
+
+	"github.com/3nderXP/elo/internal/addon"
+	"github.com/3nderXP/elo/internal/explain"
+	"github.com/3nderXP/elo/internal/instance"
+)
+
+const changeVersionExamples = `  elo instances version fabric-1_21 1.21.4 --dry-run
+  elo instances version fabric-1_21 1.21.4 --migrate`
+
+type migrationOptions struct {
+	migrate            bool
+	removeIncompatible bool
+	dryRun             bool
+	assumeYes          bool
+}
+
+func (a App) newChangeVersionCommand() *cobra.Command {
+	var options migrationOptions
+	command := &cobra.Command{
+		Use:     "version <name> <version>",
+		Short:   a.Messages.Commands.ChangeVersion.Summary,
+		Long:    a.Messages.Commands.ChangeVersion.Details,
+		Example: changeVersionExamples,
+		Args:    requireAll("<name>", "<version>"),
+		RunE: func(command *cobra.Command, args []string) error {
+			return a.changeVersion(command.Context(), args[0], instance.MinecraftVersion(args[1]), options)
+		},
+	}
+	flags := command.Flags()
+	flags.BoolVar(&options.migrate, "migrate", false, a.Messages.Flags.Migrate)
+	flags.BoolVar(&options.removeIncompatible, "remove-incompatible", false, a.Messages.Flags.RemoveIncompatible)
+	flags.BoolVar(&options.dryRun, "dry-run", false, a.Messages.Flags.DryRun)
+	flags.BoolVar(&options.assumeYes, "yes", false, a.Messages.Flags.Yes)
+	return command
+}
+
+func (a App) changeVersion(ctx context.Context, nameText string, version instance.MinecraftVersion, options migrationOptions) error {
+	name, err := instance.ParseName(nameText)
+	if err != nil {
+		return err
+	}
+	if options.removeIncompatible && !options.migrate {
+		return migrateNeededError{}
+	}
+	migration, err := a.addons().PlanMigration(ctx, name, version)
+	if err != nil {
+		return err
+	}
+	text := a.Messages.Migration
+	relation := migration.From.RelationTo(version)
+	if relation == instance.Same {
+		a.inform(text.AlreadyThere(string(version)))
+		return nil
+	}
+	a.warn(text.Warning(explain.Relation(relation, text), string(migration.From), string(version)))
+	a.showMigration(migration)
+	if options.dryRun {
+		return nil
+	}
+	if !options.migrate {
+		return a.changeOnlyVersion(migration, options.assumeYes)
+	}
+	return a.migrate(ctx, migration, options)
+}
+
+func (a App) showMigration(migration addon.Migration) {
+	if len(migration.Changes) == 0 {
+		return
+	}
+	text := a.Messages.Migration
+	fmt.Fprintf(a.Console.Stdout, "%s\n\n", text.Analysis)
+	columns := table{
+		{text.StateColumn, 14}, {a.Messages.Addons.SourceColumn, 24}, {a.Messages.Addons.NameColumn, 30},
+		{text.CurrentColumn, 22}, {text.TargetColumn, 22}, {a.Messages.Addons.TypeColumn, 12},
+	}
+	columns.writeHeader(a.Console.Stdout)
+	for _, change := range migration.Changes {
+		current := change.Current
+		columns.writeRow(a.Console.Stdout, explain.Fate(change.Fate, text),
+			cmp.Or(string(current.Key), "-"), current.Name, cmp.Or(current.ReleaseNumber, "-"),
+			cmp.Or(change.Target.ReleaseNumber, "-"), string(current.File.Type))
+	}
+	fmt.Fprintln(a.Console.Stdout)
+}
+
+func (a App) changeOnlyVersion(migration addon.Migration, assumeYes bool) error {
+	text := a.Messages.Migration
+	name, version := string(migration.Instance), string(migration.To)
+	if err := a.confirm(text.ConfirmChange(name, version), assumeYes, text.ChangeCancelled); err != nil {
+		return err
+	}
+	if err := a.addons().ChangeVersion(migration.Instance, migration.To); err != nil {
+		return err
+	}
+	a.warn(text.OnlyVersionChanged(version))
+	return nil
+}
+
+func (a App) migrate(ctx context.Context, migration addon.Migration, options migrationOptions) error {
+	text := a.Messages.Migration
+	question := text.ConfirmMigration(string(migration.Instance), string(migration.To))
+	if options.removeIncompatible && slices.ContainsFunc(migration.Changes, addon.Change.IsIncompatible) {
+		question = text.ConfirmMigrationAndRemoval(string(migration.Instance), string(migration.To))
+	}
+	if err := a.confirm(question, options.assumeYes, text.MigrationCancelled); err != nil {
+		return err
+	}
+	ctx, stop := stopWhenAsked(ctx)
+	defer stop()
+	backup, err := migration.Apply(ctx, options.removeIncompatible, a.progressReporter(a.Messages.Addons.Downloading))
+	a.endProgress()
+	if err != nil && backup != "" {
+		return errors.Join(err, migrationFailedError{backup: backup})
+	}
+	if err != nil {
+		return err
+	}
+	a.inform(text.Migrated(string(migration.To), backup))
+	return nil
+}

@@ -17,8 +17,8 @@ internal/tui       interactive interface, described in tui.md
 internal/settings  initialization and choices that apply to all of Elo
 internal/instance  instance lifecycle and metadata
 internal/link      links, backups, activation, reset, status
-internal/addon     registry, dependencies, install and removal plans
-internal/modpack   modpack import and version migration
+internal/addon     registry, dependencies, install, removal, and version migration plans
+internal/modpack   modpack files, their checks, and their installation
 internal/update    releases, self-update, self-uninstall
 
 internal/explain   errors and data of the core in the user's language, for cli and tui
@@ -29,7 +29,7 @@ internal/platform  differences between Linux, macOS, and Windows
 ```
 
 A package is created together with its first real code, never empty.
-`internal/modpack` and `internal/update` do not exist yet.
+`internal/update` does not exist yet.
 
 ### Dependency direction
 
@@ -57,6 +57,7 @@ A new module needs a reason in the pull request. Accepted:
 | --- | --- |
 | `github.com/spf13/cobra` | Nested commands, flags, and help |
 | `github.com/spf13/pflag` | Cobra's flag errors, needed to translate them |
+| `golang.org/x/sync` | Several downloads at a time that stop when one fails |
 | `golang.org/x/sys` | File locks on Windows |
 | `golang.org/x/term` | Tells whether a person can answer a question |
 | `charm.land/bubbletea/v2`, `lipgloss/v2` | Interactive interface |

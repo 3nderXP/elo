@@ -26,8 +26,8 @@ const (
 
 type Step struct {
 	Record
-	Action  Action
-	address string
+	Action Action
+	remote RemoteFile
 }
 
 // Installation is a checked installation that waits for the user's confirmation. The
@@ -107,7 +107,7 @@ func (i Installation) Apply(ctx context.Context, report func(Progress)) error {
 	downloads := i.downloads()
 	for done, step := range downloads {
 		report(Progress{Name: step.Name, Done: done, Total: len(downloads)})
-		if err := fetch(ctx, i.provider, step, stagedPath(staging, step)); err != nil {
+		if err := fetch(ctx, i.provider, step.Name, step.remote, stagedFile(staging, step.Key)); err != nil {
 			return err
 		}
 	}
@@ -117,11 +117,6 @@ func (i Installation) Apply(ctx context.Context, report func(Progress)) error {
 
 func (i Installation) downloads() []Step {
 	return slices.DeleteFunc(slices.Clone(i.Steps), func(step Step) bool { return step.Action != Download })
-}
-
-// stagedPath does not use the name of the file, which two types may share.
-func stagedPath(staging string, step Step) string {
-	return filepath.Join(staging, hashText(string(step.Key)))
 }
 
 // publish registers the addons last. If it is interrupted, installing again finds the
@@ -156,7 +151,7 @@ func (i Installation) moveDownloads(staging, directory string) (moved []string, 
 		if err := os.MkdirAll(filepath.Dir(destination), 0o755); err != nil {
 			return moved, err
 		}
-		if err := i.manager.files.Move(stagedPath(staging, step), destination); err != nil {
+		if err := i.manager.files.Move(stagedFile(staging, step.Key), destination); err != nil {
 			return moved, err
 		}
 		moved = append(moved, destination)

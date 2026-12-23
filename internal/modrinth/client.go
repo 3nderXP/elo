@@ -68,7 +68,22 @@ func refuseWeakerRedirect(request *http.Request, previous []*http.Request) error
 	return nil
 }
 
+// open waits and asks again when Modrinth wants fewer requests.
 func (c Client) open(ctx context.Context, address string) (io.ReadCloser, error) {
+	for range mostWaits {
+		body, err := c.request(ctx, address)
+		limit, limited := errors.AsType[rateLimitError](err)
+		if !limited {
+			return body, err
+		}
+		if err := wait(ctx, limit.reset); err != nil {
+			return nil, err
+		}
+	}
+	return c.request(ctx, address)
+}
+
+func (c Client) request(ctx context.Context, address string) (io.ReadCloser, error) {
 	watched, watch := watchSilence(ctx, c.patience)
 	request, err := http.NewRequestWithContext(watched, http.MethodGet, address, nil)
 	if err != nil {
@@ -81,6 +96,9 @@ func (c Client) open(ctx context.Context, address string) (io.ReadCloser, error)
 		return nil, errors.Join(err, watch.Close())
 	}
 	watch.body = response.Body
+	if response.StatusCode == http.StatusTooManyRequests {
+		return nil, errors.Join(rateLimitError{reset: resetOf(response.Header)}, watch.Close())
+	}
 	if response.StatusCode != http.StatusOK {
 		return nil, errors.Join(statusError{code: response.StatusCode}, watch.Close())
 	}

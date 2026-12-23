@@ -3,10 +3,13 @@ package modrinth
 import (
 	"errors"
 	"net/http"
+	"path"
+	"slices"
 	"strings"
 	"unicode"
 
 	"github.com/3nderXP/elo/internal/addon"
+	"github.com/3nderXP/elo/internal/modpack"
 )
 
 type hit struct {
@@ -83,17 +86,21 @@ func (v version) release() addon.Release {
 	return release
 }
 
-// mainFile returns the file marked as primary, or the first one when none is.
+// mainFile returns the file marked as primary, or the first one when none is. A release
+// of a modpack may have other files beside the modpack itself.
 func (v version) mainFile() file {
-	for _, candidate := range v.Files {
-		if candidate.IsPrimary {
-			return candidate
-		}
+	candidates := v.Files
+	isModpack := func(candidate file) bool { return path.Ext(candidate.Name) == modpack.Extension }
+	if slices.ContainsFunc(v.Files, isModpack) {
+		candidates = slices.DeleteFunc(slices.Clone(v.Files), func(other file) bool { return !isModpack(other) })
 	}
-	if len(v.Files) == 0 {
+	if at := slices.IndexFunc(candidates, func(candidate file) bool { return candidate.IsPrimary }); at >= 0 {
+		return candidates[at]
+	}
+	if len(candidates) == 0 {
 		return file{}
 	}
-	return v.Files[0]
+	return candidates[0]
 }
 
 // printable drops what could control the terminal or break a line of a .conf file.

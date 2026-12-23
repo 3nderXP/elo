@@ -1,0 +1,165 @@
+package cli
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"path/filepath"
+	"strings"
+
+	"github.com/spf13/cobra"
+
+	"github.com/3nderXP/elo/internal/addon"
+	"github.com/3nderXP/elo/internal/instance"
+	"github.com/3nderXP/elo/internal/modpack"
+)
+
+const importExamples = `  elo instances import adventure ~/Downloads/adventure.mrpack
+  elo instances import optimized fabulously-optimized`
+
+func (a App) modpacks() modpack.Manager {
+	return modpack.NewManager(a.Home, a.library(), a.addons(), a.ModpackHost, a.Files)
+}
+
+func (a App) newImportInstanceCommand() *cobra.Command {
+	var provider string
+	var assumeYes bool
+	command := &cobra.Command{
+		Use:     "import <name> <file.mrpack|id-or-slug>",
+		Short:   a.Messages.Commands.ImportInstance.Summary,
+		Long:    a.Messages.Commands.ImportInstance.Details,
+		Example: importExamples,
+		Args:    requireAll("<name>", "<file.mrpack|id-or-slug>"),
+		RunE: func(command *cobra.Command, args []string) error {
+			return a.importInstance(command.Context(), args[0], args[1], provider, assumeYes)
+		},
+	}
+	command.Flags().StringVar(&provider, "provider", "", a.Messages.Flags.Provider)
+	command.Flags().BoolVar(&assumeYes, "yes", false, a.Messages.Flags.Yes)
+	return command
+}
+
+func (a App) importInstance(ctx context.Context, nameText, requested, provider string, assumeYes bool) error {
+	name, err := instance.ParseName(nameText)
+	if err != nil {
+		return err
+	}
+	// Checked before a download that may be long.
+	if err := a.library().CheckAvailable(name); err != nil {
+		return err
+	}
+	order := modpack.Order{Modpack: requested, Provider: provider}
+	return a.withPack(ctx, order, func(pack modpack.Pack) error {
+		installation, err := a.modpacks().PlanImport(name, pack)
+		if err != nil {
+			return err
+		}
+		return a.installPack(ctx, installation, installOptions{assumeYes: assumeYes})
+	})
+}
+
+// isModpackFile tells a path from the name of a project, which never has a separator.
+func isModpackFile(text string) bool {
+	return strings.HasSuffix(text, modpack.Extension) || strings.ContainsAny(text, "/"+string(filepath.Separator))
+}
+
+// withPack opens a file, or downloads the modpack and discards it at the end.
+func (a App) withPack(ctx context.Context, order modpack.Order, use func(modpack.Pack) error) error {
+	isFile := isModpackFile(order.Modpack)
+	if isFile && order.Provider != "" {
+		return providerNotAllowedError{}
+	}
+	if isFile {
+		pack, err := a.modpacks().Open(order.Modpack)
+		if err != nil {
+			return err
+		}
+		return use(pack)
+	}
+	a.inform(a.Messages.Modpacks.Fetching(order.Modpack))
+	pack, discard, err := a.modpacks().Fetch(ctx, order)
+	defer discard()
+	if err != nil {
+		return err
+	}
+	return use(pack)
+}
+
+// addModpack installs a modpack in an existing instance.
+func (a App) addModpack(ctx context.Context, name instance.Name, requested string, options installOptions) error {
+	if options.platform != "" {
+		return addon.PlatformNotAllowedError{}
+	}
+	order := modpack.Order{Modpack: requested, Provider: options.provider, Instance: name}
+	return a.withPack(ctx, order, func(pack modpack.Pack) error {
+		installation, err := a.modpacks().PlanInstallation(name, pack)
+		if !installation.IsEmpty {
+			a.warnNotEmpty(name, err)
+		}
+		if err != nil {
+			return err
+		}
+		return a.installPack(ctx, installation, options)
+	})
+}
+
+// warnNotEmpty explains why a modpack may conflict with an instance.
+func (a App) warnNotEmpty(name instance.Name, err error) {
+	if _, missing := errors.AsType[instance.NotFoundError](err); !missing {
+		a.warn(a.Messages.Modpacks.NotEmpty(string(name)))
+	}
+}
+
+func (a App) installPack(ctx context.Context, installation modpack.Installation, options installOptions) error {
+	a.showPack(installation)
+	if options.dryRun {
+		return nil
+	}
+	messages := a.Messages.Modpacks
+	if err := a.confirm(messages.Confirm(string(installation.Name)), options.assumeYes, a.Messages.Addons.InstallCancelled); err != nil {
+		return err
+	}
+	ctx, stop := stopWhenAsked(ctx)
+	defer stop()
+	err := installation.Apply(ctx, a.progressReporter(messages.Progress))
+	a.endProgress()
+	if err != nil {
+		return err
+	}
+	a.explainPack(installation)
+	return nil
+}
+
+func (a App) showPack(installation modpack.Installation) {
+	text, pack := a.Messages.Modpacks, installation.Pack
+	fmt.Fprintf(a.Console.Stdout, "%s\n", text.Plan)
+	for _, line := range [][2]string{
+		{text.PackLabel, fmt.Sprintf("%s (%s)", pack.Name, pack.Version)},
+		{text.InstanceLabel, string(installation.Name)},
+		{text.MinecraftLabel, string(pack.Target.Version)},
+		{text.LoaderLabel, string(pack.Target.Loader)},
+		{text.DownloadsLabel, fmt.Sprint(len(pack.Files))},
+	} {
+		fmt.Fprintf(a.Console.Stdout, "  %s: %s\n", line[0], line[1])
+	}
+	if count := pack.OptionalFiles(); count > 0 {
+		fmt.Fprintf(a.Console.Stdout, "  %s: %d\n", text.OptionalLabel, count)
+	}
+}
+
+func (a App) explainPack(installation modpack.Installation) {
+	text, pack := a.Messages.Modpacks, installation.Pack
+	if len(pack.Ignored) > 0 {
+		a.inform(text.Ignored(pack.Ignored))
+	}
+	if pack.HasServerFiles {
+		a.inform(text.ServerFilesIgnored)
+	}
+	a.inform(text.Installed(string(installation.Name)))
+	if found, err := a.library().Find(installation.Name); err == nil && found.Active && pack.HasExtraFiles() {
+		a.warn(text.ActivateAgain(string(installation.Name)))
+	}
+	if pack.Target.Loader != instance.Vanilla {
+		a.warn(text.LoaderNotInstalled(string(pack.Target.Loader), string(pack.Target.Version)))
+	}
+}

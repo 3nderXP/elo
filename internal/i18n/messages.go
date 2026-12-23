@@ -9,6 +9,8 @@ type Messages struct {
 	Setup        SetupMessages
 	Instances    InstanceMessages
 	Addons       AddonMessages
+	Modpacks     ModpackMessages
+	Migration    MigrationMessages
 	Status       StatusMessages
 	Interface    InterfaceMessages
 	Errors       ErrorMessages
@@ -36,6 +38,8 @@ type CommandMessages struct {
 	ShowProvider     CommandHelp
 	ListProviders    CommandHelp
 	SetProvider      CommandHelp
+	ImportInstance   CommandHelp
+	ChangeVersion    CommandHelp
 }
 
 // CommandHelp has the line shown in lists of commands and the full explanation.
@@ -56,23 +60,25 @@ type HelpMessages struct {
 
 // FlagMessages mark the name of the expected value with backquotes.
 type FlagMessages struct {
-	Help             string
-	Version          string
-	Yes              string
-	MinecraftPath    string
-	MinecraftVersion string
-	Loader           string
-	Mode             string
-	ResetFirst       string
-	AddonType        string
-	Instance         string
-	Provider         string
-	Limit            string
-	Platform         string
-	DryRun           string
-	File             string
-	RemoveOrphans    string
-	Force            string
+	Help               string
+	Version            string
+	Yes                string
+	MinecraftPath      string
+	MinecraftVersion   string
+	Loader             string
+	Mode               string
+	ResetFirst         string
+	AddonType          string
+	Instance           string
+	Provider           string
+	Limit              string
+	Platform           string
+	DryRun             string
+	File               string
+	RemoveOrphans      string
+	Force              string
+	Migrate            string
+	RemoveIncompatible string
 }
 
 type PrefixMessages struct {
@@ -146,7 +152,7 @@ type AddonMessages struct {
 	Plan             func(addon, instance string) string
 	ConfirmInstall   func(addon, instance string) string
 	InstallCancelled string
-	Downloading      func(name string, number, total int) string
+	Downloading      ProgressText
 	Reused           func(file string) string
 	Installed        func(name, file string) string
 
@@ -171,6 +177,60 @@ type AddonMessages struct {
 	Providers         string
 	ConfirmProvider   func(provider string) string
 	ProviderCancelled string
+}
+
+// ProgressText describes one of several downloads.
+type ProgressText func(name string, number, total, percent int) string
+
+type ModpackMessages struct {
+	Plan           string
+	PackLabel      string
+	InstanceLabel  string
+	MinecraftLabel string
+	LoaderLabel    string
+	DownloadsLabel string
+	OptionalLabel  string
+
+	Fetching           func(name string) string
+	Confirm            func(instance string) string
+	Progress           ProgressText
+	NotEmpty           func(instance string) string
+	Ignored            func(paths []string) string
+	ServerFilesIgnored string
+	ActivateAgain      func(instance string) string
+	Installed          func(instance string) string
+	LoaderNotInstalled func(loader, minecraft string) string
+}
+
+type MigrationMessages struct {
+	Upgrade   string
+	Downgrade string
+	Change    string
+
+	Update      string
+	Restore     string
+	Keep        string
+	Unavailable string
+	Blocked     string
+	Unmanaged   string
+	Modified    string
+	Collision   string
+	External    string
+
+	StateColumn   string
+	CurrentColumn string
+	TargetColumn  string
+	Analysis      string
+
+	AlreadyThere               func(version string) string
+	Warning                    func(relation, from, to string) string
+	ConfirmChange              func(instance, version string) string
+	ChangeCancelled            string
+	OnlyVersionChanged         func(version string) string
+	ConfirmMigration           func(instance, version string) string
+	ConfirmMigrationAndRemoval func(instance, version string) string
+	MigrationCancelled         string
+	Migrated                   func(version, backup string) string
 }
 
 type StatusMessages struct {
@@ -316,6 +376,17 @@ type ErrorMessages struct {
 	StillRequired        string
 	AddonOrFile          string
 	Interrupted          string
+
+	InvalidModpack         func(path string) string
+	InvalidModpackIndex    string
+	UnsafeModpackPath      func(path string) string
+	UnsupportedModpackPath func(path string) string
+	UntrustedAddress       func(address string) string
+	NotAModpack            func(name string) string
+	IncompatibleModpack    func(required, instance, current string) string
+	MigrateNeeded          string
+	ProviderNotAllowed     string
+	MigrationFailed        func(backup string) string
 }
 
 var catalogs = map[Language]Messages{

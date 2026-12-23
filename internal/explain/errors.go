@@ -9,6 +9,7 @@ import (
 	"github.com/3nderXP/elo/internal/i18n"
 	"github.com/3nderXP/elo/internal/instance"
 	"github.com/3nderXP/elo/internal/link"
+	"github.com/3nderXP/elo/internal/modpack"
 	"github.com/3nderXP/elo/internal/settings"
 	"github.com/3nderXP/elo/internal/storage"
 )
@@ -50,6 +51,9 @@ func Error(err error, messages i18n.Messages, own ...Explanation) string {
 
 func explanations(text i18n.ErrorMessages) []Explanation {
 	return []Explanation{
+		// Before the others, because it may be the cause of a ProviderError.
+		func(err error) (string, bool) { return text.Interrupted, errors.Is(err, context.Canceled) },
+
 		When(func(settings.NotInitializedError) string { return text.NotInitialized }),
 		When(func(e settings.AlreadyInitializedError) string { return text.AlreadyInitialized(string(e.Home)) }),
 		When(func(e settings.DirectoryNotFoundError) string { return text.DirectoryNotFound(e.Path) }),
@@ -86,7 +90,7 @@ func explanations(text i18n.ErrorMessages) []Explanation {
 		When(func(addon.InvalidLimitError) string { return text.InvalidLimit }),
 		When(func(addon.InvalidPathError) string { return text.InvalidAddonPath }),
 		When(func(e addon.UnknownProviderError) string { return text.UnknownProvider(e.Name) }),
-		When(func(e addon.ProviderError) string { return providerFailure(e, text) }),
+		When(func(e addon.ProviderError) string { return text.ProviderFailed(e.Provider, e.Cause.Error()) }),
 		When(func(e addon.ProjectNotFoundError) string { return text.ProjectNotFound(e.Text) }),
 		When(func(e addon.NoCompatibleReleaseError) string { return text.NoCompatibleRelease(e.Name) }),
 		When(func(addon.ShaderPlatformNeededError) string { return text.ShaderPlatformNeeded }),
@@ -100,15 +104,19 @@ func explanations(text i18n.ErrorMessages) []Explanation {
 		When(func(e addon.AlreadyManagedError) string { return text.AlreadyManaged(e.File.String()) }),
 		When(func(e addon.ModifiedError) string { return text.AddonModified(e.File.String()) }),
 		When(func(e addon.InvalidRegistryError) string { return text.InvalidRegistryEntry(string(e.Key)) }),
-	}
-}
 
-// providerFailure does not blame the connection when the user interrupted it.
-func providerFailure(err addon.ProviderError, text i18n.ErrorMessages) string {
-	if errors.Is(err, context.Canceled) {
-		return text.Interrupted
+		When(func(e modpack.InvalidArchiveError) string { return text.InvalidModpack(e.Path) }),
+		When(func(modpack.InvalidIndexError) string { return text.InvalidModpackIndex }),
+		When(func(e modpack.UnsafePathError) string { return text.UnsafeModpackPath(e.Path) }),
+		When(func(e modpack.UnsupportedPathError) string { return text.UnsupportedModpackPath(e.Path) }),
+		When(func(e modpack.UntrustedAddressError) string { return text.UntrustedAddress(e.Address) }),
+		When(func(e modpack.NotAModpackError) string { return text.NotAModpack(e.Name) }),
+		When(func(e modpack.CorruptFileError) string { return text.CorruptDownload(e.Path) }),
+		When(func(e modpack.CollisionError) string { return text.Collision(e.Paths) }),
+		When(func(e modpack.IncompatibleError) string {
+			return text.IncompatibleModpack(e.Required.String(), string(e.Name), e.Current.String())
+		}),
 	}
-	return text.ProviderFailed(err.Provider, err.Cause.Error())
 }
 
 func paths(files []addon.File) []string {

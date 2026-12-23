@@ -32,7 +32,7 @@ func (a App) newAddonsCommand() *cobra.Command {
 }
 
 func (a App) addons() addon.Manager {
-	return addon.NewManager(a.Home, a.library(), a.Providers, a.Files)
+	return addon.NewManager(a.Home, a.library(), a.Providers, a.Files, a.Now)
 }
 
 func (a App) newListAddonsCommand() *cobra.Command {

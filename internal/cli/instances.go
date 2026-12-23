@@ -28,7 +28,9 @@ func (a App) newInstancesCommand() *cobra.Command {
 	}
 	command.AddCommand(
 		a.newActivateInstanceCommand(),
+		a.newChangeVersionCommand(),
 		a.newCreateInstanceCommand(),
+		a.newImportInstanceCommand(),
 		a.newListInstancesCommand(),
 		a.newRemoveInstanceCommand(),
 		a.newResetInstancesCommand(),

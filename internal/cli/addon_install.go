@@ -2,6 +2,7 @@ package cli
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	"github.com/spf13/cobra"
@@ -12,7 +13,8 @@ import (
 )
 
 const installExamples = `  elo addons install fabric-1_21 sodium
-  elo addons install fabric-1_21 complementary-reimagined --platform iris`
+  elo addons install fabric-1_21 complementary-reimagined --platform iris
+  elo addons install fabric-1_21 adventure.mrpack`
 
 type installOptions struct {
 	provider  string
@@ -24,11 +26,11 @@ type installOptions struct {
 func (a App) newInstallAddonCommand() *cobra.Command {
 	var options installOptions
 	command := &cobra.Command{
-		Use:     "install <instance> <id-or-slug>",
+		Use:     "install <instance> <id-or-slug|file.mrpack>",
 		Short:   a.Messages.Commands.InstallAddon.Summary,
 		Long:    a.Messages.Commands.InstallAddon.Details,
 		Example: installExamples,
-		Args:    requireAll("<instance>", "<id-or-slug>"),
+		Args:    requireAll("<instance>", "<id-or-slug|file.mrpack>"),
 		RunE: func(command *cobra.Command, args []string) error {
 			return a.installAddon(command.Context(), args[0], args[1], options)
 		},
@@ -50,8 +52,14 @@ func (a App) installAddon(ctx context.Context, nameText, requested string, optio
 	if err != nil {
 		return err
 	}
+	if isModpackFile(requested) {
+		return a.addModpack(ctx, name, requested, options)
+	}
 	order := addon.Order{Instance: name, Addon: requested, Provider: options.provider, Platform: platform}
 	installation, err := a.addons().PlanInstallation(ctx, order)
+	if other, ok := errors.AsType[addon.UnsupportedTypeError](err); ok && other.Type == addon.Modpack {
+		return a.addModpack(ctx, name, requested, options)
+	}
 	if err != nil {
 		return err
 	}
@@ -94,11 +102,8 @@ func (a App) applyInstallation(ctx context.Context, installation addon.Installat
 	defer stop()
 
 	text := a.Messages.Addons
-	err := installation.Apply(ctx, func(progress addon.Progress) {
-		if progress.Done < progress.Total {
-			a.inform(text.Downloading(progress.Name, progress.Done+1, progress.Total))
-		}
-	})
+	err := installation.Apply(ctx, a.progressReporter(text.Downloading))
+	a.endProgress()
 	if err != nil {
 		return err
 	}

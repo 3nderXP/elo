@@ -8,8 +8,7 @@ export ELO_LANG=en
 TEST_ROOT="$(mktemp -d "${TMPDIR:-/tmp}/elo-mrpack-tests.XXXXXX")"
 trap 'rm -rf -- "$TEST_ROOT"' EXIT
 export ELO_HOME="$TEST_ROOT/elo-home"
-export PATH="$TEST_ROOT/bin:$PATH"
-mkdir -p "$TEST_ROOT/bin" "$TEST_ROOT/minecraft" "$TEST_ROOT/downloads"
+mkdir -p "$TEST_ROOT/minecraft" "$TEST_ROOT/downloads"
 
 fail() { printf 'not ok - %s\n' "$1" >&2; exit 1; }
 assert_contains() { [[ "$1" == *"$2"* ]] || fail "missing text: $2"; }
@@ -21,7 +20,15 @@ printf 'fixture addon\n' >"$TEST_ROOT/downloads/example.jar"
 printf 'optional pack\n' >"$TEST_ROOT/downloads/optional.zip"
 printf 'server only\n' >"$TEST_ROOT/downloads/server.jar"
 
-cat >"$TEST_ROOT/bin/curl" <<'EOF'
+# The Bash version accepts only the real addresses, so its curl is replaced. Other
+# executables use a local server.
+use_fake_curl() {
+  FILES_ADDRESS="https://cdn.modrinth.com"
+  MISSING_FILE="https://github.com/example/missing.jar"
+  mkdir -p "$TEST_ROOT/bin"
+  export PATH="$TEST_ROOT/bin:$PATH"
+  export ELO_MRPACK_FIXTURES="$TEST_ROOT/downloads"
+  cat >"$TEST_ROOT/bin/curl" <<'EOF'
 #!/usr/bin/env bash
 set -euo pipefail
 url="" output=""
@@ -37,26 +44,47 @@ case "$url" in
     printf '%s\n' '{"id":"pack01","slug":"fixture-pack","title":"Fixture Pack","project_type":"modpack"}'
     ;;
   */project/pack01/version)
-    jq -cn --arg hash "$ELO_MRPACK_ARCHIVE_HASH" '[{
+    jq -cn --arg hash "$(cat "$ELO_MRPACK_FIXTURES/fixture.mrpack.sha512")" '[{
       id:"packver",project_id:"pack01",version_number:"1.0.0",loaders:["fabric"],
       files:[{url:"https://cdn.modrinth.com/data/pack01/versions/packver/fixture.mrpack",
         filename:"fixture.mrpack",primary:true,hashes:{sha512:$hash}}],dependencies:[]}]'
     ;;
   */version/packver)
-    jq -cn --arg hash "$ELO_MRPACK_ARCHIVE_HASH" '{
+    jq -cn --arg hash "$(cat "$ELO_MRPACK_FIXTURES/fixture.mrpack.sha512")" '{
       id:"packver",project_id:"pack01",version_number:"1.0.0",loaders:["fabric"],
       files:[{url:"https://cdn.modrinth.com/data/pack01/versions/packver/fixture.mrpack",
         filename:"fixture.mrpack",primary:true,hashes:{sha512:$hash}}],dependencies:[]}'
     ;;
-  */fixture.mrpack) cp "$ELO_MRPACK_ARCHIVE" "$output" ;;
+  */fixture.mrpack) cp "$ELO_MRPACK_FIXTURES/fixture.mrpack" "$output" ;;
   */example.jar) cp "$ELO_MRPACK_FIXTURES/example.jar" "$output" ;;
   */optional.zip) cp "$ELO_MRPACK_FIXTURES/optional.zip" "$output" ;;
   */server.jar) cp "$ELO_MRPACK_FIXTURES/server.jar" "$output" ;;
   *) exit 1 ;;
 esac
 EOF
-chmod +x "$TEST_ROOT/bin/curl"
-export ELO_MRPACK_FIXTURES="$TEST_ROOT/downloads"
+  chmod +x "$TEST_ROOT/bin/curl"
+}
+
+use_local_server() {
+  python3 "$PROJECT_DIR/tests/fake_modrinth.py" \
+    "$TEST_ROOT/address" "$TEST_ROOT/requests.log" "$TEST_ROOT/downloads" &
+  PROVIDER_PROCESS=$!
+  trap 'kill "$PROVIDER_PROCESS"; rm -rf -- "$TEST_ROOT"' EXIT
+  for _ in {1..100}; do
+    [[ -f "$TEST_ROOT/address" ]] && break
+    sleep 0.1
+  done
+  ELO_MODRINTH_API="$(cat "$TEST_ROOT/address")"
+  export ELO_MODRINTH_API
+  FILES_ADDRESS="$ELO_MODRINTH_API"
+  MISSING_FILE="$ELO_MODRINTH_API/missing.jar"
+}
+
+if [[ -n "${ELO_TEST_EXECUTABLE:-}" ]]; then
+  use_local_server
+else
+  use_fake_curl
+fi
 
 file_sha512() {
   if command -v sha512sum >/dev/null 2>&1; then
@@ -82,7 +110,7 @@ create_pack() {
   printf 'client config\n' >"$directory/client-overrides/config/example.txt"
   printf 'ignored root\n' >"$directory/overrides/options.txt"
   printf 'server config\n' >"$directory/server-overrides/config/server.txt"
-  jq -n --arg path "$path" --arg example_hash "$example_hash" \
+  jq -n --arg files "$FILES_ADDRESS" --arg missing "$MISSING_FILE" --arg path "$path" --arg example_hash "$example_hash" \
     --arg optional_hash "$optional_hash" --arg server_hash "$server_hash" \
     --argjson example_size "$example_size" --argjson optional_size "$optional_size" \
     --argjson server_size "$server_size" '{
@@ -91,17 +119,17 @@ create_pack() {
       dependencies: {minecraft: "1.21.1", "fabric-loader": "0.16.0"},
       files: [
         {path:$path, hashes:{sha512:$example_hash}, fileSize:$example_size,
-          downloads:["https://github.com/example/missing.jar",
-            "https://cdn.modrinth.com/data/project01/versions/version01/example.jar"],
+          downloads:[$missing,
+            $files + "/data/project01/versions/version01/example.jar"],
           env:{client:"required",server:"required"}},
         {path:"resourcepacks/optional.zip", hashes:{sha512:$optional_hash}, fileSize:$optional_size,
-          downloads:["https://cdn.modrinth.com/data/project02/versions/version02/optional.zip"],
+          downloads:[$files + "/data/project02/versions/version02/optional.zip"],
           env:{client:"optional",server:"unsupported"}},
         {path:"resourcepacks/optional-copy.zip", hashes:{sha512:$optional_hash}, fileSize:$optional_size,
-          downloads:["https://cdn.modrinth.com/data/project02/versions/version02/optional.zip"],
+          downloads:[$files + "/data/project02/versions/version02/optional.zip"],
           env:{client:"optional",server:"unsupported"}},
         {path:"mods/server.jar", hashes:{sha512:$server_hash}, fileSize:$server_size,
-          downloads:["https://cdn.modrinth.com/data/project03/versions/version03/server.jar"],
+          downloads:[$files + "/data/project03/versions/version03/server.jar"],
           env:{client:"unsupported",server:"required"}}
       ]
     }' >"$directory/modrinth.index.json"
@@ -112,8 +140,8 @@ create_pack() {
 PACK_DIR="$TEST_ROOT/pack"
 PACK="$TEST_ROOT/Fixture Pack.mrpack"
 create_pack "$PACK_DIR" "$PACK"
-export ELO_MRPACK_ARCHIVE="$PACK"
-export ELO_MRPACK_ARCHIVE_HASH="$(file_sha512 "$PACK")"
+cp "$PACK" "$TEST_ROOT/downloads/fixture.mrpack"
+file_sha512 "$PACK" >"$TEST_ROOT/downloads/fixture.mrpack.sha512"
 
 "$ELO" instances create api-empty --version unknown --loader unknown >/dev/null
 output="$("$ELO" addons install api-empty fixture-pack --yes 2>&1)"
@@ -127,13 +155,12 @@ assert_contains "$api_config" "MODPACK_SOURCE=modrinth:pack01"
 assert_contains "$api_config" "MODPACK_SOURCE_VERSION=packver"
 
 "$ELO" instances create bad-api --version unknown --loader unknown >/dev/null
-valid_archive_hash="$ELO_MRPACK_ARCHIVE_HASH"
-export ELO_MRPACK_ARCHIVE_HASH="$(printf '%0128d' 0)"
+printf '%0128d\n' 0 >"$TEST_ROOT/downloads/fixture.mrpack.sha512"
 if "$ELO" addons install bad-api fixture-pack --yes >/dev/null 2>&1; then
   fail "provider install should refuse a modpack archive SHA-512 mismatch"
 fi
 assert_absent "$ELO_HOME/instances/bad-api/mods/example.jar"
-export ELO_MRPACK_ARCHIVE_HASH="$valid_archive_hash"
+file_sha512 "$PACK" >"$TEST_ROOT/downloads/fixture.mrpack.sha512"
 
 "$ELO" instances create local-empty --version unknown --loader unknown >/dev/null
 output="$("$ELO" addons install local-empty "$PACK" --yes 2>&1)"

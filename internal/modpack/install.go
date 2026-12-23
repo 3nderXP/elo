@@ -1,0 +1,161 @@
+package modpack
+
+import (
+	"context"
+	"errors"
+	"io/fs"
+	"os"
+	"path/filepath"
+
+	"github.com/3nderXP/elo/internal/addon"
+	"github.com/3nderXP/elo/internal/instance"
+)
+
+// Installation is a checked installation that waits for the user's confirmation.
+type Installation struct {
+	Pack Pack
+	Name instance.Name
+	// IsEmpty tells that nothing in the instance can conflict with the modpack.
+	IsEmpty bool
+	isNew   bool
+	manager Manager
+}
+
+// PlanImport prepares a new instance with the modpack.
+func (m Manager) PlanImport(name instance.Name, pack Pack) (Installation, error) {
+	planned := Installation{Pack: pack, Name: name, IsEmpty: true, isNew: true, manager: m}
+	return planned, m.library.CheckAvailable(name)
+}
+
+// PlanInstallation prepares to add the modpack to an instance. One with something in
+// it must be for the same game.
+func (m Manager) PlanInstallation(name instance.Name, pack Pack) (Installation, error) {
+	target, err := m.library.Find(name)
+	if err != nil {
+		return Installation{}, err
+	}
+	empty, err := m.isEmpty(name)
+	if err != nil {
+		return Installation{}, err
+	}
+	if !empty && !target.Target().Accepts(pack.Target) {
+		return Installation{}, IncompatibleError{Name: name, Current: target.Target(), Required: pack.Target}
+	}
+	planned := Installation{Pack: pack, Name: name, IsEmpty: empty, manager: m}
+	return planned, planned.checkFree()
+}
+
+func (m Manager) isEmpty(name instance.Name) (bool, error) {
+	addons, err := m.addons.List(name)
+	if err != nil || len(addons) > 0 {
+		return false, err
+	}
+	return m.library.HasNoFiles(name)
+}
+
+// checkFree finds everything that the modpack would have to overwrite.
+func (i Installation) checkFree() error {
+	directory := i.manager.home.InstanceDirectory(string(i.Name))
+	var taken []string
+	for _, path := range i.Pack.paths() {
+		_, err := os.Lstat(filepath.Join(directory, filepath.FromSlash(path)))
+		if err == nil {
+			taken = append(taken, path)
+			continue
+		}
+		if !errors.Is(err, fs.ErrNotExist) {
+			return err
+		}
+	}
+	if len(taken) > 0 {
+		return CollisionError{Paths: taken}
+	}
+	return i.manager.addons.CheckUnmanaged(i.Name, i.Pack.records(i.manager.host))
+}
+
+// Apply prepares everything in a separate directory, so a failure changes nothing.
+func (i Installation) Apply(ctx context.Context, report func(addon.Progress)) error {
+	staging, err := os.MkdirTemp(i.manager.home.InstancesDirectory(), ".elo-mrpack-*")
+	if err != nil {
+		return err
+	}
+	defer os.RemoveAll(staging)
+
+	if err := i.download(ctx, staging, report); err != nil {
+		return err
+	}
+	if err := i.Pack.extractOverrides(staging); err != nil {
+		return err
+	}
+	return i.manager.exclusively(func() error {
+		if i.isNew {
+			return i.publishNew(staging)
+		}
+		return i.publishInto(staging)
+	})
+}
+
+func (i Installation) imported() instance.Imported {
+	return instance.Imported{
+		Target:        i.Pack.Target,
+		Modpack:       i.Pack.Name,
+		Version:       i.Pack.Version,
+		Source:        i.Pack.source.provider,
+		SourceVersion: i.Pack.source.release,
+		ExtraPaths:    i.Pack.extraPaths(),
+	}
+}
+
+func (i Installation) publishNew(staging string) error {
+	if err := addon.Register(staging, i.Pack.records(i.manager.host)); err != nil {
+		return err
+	}
+	return i.manager.library.Adopt(i.Name, staging, i.imported())
+}
+
+// publishInto takes back what it moved when it cannot finish.
+func (i Installation) publishInto(staging string) error {
+	current, err := i.manager.PlanInstallation(i.Name, i.Pack)
+	if err != nil {
+		return err
+	}
+	directory := i.manager.home.InstanceDirectory(string(i.Name))
+	moved, err := i.moveFiles(staging, directory)
+	if err == nil {
+		err = addon.Register(directory, i.Pack.records(i.manager.host))
+	}
+	if err != nil {
+		return errors.Join(err, removeAll(moved))
+	}
+	return i.manager.library.AddModpack(i.Name, i.imported(), current.IsEmpty)
+}
+
+func (i Installation) moveFiles(staging, directory string) (moved []string, err error) {
+	err = filepath.WalkDir(staging, func(path string, entry fs.DirEntry, err error) error {
+		if err != nil || entry.IsDir() {
+			return err
+		}
+		relative, err := filepath.Rel(staging, path)
+		if err != nil {
+			return err
+		}
+		destination := filepath.Join(directory, relative)
+		if err := os.MkdirAll(filepath.Dir(destination), 0o755); err != nil {
+			return err
+		}
+		if err := i.manager.files.Move(path, destination); err != nil {
+			return err
+		}
+		moved = append(moved, destination)
+		return nil
+	})
+	return moved, err
+}
+
+func removeAll(paths []string) error {
+	var problems error
+	for _, path := range paths {
+		problems = errors.Join(problems, os.Remove(path))
+	}
+	return problems
+}

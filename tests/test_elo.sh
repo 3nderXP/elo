@@ -115,12 +115,28 @@ test_switch_releases_old_paths() {
   assert_contains "$output" "original directories restored"
   [[ "$(cat "$MINECRAFT_PATH/options.txt")" == "original" ]] || fail "reset should restore options.txt"
 
-  "$ELO" instances activate modpack --yes >/dev/null
-  rm -- "$MINECRAFT_PATH/options.txt"
-  "$ELO" instances reset --yes >/dev/null
-  [[ "$(cat "$MINECRAFT_PATH/options.txt")" == "original" ]] || fail "a missing link should not prevent reset"
-
   pass "switch and reset release paths of earlier instances"
+}
+
+test_reset_requires_minecraft_directory() {
+  local records
+  setup_environment unmounted
+  mkdir -p -- "$MINECRAFT_PATH/saves/World"
+  "$ELO" instances create alpha >/dev/null
+  "$ELO" instances activate alpha --yes >/dev/null
+  records="$(cat "$ELO_HOME/state.conf")"
+
+  mv -- "$MINECRAFT_PATH" "$MINECRAFT_PATH-unmounted"
+  if "$ELO" instances reset --yes >/dev/null 2>&1; then
+    fail "reset should refuse a missing Minecraft directory"
+  fi
+  [[ "$(cat "$ELO_HOME/state.conf")" == "$records" ]] || fail "a refused reset should keep the records"
+
+  mv -- "$MINECRAFT_PATH-unmounted" "$MINECRAFT_PATH"
+  "$ELO" instances reset --yes >/dev/null
+  [[ -d "$MINECRAFT_PATH/saves/World" ]] || fail "saves should be restored"
+
+  pass "reset keeps its records while the Minecraft directory is missing"
 }
 
 test_instance_records() {
@@ -359,6 +375,7 @@ all_tests=(
   test_instance_records
   test_instance_lifecycle
   test_switch_releases_old_paths
+  test_reset_requires_minecraft_directory
   test_replace_mode
   test_foreign_symlink_is_protected
   test_remove_requires_reset

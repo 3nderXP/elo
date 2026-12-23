@@ -1,52 +1,38 @@
 package cli
 
-import (
-	"errors"
-
-	"github.com/spf13/pflag"
-
-	"github.com/3nderXP/elo/internal/i18n"
-)
-
 type unknownCommandError struct {
 	parent string
 	name   string
 }
 
-func (e unknownCommandError) Error() string {
-	return "unknown command: " + e.name
-}
+func (e unknownCommandError) Error() string { return "unknown command: " + e.name }
 
 type unexpectedArgumentError struct {
 	argument string
 }
 
-func (e unexpectedArgumentError) Error() string {
-	return "unexpected argument: " + e.argument
+func (e unexpectedArgumentError) Error() string { return "unexpected argument: " + e.argument }
+
+type missingArgumentError struct {
+	argument string
 }
 
-func describe(err error, messages i18n.ErrorMessages) string {
-	if unknown, ok := errors.AsType[unknownCommandError](err); ok {
-		return messages.UnknownCommand(unknown.name)
-	}
-	if unexpected, ok := errors.AsType[unexpectedArgumentError](err); ok {
-		return messages.UnexpectedArgument(unexpected.argument)
-	}
-	if unknown, ok := errors.AsType[*pflag.NotExistError](err); ok {
-		return messages.UnknownFlag(typedFlag(unknown))
-	}
-	if malformed, ok := errors.AsType[*pflag.InvalidSyntaxError](err); ok {
-		return messages.InvalidFlagSyntax(malformed.GetSpecifiedFlag())
-	}
-	if invalid, ok := errors.AsType[*pflag.InvalidValueError](err); ok {
-		return messages.InvalidFlagValue("--"+invalid.GetFlag().Name, invalid.GetValue())
-	}
-	return err.Error()
+func (e missingArgumentError) Error() string { return "missing argument: " + e.argument }
+
+type missingFlagError struct {
+	flag string
 }
 
-func typedFlag(unknown *pflag.NotExistError) string {
-	if unknown.GetSpecifiedShortnames() != "" {
-		return "-" + unknown.GetSpecifiedName()
-	}
-	return "--" + unknown.GetSpecifiedName()
+func (e missingFlagError) Error() string { return "missing flag: " + e.flag }
+
+type confirmationNeededError struct {
+	question string
 }
+
+func (e confirmationNeededError) Error() string { return "confirmation needed: " + e.question }
+
+type cancelledError struct {
+	message string
+}
+
+func (e cancelledError) Error() string { return "cancelled: " + e.message }

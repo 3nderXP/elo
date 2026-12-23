@@ -14,6 +14,7 @@ cmd/elo            creates the real dependencies and starts the program
 internal/cli       commands, arguments, printed output, exit codes
 internal/tui       interactive interface
 
+internal/settings  initialization and choices that apply to all of Elo
 internal/instance  instance lifecycle and metadata
 internal/link      links, backups, activation, reset, status
 internal/addon     registry, dependencies, install and removal plans
@@ -27,7 +28,8 @@ internal/platform  differences between Linux, macOS, and Windows
 ```
 
 A package is created together with its first real code, never empty. Today only
-`cmd/elo`, `internal/cli`, and `internal/i18n` exist.
+`cmd/elo`, `internal/cli`, `internal/i18n`, `internal/instance`,
+`internal/settings`, and `internal/storage` exist.
 
 ### Dependency direction
 
@@ -36,7 +38,7 @@ cmd/elo ──> interfaces (cli, tui) ──> core ──> storage
    └──────> adapters (modrinth, platform) ──> core interfaces
 ```
 
-- The core (`instance`, `link`, `addon`, `modpack`, `update`) MUST NOT import
+- The core (`settings`, `instance`, `link`, `addon`, `modpack`, `update`) MUST NOT import
   `cli` or `tui`, print, read input, or end the process. It returns data and
   errors, so the CLI, TUI, and future GUI share it.
 - Operations that need confirmation are split in two: the core returns a plan, the
@@ -55,6 +57,7 @@ A new module needs a reason in the pull request. Accepted:
 | --- | --- |
 | `github.com/spf13/cobra` | Nested commands, flags, and help |
 | `github.com/spf13/pflag` | Cobra's flag errors, needed to translate them |
+| `golang.org/x/term` | Tells whether a person can answer a question |
 | `charm.land/bubbletea/v2`, `bubbles/v2`, `lipgloss/v2` | Interactive interface, from #48 |
 
 ### Installed files

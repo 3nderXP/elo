@@ -1,0 +1,86 @@
+package storage
+
+import (
+	"errors"
+	"os"
+	"path/filepath"
+	"strings"
+)
+
+type NewlineInValueError struct{}
+
+func (NewlineInValueError) Error() string { return "a stored value cannot contain a newline" }
+
+// Document is the content of a .conf file: one KEY=VALUE pair per line. Lines it
+// does not understand are kept, because another Elo version may need them.
+type Document struct {
+	lines []string
+}
+
+func ReadDocument(path string) (Document, error) {
+	content, err := os.ReadFile(path)
+	if err != nil {
+		return Document{}, err
+	}
+	text := strings.TrimSuffix(string(content), "\n")
+	if text == "" {
+		return Document{}, nil
+	}
+	return Document{lines: strings.Split(text, "\n")}, nil
+}
+
+func (d Document) Value(key string) string {
+	for _, line := range d.lines {
+		if value, found := strings.CutPrefix(line, key+"="); found {
+			return unquote(value)
+		}
+	}
+	return ""
+}
+
+func (d *Document) Set(key, value string) error {
+	if strings.Contains(value, "\n") {
+		return NewlineInValueError{}
+	}
+	prefix := key + "="
+	found := false
+	for i, line := range d.lines {
+		if strings.HasPrefix(line, prefix) {
+			d.lines[i] = prefix + value
+			found = true
+		}
+	}
+	if !found {
+		d.lines = append(d.lines, prefix+value)
+	}
+	return nil
+}
+
+// Write replaces the file in one step, so a reader never sees half of it.
+func (d Document) Write(path string) error {
+	temporary, err := os.CreateTemp(filepath.Dir(path), filepath.Base(path)+".tmp.*")
+	if err != nil {
+		return err
+	}
+	defer os.Remove(temporary.Name())
+
+	_, writeErr := temporary.WriteString(d.text())
+	if err := errors.Join(writeErr, temporary.Sync(), temporary.Close()); err != nil {
+		return err
+	}
+	return os.Rename(temporary.Name(), path)
+}
+
+func (d Document) text() string {
+	if len(d.lines) == 0 {
+		return ""
+	}
+	return strings.Join(d.lines, "\n") + "\n"
+}
+
+func unquote(value string) string {
+	if len(value) >= 2 && strings.HasPrefix(value, `"`) && strings.HasSuffix(value, `"`) {
+		return value[1 : len(value)-1]
+	}
+	return value
+}

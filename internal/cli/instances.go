@@ -1,0 +1,129 @@
+package cli
+
+import (
+	"cmp"
+	"fmt"
+
+	"github.com/spf13/cobra"
+
+	"github.com/3nderXP/elo/internal/instance"
+)
+
+const (
+	createExamples = "  elo instances create fabric-1_21 --version 1.21 --loader fabric"
+	removeExamples = "  elo instances remove fabric-1_21"
+
+	instanceRow = "%-24s %-12s %-12s %s\n"
+)
+
+func (a App) newInstancesCommand() *cobra.Command {
+	command := &cobra.Command{
+		Use:   "instances",
+		Short: a.Messages.Commands.Instances.Summary,
+		Long:  a.Messages.Commands.Instances.Details,
+		Args:  rejectUnknownCommand,
+		RunE:  showHelp,
+	}
+	command.AddCommand(a.newCreateInstanceCommand(), a.newListInstancesCommand(), a.newRemoveInstanceCommand())
+	return command
+}
+
+func (a App) newCreateInstanceCommand() *cobra.Command {
+	var version, loader string
+	command := &cobra.Command{
+		Use:     "create <name>",
+		Short:   a.Messages.Commands.CreateInstance.Summary,
+		Long:    a.Messages.Commands.CreateInstance.Details,
+		Example: createExamples,
+		Args:    requireOne("<name>"),
+		RunE: func(_ *cobra.Command, args []string) error {
+			return a.createInstance(args[0], instance.MinecraftVersion(version), instance.Loader(loader))
+		},
+	}
+	command.Flags().StringVar(&version, "version", "", a.Messages.Flags.MinecraftVersion)
+	command.Flags().StringVar(&loader, "loader", "", a.Messages.Flags.Loader)
+	return command
+}
+
+func (a App) createInstance(text string, version instance.MinecraftVersion, loader instance.Loader) error {
+	name, err := instance.ParseName(text)
+	if err != nil {
+		return err
+	}
+	version = cmp.Or(version, instance.UnknownVersion)
+	loader = cmp.Or(loader, instance.Vanilla)
+	if err := a.library().Create(name, version, loader); err != nil {
+		return err
+	}
+	a.inform(a.Messages.Instances.Created(text))
+	return nil
+}
+
+func (a App) newListInstancesCommand() *cobra.Command {
+	return &cobra.Command{
+		Use:   "list",
+		Short: a.Messages.Commands.ListInstances.Summary,
+		Long:  a.Messages.Commands.ListInstances.Details,
+		Args:  rejectArguments,
+		RunE: func(*cobra.Command, []string) error {
+			return a.listInstances()
+		},
+	}
+}
+
+func (a App) listInstances() error {
+	instances, err := a.library().List()
+	if err != nil {
+		return err
+	}
+	text := a.Messages.Instances
+	fmt.Fprintf(a.Console.Stdout, instanceRow, text.NameColumn, text.VersionColumn, text.LoaderColumn, text.StatusColumn)
+	for _, listed := range instances {
+		status := "-"
+		if listed.Active {
+			status = text.Active
+		}
+		fmt.Fprintf(a.Console.Stdout, instanceRow,
+			listed.Name, cmp.Or(listed.MinecraftVersion, "-"), cmp.Or(listed.Loader, "-"), status)
+	}
+	if len(instances) == 0 {
+		a.inform(text.None)
+	}
+	return nil
+}
+
+func (a App) newRemoveInstanceCommand() *cobra.Command {
+	var assumeYes bool
+	command := &cobra.Command{
+		Use:     "remove <name>",
+		Short:   a.Messages.Commands.RemoveInstance.Summary,
+		Long:    a.Messages.Commands.RemoveInstance.Details,
+		Example: removeExamples,
+		Args:    requireOne("<name>"),
+		RunE: func(_ *cobra.Command, args []string) error {
+			return a.removeInstance(args[0], assumeYes)
+		},
+	}
+	command.Flags().BoolVar(&assumeYes, "yes", false, a.Messages.Flags.Yes)
+	return command
+}
+
+func (a App) removeInstance(text string, assumeYes bool) error {
+	name, err := instance.ParseName(text)
+	if err != nil {
+		return err
+	}
+	removal, err := a.library().PlanRemoval(name)
+	if err != nil {
+		return err
+	}
+	messages := a.Messages.Instances
+	if err := a.confirm(messages.ConfirmRemoval(text), assumeYes, messages.RemovalCancelled); err != nil {
+		return err
+	}
+	if err := removal.Apply(); err != nil {
+		return err
+	}
+	a.inform(messages.Removed(text))
+	return nil
+}

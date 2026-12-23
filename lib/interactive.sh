@@ -139,6 +139,26 @@ elo_ui_file() {
     --permissions.foreground "$ELO_UI_MUTED" --file-size.foreground "$ELO_UI_MUTED"
 }
 
+# Prompts for a local .mrpack file and prints its path to stdout. Any other file
+# type shows an error on stderr and offers the picker again from the same folder.
+# Returns non-zero when the user cancels.
+elo_ui_select_mrpack() {
+  local selected directory="$HOME"
+  while true; do
+    selected="$(elo_ui_file "Select a Modrinth .mrpack file" "$directory")" || return 1
+    [[ -n "$selected" ]] || return 1
+    if [[ "$selected" == *.mrpack ]]; then
+      printf '%s\n' "$selected"
+      return 0
+    fi
+    "$ELO_GUM_COMMAND" style --border rounded --border-foreground "$ELO_UI_ERROR" \
+      --foreground "$ELO_UI_TEXT" --padding "0 2" \
+      "Not a .mrpack file: $(basename -- "$selected")" >&2
+    elo_ui_confirm "Choose another file?" >&2 || return 1
+    directory="$(dirname -- "$selected")"
+  done
+}
+
 elo_ui_render_table() {
   local source="$1" header_count="$2" widths="$3" table_file tab
   table_file="$ELO_UI_CACHE_DIR/render-table.tsv"
@@ -633,15 +653,8 @@ elo_ui_import_mrpack() {
   local source pack addon provider name
   source="$(elo_ui_choose_header "Import source" "Provider project" "Local .mrpack file")" || return 0
   if [[ "$source" == "Local .mrpack file" ]]; then
-    local current_dir="$HOME"
-    while true; do
-      pack="$(elo_ui_file "Select a Modrinth .mrpack file" "$current_dir")" || return 0
-      [[ -z "$pack" ]] && return 0
-      [[ "$pack" == *.mrpack ]] && break
-      "$ELO_GUM_COMMAND" style --border rounded --border-foreground "$ELO_UI_ERROR" --border-background "#2a1010" --background "#2a1010" --foreground "$ELO_UI_TEXT" --padding "1 2" "Error: $(basename "$pack") is not a .mrpack."
-      "$ELO_GUM_COMMAND" confirm "Try again?" || return 0
-      current_dir="$(dirname "$pack")"
-    done
+    pack="$(elo_ui_select_mrpack)" || return 0
+    [[ -n "$pack" ]] || return 0
     name="$(elo_ui_input "New instance name" "fabric-modpack")" || return 0
     [[ -n "$name" ]] || return 0
     elo_cmd_import_mrpack "$name" "$pack"
@@ -737,15 +750,8 @@ elo_ui_install() {
   instance="$(elo_ui_select_instance "Install into which instance?")" || return 0
   source="$(elo_ui_choose_header "Installation source" "Provider project" "Local .mrpack file")" || return 0
   if [[ "$source" == "Local .mrpack file" ]]; then
-    local current_dir="$HOME"
-    while true; do
-      addon="$(elo_ui_file "Select a Modrinth .mrpack file" "$current_dir")" || return 0
-      [[ -z "$addon" ]] && return 0
-      [[ "$addon" == *.mrpack ]] && break
-      "$ELO_GUM_COMMAND" style --border rounded --border-foreground "$ELO_UI_ERROR" --border-background "#2a1010" --background "#2a1010" --foreground "$ELO_UI_TEXT" --padding "1 2" "Error: $(basename "$addon") is not a .mrpack."
-      "$ELO_GUM_COMMAND" confirm "Try again?" || return 0
-      current_dir="$(dirname "$addon")"
-    done
+    addon="$(elo_ui_select_mrpack)" || return 0
+    [[ -n "$addon" ]] || return 0
     provider="$(elo_preferred_provider)"
     project_type="modpack"
   else

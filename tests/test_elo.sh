@@ -156,6 +156,11 @@ test_help_is_explicit() {
   assert_contains "$output" "[value]  optional"
   assert_contains "$output" "elo help <command>"
   assert_contains "$output" "interactive interface"
+  if [[ "$(uname -s)" == "Darwin" ]]; then
+    assert_contains "$output" "--minecraft-path \"$HOME/Library/Application Support/minecraft\""
+  else
+    assert_contains "$output" "--minecraft-path \"$HOME/.minecraft\""
+  fi
 
   output="$("$ELO" instances create --help)"
   assert_contains "$output" "<name>"

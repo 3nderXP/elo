@@ -37,4 +37,5 @@ New packages require one responsibility, tests, and an architecture update.
 Generated artifacts must use specific
 `.gitignore` rules.
 
-Plans live in GitHub issues, not in the repository. #65 is the roadmap.
+Plans live in GitHub issues, not in the repository. See
+[project tracking](project-tracking.md).

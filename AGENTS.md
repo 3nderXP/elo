@@ -27,6 +27,11 @@ Mandatory for every LLM. Full rules and examples: `specs/code-style.md`.
 
 ## How to work in this repo
 
+### Issues and board — always check
+Before a task, while working on it, and after finishing it, check the issues, pull
+requests, and project board on GitHub. This avoids repeating work and forgetting
+planned tasks. Steps and commands: `specs/project-tracking.md`.
+
 ### Branches and commits
 - Main branch: `develop`
 - Features in `feat/<name>` from `develop`

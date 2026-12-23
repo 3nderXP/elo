@@ -57,8 +57,8 @@ Avoid stacking them. Each one has:
 - an assignee, the type and `area:` labels, and the milestone of its issue;
 - `Closes #N` when it finishes the issue, or `Part of #N` when it does not.
 
-The project board tracks issues, not pull requests, so work appears there once.
-Move the issue to `In progress`, `In review`, and `Done` as it advances.
+[Project tracking](project-tracking.md) defines how issues and the board follow the
+work.
 
 ## Cleaning up merged branches
 

@@ -90,6 +90,39 @@ test_instance_lifecycle() {
   pass "link, switch, and reset preserve the original state"
 }
 
+test_switch_releases_old_paths() {
+  local output
+  setup_environment old-paths
+  printf 'original\n' >"$MINECRAFT_PATH/options.txt"
+  "$ELO" instances create modpack >/dev/null
+  "$ELO" instances create plain >/dev/null
+  printf 'modpack\n' >"$ELO_HOME/instances/modpack/options.txt"
+  printf 'MANAGED_PATHS=options.txt\n' >>"$ELO_HOME/instances/modpack/instance.conf"
+
+  "$ELO" instances activate modpack --yes >/dev/null
+  assert_link_target "$MINECRAFT_PATH/options.txt" "$ELO_HOME/instances/modpack/options.txt"
+  "$ELO" instances activate plain --yes >/dev/null
+  [[ ! -L "$MINECRAFT_PATH/options.txt" ]] || fail "options.txt should no longer be a symlink"
+  [[ "$(cat "$MINECRAFT_PATH/options.txt")" == "original" ]] || fail "options.txt should be the original"
+  "$ELO" status >/dev/null || fail "status should be consistent after a switch"
+  "$ELO" instances reset --yes >/dev/null
+
+  # What earlier versions left behind after a switch and a reset.
+  mv -- "$MINECRAFT_PATH/options.txt" "$ELO_HOME/backups/original/options.txt.bak"
+  ln -s -- "$ELO_HOME/instances/modpack/options.txt" "$MINECRAFT_PATH/options.txt"
+  printf 'ORIGINAL_options.txt=backed_up\nLINKED_options.txt=modpack\n' >"$ELO_HOME/state.conf"
+  output="$("$ELO" instances reset --yes)"
+  assert_contains "$output" "original directories restored"
+  [[ "$(cat "$MINECRAFT_PATH/options.txt")" == "original" ]] || fail "reset should restore options.txt"
+
+  "$ELO" instances activate modpack --yes >/dev/null
+  rm -- "$MINECRAFT_PATH/options.txt"
+  "$ELO" instances reset --yes >/dev/null
+  [[ "$(cat "$MINECRAFT_PATH/options.txt")" == "original" ]] || fail "a missing link should not prevent reset"
+
+  pass "switch and reset release paths of earlier instances"
+}
+
 test_instance_records() {
   local output config
   setup_environment records
@@ -325,6 +358,7 @@ test_confirmation_is_required() {
 all_tests=(
   test_instance_records
   test_instance_lifecycle
+  test_switch_releases_old_paths
   test_replace_mode
   test_foreign_symlink_is_protected
   test_remove_requires_reset

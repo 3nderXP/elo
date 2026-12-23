@@ -15,6 +15,7 @@ type CommandMessages struct {
 type HelpMessages struct {
 	Usage       string
 	Commands    string
+	Examples    string
 	Flags       string
 	GlobalFlags string
 	MoreAbout   string

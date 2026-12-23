@@ -27,7 +27,10 @@ func newHelpCommand(description string) *cobra.Command {
 func usageTemplate(messages i18n.HelpMessages) string {
 	return messages.Usage + `{{if .Runnable}}
   {{.UseLine}}{{end}}{{if .HasAvailableSubCommands}}
-  {{.CommandPath}} [command]{{end}}{{if .HasAvailableSubCommands}}
+  {{.CommandPath}} [command]{{end}}{{if .HasExample}}
+
+` + messages.Examples + `
+{{.Example}}{{end}}{{if .HasAvailableSubCommands}}
 
 ` + messages.Commands + `{{range .Commands}}{{if (or .IsAvailableCommand (eq .Name "help"))}}
   {{rpad .Name .NamePadding}} {{.Short}}{{end}}{{end}}{{end}}{{if .HasAvailableLocalFlags}}

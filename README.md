@@ -555,6 +555,7 @@ Run the Bash validation commands:
 bash -n install.sh elo.sh lib/*.sh tests/*.sh
 ./tests/test_elo.sh
 ./tests/test_provider.sh
+./tests/test_addon_cache.sh
 ./tests/test_install.sh
 ./tests/test_interactive.sh
 git diff --check

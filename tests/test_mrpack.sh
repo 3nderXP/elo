@@ -3,7 +3,8 @@
 set -euo pipefail
 
 PROJECT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
-ELO="$PROJECT_DIR/elo.sh"
+ELO="${ELO_TEST_EXECUTABLE:-$PROJECT_DIR/elo.sh}"
+export ELO_LANG=en
 TEST_ROOT="$(mktemp -d "${TMPDIR:-/tmp}/elo-mrpack-tests.XXXXXX")"
 trap 'rm -rf -- "$TEST_ROOT"' EXIT
 export ELO_HOME="$TEST_ROOT/elo-home"

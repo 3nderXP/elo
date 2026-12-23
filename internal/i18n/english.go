@@ -14,6 +14,7 @@ symlinks without depending on a specific launcher.`,
 	Help: HelpMessages{
 		Usage:       "Usage:",
 		Commands:    "Available commands:",
+		Examples:    "Examples:",
 		Flags:       "Flags:",
 		GlobalFlags: "Global flags:",
 		MoreAbout:   "More about a command:",

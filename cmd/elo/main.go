@@ -1,16 +1,19 @@
 package main
 
 import (
+	"cmp"
 	"fmt"
 	"os"
 	"time"
 
 	"golang.org/x/term"
 
+	"github.com/3nderXP/elo/internal/addon"
 	"github.com/3nderXP/elo/internal/cli"
 	"github.com/3nderXP/elo/internal/i18n"
 	"github.com/3nderXP/elo/internal/instance"
 	"github.com/3nderXP/elo/internal/link"
+	"github.com/3nderXP/elo/internal/modrinth"
 	"github.com/3nderXP/elo/internal/platform"
 	"github.com/3nderXP/elo/internal/storage"
 	"github.com/3nderXP/elo/internal/tui"
@@ -32,6 +35,9 @@ func main() {
 		Home:     home,
 		Now:      time.Now,
 		Files:    platform.Files{},
+		Providers: addon.Providers{
+			modrinth.Name: modrinth.NewClient(version, cmp.Or(os.Getenv("ELO_MODRINTH_API"), modrinth.Address)),
+		},
 		Console: cli.Console{
 			Input:        cli.FileInput{File: os.Stdin},
 			Stdout:       os.Stdout,

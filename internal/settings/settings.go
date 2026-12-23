@@ -44,11 +44,23 @@ func (s Settings) ActiveInstance() string {
 }
 
 func SetActiveInstance(home storage.Home, name string) error {
+	return change(home, keyActiveInstance, name)
+}
+
+func (s Settings) PreferredProvider() string {
+	return cmp.Or(s.document.Value(keyPreferredProvider), defaultProvider)
+}
+
+func SetPreferredProvider(home storage.Home, name string) error {
+	return change(home, keyPreferredProvider, name)
+}
+
+func change(home storage.Home, key, value string) error {
 	current, err := Load(home)
 	if err != nil {
 		return err
 	}
-	if err := current.document.Set(keyActiveInstance, name); err != nil {
+	if err := current.document.Set(key, value); err != nil {
 		return err
 	}
 	return current.document.Write(current.file)

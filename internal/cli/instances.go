@@ -43,7 +43,7 @@ func (a App) newCreateInstanceCommand() *cobra.Command {
 		Short:   a.Messages.Commands.CreateInstance.Summary,
 		Long:    a.Messages.Commands.CreateInstance.Details,
 		Example: createExamples,
-		Args:    requireOne("<name>"),
+		Args:    requireAll("<name>"),
 		RunE: func(_ *cobra.Command, args []string) error {
 			return a.createInstance(args[0], instance.MinecraftVersion(version), instance.Loader(loader))
 		},
@@ -105,7 +105,7 @@ func (a App) newRemoveInstanceCommand() *cobra.Command {
 		Short:   a.Messages.Commands.RemoveInstance.Summary,
 		Long:    a.Messages.Commands.RemoveInstance.Details,
 		Example: removeExamples,
-		Args:    requireOne("<name>"),
+		Args:    requireAll("<name>"),
 		RunE: func(_ *cobra.Command, args []string) error {
 			return a.removeInstance(args[0], resetFirst, assumeYes)
 		},

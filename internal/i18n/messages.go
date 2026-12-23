@@ -8,6 +8,7 @@ type Messages struct {
 	Confirmation ConfirmationMessages
 	Setup        SetupMessages
 	Instances    InstanceMessages
+	Addons       AddonMessages
 	Status       StatusMessages
 	Interface    InterfaceMessages
 	Errors       ErrorMessages
@@ -25,6 +26,16 @@ type CommandMessages struct {
 	ActivateInstance CommandHelp
 	ResetInstances   CommandHelp
 	Status           CommandHelp
+	Addons           CommandHelp
+	SearchAddons     CommandHelp
+	InstallAddon     CommandHelp
+	ListAddons       CommandHelp
+	AdoptAddon       CommandHelp
+	RemoveAddon      CommandHelp
+	Provider         CommandHelp
+	ShowProvider     CommandHelp
+	ListProviders    CommandHelp
+	SetProvider      CommandHelp
 }
 
 // CommandHelp has the line shown in lists of commands and the full explanation.
@@ -53,6 +64,15 @@ type FlagMessages struct {
 	Loader           string
 	Mode             string
 	ResetFirst       string
+	AddonType        string
+	Instance         string
+	Provider         string
+	Limit            string
+	Platform         string
+	DryRun           string
+	File             string
+	RemoveOrphans    string
+	Force            string
 }
 
 type PrefixMessages struct {
@@ -94,6 +114,63 @@ type InstanceMessages struct {
 	NothingToReset string
 	ConfirmReset   string
 	ResetCancelled string
+}
+
+type AddonMessages struct {
+	IDColumn        string
+	SlugColumn      string
+	TypeColumn      string
+	NameColumn      string
+	DownloadsColumn string
+	SourceColumn    string
+	VersionColumn   string
+	StateColumn     string
+	FileColumn      string
+	KindColumn      string
+	ActionColumn    string
+	NoneFound       string
+	NoneInstalled   string
+
+	Managed  string
+	Modified string
+	Missing  string
+	External string
+
+	Requested  string
+	Dependency string
+	Download   string
+	Keep       string
+	Reuse      string
+	Collide    string
+
+	Plan             func(addon, instance string) string
+	ConfirmInstall   func(addon, instance string) string
+	InstallCancelled string
+	Downloading      func(name string, number, total int) string
+	Reused           func(file string) string
+	Installed        func(name, file string) string
+
+	ConfirmAdoption   func(file string) string
+	AdoptionCancelled string
+	Adopted           func(file string) string
+
+	Dependents        func(name string) string
+	ConfirmDependents string
+	ConfirmRemoval    func(name string) string
+	RemovalCancelled  string
+	Removed           func(name string) string
+	OrphansKept       string
+	NoOrphans         string
+	Orphans           string
+	ConfirmOrphans    func(count int) string
+	OrphansRemoved    func(count int) string
+	CleanupCancelled  string
+	KeptOrphan        func(reason string) string
+
+	Preferred         func(provider string) string
+	Providers         string
+	ConfirmProvider   func(provider string) string
+	ProviderCancelled string
 }
 
 type StatusMessages struct {
@@ -216,6 +293,29 @@ type ErrorMessages struct {
 	PartialReset       string
 	Incomplete         func(cause string) string
 	Inconsistent       string
+
+	InvalidAddonType     string
+	InvalidPlatform      string
+	InvalidLimit         string
+	InvalidAddonPath     string
+	UnknownProvider      func(name string) string
+	ProviderFailed       func(provider, cause string) string
+	ProjectNotFound      func(text string) string
+	NoCompatibleRelease  func(name string) string
+	ShaderPlatformNeeded string
+	PlatformNotAllowed   string
+	UnsupportedAddonType func(name, kind string) string
+	Collision            func(files []string) string
+	CorruptDownload      func(name string) string
+	AddonChanged         func(file string) string
+	AddonNotInstalled    func(text string) string
+	NotRegularFile       func(file string) string
+	AlreadyManaged       func(file string) string
+	AddonModified        func(file string) string
+	InvalidRegistryEntry func(key string) string
+	StillRequired        string
+	AddonOrFile          string
+	Interrupted          string
 }
 
 var catalogs = map[Language]Messages{

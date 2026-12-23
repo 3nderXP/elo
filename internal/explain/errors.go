@@ -2,8 +2,10 @@
 package explain
 
 import (
+	"context"
 	"errors"
 
+	"github.com/3nderXP/elo/internal/addon"
 	"github.com/3nderXP/elo/internal/i18n"
 	"github.com/3nderXP/elo/internal/instance"
 	"github.com/3nderXP/elo/internal/link"
@@ -78,5 +80,41 @@ func explanations(text i18n.ErrorMessages) []Explanation {
 		When(func(e link.LinksUnsupportedError) string { return text.LinksUnsupported(e.Directory, e.Cause.Error()) }),
 		When(func(link.BusyError) string { return text.Busy }),
 		When(func(link.PartialResetError) string { return text.PartialReset }),
+
+		When(func(addon.InvalidTypeError) string { return text.InvalidAddonType }),
+		When(func(addon.InvalidPlatformError) string { return text.InvalidPlatform }),
+		When(func(addon.InvalidLimitError) string { return text.InvalidLimit }),
+		When(func(addon.InvalidPathError) string { return text.InvalidAddonPath }),
+		When(func(e addon.UnknownProviderError) string { return text.UnknownProvider(e.Name) }),
+		When(func(e addon.ProviderError) string { return providerFailure(e, text) }),
+		When(func(e addon.ProjectNotFoundError) string { return text.ProjectNotFound(e.Text) }),
+		When(func(e addon.NoCompatibleReleaseError) string { return text.NoCompatibleRelease(e.Name) }),
+		When(func(addon.ShaderPlatformNeededError) string { return text.ShaderPlatformNeeded }),
+		When(func(addon.PlatformNotAllowedError) string { return text.PlatformNotAllowed }),
+		When(func(e addon.UnsupportedTypeError) string { return text.UnsupportedAddonType(e.Name, string(e.Type)) }),
+		When(func(e addon.CollisionError) string { return text.Collision(paths(e.Files)) }),
+		When(func(e addon.CorruptDownloadError) string { return text.CorruptDownload(e.Name) }),
+		When(func(e addon.ChangedError) string { return text.AddonChanged(e.File.String()) }),
+		When(func(e addon.NotInstalledError) string { return text.AddonNotInstalled(e.Text) }),
+		When(func(e addon.NotRegularError) string { return text.NotRegularFile(e.File.String()) }),
+		When(func(e addon.AlreadyManagedError) string { return text.AlreadyManaged(e.File.String()) }),
+		When(func(e addon.ModifiedError) string { return text.AddonModified(e.File.String()) }),
+		When(func(e addon.InvalidRegistryError) string { return text.InvalidRegistryEntry(string(e.Key)) }),
 	}
+}
+
+// providerFailure does not blame the connection when the user interrupted it.
+func providerFailure(err addon.ProviderError, text i18n.ErrorMessages) string {
+	if errors.Is(err, context.Canceled) {
+		return text.Interrupted
+	}
+	return text.ProviderFailed(err.Provider, err.Cause.Error())
+}
+
+func paths(files []addon.File) []string {
+	texts := make([]string, len(files))
+	for i, file := range files {
+		texts[i] = file.String()
+	}
+	return texts
 }

@@ -1,0 +1,118 @@
+package modrinth_test
+
+import (
+	"bytes"
+	"errors"
+	"net/http"
+	"net/http/httptest"
+	"reflect"
+	"strings"
+	"testing"
+
+	"github.com/3nderXP/elo/internal/addon"
+	"github.com/3nderXP/elo/internal/modrinth"
+)
+
+// serve answers with a body and records the last request.
+func serve(t *testing.T, status int, body string) (modrinth.Client, *http.Request) {
+	t.Helper()
+	last := new(http.Request)
+	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+		*last = *request
+		writer.WriteHeader(status)
+		writer.Write([]byte(body))
+	}))
+	t.Cleanup(server.Close)
+	return modrinth.NewClient("v1.2.3", server.URL), last
+}
+
+func TestSearchFiltersByFacets(t *testing.T) {
+	client, last := serve(t, http.StatusOK, `{"total_hits":7,"hits":[
+		{"project_id":"AAAA","slug":"sodium","project_type":"mod","title":"Sodium\u001b[31m\nmod","downloads":42}]}`)
+	page, err := client.Search(t.Context(), addon.Query{
+		Text: "so dium", Type: addon.Mod, Limit: 5, Offset: 10,
+		Needs: addon.Needs{MinecraftVersion: "1.21.1", Loader: "fabric"},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := addon.Page{Total: 7, Results: []addon.Result{{
+		Project:   addon.Project{ID: "AAAA", Slug: "sodium", Name: "Sodium[31mmod", Type: addon.Mod},
+		Downloads: 42,
+	}}}
+	if !reflect.DeepEqual(page, want) {
+		t.Errorf("page is %+v, want %+v", page, want)
+	}
+	query := last.URL.Query()
+	if got := query.Get("facets"); got != `[["project_type:mod"],["versions:1.21.1"],["categories:fabric"]]` {
+		t.Errorf("facets are %s", got)
+	}
+	if query.Get("query") != "so dium" || query.Get("limit") != "5" || query.Get("offset") != "10" {
+		t.Errorf("query is %v", query)
+	}
+	if agent := last.Header.Get("User-Agent"); !strings.Contains(agent, "elo/v1.2.3") {
+		t.Errorf("user agent is %q", agent)
+	}
+}
+
+func TestReleaseHasThePrimaryFileAndRequiredDependencies(t *testing.T) {
+	client, last := serve(t, http.StatusOK, `[{"id":"V1","project_id":"AAAA","version_number":"1.0","loaders":["fabric"],
+		"files":[{"url":"https://x/sources.jar","filename":"sources.jar","primary":false,"hashes":{"sha512":"aa"}},
+		         {"url":"https://x/mod.jar","filename":"mod.jar","primary":true,"hashes":{"sha512":"bb"}}],
+		"dependencies":[{"project_id":"BBBB","version_id":null,"dependency_type":"required"},
+		                {"project_id":null,"version_id":"V2","dependency_type":"required"},
+		                {"project_id":null,"version_id":null,"dependency_type":"required"},
+		                {"project_id":"CCCC","version_id":null,"dependency_type":"optional"}]}]`)
+	releases, err := client.CompatibleReleases(t.Context(), addon.Project{ID: "AAAA"}, addon.Needs{MinecraftVersion: "1.21.1"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []addon.Release{{
+		ID: "V1", ProjectID: "AAAA", Number: "1.0", Loaders: []string{"fabric"},
+		File:         addon.RemoteFile{Name: "mod.jar", Address: "https://x/mod.jar", SHA512: "bb"},
+		Dependencies: []addon.Dependency{{ProjectID: "BBBB"}, {ReleaseID: "V2"}},
+	}}
+	if !reflect.DeepEqual(releases, want) {
+		t.Errorf("releases are %+v, want %+v", releases, want)
+	}
+	if last.URL.Path != "/project/AAAA/version" || last.URL.Query().Get("game_versions") != `["1.21.1"]` {
+		t.Errorf("address is %s", last.URL)
+	}
+}
+
+func TestMissingProject(t *testing.T) {
+	client, _ := serve(t, http.StatusNotFound, "")
+	_, err := client.Project(t.Context(), "nothing")
+	if _, ok := errors.AsType[addon.ProjectNotFoundError](err); !ok {
+		t.Errorf("error is %v", err)
+	}
+}
+
+func TestFailuresTellTheProvider(t *testing.T) {
+	for name, answer := range map[string]struct {
+		status int
+		body   string
+	}{
+		"error":        {http.StatusInternalServerError, ""},
+		"not json":     {http.StatusOK, "<html>"},
+		"rate limited": {http.StatusTooManyRequests, ""},
+	} {
+		t.Run(name, func(t *testing.T) {
+			client, _ := serve(t, answer.status, answer.body)
+			_, err := client.Releases(t.Context(), []string{"V1"})
+			if _, ok := errors.AsType[addon.ProviderError](err); !ok {
+				t.Errorf("error is %v", err)
+			}
+		})
+	}
+}
+
+func TestDownloadRefusesAnInsecureAddress(t *testing.T) {
+	insecure := httptest.NewServer(http.NotFoundHandler())
+	defer insecure.Close()
+	client := modrinth.NewClient("v1.2.3", modrinth.Address)
+	var content bytes.Buffer
+	if err := client.Download(t.Context(), insecure.URL+"/mod.jar", &content); err == nil || !strings.Contains(err.Error(), "insecure") {
+		t.Errorf("error is %v", err)
+	}
+}

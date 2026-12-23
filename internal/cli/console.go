@@ -1,7 +1,6 @@
 package cli
 
 import (
-	"bufio"
 	"fmt"
 	"io"
 	"os"
@@ -40,9 +39,25 @@ func (c Console) ask(question string, messages i18n.ConfirmationMessages) (accep
 		return false, confirmationNeededError{question: question}
 	}
 	fmt.Fprint(c.Stderr, question, " ", messages.Hint, " ")
-	answer, err := bufio.NewReader(c.Input).ReadString('\n')
-	if err != nil && err != io.EOF {
+	answer, err := readLine(c.Input)
+	if err != nil {
 		return false, err
 	}
 	return slices.Contains(messages.Accepted, strings.ToLower(strings.TrimSpace(answer))), nil
+}
+
+// readLine does not read ahead, because the next line may answer another question.
+func readLine(input io.Reader) (string, error) {
+	var line []byte
+	character := make([]byte, 1)
+	for {
+		_, err := io.ReadFull(input, character)
+		if err == io.EOF || (err == nil && character[0] == '\n') {
+			return string(line), nil
+		}
+		if err != nil {
+			return "", err
+		}
+		line = append(line, character[0])
+	}
 }

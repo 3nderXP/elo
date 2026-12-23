@@ -123,6 +123,20 @@ func (l Library) read(name Name) (Instance, error) {
 	}, nil
 }
 
+// Find returns one instance, or fails with NotFoundError.
+func (l Library) Find(name Name) (Instance, error) {
+	current, err := settings.Load(l.home)
+	if err != nil {
+		return Instance{}, err
+	}
+	if !l.Contains(name) {
+		return Instance{}, NotFoundError{Name: name}
+	}
+	found, err := l.read(name)
+	found.Active = string(name) == current.ActiveInstance()
+	return found, err
+}
+
 // Contains requires the exact name. On disks that ignore letter case, another
 // spelling would open the same directory without being recognized as active.
 func (l Library) Contains(name Name) bool {

@@ -56,6 +56,11 @@ jobs:
           test_switch_releases_old_paths
           test_reset_requires_minecraft_directory
           test_interactive_mode_requires_terminal
+      - name: Shared addon tests
+        if: runner.os != 'Windows'
+        env:
+          ELO_TEST_EXECUTABLE: ${{ github.workspace }}/elo
+        run: ./tests/test_provider.sh test_addons
 
   bash:
     name: Bash

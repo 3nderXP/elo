@@ -1,0 +1,159 @@
+package cli
+
+import (
+	"context"
+	"crypto/sha512"
+	"encoding/hex"
+	"io"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/3nderXP/elo/internal/addon"
+	"github.com/3nderXP/elo/internal/i18n"
+)
+
+// fakeProvider has two mods: "sodium" needs "api".
+type fakeProvider struct{}
+
+func (fakeProvider) Search(_ context.Context, query addon.Query) (addon.Page, error) {
+	if query.Text == "nothing" {
+		return addon.Page{}, nil
+	}
+	sodium, _ := fakeProvider{}.Project(context.Background(), "sodium")
+	return addon.Page{Results: []addon.Result{{Project: sodium, Downloads: query.Limit}}}, nil
+}
+
+func (fakeProvider) Project(_ context.Context, id string) (addon.Project, error) {
+	return addon.Project{ID: id, Slug: id, Name: strings.ToUpper(id), Type: addon.Mod}, nil
+}
+
+func (fakeProvider) CompatibleReleases(_ context.Context, project addon.Project, _ addon.Needs) ([]addon.Release, error) {
+	file := project.ID + ".jar"
+	hash := sha512.Sum512([]byte(file))
+	release := addon.Release{
+		ID: project.ID, ProjectID: project.ID, Number: "1.0",
+		File: addon.RemoteFile{Name: file, Address: file, SHA512: hex.EncodeToString(hash[:])},
+	}
+	if project.ID == "sodium" {
+		release.Dependencies = []addon.Dependency{{ProjectID: "api"}}
+	}
+	return []addon.Release{release}, nil
+}
+
+func (fakeProvider) Releases(context.Context, []string) ([]addon.Release, error) { return nil, nil }
+
+func (fakeProvider) Download(_ context.Context, address string, destination io.Writer) error {
+	_, err := io.WriteString(destination, address)
+	return err
+}
+
+func newAddonSession(t *testing.T) session {
+	t.Helper()
+	s := newSession(t)
+	s.mustRun(t, "instances", "create", "pack")
+	return s
+}
+
+func (s session) has(file string) bool {
+	_, err := os.Stat(filepath.Join(s.home.InstanceDirectory("pack"), "mods", file))
+	return err == nil
+}
+
+func TestInstallAsksAfterShowingThePlan(t *testing.T) {
+	s := newAddonSession(t)
+	s.answer = "n\n"
+	refused := s.run("addons", "install", "pack", "sodium")
+	if refused.code != exitFailure || !strings.Contains(refused.stderr, "Installation cancelled.") || s.has("sodium.jar") {
+		t.Errorf("refusing gave %+v", refused)
+	}
+	for _, name := range []string{"SODIUM", "API"} {
+		if !strings.Contains(refused.stdout, name) {
+			t.Errorf("%s is not in the plan:\n%s", name, refused.stdout)
+		}
+	}
+	s.answer = "y\n"
+	s.mustRun(t, "addons", "install", "pack", "sodium")
+	if !s.has("sodium.jar") || !s.has("api.jar") {
+		t.Error("the files were not installed")
+	}
+}
+
+func TestRemovingARequiredAddonAsksTwice(t *testing.T) {
+	for name, test := range map[string]struct {
+		answer  string
+		flags   []string
+		removes bool
+	}{
+		"accepts both":         {answer: "y\ny\n", removes: true},
+		"refuses the first":    {answer: "n\ny\n"},
+		"refuses the second":   {answer: "y\nn\n"},
+		"yes is not enough":    {answer: "y\ny\n", flags: []string{"--yes"}},
+		"force asks only once": {answer: "y\n", flags: []string{"--force"}, removes: true},
+		"force is not yes":     {flags: []string{"--force"}},
+		"force and yes":        {flags: []string{"--force", "--yes"}, removes: true},
+	} {
+		t.Run(name, func(t *testing.T) {
+			s := newAddonSession(t)
+			s.mustRun(t, "addons", "install", "pack", "sodium", "--yes")
+			s.answer = test.answer
+			got := s.run(append([]string{"addons", "remove", "pack", "api"}, test.flags...)...)
+			if removed := !s.has("api.jar"); removed != test.removes || (got.code == exitOK) != test.removes {
+				t.Errorf("removed is %t, want %t: %+v", removed, test.removes, got)
+			}
+			if !strings.Contains(got.stderr, "SODIUM (modrinth:sodium)") {
+				t.Errorf("the dependents are not listed: %s", got.stderr)
+			}
+		})
+	}
+}
+
+func TestKeepingTheOrphansIsNotAFailure(t *testing.T) {
+	s := newAddonSession(t)
+	s.mustRun(t, "addons", "install", "pack", "sodium", "--yes")
+	s.answer = "y\nn\n"
+	s.mustRun(t, "addons", "remove", "pack", "sodium", "--remove-orphans")
+	if s.has("sodium.jar") || !s.has("api.jar") {
+		t.Error("only the addon should be removed")
+	}
+}
+
+func TestAddonArguments(t *testing.T) {
+	s := newAddonSession(t)
+	for _, test := range []struct {
+		args []string
+		want string
+	}{
+		{[]string{"remove"}, "Missing argument: <instance>"},
+		{[]string{"remove", "--file", "mods/a.jar"}, "Missing argument: <instance>"},
+		{[]string{"remove", "pack"}, "Provide either <id-or-slug> or --file"},
+		{[]string{"remove", "pack", "api", "--file", "mods/a.jar"}, "Provide either <id-or-slug> or --file"},
+		{[]string{"remove", "pack", "api", "other"}, "Unexpected argument: other"},
+		{[]string{"remove", "pack", "api"}, "Addon is not installed: modrinth:api"},
+		{[]string{"install", "pack"}, "Missing argument: <id-or-slug>"},
+		{[]string{"install", "pack", "sodium", "--platform", "forge"}, "--platform must be iris or optifine."},
+		{[]string{"install", "missing", "sodium"}, "Instance not found: missing"},
+		{[]string{"search", "x", "--type", "plugin"}, "Invalid type"},
+		{[]string{"search", "x", "--limit", "0"}, "--limit must be between 1 and 100."},
+		{[]string{"search", "x", "--provider", "other"}, "Provider is not available: other"},
+		{[]string{"adopt", "pack", "saves/world"}, "Use a file directly inside an addon folder"},
+		{[]string{"adopt", "pack", "mods/none.jar"}, "There is no regular file in mods/none.jar."},
+	} {
+		got := s.run(append([]string{"addons"}, test.args...)...)
+		if got.code != exitFailure || !strings.Contains(got.stderr, test.want) {
+			t.Errorf("%q gave %+v, want %q", test.args, got, test.want)
+		}
+	}
+}
+
+func TestSearchLimit(t *testing.T) {
+	s := newAddonSession(t)
+	if got := s.mustRun(t, "addons", "search", "sodium", "--limit", "37"); !strings.Contains(got, "37") {
+		t.Errorf("the limit did not reach the provider:\n%s", got)
+	}
+	s.language = i18n.BrazilianPortuguese
+	if got := s.mustRun(t, "addons", "search", "nothing"); !strings.Contains(got, "Nenhum addon encontrado.") {
+		t.Errorf("got %s", got)
+	}
+}

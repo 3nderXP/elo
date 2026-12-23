@@ -36,6 +36,16 @@ type terminalNeededError struct{}
 
 func (terminalNeededError) Error() string { return "a terminal is needed" }
 
+// stillRequiredError reports an addon that others need, when nobody can answer whether
+// to remove it anyway.
+type stillRequiredError struct{}
+
+func (stillRequiredError) Error() string { return "other addons require it" }
+
+type addonOrFileError struct{}
+
+func (addonOrFileError) Error() string { return "provide an addon or a file" }
+
 type inconsistentError struct{}
 
 func (inconsistentError) Error() string { return "links do not match the records" }

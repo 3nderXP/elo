@@ -1,0 +1,182 @@
+package addon_test
+
+import (
+	"context"
+	"crypto/sha512"
+	"encoding/hex"
+	"errors"
+	"io"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/3nderXP/elo/internal/addon"
+	"github.com/3nderXP/elo/internal/instance"
+	"github.com/3nderXP/elo/internal/platform"
+	"github.com/3nderXP/elo/internal/settings"
+	"github.com/3nderXP/elo/internal/storage"
+)
+
+// catalog is a provider in memory. The content of a file is its address.
+type catalog struct {
+	projects map[string]addon.Project
+	releases []addon.Release
+	needs    []addon.Needs
+	query    addon.Query
+	corrupt  string
+	// beforeDownload runs with the address of each download.
+	beforeDownload func(address string) error
+}
+
+func (c *catalog) Search(_ context.Context, query addon.Query) (addon.Page, error) {
+	c.query = query
+	return addon.Page{}, nil
+}
+
+func (c *catalog) Project(_ context.Context, id string) (addon.Project, error) {
+	project, found := c.projects[id]
+	if !found {
+		return addon.Project{}, addon.ProjectNotFoundError{Text: id}
+	}
+	return project, nil
+}
+
+func (c *catalog) CompatibleReleases(_ context.Context, project addon.Project, needs addon.Needs) ([]addon.Release, error) {
+	c.needs = append(c.needs, needs)
+	return slices.DeleteFunc(slices.Clone(c.releases), func(release addon.Release) bool {
+		return release.ProjectID != project.ID
+	}), nil
+}
+
+func (c *catalog) Releases(_ context.Context, ids []string) ([]addon.Release, error) {
+	return slices.DeleteFunc(slices.Clone(c.releases), func(release addon.Release) bool {
+		return !slices.Contains(ids, release.ID)
+	}), nil
+}
+
+func (c *catalog) Download(_ context.Context, address string, destination io.Writer) error {
+	if c.beforeDownload != nil {
+		if err := c.beforeDownload(address); err != nil {
+			return err
+		}
+	}
+	content := address
+	if address == c.corrupt {
+		content = "something else"
+	}
+	_, err := io.WriteString(destination, content)
+	return err
+}
+
+// publish adds a project whose only release needs others.
+func (c *catalog) publish(kind addon.Type, id, file string, needed ...addon.Dependency) {
+	hash := sha512.Sum512([]byte(file))
+	c.projects[id] = addon.Project{ID: id, Slug: id + "-slug", Name: strings.ToUpper(id), Type: kind}
+	c.releases = append(c.releases, addon.Release{
+		ID:           id + "-1",
+		ProjectID:    id,
+		Number:       "1.0",
+		File:         addon.RemoteFile{Name: file, Address: file, SHA512: hex.EncodeToString(hash[:])},
+		Dependencies: needed,
+	})
+}
+
+func project(id string) addon.Dependency { return addon.Dependency{ProjectID: id} }
+
+type world struct {
+	t       *testing.T
+	home    storage.Home
+	manager addon.Manager
+	catalog *catalog
+}
+
+const pack = instance.Name("pack")
+
+func newWorld(t *testing.T) *world {
+	t.Helper()
+	home := storage.Home(filepath.Join(t.TempDir(), "elo"))
+	if _, err := settings.Initialize(home, t.TempDir()); err != nil {
+		t.Fatal(err)
+	}
+	library := instance.NewLibrary(home, time.Now)
+	if err := library.Create(pack, "1.21.1", "fabric"); err != nil {
+		t.Fatal(err)
+	}
+	provider := &catalog{projects: map[string]addon.Project{}}
+	providers := addon.Providers{"modrinth": provider}
+	return &world{t: t, home: home, catalog: provider, manager: addon.NewManager(home, library, providers, platform.Files{})}
+}
+
+func (w *world) path(file string) string {
+	return filepath.Join(w.home.InstanceDirectory(string(pack)), filepath.FromSlash(file))
+}
+
+func (w *world) write(file, content string) {
+	w.t.Helper()
+	if err := os.WriteFile(w.path(file), []byte(content), 0o644); err != nil {
+		w.t.Fatal(err)
+	}
+}
+
+func (w *world) plan(id string) addon.Installation {
+	w.t.Helper()
+	planned, err := w.manager.PlanInstallation(w.t.Context(), addon.Order{Instance: pack, Addon: id})
+	if err != nil {
+		w.t.Fatal(err)
+	}
+	return planned
+}
+
+func (w *world) install(id string) {
+	w.t.Helper()
+	if err := w.plan(id).Apply(w.t.Context(), ignoreProgress); err != nil {
+		w.t.Fatal(err)
+	}
+}
+
+func ignoreProgress(addon.Progress) {}
+
+func (w *world) remove(id string) {
+	w.t.Helper()
+	removal, err := w.manager.PlanRemoval(pack, "", id)
+	if err == nil {
+		err = removal.Apply()
+	}
+	if err != nil {
+		w.t.Fatal(err)
+	}
+}
+
+// requireStates compares "name state" of every addon.
+func (w *world) requireStates(want ...string) {
+	w.t.Helper()
+	list, err := w.manager.List(pack)
+	if err != nil {
+		w.t.Fatal(err)
+	}
+	var states []string
+	for _, installed := range list {
+		states = append(states, installed.Name+" "+string(installed.State))
+	}
+	if !slices.Equal(states, want) {
+		w.t.Errorf("addons are %q, want %q", states, want)
+	}
+}
+
+// requireNoLeftovers fails if an unfinished download stayed in the instance.
+func (w *world) requireNoLeftovers() {
+	w.t.Helper()
+	if left, _ := filepath.Glob(w.path(".elo-*")); len(left) > 0 {
+		w.t.Errorf("left behind: %q", left)
+	}
+}
+
+func requireError[E error](t *testing.T, err error) {
+	t.Helper()
+	if _, ok := errors.AsType[E](err); !ok {
+		t.Errorf("error is %#v, want %T", err, *new(E))
+	}
+}

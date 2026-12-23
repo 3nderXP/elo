@@ -1,6 +1,8 @@
 package tui
 
 import (
+	"image"
+
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/3nderXP/elo/internal/tui/theme"
@@ -29,10 +31,13 @@ func (f *form) focus(position int) {
 	}
 }
 
-func (f *form) draw(palette theme.Palette, width int) widget.Block {
+func (f *form) draw(palette theme.Palette, size image.Point) widget.Block {
 	fields := make([]widget.Field, len(f.fields))
 	for i, field := range f.fields {
-		fields[i] = widget.Field{Label: field.label(), Value: field.draw(palette)}
+		fields[i] = widget.Field{
+			Label: field.label(),
+			Value: func(width int) string { return field.draw(palette, width) },
+		}
 	}
 	return widget.Form{
 		Title:        f.title,
@@ -41,7 +46,7 @@ func (f *form) draw(palette theme.Palette, width int) widget.Block {
 		Problem:      f.problem,
 		Buttons:      f.buttons,
 		Focused:      f.focused,
-	}.Draw(palette, width)
+	}.Draw(palette, size)
 }
 
 func (f *form) update(message tea.Msg) response {
@@ -50,10 +55,10 @@ func (f *form) update(message tea.Msg) response {
 			return answer
 		}
 	}
-	if f.focused < len(f.fields) {
-		f.fields[f.focused].update(message)
+	if f.focused >= len(f.fields) {
+		return response{overlay: f}
 	}
-	return response{overlay: f}
+	return response{overlay: f, effect: f.fields[f.focused].update(message)}
 }
 
 func (f *form) press(key string) (handled bool, answer response) {

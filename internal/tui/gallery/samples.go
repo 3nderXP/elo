@@ -8,9 +8,11 @@ var sampleButtons = []widget.Button{
 	{ID: "remove", Label: "Remove"},
 }
 
+func sampleValue(text string) func(int) string { return func(int) string { return text } }
+
 var sampleForm = widget.Form{
 	Title:   "new instance",
-	Fields:  []widget.Field{{Label: "Name", Value: "cool-mine"}, {Label: "Mod loader", Value: "◂ fabric ▸"}},
+	Fields:  []widget.Field{{Label: "Name", Value: sampleValue("cool-mine")}, {Label: "Mod loader", Value: sampleValue("◂ fabric ▸")}},
 	Problem: "Instance 'cool-mine' already exists.",
 	Buttons: []widget.Button{{ID: confirmButton, Label: "Save"}, {ID: cancelButton, Label: "Cancel"}},
 }

@@ -9,6 +9,12 @@ import (
 	"github.com/3nderXP/elo/internal/tui/widget"
 )
 
+const (
+	taskbarHeight = 1
+	overlayWidth  = 58
+	toastWidth    = 44
+)
+
 func (a *App) View() tea.View {
 	view := tea.NewView(a.draw())
 	view.AltScreen = true
@@ -20,59 +26,89 @@ func (a *App) View() tea.View {
 
 func (a *App) resize(size image.Point) {
 	a.look.resize(size)
-	a.desktop.Resize(size.Sub(image.Pt(0, hintsHeight)))
-	for window, area := range layout(size) {
+	a.desktop.Resize(a.desktopSize())
+	for window, area := range layout(a.desktopSize()) {
 		a.desktop.Place(window, area)
 	}
 }
+
+func (a *App) desktopSize() image.Point { return a.look.size.Sub(image.Pt(0, taskbarHeight)) }
 
 func (a *App) draw() string {
 	size := a.look.size
 	if size.X == 0 || size.Y == 0 {
 		return ""
 	}
-	layers := []*lipgloss.Layer{lipgloss.NewLayer(a.look.landscape)}
-	layers = append(layers, a.desktop.Layers(a.look.palette())...)
+	screen := []widget.Placed{placed(a.drawHome())}
+	screen = append(screen, a.desktop.Draw(a.look.palette(), a.overlay == nil)...)
 	if a.toast != nil {
-		layers = append(layers, layerAt(a.drawToast()))
+		block, _ := a.drawToast()
+		screen = append(screen, placed(block, a.toastMotion.Current()))
 	}
 	if a.overlay != nil {
-		layers = append(layers, layerAt(a.drawOverlay()))
+		screen = append(screen, a.drawMovingOverlay())
 	}
-	layers = append(layers, lipgloss.NewLayer(a.drawHints()).Y(size.Y-hintsHeight))
-	for z, layer := range layers {
-		layer.Z(z)
-	}
-	return lipgloss.NewCanvas(size.X, size.Y).Compose(lipgloss.NewCompositor(layers...)).Render()
+	screen = append(screen, placed(a.drawTaskbar()))
+	return widget.Compose(size, a.look.landscape, screen...)
 }
 
-func layerAt(block widget.Block, area image.Rectangle) *lipgloss.Layer {
-	return lipgloss.NewLayer(block.Text).X(area.Min.X).Y(area.Min.Y)
+func placed(block widget.Block, area image.Rectangle) widget.Placed {
+	return widget.Placed{Block: block, Area: area}
 }
 
-func (a *App) drawHints() string {
-	palette, text := a.look.palette(), a.options.Messages.Interface
-	bar := lipgloss.NewStyle().Foreground(palette.Muted).Background(palette.Panel).Width(a.look.size.X)
-	content := " " + text.Hints
-	if a.working {
-		bar = bar.Foreground(palette.Accent)
-		content = " " + a.spinner.View() + " " + text.Working
+func (a *App) drawHome() (widget.Block, image.Rectangle) {
+	focused := a.desktop.Focused() == "" && a.overlay == nil
+	return a.home.draw(a.look.palette(), a.desktopSize(), focused)
+}
+
+func (a *App) drawMovingOverlay() widget.Placed {
+	block, area := a.drawOverlay()
+	if a.overlayMotion.IsMoving() {
+		visible := a.overlayMotion.Current()
+		return placed(widget.Reveal(block, visible.Dy()), visible)
 	}
-	return bar.Render(lipgloss.NewStyle().MaxWidth(a.look.size.X).Render(content))
+	return placed(block, area)
 }
 
 func (a *App) drawOverlay() (widget.Block, image.Rectangle) {
-	block := a.overlay.draw(a.look.palette(), min(overlayWidth, a.look.size.X))
+	space := a.desktopSize()
+	block := a.overlay.draw(a.look.palette(), image.Pt(min(overlayWidth, space.X), space.Y))
 	size := sizeOf(block)
-	corner := a.look.size.Sub(size).Div(2)
+	corner := space.Sub(size).Div(2)
+	corner.Y = max(0, corner.Y)
 	return block, image.Rectangle{Min: corner, Max: corner.Add(size)}
 }
 
 func (a *App) drawToast() (widget.Block, image.Rectangle) {
+	const margin = 1
 	block := a.toast.Draw(a.look.palette(), min(toastWidth, a.look.size.X))
 	size := sizeOf(block)
-	corner := a.look.size.Sub(size).Sub(image.Pt(1, hintsHeight+1))
+	corner := a.desktopSize().Sub(size).Sub(image.Pt(margin, margin))
 	return block, image.Rectangle{Min: corner, Max: corner.Add(size)}
+}
+
+func (a *App) drawTaskbar() (widget.Block, image.Rectangle) {
+	bar := widget.Taskbar{Hint: a.hint()}
+	for _, window := range windows {
+		if a.desktop.IsRunning(window) {
+			bar.Tasks = append(bar.Tasks, widget.Task{ID: window, Title: a.titleOf(window), Focused: window == a.desktop.Focused()})
+		}
+	}
+	size := a.look.size
+	return bar.Draw(a.look.palette(), size.X), image.Rect(0, size.Y-taskbarHeight, size.X, size.Y)
+}
+
+func (a *App) hint() string {
+	text := a.options.Messages.Interface
+	switch {
+	case a.working:
+		return lipgloss.NewStyle().Foreground(a.look.palette().Accent).Render(a.spinner.View() + " " + text.Working)
+	case a.overlay != nil:
+		return text.DialogHints
+	case a.desktop.Focused() != "":
+		return text.WindowHints
+	}
+	return text.HomeHints
 }
 
 func sizeOf(block widget.Block) image.Point {

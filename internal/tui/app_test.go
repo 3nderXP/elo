@@ -72,8 +72,13 @@ func (u *user) do(command tea.Cmd) {
 			u.do(next)
 		}
 	default:
-		u.do(u.app.handle(message))
+		u.send(message)
 	}
+}
+
+func (u *user) send(message tea.Msg) {
+	_, next := u.app.Update(message)
+	u.do(next)
 }
 
 func (u *user) press(keys ...string) {
@@ -86,7 +91,7 @@ func (u *user) press(keys ...string) {
 		if code, found := special[key]; found {
 			message = tea.KeyPressMsg{Code: code}
 		}
-		u.do(u.app.handle(message))
+		u.send(message)
 	}
 }
 
@@ -111,7 +116,7 @@ func (u *user) clickOn(text string) {
 	for y := len(lines) - 1; y >= 0; y-- {
 		if before, _, found := strings.Cut(lines[y], text); found {
 			point := image.Pt(lipgloss.Width(before), y)
-			u.do(u.app.handle(tea.MouseClickMsg{X: point.X, Y: point.Y, Button: tea.MouseLeft}))
+			u.send(tea.MouseClickMsg{X: point.X, Y: point.Y, Button: tea.MouseLeft})
 			return
 		}
 	}
@@ -131,7 +136,9 @@ func TestSetupComesFirst(t *testing.T) {
 	u.do(u.app.Init())
 	u.requireSees("Welcome to Elo", u.minecraft[:20])
 	u.press("enter", "enter")
-	u.requireSees("Elo initialized", "No instances yet")
+	u.requireSees("Elo initialized", "No active instance")
+	u.press("enter")
+	u.requireSees("No instances yet")
 }
 
 func TestSetupKeepsWhatWasTypedAfterAMistake(t *testing.T) {
@@ -140,7 +147,7 @@ func TestSetupKeepsWhatWasTypedAfterAMistake(t *testing.T) {
 	u.write("/missing")
 	u.press("enter", "enter")
 	u.requireSees("Welcome to Elo", "Directory not found", "/missing")
-	u.do(u.app.handle(tea.FocusMsg{}))
+	u.send(tea.FocusMsg{})
 	u.requireSees("/missing")
 	u.press("esc")
 	if !u.left {
@@ -150,7 +157,7 @@ func TestSetupKeepsWhatWasTypedAfterAMistake(t *testing.T) {
 
 func TestCreateInstance(t *testing.T) {
 	u := newUserWith(t)
-	u.press("enter", "right", "enter")
+	u.press("enter", "enter")
 	u.write("quilt-t")
 	u.press("tab")
 	u.write("1.21")
@@ -196,7 +203,8 @@ func TestActivateSwitchAndDeactivate(t *testing.T) {
 	if u.active() != "second" {
 		t.Errorf("active after switching = %q", u.active())
 	}
-	u.press("right", "right", "enter", "enter")
+	u.requireSees("Deactivate")
+	u.press("enter", "enter")
 	if content, err := os.ReadFile(original); u.active() != "" || string(content) != "mine" {
 		t.Errorf("active = %q, original = %q, %v", u.active(), content, err)
 	}
@@ -224,7 +232,7 @@ func TestCancelChangesNothing(t *testing.T) {
 
 func TestRemovalNeedsMoreThanEnter(t *testing.T) {
 	u := newUserWith(t, "first")
-	u.press("enter", "right", "right", "right", "enter")
+	u.press("enter", "right", "right", "enter")
 	u.requireSees("Permanently remove instance 'first'?", "worlds")
 	u.press("enter")
 	if !u.core.Library.Contains("first") {
@@ -239,8 +247,8 @@ func TestRemovalNeedsMoreThanEnter(t *testing.T) {
 func TestRemoveActiveInstanceRestoresFirst(t *testing.T) {
 	u := newUserWith(t, "first")
 	u.press("enter", "enter", "enter")
-	u.press("right", "right", "right", "enter")
-	u.requireSees("Instance 'first' is active.")
+	u.press("right", "right", "enter")
+	u.requireSees("Instance 'first' is in use.")
 	u.press("right", "enter")
 	if u.active() != "" || u.core.Library.Contains("first") {
 		t.Errorf("active = %q, still exists = %v", u.active(), u.core.Library.Contains("first"))
@@ -269,19 +277,28 @@ func TestStatusFollowsTheDisk(t *testing.T) {
 	if err := os.Remove(filepath.Join(u.minecraft, "mods")); err != nil {
 		t.Fatal(err)
 	}
-	u.do(u.app.handle(tea.FocusMsg{}))
-	u.press("down") // closes the notice, which may cover the table
-	u.requireSees("missing link", "do not match")
+	u.send(tea.FocusMsg{})
+	u.press("esc")
+	u.requireSees("something is wrong")
+	u.press("down", "enter")
+	u.requireSees("missing link", "do not match", "Restore original files")
+	u.press("enter", "enter")
+	if u.active() != "" {
+		t.Error("the status window did not repair the links")
+	}
 }
 
 func TestMouseDoesEverything(t *testing.T) {
 	u := newUserWith(t, "first", "second")
+	u.clickOn("Instances")
 	u.clickOn("second")
 	u.clickOn("Activate")
-	u.clickOn("Activate")
+	u.clickOn("▸ Activate ◂")
 	if u.active() != "second" {
 		t.Errorf("active = %q", u.active())
 	}
+	u.clickOn("x  ") // the notice
+	u.clickOn("x  ")
 	u.clickOn("Quit")
 	if !u.left {
 		t.Error("quit did not leave")
@@ -301,14 +318,176 @@ func TestKeysWaitForTheOperation(t *testing.T) {
 	u.requireSees("Activate instance 'first'?")
 }
 
-func TestClosedWindowsOpenAgain(t *testing.T) {
+func TestOnlyTheMenuIsOpenAtFirst(t *testing.T) {
 	u := newUserWith(t, "first")
-	u.press("x", "x", "x", "down", "enter")
 	if focused := u.app.desktop.Focused(); focused != "" {
-		t.Fatalf("focused = %q", focused)
+		t.Errorf("%q is open", focused)
 	}
-	u.press("esc", "enter")
-	u.requireSees("first")
+	u.requireSees("No active instance", "Instances", "Theme: Overworld", "Quit")
+	u.press("enter")
+	u.requireSees("first", "Mod loader", "Worlds")
+	u.press("esc")
+	if u.app.desktop.Focused() != "" {
+		t.Error("esc did not close the window")
+	}
+}
+
+func TestTaskbarMinimizesAndRestores(t *testing.T) {
+	u := newUserWith(t, "first")
+	u.press("enter", "-", "enter")
+	if focused := u.app.desktop.Focused(); focused != instancesWindow {
+		t.Errorf("focused = %q: the menu did not open the minimized window", focused)
+	}
+	u.clickOn("◆ Instances ")
+	if u.app.desktop.Focused() != "" || !u.app.desktop.IsRunning(instancesWindow) {
+		t.Error("the taskbar did not minimize the window")
+	}
+	u.clickOn("◇ Instances ")
+	if u.app.desktop.Focused() != instancesWindow {
+		t.Error("the taskbar did not restore the window")
+	}
+}
+
+func TestWindowsFollowTheMouse(t *testing.T) {
+	u := newUserWith(t, "first")
+	u.press("enter")
+	before := strings.Index(u.lineWith("◆ Instances"), "◆")
+	u.send(tea.MouseClickMsg{X: 40, Y: u.rowOf("◆ Instances"), Button: tea.MouseLeft})
+	u.send(tea.MouseMotionMsg{X: 45, Y: u.rowOf("◆ Instances") + 2, Button: tea.MouseLeft})
+	u.send(tea.MouseReleaseMsg{})
+	if after := strings.Index(u.lineWith("◆ Instances"), "◆"); after == before {
+		t.Error("the window did not move")
+	}
+}
+
+func (u *user) rowOf(text string) int {
+	return strings.Count(u.screen()[:strings.Index(u.screen(), text)], "\n")
+}
+
+func (u *user) lineWith(text string) string { return strings.Split(u.screen(), "\n")[u.rowOf(text)] }
+
+func TestOnlyTheLeftButtonClicks(t *testing.T) {
+	u := newUserWith(t, "first")
+	u.press("enter", "right", "right", "enter")
+	for _, button := range []tea.MouseButton{tea.MouseRight, tea.MouseMiddle} {
+		for y := range 31 {
+			for x := range 120 {
+				u.app.handle(tea.MouseClickMsg{X: x, Y: y, Button: button})
+			}
+		}
+	}
+	if u.app.overlay == nil || !u.core.Library.Contains("first") {
+		t.Error("another button of the mouse answered the question")
+	}
+}
+
+func TestRemovalNeverDeactivatesAnotherInstance(t *testing.T) {
+	u := newUserWith(t, "first", "second")
+	u.press("enter", "enter", "enter", "right", "right", "enter")
+	u.requireSees("Instance 'first' is in use.")
+	activation, err := u.core.Links.PlanActivation("second", link.Backup)
+	if err := errorsOf(err, activation.Apply()); err != nil {
+		t.Fatal(err)
+	}
+	u.press("left", "enter")
+	if u.active() != "second" || !u.core.Library.Contains("first") {
+		t.Errorf("active = %q, first exists = %v", u.active(), u.core.Library.Contains("first"))
+	}
+}
+
+func TestReadProblemIsNotAnEmptyLibrary(t *testing.T) {
+	u := newUserWith(t, "first")
+	metadata := filepath.Join(u.core.Home.InstanceDirectory("first"), "instance.conf")
+	if err := errorsOf(os.Remove(metadata), os.Mkdir(metadata, 0o755)); err != nil {
+		t.Fatal(err)
+	}
+	u.press("enter")
+	if strings.Contains(u.screen(), "No instances yet") {
+		t.Error("a read problem looks like an empty library")
+	}
+	if u.app.panels[instancesWindow].(*instancesPanel).problem == "" {
+		t.Error("the problem is not shown")
+	}
+}
+
+func TestLogoFitsTheUsualTerminal(t *testing.T) {
+	u := newUserWith(t)
+	u.send(tea.WindowSizeMsg{Width: 80, Height: 24})
+	u.requireSees("$$$$$$$$", "Quit")
+}
+
+func TestSelectionFollowsTheInstance(t *testing.T) {
+	u := newUserWith(t, "bbb", "ccc")
+	u.press("enter", "down")
+	if err := u.core.Library.Create("aaa", "", ""); err != nil {
+		t.Fatal(err)
+	}
+	u.send(tea.FocusMsg{})
+	u.press("enter")
+	u.requireSees("Activate instance 'ccc'?")
+}
+
+func TestNewInstanceIsSelected(t *testing.T) {
+	u := newUserWith(t, "aaa")
+	u.press("enter", "n")
+	u.write("zzz")
+	u.press("tab", "tab", "tab", "enter", "left", "enter")
+	u.requireSees("Activate instance 'zzz'?")
+}
+
+func TestLongProblemsKeepTheButtonOnTheScreen(t *testing.T) {
+	u := newUserWith(t, "first")
+	u.send(tea.WindowSizeMsg{Width: 80, Height: 24})
+	for _, folder := range []string{"mods", "resourcepacks", "shaderpacks", "config", "saves"} {
+		if err := os.Symlink(t.TempDir(), filepath.Join(u.minecraft, folder)); err != nil {
+			t.Skip("cannot make links:", err)
+		}
+	}
+	u.press("enter", "enter")
+	u.requireSees("Something went wrong", "OK")
+	for range 40 {
+		u.press("down")
+	}
+	u.requireSees("saves", "OK")
+}
+
+func TestSetupAcceptsWhatAnotherTerminalDid(t *testing.T) {
+	u := newUser(t)
+	u.do(u.app.Init())
+	if _, err := settings.Initialize(u.core.Home, u.minecraft); err != nil {
+		t.Fatal(err)
+	}
+	u.press("enter", "enter")
+	u.requireSees("already initialized", "No active instance")
+}
+
+func TestTypedTextStaysVisibleInANarrowTerminal(t *testing.T) {
+	u := newUserWith(t)
+	u.send(tea.WindowSizeMsg{Width: 40, Height: 24})
+	u.press("enter", "enter")
+	u.write(strings.Repeat("a", 60) + "END")
+	u.requireSees("END")
+}
+
+func TestAnimationsEnd(t *testing.T) {
+	u := newUserWith(t, "first")
+	u.app = New(Options{Messages: i18n.MessagesIn(i18n.English), Core: u.core, Animated: true})
+	u.send(tea.WindowSizeMsg{Width: 120, Height: 32})
+	u.press("enter", "enter", "enter", "-", "tab", "+", "esc")
+	if u.app.animating || u.app.desktop.IsMoving() {
+		t.Error("something is still moving")
+	}
+	if u.active() != "first" {
+		t.Errorf("active = %q", u.active())
+	}
+}
+
+func TestStartsBeforeTheSizeIsKnown(t *testing.T) {
+	u := newUser(t)
+	u.app = New(Options{Messages: i18n.MessagesIn(i18n.English), Core: u.core, Animated: true})
+	u.do(u.app.Init())
+	u.send(tea.WindowSizeMsg{Width: 120, Height: 32})
+	u.requireSees("Welcome to Elo")
 }
 
 func TestFillsAnyTerminal(t *testing.T) {
@@ -317,12 +496,14 @@ func TestFillsAnyTerminal(t *testing.T) {
 		for _, profile := range []colorprofile.Profile{colorprofile.TrueColor, colorprofile.ANSI, colorprofile.ASCII} {
 			t.Run(fmt.Sprintf("%dx%d %s", size.Width, size.Height, profile), func(t *testing.T) {
 				u := newUserWith(t, "first", "second")
-				u.app.handle(size)
-				u.app.handle(tea.ColorProfileMsg{Profile: profile})
-				u.press("?", "esc", "t", "enter", "right", "enter", "tab", "esc", "esc", "down", "enter")
-				screen := u.app.draw()
-				if lines := strings.Count(screen, "\n") + 1; lines > size.Height || lipgloss.Width(screen) > size.Width {
-					t.Errorf("drew %dx%d", lipgloss.Width(screen), lines)
+				u.send(size)
+				u.send(tea.ColorProfileMsg{Profile: profile})
+				for _, key := range []string{"?", "esc", "t", "enter", "right", "enter", "esc", "+", "esc", "down", "enter"} {
+					u.press(key)
+					screen := u.app.draw()
+					if lines := strings.Count(screen, "\n") + 1; lines > size.Height || lipgloss.Width(screen) > size.Width {
+						t.Errorf("drew %dx%d after %q", lipgloss.Width(screen), lines, key)
+					}
 				}
 			})
 		}
@@ -331,8 +512,21 @@ func TestFillsAnyTerminal(t *testing.T) {
 
 func TestHintsFitInASmallTerminal(t *testing.T) {
 	for _, language := range []i18n.Language{i18n.English, i18n.BrazilianPortuguese} {
-		if width := lipgloss.Width(" " + i18n.MessagesIn(language).Interface.Hints); width > 80 {
-			t.Errorf("%s: hints are %d wide", language, width)
+		text := i18n.MessagesIn(language).Interface
+		tasks := lipgloss.Width("  ◇ " + text.Instances + "  ◇ " + text.Status + "  ")
+		for _, hint := range []string{text.HomeHints, text.WindowHints, text.DialogHints} {
+			if width := tasks + lipgloss.Width(hint); width > 80 {
+				t.Errorf("%s: %q needs %d columns", language, hint, width)
+			}
 		}
+	}
+}
+
+func BenchmarkDraw(b *testing.B) {
+	app := New(Options{Messages: i18n.MessagesIn(i18n.English)})
+	app.resize(image.Pt(160, 45))
+	app.openWindow(instancesWindow)
+	for b.Loop() {
+		app.draw()
 	}
 }

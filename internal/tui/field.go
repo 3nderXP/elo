@@ -9,15 +9,16 @@ import (
 	"github.com/3nderXP/elo/internal/tui/theme"
 )
 
-const fieldWidth = 50
-
 type field interface {
 	label() string
 	value() string
-	draw(palette theme.Palette) string
+	draw(palette theme.Palette, width int) string
 	setFocus(focused bool)
-	update(message tea.Msg)
+	update(message tea.Msg) tea.Cmd
 }
+
+// Without blinking there is nothing to redraw while the user thinks.
+var steadyCursor = textinput.CursorStyle{Blink: false}
 
 type textField struct {
 	name  string
@@ -27,7 +28,7 @@ type textField struct {
 func newTextField(name, value string) *textField {
 	input := textinput.New()
 	input.Prompt = ""
-	input.SetWidth(fieldWidth)
+	input.SetStyles(textinput.Styles{Cursor: steadyCursor})
 	input.SetValue(value)
 	return &textField{name: name, input: input}
 }
@@ -43,16 +44,20 @@ func (f *textField) setFocus(focused bool) {
 	f.input.Focus()
 }
 
-func (f *textField) update(message tea.Msg) { f.input, _ = f.input.Update(message) }
+func (f *textField) update(message tea.Msg) (next tea.Cmd) {
+	f.input, next = f.input.Update(message)
+	return next
+}
 
-func (f *textField) draw(palette theme.Palette) string {
+func (f *textField) draw(palette theme.Palette, width int) string {
+	const cursorWidth = 1
+	f.input.SetWidth(max(1, width-cursorWidth))
+	// Moving the cursor to where it is makes the text scroll to the new width.
+	f.input.SetCursor(f.input.Position())
 	style := textinput.StyleState{Text: lipgloss.NewStyle().Foreground(palette.Text)}
-	f.input.SetStyles(textinput.Styles{
-		Focused: style,
-		Blurred: style,
-		// Without blinking there is nothing to redraw while the user thinks.
-		Cursor: textinput.CursorStyle{Color: palette.Selection, Blink: false},
-	})
+	cursor := steadyCursor
+	cursor.Color = palette.Selection
+	f.input.SetStyles(textinput.Styles{Focused: style, Blurred: style, Cursor: cursor})
 	return f.input.View()
 }
 
@@ -66,12 +71,12 @@ func (f *choiceField) label() string { return f.name }
 func (f *choiceField) value() string { return f.options[f.chosen] }
 func (f *choiceField) setFocus(bool) {}
 
-func (f *choiceField) draw(theme.Palette) string { return "◂ " + f.value() + " ▸" }
+func (f *choiceField) draw(theme.Palette, int) string { return "◂ " + f.value() + " ▸" }
 
-func (f *choiceField) update(message tea.Msg) {
+func (f *choiceField) update(message tea.Msg) tea.Cmd {
 	key, pressed := message.(tea.KeyPressMsg)
 	if !pressed {
-		return
+		return nil
 	}
 	switch key.String() {
 	case "left":
@@ -79,4 +84,5 @@ func (f *choiceField) update(message tea.Msg) {
 	case "right", "space":
 		f.chosen = (f.chosen + 1) % len(f.options)
 	}
+	return nil
 }

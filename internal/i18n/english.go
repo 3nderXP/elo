@@ -178,15 +178,29 @@ is 1 when something does not match.`,
 		Help:      "Help",
 		Quit:      "Quit",
 
-		Hints:   "↑↓ choose · ←→ button · enter confirm · tab window · esc menu · q quit",
+		HomeHints:   "↑↓ choose · enter open · ? help · q quit",
+		WindowHints: "↑↓ choose · ←→ button · enter confirm · esc close",
+		DialogHints: "tab next · enter confirm · esc cancel",
+
+		Idle: "No active instance",
+		Playing: func(name string) string {
+			return "● " + name + " is active"
+		},
+		Attention: func(name string) string {
+			return "▲ " + name + ": something is wrong, see Status"
+		},
+
 		Working: "Working… keep this window open.",
 		HelpText: `An instance has its own mods, settings, and worlds.
 Activate one and open Minecraft in your usual launcher.
 Deactivate it to get your original files back.
 
-tab changes the window, and esc returns to the menu.
-- minimizes, + maximizes, x closes, and t changes the theme.
-The mouse works everywhere.`,
+tab next window · esc close · t theme
+- minimize · + maximize · n new instance
+shift+arrows move · ctrl+arrows resize
+
+With the mouse, drag the title bar to move a window
+and its edges to resize it.`,
 		Done:    "Done!",
 		Problem: "Something went wrong",
 
@@ -197,6 +211,20 @@ The mouse works everywhere.`,
 		Cancel:     "Cancel",
 		Accept:     "OK",
 		Save:       "Save",
+
+		RestoreOriginals: "Restore original files",
+		Activated: func(name string) string {
+			return name + " is active. Open Minecraft in your usual launcher."
+		},
+
+		Active:             "Active",
+		Inactive:           "Inactive",
+		VersionLabel:       "Minecraft",
+		LoaderLabel:        "Mod loader",
+		ModsLabel:          "Mods",
+		ResourcePacksLabel: "Resource packs",
+		ShadersLabel:       "Shaders",
+		WorldsLabel:        "Worlds",
 
 		NewInstance:   "New instance",
 		NameField:     "Name (letters, numbers, _ and -)",
@@ -210,8 +238,8 @@ The mouse works everywhere.`,
 		ConfirmRemoval: func(name string) string {
 			return fmt.Sprintf("Permanently remove instance '%s'?\nIts mods, settings, and worlds are deleted.", name)
 		},
-		ConfirmActiveRemoval: func(name string) string {
-			return fmt.Sprintf("Instance '%s' is active. Restore your original files and permanently remove it?\nIts mods, settings, and worlds are deleted.", name)
+		ConfirmRemovalInUse: func(name string) string {
+			return fmt.Sprintf("Instance '%s' is in use. Deactivate, restore your original files, and permanently remove it?\nIts mods, settings, and worlds are deleted.", name)
 		},
 	},
 	Errors: ErrorMessages{

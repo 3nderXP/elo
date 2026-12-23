@@ -3,6 +3,7 @@ package tui
 import (
 	"image"
 
+	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/colorprofile"
 
 	"github.com/3nderXP/elo/internal/tui/scene"
@@ -14,7 +15,7 @@ type look struct {
 	theme     theme.Theme
 	profile   colorprofile.Profile
 	size      image.Point
-	landscape string
+	landscape *lipgloss.Canvas // nil when the terminal has too few colors
 }
 
 func newLook() look {
@@ -46,8 +47,9 @@ func (l *look) useNextTheme() {
 
 // The landscape is kept because drawing it is slow compared to the windows.
 func (l *look) drawLandscape() {
-	l.landscape = ""
+	l.landscape = nil
 	if l.profile >= colorprofile.ANSI256 {
-		l.landscape = scene.Draw(l.theme.Scene, l.size)
+		l.landscape = lipgloss.NewCanvas(l.size.X, l.size.Y)
+		l.landscape.Compose(lipgloss.NewLayer(scene.Draw(l.theme.Scene, l.size)))
 	}
 }

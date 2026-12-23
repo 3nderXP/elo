@@ -29,6 +29,7 @@ major version checks that the links still describe it.
 | Bubble Tea | [README](https://raw.githubusercontent.com/charmbracelet/bubbletea/main/README.md), [examples](https://raw.githubusercontent.com/charmbracelet/bubbletea/main/examples/README.md) | [upgrade guide](https://raw.githubusercontent.com/charmbracelet/bubbletea/main/UPGRADE_GUIDE_V2.md) | [pkg.go.dev](https://pkg.go.dev/charm.land/bubbletea/v2) |
 | Lip Gloss | [README](https://raw.githubusercontent.com/charmbracelet/lipgloss/main/README.md) | [upgrade guide](https://raw.githubusercontent.com/charmbracelet/lipgloss/main/UPGRADE_GUIDE_V2.md) | [pkg.go.dev](https://pkg.go.dev/charm.land/lipgloss/v2) |
 | Bubbles | [README](https://raw.githubusercontent.com/charmbracelet/bubbles/main/README.md) | [upgrade guide](https://raw.githubusercontent.com/charmbracelet/bubbles/main/UPGRADE_GUIDE_V2.md) | [pkg.go.dev](https://pkg.go.dev/charm.land/bubbles/v2) |
+| Harmonica | [README](https://raw.githubusercontent.com/charmbracelet/harmonica/master/README.md) | | [pkg.go.dev](https://pkg.go.dev/github.com/charmbracelet/harmonica) |
 | colorprofile | [README](https://raw.githubusercontent.com/charmbracelet/colorprofile/main/README.md) | | |
 | VHS (screenshots) | [README](https://raw.githubusercontent.com/charmbracelet/vhs/main/README.md) | | |
 | Gum (Bash version) | [README](https://raw.githubusercontent.com/charmbracelet/gum/main/README.md) | | |

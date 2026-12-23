@@ -1,6 +1,8 @@
 package tui
 
 import (
+	"image"
+
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/3nderXP/elo/internal/tui/theme"
@@ -14,7 +16,7 @@ const (
 
 // overlay is a window over the desktop that takes all the input while it is open.
 type overlay interface {
-	draw(palette theme.Palette, width int) widget.Block
+	draw(palette theme.Palette, size image.Point) widget.Block
 	update(message tea.Msg) response
 	click(target widget.Target) response
 }
@@ -57,8 +59,9 @@ func newNotice(title, message, close string) *question {
 	}}
 }
 
-func (q *question) draw(palette theme.Palette, width int) widget.Block {
-	return q.dialog.Draw(palette, width)
+func (q *question) draw(palette theme.Palette, size image.Point) widget.Block {
+	q.dialog.Scroll = min(q.dialog.Scroll, q.dialog.MaxScroll(size))
+	return q.dialog.Draw(palette, size)
 }
 
 func (q *question) update(message tea.Msg) response {
@@ -66,11 +69,19 @@ func (q *question) update(message tea.Msg) response {
 	if !pressed {
 		return response{overlay: q}
 	}
-	switch key.String() {
+	return q.press(key.String())
+}
+
+func (q *question) press(key string) response {
+	switch key {
 	case "esc":
 		return response{}
 	case "enter":
 		return q.choose(q.dialog.Buttons[q.dialog.Focused].ID)
+	case "up":
+		q.dialog.Scroll = max(0, q.dialog.Scroll-1)
+	case "down":
+		q.dialog.Scroll++
 	case "left", "right", "tab", "shift+tab":
 		q.dialog.Focused = len(q.dialog.Buttons) - 1 - q.dialog.Focused
 	}

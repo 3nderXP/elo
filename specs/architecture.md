@@ -63,6 +63,7 @@ A new module needs a reason in the pull request. Accepted:
 | `golang.org/x/term` | Tells whether a person can answer a question |
 | `charm.land/bubbletea/v2`, `lipgloss/v2` | Interactive interface |
 | `charm.land/bubbles/v2` | Text field, with editing keys and paste, and spinner |
+| `github.com/charmbracelet/harmonica` | Springs that move the windows |
 | `github.com/charmbracelet/colorprofile`, `x/ansi` | What colors a terminal shows, and cutting styled text; already required by the two above |
 
 ### Installed files

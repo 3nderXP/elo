@@ -12,18 +12,23 @@ import (
 	"github.com/3nderXP/elo/internal/tui/widget"
 )
 
-const statusTable = "status"
+const (
+	statusTable   = "status"
+	restoreButton = "restore"
+)
 
 type statusPanel struct {
 	text    i18n.Messages
 	heading string
 	problem string
 	table   widget.Table
+	run     operations
+	managed bool // Elo has something to restore
 }
 
-func newStatusPanel(text i18n.Messages) *statusPanel {
+func newStatusPanel(text i18n.Messages, run operations) *statusPanel {
 	columns := text.Status
-	return &statusPanel{text: text, table: widget.Table{
+	return &statusPanel{text: text, run: run, table: widget.Table{
 		ID:      statusTable,
 		Columns: []string{columns.FolderColumn, columns.LinkColumn, columns.OriginalColumn, columns.StateColumn},
 	}}
@@ -31,8 +36,9 @@ func newStatusPanel(text i18n.Messages) *statusPanel {
 
 func (p *statusPanel) show(data loaded) {
 	p.heading, p.problem, p.table.Rows = "", "", nil
-	if data.problem != nil {
-		p.problem = explain.Error(data.problem, p.text)
+	p.managed = data.status.Active != ""
+	if data.statusProblem != nil {
+		p.problem = explain.Error(data.statusProblem, p.text)
 		return
 	}
 	text := p.text.Status
@@ -42,6 +48,7 @@ func (p *statusPanel) show(data loaded) {
 		p.problem = p.text.Errors.Inconsistent
 	}
 	for _, listed := range data.status.Paths {
+		p.managed = p.managed || listed.Instance != ""
 		p.table.Rows = append(p.table.Rows, []string{
 			string(listed.Path),
 			cmp.Or(string(listed.Instance), "-"),
@@ -60,10 +67,18 @@ func (p *statusPanel) draw(palette theme.Palette, size image.Point, focused bool
 		blocks = append(blocks, widget.Text(problem))
 	}
 	blocks = append(blocks, widget.Text(""))
-	above := lipgloss.Height(widget.Stack(blocks...).Text)
-	space := image.Pt(size.X, max(0, size.Y-above))
+	used := lipgloss.Height(widget.Stack(blocks...).Text)
+	var below []widget.Block
+	if p.managed {
+		restore := widget.Button{ID: restoreButton, Label: p.text.Interface.RestoreOriginals, Focused: focused}.Draw(palette)
+		used += lipgloss.Height(restore.Text) + 1
+		below = []widget.Block{widget.Text(""), restore}
+	}
+	space := image.Pt(size.X, max(0, size.Y-used))
 	p.table.Cursor.MoveTo(p.table.Cursor.Position(), len(p.table.Rows), p.table.VisibleRows(space.Y))
-	return widget.Stack(append(blocks, p.table.Draw(palette, space, focused))...)
+	table := p.table.Draw(palette, space, focused)
+	table.Text = lipgloss.NewStyle().Height(space.Y).Render(table.Text)
+	return widget.Stack(append(append(blocks, table), below...)...)
 }
 
 func (p *statusPanel) press(key string) response {
@@ -72,8 +87,17 @@ func (p *statusPanel) press(key string) response {
 		p.moveBy(-1)
 	case "down":
 		p.moveBy(1)
+	case "enter":
+		return p.restore()
 	}
 	return response{}
+}
+
+func (p *statusPanel) restore() response {
+	if !p.managed {
+		return response{}
+	}
+	return response{operation: p.run.deactivate}
 }
 
 func (p *statusPanel) moveBy(rows int) {
@@ -81,8 +105,11 @@ func (p *statusPanel) moveBy(rows int) {
 }
 
 func (p *statusPanel) click(target widget.Target) response {
-	if target.ID == statusTable {
+	switch target.ID {
+	case statusTable:
 		p.table.Cursor.MoveTo(target.Index, len(p.table.Rows), len(p.table.Rows))
+	case restoreButton:
+		return p.restore()
 	}
 	return response{}
 }

@@ -54,5 +54,6 @@ func newInterface(home storage.Home, messages i18n.Messages) *tui.App {
 			Links:   link.NewManager(home, library, platform.Files{}),
 		},
 		SuggestedMinecraft: platform.DefaultMinecraftDirectory(),
+		Animated:           os.Getenv("ELO_MOTION") != "off",
 	})
 }

@@ -178,15 +178,29 @@ quando algo não confere.`,
 		Help:      "Ajuda",
 		Quit:      "Sair",
 
-		Hints:   "↑↓ escolher · ←→ botão · enter confirmar · tab janela · esc menu · q sair",
+		HomeHints:   "↑↓ escolher · enter abrir · ? ajuda · q sair",
+		WindowHints: "↑↓ escolher · ←→ botão · enter confirmar · esc fechar",
+		DialogHints: "tab próximo · enter confirmar · esc cancelar",
+
+		Idle: "Nenhuma instância ativa",
+		Playing: func(name string) string {
+			return "● " + name + " está ativa"
+		},
+		Attention: func(name string) string {
+			return "▲ " + name + ": algo está errado, veja Estado"
+		},
+
 		Working: "Trabalhando… mantenha esta janela aberta.",
-		HelpText: `Cada instância tem seus próprios mods, configurações e mundos.
+		HelpText: `Cada instância tem seus próprios mods e mundos.
 Ative uma e abra o Minecraft no launcher de sempre.
 Desative para ter seus arquivos originais de volta.
 
-tab troca de janela e esc volta ao menu.
-- minimiza, + maximiza, x fecha e t troca o tema.
-O mouse funciona em tudo.`,
+tab próxima janela · esc fechar · t tema
+- minimizar · + maximizar · n nova instância
+shift+setas movem · ctrl+setas redimensionam
+
+Com o mouse, arraste a barra de título para mover
+a janela e as bordas para redimensionar.`,
 		Done:    "Pronto!",
 		Problem: "Algo deu errado",
 
@@ -197,6 +211,20 @@ O mouse funciona em tudo.`,
 		Cancel:     "Cancelar",
 		Accept:     "OK",
 		Save:       "Salvar",
+
+		RestoreOriginals: "Devolver arquivos originais",
+		Activated: func(name string) string {
+			return name + " está ativa. Abra o Minecraft no launcher de sempre."
+		},
+
+		Active:             "Ativa",
+		Inactive:           "Inativa",
+		VersionLabel:       "Minecraft",
+		LoaderLabel:        "Loader de mods",
+		ModsLabel:          "Mods",
+		ResourcePacksLabel: "Resource packs",
+		ShadersLabel:       "Shaders",
+		WorldsLabel:        "Mundos",
 
 		NewInstance:   "Nova instância",
 		NameField:     "Nome (letras sem acento, números, _ e -)",
@@ -210,8 +238,8 @@ O mouse funciona em tudo.`,
 		ConfirmRemoval: func(name string) string {
 			return fmt.Sprintf("Remover a instância '%s' para sempre?\nOs mods, as configurações e os mundos dela serão apagados.", name)
 		},
-		ConfirmActiveRemoval: func(name string) string {
-			return fmt.Sprintf("A instância '%s' está ativa. Devolver seus arquivos originais e removê-la para sempre?\nOs mods, as configurações e os mundos dela serão apagados.", name)
+		ConfirmRemovalInUse: func(name string) string {
+			return fmt.Sprintf("A instância '%s' está em uso. Desativar, devolver seus arquivos originais e removê-la para sempre?\nOs mods, as configurações e os mundos dela serão apagados.", name)
 		},
 	},
 	Errors: ErrorMessages{

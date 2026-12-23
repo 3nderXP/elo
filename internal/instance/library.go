@@ -160,6 +160,29 @@ func (l Library) ManagedPaths(name Name) ([]string, error) {
 	return slices.DeleteFunc(paths, func(path string) bool { return path == "" }), nil
 }
 
+// Contents tells how many things an instance has.
+type Contents struct {
+	Mods          int
+	ResourcePacks int
+	Shaders       int
+	Worlds        int
+}
+
+// Contents counts what can be read, because it only informs the user.
+func (l Library) Contents(name Name) Contents {
+	count := func(folder string) int {
+		entries, _ := os.ReadDir(filepath.Join(l.home.InstanceDirectory(string(name)), folder))
+		visible := slices.DeleteFunc(entries, func(entry fs.DirEntry) bool { return strings.HasPrefix(entry.Name(), ".") })
+		return len(visible)
+	}
+	return Contents{
+		Mods:          count("mods"),
+		ResourcePacks: count("resourcepacks"),
+		Shaders:       count("shaderpacks"),
+		Worlds:        count("saves"),
+	}
+}
+
 // Remove deletes an instance for good. It does not know about links: link.Manager
 // refuses to remove an instance that is in use.
 func (l Library) Remove(name Name) error {

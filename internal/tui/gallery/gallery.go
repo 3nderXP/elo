@@ -5,6 +5,7 @@ package gallery
 import (
 	"image"
 	"strings"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
@@ -12,6 +13,7 @@ import (
 
 	"github.com/3nderXP/elo/assets/branding"
 	"github.com/3nderXP/elo/internal/tui/desktop"
+	"github.com/3nderXP/elo/internal/tui/motion"
 	"github.com/3nderXP/elo/internal/tui/scene"
 	"github.com/3nderXP/elo/internal/tui/theme"
 	"github.com/3nderXP/elo/internal/tui/widget"
@@ -39,7 +41,7 @@ type Gallery struct {
 	profile colorprofile.Profile
 	desktop *desktop.Desktop
 
-	landscape string
+	landscape *lipgloss.Canvas
 
 	menu     widget.List
 	table    widget.Table
@@ -61,7 +63,7 @@ func New() *Gallery {
 		progress:  13,
 		toastOpen: true,
 	}
-	g.desktop = desktop.New(
+	g.desktop = desktop.New(true,
 		&desktop.Window{ID: tableWindow, Title: "instances", Content: g.drawTable},
 		&desktop.Window{ID: controlsWindow, Title: "controls", Content: g.drawControls},
 		&desktop.Window{ID: menuWindow, Title: "elo", Content: g.drawMenu},
@@ -69,7 +71,19 @@ func New() *Gallery {
 	return g
 }
 
-func (g *Gallery) Init() tea.Cmd { return nil }
+func (g *Gallery) openWindows() {
+	for _, window := range []string{tableWindow, controlsWindow, menuWindow} {
+		g.desktop.Open(window, image.Rectangle{})
+	}
+}
+
+func (g *Gallery) Init() tea.Cmd { return nextFrame() }
+
+type frame struct{}
+
+func nextFrame() tea.Cmd {
+	return tea.Tick(motion.Frame, func(time.Time) tea.Msg { return frame{} })
+}
 
 func (g *Gallery) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 	switch message := message.(type) {
@@ -80,6 +94,13 @@ func (g *Gallery) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 		g.drawLandscape()
 	case tea.KeyPressMsg:
 		return g, g.press(message.String())
+	case frame:
+		g.desktop.Step()
+		return g, nextFrame()
+	case tea.MouseMotionMsg:
+		g.desktop.Drag(image.Pt(message.X, message.Y))
+	case tea.MouseReleaseMsg:
+		g.desktop.Drop()
 	case tea.MouseClickMsg:
 		g.click(image.Pt(message.X, message.Y))
 	case tea.MouseWheelMsg:
@@ -96,13 +117,15 @@ func (g *Gallery) resize(size image.Point) {
 	g.desktop.Place(menuWindow, image.Rect(2, 1, 44, 20))
 	g.desktop.Place(tableWindow, image.Rect(size.X-62, 2, size.X-2, 13))
 	g.desktop.Place(controlsWindow, image.Rect(size.X-62, 14, size.X-14, 24))
+	g.openWindows()
 	g.drawLandscape()
 }
 
 func (g *Gallery) drawLandscape() {
-	g.landscape = ""
+	g.landscape = nil
 	if g.profile >= colorprofile.ANSI256 {
-		g.landscape = scene.Draw(g.themes[g.theme].Scene, g.size)
+		g.landscape = lipgloss.NewCanvas(g.size.X, g.size.Y)
+		g.landscape.Compose(lipgloss.NewLayer(scene.Draw(g.themes[g.theme].Scene, g.size)))
 	}
 }
 
@@ -119,7 +142,7 @@ func (g *Gallery) press(key string) tea.Cmd {
 		"-":     g.desktop.Minimize,
 		"+":     g.desktop.Maximize,
 		"x":     g.desktop.Close,
-		"r":     g.desktop.Restore,
+		"r":     g.openWindows,
 		"t":     g.nextTheme,
 		"d":     func() { g.dialogOpen = true },
 		"f":     func() { g.formOpen = !g.formOpen },
@@ -182,7 +205,7 @@ func (g *Gallery) click(point image.Point) {
 		g.toastOpen = target.ID != widget.CloseButton
 		return
 	}
-	target, hit := g.desktop.Click(g.palette(), point)
+	target, hit := g.desktop.Click(g.palette(), point, false)
 	if !hit {
 		return
 	}
@@ -226,26 +249,23 @@ func (g *Gallery) draw() string {
 	if g.size.X == 0 || g.size.Y == 0 {
 		return ""
 	}
-	layers := []*lipgloss.Layer{lipgloss.NewLayer(g.landscape)}
-	layers = append(layers, g.desktop.Layers(g.palette())...)
+	screen := g.desktop.Draw(g.palette(), !g.dialogOpen && !g.formOpen)
 	if g.toastOpen {
-		layers = append(layers, layerAt(g.drawToast()))
+		screen = append(screen, placed(g.drawToast()))
 	}
 	if g.formOpen {
-		layers = append(layers, layerAt(g.drawForm()))
+		screen = append(screen, placed(g.drawForm()))
 	}
 	if g.dialogOpen {
-		layers = append(layers, layerAt(g.drawDialog()))
+		screen = append(screen, placed(g.drawDialog()))
 	}
-	layers = append(layers, lipgloss.NewLayer(g.drawHints()).Y(g.size.Y-1))
-	for z, layer := range layers {
-		layer.Z(z)
-	}
-	return lipgloss.NewCanvas(g.size.X, g.size.Y).Compose(lipgloss.NewCompositor(layers...)).Render()
+	hints := widget.Text(g.drawHints())
+	screen = append(screen, placed(hints, areaOf(hints, image.Pt(0, g.size.Y-1))))
+	return widget.Compose(g.size, g.landscape, screen...)
 }
 
-func layerAt(block widget.Block, area image.Rectangle) *lipgloss.Layer {
-	return lipgloss.NewLayer(block.Text).X(area.Min.X).Y(area.Min.Y)
+func placed(block widget.Block, area image.Rectangle) widget.Placed {
+	return widget.Placed{Block: block, Area: area}
 }
 
 func (g *Gallery) drawHints() string {
@@ -265,13 +285,13 @@ func (g *Gallery) drawDialog() (widget.Block, image.Rectangle) {
 		Message: "Permanently remove instance 'cool-mine'?\nIts mods, settings, and worlds are deleted.",
 		Buttons: []widget.Button{{ID: cancelButton, Label: "Cancel"}, {ID: confirmButton, Label: "Remove"}},
 		Focused: g.dialogButton,
-	}.Draw(g.palette(), min(54, g.size.X))
+	}.Draw(g.palette(), image.Pt(min(54, g.size.X), g.size.Y))
 	size := image.Pt(lipgloss.Width(dialog.Text), lipgloss.Height(dialog.Text))
 	return dialog, areaOf(dialog, g.size.Sub(size).Div(2))
 }
 
 func (g *Gallery) drawForm() (widget.Block, image.Rectangle) {
-	form := sampleForm.Draw(g.palette(), min(54, g.size.X))
+	form := sampleForm.Draw(g.palette(), image.Pt(min(54, g.size.X), g.size.Y))
 	size := image.Pt(lipgloss.Width(form.Text), lipgloss.Height(form.Text))
 	return form, areaOf(form, g.size.Sub(size).Div(2))
 }

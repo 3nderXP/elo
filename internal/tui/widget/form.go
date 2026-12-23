@@ -2,6 +2,7 @@ package widget
 
 import (
 	"image"
+	"slices"
 
 	"charm.land/lipgloss/v2"
 
@@ -13,8 +14,8 @@ const FormField = "form:field"
 
 type Field struct {
 	Label string
-	// Value is already drawn, because each kind of field shows its own cursor.
-	Value string
+	// Value draws itself, because each kind of field shows its own cursor.
+	Value func(width int) string
 }
 
 // Form asks for values. Its focus goes through the fields and then the buttons.
@@ -27,7 +28,20 @@ type Form struct {
 	Focused      int
 }
 
-func (f Form) Draw(palette theme.Palette, width int) Block {
+// Draw leaves out the empty lines when the form would not fit in the size.
+func (f Form) Draw(palette theme.Palette, size image.Point) Block {
+	spacious := f.draw(palette, size.X, Stack)
+	if lipgloss.Height(spacious.Text) <= size.Y {
+		return spacious
+	}
+	return f.draw(palette, size.X, stackWithoutGaps)
+}
+
+func stackWithoutGaps(blocks ...Block) Block {
+	return Stack(slices.DeleteFunc(blocks, func(block Block) bool { return block.Text == "" })...)
+}
+
+func (f Form) draw(palette theme.Palette, width int, stack func(...Block) Block) Block {
 	return drawAround(palette, f.Title, width, func(width int) Block {
 		blocks := []Block{Text("")}
 		if f.Introduction != "" {
@@ -41,7 +55,7 @@ func (f Form) Draw(palette theme.Palette, width int) Block {
 			blocks = append(blocks, paragraph(problem, width), Text(""))
 		}
 		blocks = append(blocks, Centered(width, Buttons(palette, f.Focused-len(f.Fields), f.Buttons...)))
-		return Stack(blocks...)
+		return stack(blocks...)
 	})
 }
 
@@ -56,7 +70,8 @@ func (f Field) draw(palette theme.Palette, index, width int, focused bool) Block
 		label = lipgloss.NewStyle().Foreground(palette.Selection).Bold(true)
 		marker = "▸ "
 	}
-	box := paint(" "+f.Value, image.Pt(width, 1), palette.Text, palette.StoneDark)
+	const margins = 2
+	box := paint(" "+f.Value(max(1, width-margins)), image.Pt(width, 1), palette.Text, palette.StoneDark)
 	return Block{
 		Text:    label.Render(fit(marker+f.Label, width)) + "\n" + box,
 		Targets: []Target{{ID: FormField, Index: index, Area: image.Rect(0, 0, width, 2)}},

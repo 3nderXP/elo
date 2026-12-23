@@ -29,9 +29,17 @@ type operations struct {
 
 type (
 	loaded struct {
-		instances []instance.Instance
-		status    link.Status
-		problem   error
+		instances      []listedInstance
+		libraryProblem error
+		status         link.Status
+		statusProblem  error
+		// selected is an instance that was just created.
+		selected instance.Name
+	}
+	// listedInstance has what the list shows about an instance.
+	listedInstance struct {
+		instance.Instance
+		contents instance.Contents
 	}
 	setupNeeded struct{}
 	// asked waits for the user to accept what was planned.
@@ -42,8 +50,11 @@ type (
 		destructive bool
 		apply       tea.Cmd
 	}
-	finished struct{ notice string }
-	failed   struct{ problem error }
+	finished struct {
+		notice  string
+		created instance.Name
+	}
+	failed struct{ problem error }
 )
 
 func (o operations) load() tea.Msg {
@@ -51,11 +62,23 @@ func (o operations) load() tea.Msg {
 	if _, missing := errors.AsType[settings.NotInitializedError](err); missing {
 		return setupNeeded{}
 	}
-	if err != nil {
-		return loaded{problem: err}
+	listed := make([]listedInstance, len(instances))
+	for i, found := range instances {
+		listed[i] = listedInstance{Instance: found, contents: o.core.Library.Contents(found.Name)}
 	}
-	status, err := o.core.Links.Status()
-	return loaded{instances: instances, status: status, problem: err}
+	status, statusErr := o.core.Links.Status()
+	return loaded{instances: listed, libraryProblem: err, status: status, statusProblem: statusErr}
+}
+
+func (o operations) loadSelecting(name instance.Name) tea.Cmd {
+	return func() tea.Msg {
+		message := o.load()
+		if data, ok := message.(loaded); ok {
+			data.selected = name
+			return data
+		}
+		return message
+	}
 }
 
 func attempt(work func() error, notice string) tea.Cmd {
@@ -70,6 +93,9 @@ func attempt(work func() error, notice string) tea.Cmd {
 func (o operations) initialize(minecraftPath string) tea.Cmd {
 	return func() tea.Msg {
 		path, err := settings.Initialize(o.core.Home, minecraftPath)
+		if _, done := errors.AsType[settings.AlreadyInitializedError](err); done {
+			return finished{notice: explain.Error(err, o.text)}
+		}
 		if err != nil {
 			return failed{problem: err}
 		}
@@ -78,13 +104,16 @@ func (o operations) initialize(minecraftPath string) tea.Cmd {
 }
 
 func (o operations) create(nameText string, version instance.MinecraftVersion, loader instance.Loader) tea.Cmd {
-	return attempt(func() error {
+	return func() tea.Msg {
 		name, err := instance.ParseName(nameText)
 		if err != nil {
-			return err
+			return failed{problem: err}
 		}
-		return o.core.Library.Create(name, version, loader)
-	}, o.text.Instances.Created(nameText))
+		if err := o.core.Library.Create(name, version, loader); err != nil {
+			return failed{problem: err}
+		}
+		return finished{notice: o.text.Instances.Created(nameText), created: name}
+	}
 }
 
 func (o operations) activate(name instance.Name) tea.Cmd {
@@ -93,7 +122,7 @@ func (o operations) activate(name instance.Name) tea.Cmd {
 		if err != nil {
 			return failed{problem: err}
 		}
-		apply := attempt(activation.Apply, o.text.Instances.Activated(string(name)))
+		apply := attempt(activation.Apply, o.text.Interface.Activated(string(name)))
 		question := explain.ActivationQuestion(activation, o.text.Instances)
 		if len(activation.Ignored) > 0 {
 			question += "\n\n" + o.text.Instances.IgnoredPaths(activation.Ignored)
@@ -131,10 +160,9 @@ func (o operations) remove(name instance.Name) tea.Cmd {
 		}
 		removal, err := o.core.Links.PlanRemoval(name)
 		work := removal.Apply
-		if _, active := errors.AsType[instance.ActiveError](err); active {
-			question.question = o.text.Interface.ConfirmActiveRemoval(string(name))
-			work = func() error { return o.resetAndRemove(name) }
-			err = nil
+		if _, inUse := errors.AsType[instance.ActiveError](err); inUse {
+			question.question = o.text.Interface.ConfirmRemovalInUse(string(name))
+			work, err = o.planResetAndRemoval(name)
 		}
 		if err != nil {
 			return failed{problem: err}
@@ -144,17 +172,18 @@ func (o operations) remove(name instance.Name) tea.Cmd {
 	}
 }
 
-func (o operations) resetAndRemove(name instance.Name) error {
+// The reset is planned before the question, so that accepting it cannot deactivate
+// an instance that became active later.
+func (o operations) planResetAndRemoval(name instance.Name) (work func() error, err error) {
 	reset, err := o.core.Links.PlanReset()
-	if err != nil {
-		return err
-	}
-	if err := reset.Apply(); err != nil {
-		return err
-	}
-	removal, err := o.core.Links.PlanRemoval(name)
-	if err != nil {
-		return err
-	}
-	return removal.Apply()
+	return func() error {
+		if err := reset.Apply(); err != nil {
+			return err
+		}
+		removal, err := o.core.Links.PlanRemoval(name)
+		if err != nil {
+			return err
+		}
+		return removal.Apply()
+	}, err
 }

@@ -132,7 +132,14 @@ type InterfaceMessages struct {
 	Help      string
 	Quit      string
 
-	Hints    string
+	HomeHints   string
+	WindowHints string
+	DialogHints string
+
+	Idle      string
+	Playing   func(name string) string
+	Attention func(name string) string
+
 	Working  string
 	HelpText string
 	Done     string
@@ -146,6 +153,18 @@ type InterfaceMessages struct {
 	Accept     string
 	Save       string
 
+	RestoreOriginals string
+	Activated        func(name string) string
+
+	Active             string
+	Inactive           string
+	VersionLabel       string
+	LoaderLabel        string
+	ModsLabel          string
+	ResourcePacksLabel string
+	ShadersLabel       string
+	WorldsLabel        string
+
 	NewInstance   string
 	NameField     string
 	VersionField  string
@@ -154,9 +173,9 @@ type InterfaceMessages struct {
 	SetupText     string
 	MinecraftPath string
 
-	EmptyLibrary         string
-	ConfirmRemoval       func(name string) string
-	ConfirmActiveRemoval func(name string) string
+	EmptyLibrary        string
+	ConfirmRemoval      func(name string) string
+	ConfirmRemovalInUse func(name string) string
 }
 
 type ErrorMessages struct {

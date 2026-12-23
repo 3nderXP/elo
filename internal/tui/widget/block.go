@@ -77,6 +77,14 @@ func Row(gap int, blocks ...Block) Block {
 	return row
 }
 
+// Reveal keeps only the middle lines of a block, for a window that is opening.
+func Reveal(block Block, height int) Block {
+	lines := strings.Split(block.Text, "\n")
+	hidden := max(0, len(lines)-max(1, height))
+	first := hidden / 2
+	return Block{Text: strings.Join(lines[first:len(lines)-(hidden-first)], "\n")}
+}
+
 // Centered places a block in the middle of a wider line.
 func Centered(width int, block Block) Block {
 	margin := max(0, (width-lipgloss.Width(block.Text))/2)

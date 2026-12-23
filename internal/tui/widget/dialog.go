@@ -1,6 +1,9 @@
 package widget
 
 import (
+	"image"
+	"strings"
+
 	"charm.land/lipgloss/v2"
 
 	"github.com/3nderXP/elo/internal/tui/theme"
@@ -12,16 +15,46 @@ type Dialog struct {
 	Message string
 	Buttons []Button
 	Focused int
+	// Scroll is the first line shown of a message that does not fit.
+	Scroll int
 }
 
-func (d Dialog) Draw(palette theme.Palette, width int) Block {
-	return drawAround(palette, d.Title, width, func(width int) Block {
-		message := lipgloss.NewStyle().Width(width).Align(lipgloss.Center).Render(d.Message)
+// dialogChrome is the height of everything but the message.
+const dialogChrome = frameTop + frameBottom + 2 + buttonHeight
+
+// Draw keeps the dialog inside the size, and the buttons always visible.
+func (d Dialog) Draw(palette theme.Palette, size image.Point) Block {
+	return drawAround(palette, d.Title, size.X, func(width int) Block {
 		return Stack(
 			Text(""),
-			Text(message),
+			Text(d.drawMessage(palette, width, max(1, size.Y-dialogChrome))),
 			Text(""),
 			Centered(width, Buttons(palette, d.Focused, d.Buttons...)),
 		)
 	})
+}
+
+func (d Dialog) drawMessage(palette theme.Palette, width, visible int) string {
+	lines := d.lines(width)
+	if len(lines) <= visible {
+		return strings.Join(lines, "\n")
+	}
+	first := max(0, min(d.Scroll, len(lines)-visible))
+	shown := lines[first : first+visible]
+	for i, line := range shown {
+		shown[i] = fit(line, width-1) + scrollMark(palette, i, first, visible, len(lines))
+	}
+	return strings.Join(shown, "\n")
+}
+
+func (d Dialog) lines(width int) []string {
+	const scrollBar = 2
+	centered := lipgloss.NewStyle().Width(width - scrollBar).Align(lipgloss.Center).MarginLeft(scrollBar / 2)
+	return strings.Split(centered.Render(d.Message), "\n")
+}
+
+// MaxScroll returns the last useful value of Scroll for a size.
+func (d Dialog) MaxScroll(size image.Point) int {
+	width := Window{Size: image.Pt(size.X, 0)}.ContentSize().X
+	return max(0, len(d.lines(width))-max(1, size.Y-dialogChrome))
 }

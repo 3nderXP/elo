@@ -9,6 +9,8 @@
 - `ACTIVE_INSTANCE`, `LINKED_*`, `ORIGINAL_*`, symlinks, and backups must agree.
 - Self-uninstall must validate the active installed release and installer-owned
   command links before removal.
+- Never remove an addon that another installed addon is known to require without a
+  separate confirmation or `--force`; `--yes` alone is not enough.
 - Preserve `ELO_HOME` unless `--purge` is explicit, the directory has initialized
   Elo state, and the path is not `/` or `$HOME`.
 - Keep Gum private to the installation. Preserve a functional standalone copy

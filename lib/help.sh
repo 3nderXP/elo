@@ -249,11 +249,14 @@ EOF
 elo_help_addons_remove() {
   cat <<'EOF'
 Usage:
-  elo addons remove <instance> <id-or-slug> [--provider <provider>] [--remove-orphans] [--yes]
-  elo addons remove <instance> --file <relative-path> [--remove-orphans] [--yes]
+  elo addons remove <instance> <id-or-slug> [--provider <provider>] [--remove-orphans] [--force] [--yes]
+  elo addons remove <instance> --file <relative-path> [--remove-orphans] [--force] [--yes]
 
 Remove a verified managed addon. --file explicitly removes an exact external
 or modified file. --remove-orphans also offers unreachable dependencies.
+
+When other installed addons require the addon, Elo lists them and asks again.
+--yes does not accept this; --force removes the addon anyway and may break them.
 EOF
 }
 

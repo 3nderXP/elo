@@ -1196,8 +1196,48 @@ elo_addon_remove_orphans() {
   done <<<"$orphans"
 }
 
+# Prints the registry keys of the addons that list the given key as a required
+# dependency. Addons whose dependencies were never recorded, such as modpack
+# files and adopted files, cannot be reported.
+elo_addon_dependents() {
+  local instance="$1" wanted="$2" file key dependencies
+  file="$(elo_addon_registry "$instance")"
+  while IFS= read -r key || [[ -n "$key" ]]; do
+    [[ "$key" != "$wanted" ]] || continue
+    dependencies="$(elo_kv_get "$file" "${key}_dependencies" || true)"
+    case ",$dependencies," in
+      *",$wanted,"*) printf '%s\n' "$key" ;;
+    esac
+  done < <(elo_addon_ids "$instance")
+}
+
+# Guards the removal of an addon that others require. Succeeds when nothing needs
+# it, when force is 1, or when the user accepts a separate confirmation. --yes
+# does not authorize it.
+elo_addon_confirm_dependents() {
+  local instance="$1" key="$2" force="$3" file dependents dependent name
+  [[ -n "$key" ]] || return 0
+  dependents="$(elo_addon_dependents "$instance" "$key")"
+  [[ -n "$dependents" ]] || return 0
+  file="$(elo_addon_registry "$instance")"
+  elo_warn "Other installed addons require '$key' and may stop working:"
+  while IFS= read -r dependent; do
+    name="$(elo_kv_get "$file" "${dependent}_name" || printf '%s' "$dependent")"
+    printf '  %s (%s)\n' "$name" "$dependent" >&2
+  done <<<"$dependents"
+  ((force == 0)) || return 0
+  if [[ "${ELO_ASSUME_YES:-0}" == "1" || ! -t 0 ]]; then
+    elo_die "Addon is still required. Use --force to remove it anyway."
+    return 1
+  fi
+  elo_confirm "Remove it even though other addons require it?" || {
+    elo_warn "Uninstallation cancelled."
+    return 1
+  }
+}
+
 elo_cmd_addon_remove() {
-  local instance="${1:-}" addon="" provider="" key="" file type filename target relative="" expected actual remove_orphans=0
+  local instance="${1:-}" addon="" provider="" key="" file type filename target relative="" expected actual remove_orphans=0 force=0
   elo_require_initialized || return
   if [[ -z "$instance" || "$instance" == --* ]]; then elo_die "Usage: elo addons remove <instance> <id-or-slug> [options]"; return; fi
   elo_require_instance "$instance" || return
@@ -1207,6 +1247,7 @@ elo_cmd_addon_remove() {
       --provider) elo_require_value "$1" "${2:-}" || return; provider="$2"; shift 2 ;;
       --file) elo_require_value "$1" "${2:-}" || return; relative="$2"; shift 2 ;;
       --remove-orphans) remove_orphans=1; shift ;;
+      --force) force=1; shift ;;
       --yes) ELO_ASSUME_YES=1; shift ;;
       --*) elo_die "Invalid option for uninstall: $1"; return ;;
       *) if [[ -n "$addon" ]]; then elo_die "Only one addon may be uninstalled at a time."; return; fi; addon="$1"; shift ;;
@@ -1225,6 +1266,7 @@ elo_cmd_addon_remove() {
     [[ "$filename" != "." && "$filename" != ".." ]] || { elo_die "Invalid addon filename."; return; }
     target="$(elo_instance_dir "$instance")/$relative"
     key="$(elo_addon_key_by_file "$instance" "$type" "$filename" || true)"
+    elo_addon_confirm_dependents "$instance" "$key" "$force" || return
     elo_confirm "Permanently remove exact addon file '$relative' from '$instance'?" || { elo_warn "Uninstallation cancelled."; return 1; }
   else
     [[ -n "$addon" ]] || { elo_die "Provide <id-or-slug> or --file <relative-path>."; return; }
@@ -1237,6 +1279,7 @@ elo_cmd_addon_remove() {
       actual="$(elo_file_sha512 "$target")" || return
       [[ -n "$expected" && "$actual" == "$expected" ]] || { elo_die "Addon file was modified. Use --file with its relative path to remove it explicitly."; return; }
     fi
+    elo_addon_confirm_dependents "$instance" "$key" "$force" || return
     elo_confirm "Permanently remove addon '$key'?" || { elo_warn "Uninstallation cancelled."; return 1; }
   fi
   if ((remove_orphans == 1)); then

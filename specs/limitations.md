@@ -23,4 +23,4 @@
 - Human-oriented output only; no JSON
 - Shell-level integration and interactive delegation tests; no exhaustive
   per-module unit suite
-- English-only CLI until localization is implemented
+- The Bash version is English-only

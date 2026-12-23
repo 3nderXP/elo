@@ -45,7 +45,9 @@ Bash version is frozen and receives only critical fixes.
 - Validate user-controlled path components.
 - Keep CLI parsing separate from filesystem logic.
 - Never access real user data in tests.
-- Keep all tracked project text in English.
+- Keep all tracked project text in English, except translation catalogs.
+- Put text shown to the user in `internal/i18n`, in every language, following
+  `specs/localization.md`.
 - Never begin a task on stale `develop`; fast-forward it and create the task
   branch first. Never stash, switch, pull, rebase, merge, or discard work to
   resolve a blocked preparation flow without the user's decision.

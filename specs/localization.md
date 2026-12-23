@@ -2,26 +2,39 @@
 
 ## Source language
 
-English is the canonical language for:
+English is the language of the repository: code, comments, tests, specs, skills,
+README, release notes, commits, and pull requests. Portuguese is allowed only in
+translation catalogs: `internal/i18n/brazilian_portuguese.go` and
+`site/assets/i18n/`.
 
-- CLI help, prompts, errors, warnings, tables, and defaults;
-- source-code comments and identifiers;
-- tests and test descriptions;
-- README and release notes;
-- specs and skills;
-- Git branches, commits, pull requests, and release metadata.
+## Program languages
 
-New Portuguese text must not be added to tracked project files.
+The Go program supports English (`en`) and Brazilian Portuguese (`pt-BR`). The
+frozen Bash version stays in English.
 
-## Future localization
+The first variable with a value decides the language: `ELO_LANG`, `LC_ALL`,
+`LC_MESSAGES`, `LANG`. Any Portuguese locale selects `pt-BR`. An unsupported
+language selects English. Scripts that read Elo's output should set
+`ELO_LANG=en`.
 
-Translation is outside the current MVP. A future localization system may:
+## Rules for code
 
-- select a locale through Elo commands or configuration;
-- keep stable internal keys independent of translated text;
-- store translations outside business-logic modules;
-- fall back to English when a translation is missing;
-- test each supported locale without changing filesystem behavior.
+- Every text shown to the user lives in `internal/i18n`. `cmd/elo` picks the
+  language once and passes the messages in. No other package checks the language.
+- The core never returns text for the user. It returns data and typed errors,
+  and the interface chooses the message.
+- A message with values is a function that returns the whole sentence. Do not join
+  translated pieces: word order and plurals change between languages.
+- A new message is added to every catalog in the same pull request. A test fails
+  when one is missing.
+- Write natural Brazilian Portuguese, not a literal translation.
+- Check that screens fit the longer language, and measure text by its displayed
+  width, not by bytes.
 
-Translations must not alter command names, configuration keys, state values,
-paths, exit codes, or safety semantics.
+A new language is one catalog file plus its entries in `languagesByCode` and
+`catalogs`.
+
+## What never changes with the language
+
+Command and flag names, configuration keys, stored values, paths, exit codes,
+and safety behavior.

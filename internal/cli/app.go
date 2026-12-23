@@ -6,6 +6,8 @@ import (
 	"errors"
 	"fmt"
 	"io"
+
+	"github.com/3nderXP/elo/internal/i18n"
 )
 
 const (
@@ -15,14 +17,15 @@ const (
 )
 
 type App struct {
-	Version string
-	Stdout  io.Writer
-	Stderr  io.Writer
+	Version  string
+	Messages i18n.Messages
+	Stdout   io.Writer
+	Stderr   io.Writer
 }
 
 // Run executes one command and returns the process exit code.
 func (a App) Run(args []string) int {
-	root := newRootCommand(a.Version)
+	root := newRootCommand(a.Version, a.Messages)
 	root.SetArgs(args)
 	root.SetOut(a.Stdout)
 	root.SetErr(a.Stderr)
@@ -32,10 +35,10 @@ func (a App) Run(args []string) int {
 		return exitOK
 	}
 
-	fmt.Fprintf(a.Stderr, "error: %v\n", err)
+	fmt.Fprintln(a.Stderr, a.Messages.Errors.Prefix, describe(err, a.Messages.Errors))
 
 	if unknown, ok := errors.AsType[unknownCommandError](err); ok {
-		fmt.Fprintf(a.Stderr, "Run '%s --help' to see the available commands.\n", unknown.parent)
+		fmt.Fprintln(a.Stderr, a.Messages.Help.SeeCommands(unknown.parent))
 		return exitUnknownCommand
 	}
 	return exitFailure

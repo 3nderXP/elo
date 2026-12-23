@@ -78,7 +78,8 @@ number of browsable results. A new list operation invalidates the prior cache,
 and leaving the interactive process stops workers and removes its temporary
 files.
 
-All output must be English. Use `info:`, `warning:`, and `error:` prefixes.
+Output follows the user's [language](localization.md). In English, messages use
+the `info:`, `warning:`, and `error:` prefixes.
 General and command-specific help must explain required fields, defaults,
 risks, and examples.
 

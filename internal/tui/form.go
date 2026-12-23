@@ -1,0 +1,108 @@
+package tui
+
+import (
+	"image"
+
+	tea "charm.land/bubbletea/v2"
+
+	"github.com/3nderXP/elo/internal/tui/theme"
+	"github.com/3nderXP/elo/internal/tui/widget"
+)
+
+// form asks for values. It stays open until the operation succeeds, so a mistake
+// does not cost what was typed.
+type form struct {
+	title        string
+	introduction string
+	fields       []field
+	buttons      []widget.Button
+	submit       func(values []string) tea.Cmd
+	leave        tea.Cmd
+	problem      string
+	focused      int
+}
+
+// focus moves through the fields and then the buttons, and starts again.
+func (f *form) focus(position int) {
+	total := len(f.fields) + len(f.buttons)
+	f.focused = (position + total) % total
+	for i, field := range f.fields {
+		field.setFocus(i == f.focused)
+	}
+}
+
+func (f *form) draw(palette theme.Palette, size image.Point) widget.Block {
+	fields := make([]widget.Field, len(f.fields))
+	for i, field := range f.fields {
+		fields[i] = widget.Field{
+			Label: field.label(),
+			Value: func(width int) string { return field.draw(palette, width) },
+		}
+	}
+	return widget.Form{
+		Title:        f.title,
+		Introduction: f.introduction,
+		Fields:       fields,
+		Problem:      f.problem,
+		Buttons:      f.buttons,
+		Focused:      f.focused,
+	}.Draw(palette, size)
+}
+
+func (f *form) update(message tea.Msg) response {
+	if key, pressed := message.(tea.KeyPressMsg); pressed {
+		if handled, answer := f.press(key.String()); handled {
+			return answer
+		}
+	}
+	if f.focused >= len(f.fields) {
+		return response{overlay: f}
+	}
+	return response{overlay: f, effect: f.fields[f.focused].update(message)}
+}
+
+func (f *form) press(key string) (handled bool, answer response) {
+	onButtons := f.focused >= len(f.fields)
+	switch {
+	case key == "esc":
+		return true, response{effect: f.leave}
+	case key == "enter" && onButtons:
+		return true, f.choose(f.buttons[f.focused-len(f.fields)].ID)
+	case key == "enter", key == "tab", key == "down", key == "right" && onButtons:
+		f.focus(f.focused + 1)
+		return true, response{overlay: f}
+	case key == "shift+tab", key == "up", key == "left" && onButtons:
+		f.focus(f.focused - 1)
+		return true, response{overlay: f}
+	}
+	return false, response{}
+}
+
+func (f *form) click(target widget.Target) response {
+	if target.ID != widget.FormField {
+		return f.choose(target.ID)
+	}
+	if target.Index == f.focused {
+		f.fields[f.focused].update(tea.KeyPressMsg{Code: tea.KeyRight})
+	}
+	f.focus(target.Index)
+	return response{overlay: f}
+}
+
+func (f *form) choose(id string) response {
+	switch id {
+	case acceptButton:
+		return response{overlay: f, operation: f.submit(f.values())}
+	case cancelButton, widget.CloseButton:
+		return response{effect: f.leave}
+	}
+	return response{overlay: f}
+}
+
+func (f *form) values() []string {
+	values := make([]string, len(f.fields))
+	for i, field := range f.fields {
+		values[i] = field.value()
+	}
+	return values
+}

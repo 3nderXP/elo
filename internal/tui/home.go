@@ -1,0 +1,123 @@
+package tui
+
+import (
+	"image"
+	"strings"
+
+	"charm.land/lipgloss/v2"
+
+	"github.com/3nderXP/elo/assets/branding"
+	"github.com/3nderXP/elo/internal/tui/theme"
+	"github.com/3nderXP/elo/internal/tui/widget"
+)
+
+const (
+	homeWidth = 46
+	buttonGap = 2
+)
+
+type homeButton struct {
+	id     string
+	label  func() string
+	choose func() response
+}
+
+// home is the main menu. It stays behind the windows and has no controls, like the
+// title screen of the game.
+type home struct {
+	title   string
+	tagline string
+	summary func(theme.Palette) string
+	rows    [][]homeButton
+	row     int
+	column  int
+}
+
+func (h *home) draw(palette theme.Palette, screen image.Point, focused bool) (widget.Block, image.Rectangle) {
+	block := h.drawWindow(palette, screen, focused, h.drawLogo(palette))
+	if lipgloss.Height(block.Text) > screen.Y {
+		block = h.drawWindow(palette, screen, focused)
+	}
+	size := sizeOf(block)
+	corner := screen.Sub(size).Div(2)
+	corner.Y = max(0, corner.Y)
+	return block, image.Rectangle{Min: corner, Max: corner.Add(size)}
+}
+
+func (h *home) drawLogo(palette theme.Palette) widget.Block {
+	logo := lipgloss.NewStyle().Foreground(palette.Selection).Bold(true).Render(strings.TrimRight(branding.Wordmark, " \n"))
+	return widget.Centered(h.width(), widget.Text(logo))
+}
+
+func (h *home) width() int {
+	return widget.Window{Size: image.Pt(homeWidth, 0)}.ContentSize().X
+}
+
+func (h *home) drawWindow(palette theme.Palette, screen image.Point, focused bool, heading ...widget.Block) widget.Block {
+	tagline := lipgloss.NewStyle().Foreground(palette.Structure).Render(h.tagline)
+	content := widget.Stack(append(heading,
+		widget.Centered(h.width(), widget.Text(tagline)),
+		widget.Text(""),
+		widget.Centered(h.width(), widget.Text(h.summary(palette))),
+		widget.Text(""),
+		h.drawButtons(palette, focused),
+	)...)
+	window := widget.Window{
+		Title:    h.title,
+		Focused:  focused,
+		Controls: widget.NoControls,
+		Size:     widget.WindowSize(image.Pt(h.width(), lipgloss.Height(content.Text))),
+	}
+	window.Size.X = min(window.Size.X, screen.X)
+	return window.Draw(palette, content)
+}
+
+func (h *home) drawButtons(palette theme.Palette, focused bool) widget.Block {
+	rows := make([]widget.Block, len(h.rows))
+	for i, row := range h.rows {
+		buttons := make([]widget.Block, len(row))
+		for j, button := range row {
+			buttons[j] = widget.Button{
+				ID:      button.id,
+				Label:   button.label(),
+				Focused: focused && i == h.row && j == h.column,
+				Width:   (h.width() - buttonGap*(len(row)-1)) / len(row),
+			}.Draw(palette)
+		}
+		rows[i] = widget.Row(buttonGap, buttons...)
+	}
+	return widget.Stack(rows...)
+}
+
+func (h *home) press(key string) response {
+	switch key {
+	case "up":
+		h.focus(h.row-1, h.column)
+	case "down":
+		h.focus(h.row+1, h.column)
+	case "left":
+		h.focus(h.row, h.column-1)
+	case "right":
+		h.focus(h.row, h.column+1)
+	case "enter":
+		return h.rows[h.row][h.column].choose()
+	}
+	return response{}
+}
+
+func (h *home) focus(row, column int) {
+	h.row = max(0, min(row, len(h.rows)-1))
+	h.column = max(0, min(column, len(h.rows[h.row])-1))
+}
+
+func (h *home) click(target widget.Target) response {
+	for i, row := range h.rows {
+		for j, button := range row {
+			if button.id == target.ID {
+				h.focus(i, j)
+				return button.choose()
+			}
+		}
+	}
+	return response{}
+}

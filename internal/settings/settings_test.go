@@ -37,6 +37,23 @@ func TestInitializeCreatesACompleteHome(t *testing.T) {
 	}
 }
 
+func TestInitializeUnderstandsTheHomeShortcut(t *testing.T) {
+	userHome := t.TempDir()
+	t.Setenv("HOME", userHome)
+	t.Setenv("USERPROFILE", userHome)
+	if err := os.Mkdir(filepath.Join(userHome, ".minecraft"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	got, err := Initialize(newHome(t), "~/.minecraft")
+	want, _ := filepath.EvalSymlinks(filepath.Join(userHome, ".minecraft"))
+	if err != nil || got != want {
+		t.Errorf("got %q, %v; want %q", got, err, want)
+	}
+	if _, err := Initialize(newHome(t), "~someone/.minecraft"); err == nil {
+		t.Error("the home of another user was accepted")
+	}
+}
+
 func TestInitializeRefusesASecondRun(t *testing.T) {
 	home, minecraft := newHome(t), t.TempDir()
 	if _, err := Initialize(home, minecraft); err != nil {

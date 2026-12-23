@@ -17,7 +17,7 @@ func TestFillsAnyTerminal(t *testing.T) {
 				gallery := New()
 				gallery.Update(size)
 				gallery.Update(tea.ColorProfileMsg{Profile: profile})
-				for _, key := range []rune{'d', 't', '+', '-'} {
+				for _, key := range []rune{'f', 'd', 't', '+', '-'} {
 					gallery.Update(tea.KeyPressMsg{Code: key, Text: string(key)})
 					requireFits(t, gallery.draw(), size)
 				}

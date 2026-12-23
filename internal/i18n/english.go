@@ -171,6 +171,77 @@ is 1 when something does not match.`,
 			Unmanaged:        "unmanaged",
 		},
 	},
+	Interface: InterfaceMessages{
+		Instances: "Instances",
+		Status:    "Status",
+		Theme:     "Theme",
+		Help:      "Help",
+		Quit:      "Quit",
+
+		HomeHints:   "↑↓ choose · enter open · ? help · q quit",
+		WindowHints: "↑↓ choose · ←→ button · enter confirm · esc close",
+		DialogHints: "tab next · enter confirm · esc cancel",
+
+		Idle: "No active instance",
+		Playing: func(name string) string {
+			return "● " + name + " is active"
+		},
+		Attention: func(name string) string {
+			return "▲ " + name + ": something is wrong, see Status"
+		},
+
+		Working: "Working… keep this window open.",
+		HelpText: `An instance has its own mods, settings, and worlds.
+Activate one and open Minecraft in your usual launcher.
+Deactivate it to get your original files back.
+
+tab next window · esc close · t theme
+- minimize · + maximize · n new instance
+shift+arrows move · ctrl+arrows resize
+
+With the mouse, drag the title bar to move a window
+and its edges to resize it.`,
+		Done:    "Done!",
+		Problem: "Something went wrong",
+
+		Activate:   "Activate",
+		Create:     "New",
+		Deactivate: "Deactivate",
+		Remove:     "Remove",
+		Cancel:     "Cancel",
+		Accept:     "OK",
+		Save:       "Save",
+
+		RestoreOriginals: "Restore original files",
+		Activated: func(name string) string {
+			return name + " is active. Open Minecraft in your usual launcher."
+		},
+
+		Active:             "Active",
+		Inactive:           "Inactive",
+		VersionLabel:       "Minecraft",
+		LoaderLabel:        "Mod loader",
+		ModsLabel:          "Mods",
+		ResourcePacksLabel: "Resource packs",
+		ShadersLabel:       "Shaders",
+		WorldsLabel:        "Worlds",
+
+		NewInstance:   "New instance",
+		NameField:     "Name (letters, numbers, _ and -)",
+		VersionField:  "Minecraft version (optional)",
+		LoaderField:   "Mod loader (←→ to change)",
+		SetupTitle:    "Welcome to Elo",
+		SetupText:     "Where is your Minecraft directory? Nothing in it changes until you activate an instance.",
+		MinecraftPath: ".minecraft directory",
+
+		EmptyLibrary: "No instances yet. Choose New to create the first one.",
+		ConfirmRemoval: func(name string) string {
+			return fmt.Sprintf("Permanently remove instance '%s'?\nIts mods, settings, and worlds are deleted.", name)
+		},
+		ConfirmRemovalInUse: func(name string) string {
+			return fmt.Sprintf("Instance '%s' is in use. Deactivate, restore your original files, and permanently remove it?\nIts mods, settings, and worlds are deleted.", name)
+		},
+	},
 	Errors: ErrorMessages{
 		UnknownCommand: func(name string) string {
 			return "Unknown command: " + name
@@ -196,6 +267,7 @@ is 1 when something does not match.`,
 		MissingFlag: func(flag string) string {
 			return fmt.Sprintf("Provide %s.", flag)
 		},
+		TerminalNeeded: "Interactive mode requires a terminal. Run 'elo help' to see the commands.",
 		NewlineInValue: "Configuration values cannot contain newlines.",
 		NotInitialized: "Elo is not initialized. Run 'elo init --minecraft-path <path>'.",
 		AlreadyInitialized: func(home string) string {

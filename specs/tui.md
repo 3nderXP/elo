@@ -4,15 +4,68 @@ The interface looks like the website: a Minecraft landscape with the windows of 
 small operating system over it.
 
 ```text
+internal/tui           the application: windows, forms, questions, and input
 internal/tui/theme     colors, by purpose
-internal/tui/widget    window, button, list, table, dialog, toast, progress
+internal/tui/widget    window, button, list, table, dialog, form, toast, taskbar, progress
 internal/tui/scene     the landscape
-internal/tui/desktop   position, focus, and controls of the windows
+internal/tui/desktop   position, size, focus, and controls of the windows
+internal/tui/motion    animation of areas of the screen
 internal/tui/gallery   every widget with sample content, for developers
 ```
 
 See every widget and theme with `go run ./cmd/elo-gallery`. It is not part of the
 installed program.
+
+`elo` without arguments opens the application in a terminal. The first run asks for
+the Minecraft directory.
+
+## Experience
+
+The goal is to feel like a native program, and to guide the future GUI.
+
+- **Home** is the title screen: the main menu, alone, and which instance the game is
+  using. It is part of the background and has no window controls.
+- **Windows** are popups that the menu opens. They have minimize, maximize, and close,
+  move by the title bar, resize by any edge, and maximize with a double click.
+  Dialogs and notices have only close.
+- A window grows from the button that opened it and returns to it when closed, so it
+  is clear where it came from. `ELO_MOTION=off` turns every animation off.
+- The taskbar has the windows in use and the keys that work at that moment.
+- A window shows a list and what the selected item has. Its buttons are only the
+  actions that make sense for that item, such as Activate or Deactivate.
+- A problem and the button that solves it are in the same place.
+- After an action, a notice tells the result and what to do next.
+
+| Keys | Action |
+| --- | --- |
+| `↑` `↓` `←` `→` `enter` | choose and confirm |
+| `tab` | next window, or next field |
+| `esc` | close or cancel |
+| `-` `+` `x` | minimize, maximize, close |
+| `shift` + arrows, `ctrl` + arrows | move and resize the window |
+| `n` `delete` | new and remove, in the list of instances |
+| `t` `?` `q` | theme, help, quit |
+
+## Application
+
+- `operations.go` is the only file that calls the core. Each operation is a Bubble
+  Tea command, so it runs outside the main loop, and answers with a message:
+  `asked` waits for the user, `finished` and `failed` tell the result.
+- During an operation the interface ignores every key except `ctrl+c` and shows that
+  it is working. Interrupting is safe because the core continues or undoes what
+  was started.
+- A `panel` is the content of a window. An `overlay` is a question or form that takes
+  all the input. Both answer input with a `response`, and only `App` acts on it.
+- A destructive question starts with the focus on cancel.
+- A form stays open, with what was typed, until its operation succeeds.
+- The lists are read again when the terminal gets the focus, because files change
+  outside of Elo.
+- Animations use the springs of Harmonica in `motion`. There are frames only while
+  something moves, and they follow the clock, so a slow terminal skips frames.
+- A frame must take less than 16 ms. Check with
+  `go test ./internal/tui -run XXX -bench Draw`.
+- Tests press keys and click on the real application over the real core, in
+  temporary directories. They look for text on the screen and for files on disk.
 
 ## Themes
 
@@ -30,8 +83,7 @@ installed program.
   text comes from `internal/i18n`.
 - Focus and selection are also shown with symbols, so `NO_COLOR` hides nothing.
 - Everything that can be clicked can also be done with the keyboard.
-- Windows have a title bar with minimize, maximize, and close on the right, and the
-  controls always work. Dialogs and toasts have only close.
+- Window controls are on the right of the title bar and always work.
 - A widget that reacts to the mouse returns its targets with its text. Containers
   move the targets together with the content.
 - Measure text with `lipgloss.Width`, never `len`.

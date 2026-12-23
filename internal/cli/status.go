@@ -6,8 +6,7 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/3nderXP/elo/internal/i18n"
-	"github.com/3nderXP/elo/internal/link"
+	"github.com/3nderXP/elo/internal/explain"
 )
 
 const statusRow = "%-16s %-20s %-12s %s\n"
@@ -37,34 +36,11 @@ func (a App) showStatus() error {
 		fmt.Fprintf(stdout, statusRow,
 			listed.Path,
 			cmp.Or(string(listed.Instance), "-"),
-			describeOriginal(listed.Original, text.Originals),
-			describeState(listed.State, text.States))
+			explain.Original(listed.Original, text.Originals),
+			explain.State(listed.State, text.States))
 	}
 	if !status.IsConsistent() {
 		return inconsistentError{}
 	}
 	return nil
-}
-
-func describeOriginal(original link.Original, text i18n.OriginalMessages) string {
-	known := map[link.Original]string{
-		"":            "-",
-		link.BackedUp: text.BackedUp,
-		link.Absent:   text.Absent,
-		link.Removed:  text.Removed,
-	}
-	return cmp.Or(known[original], string(original))
-}
-
-func describeState(state link.State, text i18n.StateMessages) string {
-	return map[link.State]string{
-		link.Linked:           text.Linked,
-		link.BrokenLink:       text.BrokenLink,
-		link.DivergentLink:    text.DivergentLink,
-		link.MissingLink:      text.MissingLink,
-		link.InstanceMismatch: text.InstanceMismatch,
-		link.ExternalLink:     text.ExternalLink,
-		link.RealDirectory:    text.RealDirectory,
-		link.Unmanaged:        text.Unmanaged,
-	}[state]
 }

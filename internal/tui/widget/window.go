@@ -28,17 +28,34 @@ const (
 
 // Window is a frame with a title bar. Its size includes the frame.
 type Window struct {
-	Title     string
-	Size      image.Point
-	Focused   bool
-	Minimized bool
-	// Fixed windows, such as dialogs, have only the close button.
-	Fixed bool
+	Title    string
+	Size     image.Point
+	Focused  bool
+	Controls Controls
 }
+
+// Controls are the buttons on the right of the title bar.
+type Controls int
+
+const (
+	AllControls Controls = iota
+	OnlyClose            // dialogs and notices
+	NoControls           // what is part of the background
+)
 
 // WindowSize returns the size a window needs around its content.
 func WindowSize(content image.Point) image.Point {
 	return content.Add(image.Pt(2*(frameWidth+padding), frameTop+frameBottom))
+}
+
+// drawAround draws a fixed window as tall as its content, which learns the width
+// it has.
+func drawAround(palette theme.Palette, title string, width int, draw func(width int) Block) Block {
+	window := Window{Title: title, Size: image.Pt(width, 0), Focused: true, Controls: OnlyClose}
+	space := window.ContentSize().X
+	content := draw(space)
+	window.Size = WindowSize(image.Pt(space, lipgloss.Height(content.Text)))
+	return window.Draw(palette, content)
 }
 
 // ContentSize returns the space inside the window.
@@ -49,9 +66,6 @@ func (w Window) ContentSize() image.Point {
 
 func (w Window) Draw(palette theme.Palette, content Block) Block {
 	bar := w.drawBar(palette)
-	if w.Minimized {
-		return Stack(w.drawEdge(palette, "▛▀▜"), bar, w.drawEdge(palette, "▙▄▟"))
-	}
 	return Stack(w.drawEdge(palette, "▛▀▜"), bar, w.drawBody(palette, content), w.drawEdge(palette, "▙▄▟"))
 }
 
@@ -90,6 +104,9 @@ func (w Window) drawBar(palette theme.Palette) Block {
 }
 
 func (w Window) drawControls(palette theme.Palette) Block {
+	if w.Controls == NoControls {
+		return Text("")
+	}
 	control := func(id, symbol string, style lipgloss.Style) Block {
 		return Block{
 			Text:    style.Foreground(palette.Ink).Bold(true).Render(" " + symbol + " "),
@@ -97,7 +114,7 @@ func (w Window) drawControls(palette theme.Palette) Block {
 		}
 	}
 	closing := control(CloseButton, "x", lipgloss.NewStyle().Background(palette.Controls.Close))
-	if w.Fixed {
+	if w.Controls == OnlyClose {
 		return closing
 	}
 	return Row(0,

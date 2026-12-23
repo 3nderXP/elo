@@ -1,6 +1,7 @@
 package instance
 
 import (
+	"cmp"
 	"errors"
 	"io/fs"
 	"os"
@@ -36,6 +37,7 @@ func NewLibrary(home storage.Home, now func() time.Time) Library {
 	return Library{home: home, now: now}
 }
 
+// Create makes an empty instance. The version and the loader may be left empty.
 func (l Library) Create(name Name, version MinecraftVersion, loader Loader) error {
 	if _, err := settings.Load(l.home); err != nil {
 		return err
@@ -66,8 +68,8 @@ func (l Library) newMetadata(name Name, version MinecraftVersion, loader Loader)
 	var metadata storage.Document
 	err := errors.Join(
 		metadata.Set(keyName, string(name)),
-		metadata.Set(keyMinecraftVersion, string(version)),
-		metadata.Set(keyLoader, string(loader)),
+		metadata.Set(keyMinecraftVersion, string(cmp.Or(version, UnknownVersion))),
+		metadata.Set(keyLoader, string(cmp.Or(loader, Vanilla))),
 		metadata.Set(keyCreatedAt, l.now().UTC().Format(time.RFC3339)),
 		metadata.Set(keyNotes, ""),
 	)
@@ -156,6 +158,29 @@ func (l Library) ManagedPaths(name Name) ([]string, error) {
 	}
 	paths := strings.Split(metadata.Value(keyManagedPaths), ",")
 	return slices.DeleteFunc(paths, func(path string) bool { return path == "" }), nil
+}
+
+// Contents tells how many things an instance has.
+type Contents struct {
+	Mods          int
+	ResourcePacks int
+	Shaders       int
+	Worlds        int
+}
+
+// Contents counts what can be read, because it only informs the user.
+func (l Library) Contents(name Name) Contents {
+	count := func(folder string) int {
+		entries, _ := os.ReadDir(filepath.Join(l.home.InstanceDirectory(string(name)), folder))
+		visible := slices.DeleteFunc(entries, func(entry fs.DirEntry) bool { return strings.HasPrefix(entry.Name(), ".") })
+		return len(visible)
+	}
+	return Contents{
+		Mods:          count("mods"),
+		ResourcePacks: count("resourcepacks"),
+		Shaders:       count("shaderpacks"),
+		Worlds:        count("saves"),
+	}
 }
 
 // Remove deletes an instance for good. It does not know about links: link.Manager

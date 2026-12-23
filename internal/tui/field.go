@@ -1,0 +1,88 @@
+package tui
+
+import (
+	tea "charm.land/bubbletea/v2"
+
+	"charm.land/bubbles/v2/textinput"
+	"charm.land/lipgloss/v2"
+
+	"github.com/3nderXP/elo/internal/tui/theme"
+)
+
+type field interface {
+	label() string
+	value() string
+	draw(palette theme.Palette, width int) string
+	setFocus(focused bool)
+	update(message tea.Msg) tea.Cmd
+}
+
+// Without blinking there is nothing to redraw while the user thinks.
+var steadyCursor = textinput.CursorStyle{Blink: false}
+
+type textField struct {
+	name  string
+	input textinput.Model
+}
+
+func newTextField(name, value string) *textField {
+	input := textinput.New()
+	input.Prompt = ""
+	input.SetStyles(textinput.Styles{Cursor: steadyCursor})
+	input.SetValue(value)
+	return &textField{name: name, input: input}
+}
+
+func (f *textField) label() string { return f.name }
+func (f *textField) value() string { return f.input.Value() }
+
+func (f *textField) setFocus(focused bool) {
+	if !focused {
+		f.input.Blur()
+		return
+	}
+	f.input.Focus()
+}
+
+func (f *textField) update(message tea.Msg) (next tea.Cmd) {
+	f.input, next = f.input.Update(message)
+	return next
+}
+
+func (f *textField) draw(palette theme.Palette, width int) string {
+	const cursorWidth = 1
+	f.input.SetWidth(max(1, width-cursorWidth))
+	// Moving the cursor to where it is makes the text scroll to the new width.
+	f.input.SetCursor(f.input.Position())
+	style := textinput.StyleState{Text: lipgloss.NewStyle().Foreground(palette.Text)}
+	cursor := steadyCursor
+	cursor.Color = palette.Selection
+	f.input.SetStyles(textinput.Styles{Focused: style, Blurred: style, Cursor: cursor})
+	return f.input.View()
+}
+
+type choiceField struct {
+	name    string
+	options []string
+	chosen  int
+}
+
+func (f *choiceField) label() string { return f.name }
+func (f *choiceField) value() string { return f.options[f.chosen] }
+func (f *choiceField) setFocus(bool) {}
+
+func (f *choiceField) draw(theme.Palette, int) string { return "◂ " + f.value() + " ▸" }
+
+func (f *choiceField) update(message tea.Msg) tea.Cmd {
+	key, pressed := message.(tea.KeyPressMsg)
+	if !pressed {
+		return nil
+	}
+	switch key.String() {
+	case "left":
+		f.chosen = (f.chosen + len(f.options) - 1) % len(f.options)
+	case "right", "space":
+		f.chosen = (f.chosen + 1) % len(f.options)
+	}
+	return nil
+}

@@ -1,0 +1,82 @@
+// Package explain puts the errors and data of the core into the user's language.
+package explain
+
+import (
+	"errors"
+
+	"github.com/3nderXP/elo/internal/i18n"
+	"github.com/3nderXP/elo/internal/instance"
+	"github.com/3nderXP/elo/internal/link"
+	"github.com/3nderXP/elo/internal/settings"
+	"github.com/3nderXP/elo/internal/storage"
+)
+
+type Explanation func(error) (text string, matches bool)
+
+// When explains errors of type E.
+func When[E error](explain func(E) string) Explanation {
+	return func(err error) (string, bool) {
+		if match, ok := errors.AsType[E](err); ok {
+			return explain(match), true
+		}
+		return "", false
+	}
+}
+
+// Separate returns the errors that errors.Join put together.
+func Separate(err error) []error {
+	if joined, ok := err.(interface{ Unwrap() []error }); ok {
+		return joined.Unwrap()
+	}
+	return []error{err}
+}
+
+// Error explains an error of the core, or one of the interface's own. Errors from
+// the operating system have no translation and keep their own text.
+func Error(err error, messages i18n.Messages, own ...Explanation) string {
+	// It contains one of the others, so it must be recognized first.
+	if incomplete, ok := errors.AsType[link.IncompleteError](err); ok {
+		return messages.Errors.Incomplete(Error(incomplete.Cause, messages, own...))
+	}
+	for _, explain := range append(own, explanations(messages.Errors)...) {
+		if text, matches := explain(err); matches {
+			return text
+		}
+	}
+	return err.Error()
+}
+
+func explanations(text i18n.ErrorMessages) []Explanation {
+	return []Explanation{
+		When(func(settings.NotInitializedError) string { return text.NotInitialized }),
+		When(func(e settings.AlreadyInitializedError) string { return text.AlreadyInitialized(string(e.Home)) }),
+		When(func(e settings.DirectoryNotFoundError) string { return text.DirectoryNotFound(e.Path) }),
+		When(func(e settings.MinecraftPathMissingError) string { return text.NoMinecraftPath(e.File) }),
+
+		When(func(storage.NewlineInValueError) string { return text.NewlineInValue }),
+		When(func(e storage.OverlapError) string { return text.Overlap(e.Path, e.Other) }),
+
+		When(func(instance.InvalidNameError) string { return text.InvalidInstanceName }),
+		When(func(e instance.AlreadyExistsError) string { return text.InstanceExists(string(e.Name)) }),
+		When(func(e instance.NotFoundError) string { return text.InstanceNotFound(string(e.Name)) }),
+		When(func(e instance.ActiveError) string { return text.InstanceActive(string(e.Name)) }),
+
+		When(func(link.InvalidModeError) string { return text.InvalidMode }),
+		When(func(e link.InvalidPathError) string { return text.InvalidManagedPath(e.Text) }),
+		When(func(e link.ForeignLinkError) string { return text.ForeignLink(e.Path, e.Target) }),
+		When(func(e link.ReplacedLinkError) string { return text.ReplacedLink(e.Path) }),
+		When(func(e link.UnexpectedFileError) string { return text.UnexpectedFile(e.Path) }),
+		When(func(e link.BlockedParentError) string { return text.BlockedParent(e.Path) }),
+		When(func(e link.BackupExistsError) string { return text.BackupExists(e.Path, e.Backup) }),
+		When(func(e link.BackupMissingError) string { return text.BackupMissing(string(e.Path), e.Backup) }),
+		When(func(e link.UnknownOriginalError) string {
+			return text.UnknownOriginal(string(e.Path), string(e.Original))
+		}),
+		When(func(e link.ChangedError) string { return text.ChangedMeanwhile(e.Path) }),
+		When(func(e link.MinecraftChangedError) string { return text.MinecraftChanged(e.Recorded, e.Configured) }),
+		When(func(e link.InterruptedMoveError) string { return text.InterruptedMove(e.Path, e.Aside) }),
+		When(func(e link.LinksUnsupportedError) string { return text.LinksUnsupported(e.Directory, e.Cause.Error()) }),
+		When(func(link.BusyError) string { return text.Busy }),
+		When(func(link.PartialResetError) string { return text.PartialReset }),
+	}
+}

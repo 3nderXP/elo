@@ -9,7 +9,7 @@ func (a App) newRootCommand() *cobra.Command {
 		Long:          a.Messages.Commands.Root.Details,
 		Version:       a.Version,
 		Args:          rejectUnknownCommand,
-		RunE:          showHelp,
+		RunE:          a.openInterface,
 		SilenceErrors: true,
 		SilenceUsage:  true,
 	}
@@ -21,6 +21,13 @@ func (a App) newRootCommand() *cobra.Command {
 	root.SetHelpCommand(a.newHelpCommand())
 	root.AddCommand(a.newInitCommand(), a.newInstancesCommand(), a.newStatusCommand(), a.newVersionCommand())
 	return root
+}
+
+func (a App) openInterface(*cobra.Command, []string) error {
+	if !a.Console.Input.IsTerminal() || !a.Console.ShowsScreens {
+		return terminalNeededError{}
+	}
+	return a.OpenInterface()
 }
 
 func showHelp(cmd *cobra.Command, _ []string) error {

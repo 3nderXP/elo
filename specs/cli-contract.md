@@ -88,6 +88,10 @@ Exit codes: `0` success/consistent, `1` operational failure/inconsistency, and
 authorizes non-interactive execution. Flat instance and addon commands do not
 exist; unknown legacy forms return exit code `2` without compatibility aliases.
 
+In the Go version, `elo` without arguments opens the interface described in
+[tui.md](tui.md) and needs no Gum. It covers instances and status for now.
+`ELO_MOTION=off` turns its animations off.
+
 In the Go version, activation in replace mode asks once and lists every path it will
 permanently delete, and warns about paths of the instance that it cannot link.
 `status` also reports `instance mismatch` for links that are not recorded or belong

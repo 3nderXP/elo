@@ -1,4 +1,4 @@
-// Package desktop arranges windows over a landscape and routes the mouse to them.
+// Package desktop arranges windows and routes the mouse to them.
 package desktop
 
 import (
@@ -7,6 +7,7 @@ import (
 
 	"charm.land/lipgloss/v2"
 
+	"github.com/3nderXP/elo/internal/tui/motion"
 	"github.com/3nderXP/elo/internal/tui/theme"
 	"github.com/3nderXP/elo/internal/tui/widget"
 )
@@ -14,35 +15,62 @@ import (
 // Content draws the inside of a window.
 type Content func(palette theme.Palette, size image.Point, focused bool) widget.Block
 
+type state int
+
+const (
+	closed state = iota
+	open
+	minimized
+)
+
 type Window struct {
 	ID      string
 	Title   string
 	Area    image.Rectangle
 	Content Content
 
-	minimized bool
+	state     state
 	maximized bool
-	closed    bool
+	arranged  bool            // by the user, so a new size of the terminal keeps it
+	origin    image.Rectangle // where it grows from and returns to
+	motion    motion.Area
 }
+
+// A window that is closing or minimizing is still drawn until it arrives.
+func (w *Window) isVisible() bool { return w.state == open || w.motion.IsMoving() }
 
 // Desktop keeps its windows from the bottom to the top. The top one has the focus.
 type Desktop struct {
-	size    image.Point
-	windows []*Window
+	size     image.Point
+	windows  []*Window
+	animated bool
+	drag     *drag
 }
 
-func New(windows ...*Window) *Desktop {
-	return &Desktop{windows: windows}
+// New returns a desktop with every window closed.
+func New(animated bool, windows ...*Window) *Desktop {
+	return &Desktop{animated: animated, windows: windows}
 }
 
 func (d *Desktop) Resize(size image.Point) { d.size = size }
 
-// Place moves a window. Areas outside the desktop are brought inside.
+// Place suggests an area for a window. One that the user arranged stays where it
+// is, unless it would be outside the desktop.
 func (d *Desktop) Place(id string, area image.Rectangle) {
-	for _, window := range d.windows {
-		if window.ID == id {
-			window.Area = inside(area, d.size)
-		}
+	window := d.find(id)
+	if window == nil {
+		return
+	}
+	if window.arranged {
+		area = window.Area
+	}
+	d.place(window, area)
+}
+
+func (d *Desktop) place(window *Window, area image.Rectangle) {
+	window.Area = inside(area, d.size)
+	if window.state == open {
+		window.motion.JumpTo(d.fullArea(window))
 	}
 }
 
@@ -54,7 +82,23 @@ func inside(area image.Rectangle, size image.Point) image.Rectangle {
 	return area.Add(image.Pt(max(0, -area.Min.X), max(0, -area.Min.Y)))
 }
 
-// Focused returns the ID of the focused window, or "" when all are closed.
+func (d *Desktop) find(id string) *Window {
+	i := slices.IndexFunc(d.windows, func(w *Window) bool { return w.ID == id })
+	if i < 0 {
+		return nil
+	}
+	return d.windows[i]
+}
+
+func (d *Desktop) fullArea(window *Window) image.Rectangle {
+	if window.maximized {
+		return image.Rectangle{Max: d.size}
+	}
+	return window.Area
+}
+
+// Focused returns the ID of the window that takes the input, or "" when none is
+// open.
 func (d *Desktop) Focused() string {
 	if window := d.top(); window != nil {
 		return window.ID
@@ -62,81 +106,125 @@ func (d *Desktop) Focused() string {
 	return ""
 }
 
+// IsRunning tells whether a window is open or minimized.
+func (d *Desktop) IsRunning(id string) bool {
+	window := d.find(id)
+	return window != nil && window.state != closed
+}
+
 func (d *Desktop) top() *Window {
 	for _, window := range slices.Backward(d.windows) {
-		if !window.closed {
+		if window.state == open {
 			return window
 		}
 	}
 	return nil
 }
 
-func (d *Desktop) Focus(id string) {
-	i := slices.IndexFunc(d.windows, func(w *Window) bool { return w.ID == id })
-	if i < 0 {
-		return
-	}
-	window := d.windows[i]
+func (d *Desktop) raise(window *Window) {
+	i := slices.Index(d.windows, window)
 	d.windows = append(slices.Delete(d.windows, i, i+1), window)
 }
 
-// FocusNext brings the window at the bottom to the top.
+// Open brings a window to the top. A closed one grows from the origin.
+func (d *Desktop) Open(id string, origin image.Rectangle) {
+	window := d.find(id)
+	if window == nil {
+		return
+	}
+	if window.state == closed {
+		window.origin = origin
+		window.motion.JumpTo(origin)
+	}
+	d.show(window)
+}
+
+func (d *Desktop) show(window *Window) {
+	d.raise(window)
+	window.state = open
+	d.move(window, d.fullArea(window))
+}
+
+func (d *Desktop) move(window *Window, area image.Rectangle) {
+	if !d.animated {
+		window.motion.JumpTo(area)
+		return
+	}
+	window.motion.MoveTo(area)
+}
+
+// FocusNext brings the window at the bottom to the top, even a minimized one.
 func (d *Desktop) FocusNext() {
 	for _, window := range d.windows {
-		if !window.closed {
-			d.Focus(window.ID)
+		if window.state != closed {
+			d.show(window)
 			return
 		}
 	}
 }
 
 func (d *Desktop) Minimize() {
-	if window := d.top(); window != nil {
-		window.minimized = !window.minimized
+	window := d.top()
+	if window == nil {
+		return
 	}
+	window.state = minimized
+	taskbar := image.Rect(0, d.size.Y, window.Area.Dx()/4, d.size.Y+1)
+	d.move(window, taskbar)
 }
 
 func (d *Desktop) Maximize() {
 	if window := d.top(); window != nil {
 		window.maximized = !window.maximized
-		window.minimized = false
+		d.move(window, d.fullArea(window))
 	}
 }
 
 func (d *Desktop) Close() {
 	if window := d.top(); window != nil {
-		window.closed = true
+		window.state, window.maximized = closed, false
+		d.move(window, window.origin)
 	}
 }
 
-// Restore opens every window again in its original size.
-func (d *Desktop) Restore() {
+func (d *Desktop) IsMoving() bool {
+	return slices.ContainsFunc(d.windows, func(w *Window) bool { return w.motion.IsMoving() })
+}
+
+// Step advances the animations by one frame.
+func (d *Desktop) Step() {
 	for _, window := range d.windows {
-		window.minimized, window.maximized, window.closed = false, false, false
+		window.motion.Step()
 	}
 }
 
-// Click focuses the window at a point. It handles the title bar and returns any
-// other target, which belongs to the content of the window.
-func (d *Desktop) Click(palette theme.Palette, point image.Point) (target widget.Target, hit bool) {
+// Click focuses the window at a point and handles its frame. The target is empty
+// unless it belongs to the content of the window.
+func (d *Desktop) Click(palette theme.Palette, point image.Point, double bool) (target widget.Target, hit bool) {
 	for _, window := range slices.Backward(d.windows) {
-		if window.closed {
+		if window.state != open {
 			continue
 		}
-		block, area := d.draw(palette, window)
+		block, area := d.draw(palette, window, false)
 		if !point.In(area) {
 			continue
 		}
-		d.Focus(window.ID)
-		target, hit = block.TargetAt(point.Sub(area.Min))
-		return target, hit && !d.control(target.ID)
+		d.raise(window)
+		target, _ = block.TargetAt(point.Sub(area.Min))
+		if target.ID == widget.TitleBar && double {
+			d.Maximize()
+			return widget.Target{}, true
+		}
+		if d.control(target.ID) || d.startDrag(target.ID, point) {
+			return widget.Target{}, true
+		}
+		return target, true
 	}
 	return widget.Target{}, false
 }
 
 func (d *Desktop) control(target string) (handled bool) {
 	actions := map[string]func(){
-		widget.TitleBar:       func() {},
 		widget.MinimizeButton: d.Minimize,
 		widget.MaximizeButton: d.Maximize,
 		widget.CloseButton:    d.Close,
@@ -148,32 +236,28 @@ func (d *Desktop) control(target string) (handled bool) {
 	return handled
 }
 
-// Layers returns the open windows, ready to be placed over the background.
-func (d *Desktop) Layers(palette theme.Palette) []*lipgloss.Layer {
-	var layers []*lipgloss.Layer
+// Draw returns the visible windows from the bottom to the top. None looks focused
+// when the desktop is not active, such as behind a dialog.
+func (d *Desktop) Draw(palette theme.Palette, active bool) []widget.Placed {
+	var drawn []widget.Placed
 	for _, window := range d.windows {
-		if window.closed {
+		if !window.isVisible() {
 			continue
 		}
-		block, area := d.draw(palette, window)
-		layers = append(layers, lipgloss.NewLayer(block.Text).X(area.Min.X).Y(area.Min.Y))
+		block, area := d.draw(palette, window, active && window == d.top())
+		drawn = append(drawn, widget.Placed{Block: block, Area: area})
 	}
-	return layers
+	return drawn
 }
 
-func (d *Desktop) draw(palette theme.Palette, window *Window) (widget.Block, image.Rectangle) {
-	area := window.Area
-	if window.maximized {
-		area = image.Rectangle{Max: d.size}
-	}
-	focused := window == d.top()
-	frame := widget.Window{Title: window.Title, Size: area.Size(), Focused: focused, Minimized: window.minimized}
+func (d *Desktop) draw(palette theme.Palette, window *Window, focused bool) (widget.Block, image.Rectangle) {
+	area := window.motion.Current()
+	frame := widget.Window{Title: window.Title, Size: area.Size(), Focused: focused}
 
-	var content widget.Block
-	if !window.minimized {
-		content = window.Content(palette, frame.ContentSize(), focused)
-	}
-	block := frame.Draw(palette, content)
+	// Drawn for the full size and then cut, so the text does not move around while
+	// the window grows.
+	full := widget.Window{Size: d.fullArea(window).Size()}
+	block := frame.Draw(palette, window.Content(palette, full.ContentSize(), focused))
 	area.Max.Y = area.Min.Y + lipgloss.Height(block.Text)
 	return block, area
 }

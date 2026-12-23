@@ -1,0 +1,239 @@
+// Package tui is the interactive interface: windows over a landscape that call the
+// same core as the command line.
+package tui
+
+import (
+	"cmp"
+	"image"
+	"strings"
+
+	"charm.land/bubbles/v2/spinner"
+	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
+
+	"github.com/3nderXP/elo/internal/explain"
+	"github.com/3nderXP/elo/internal/i18n"
+	"github.com/3nderXP/elo/internal/tui/desktop"
+	"github.com/3nderXP/elo/internal/tui/motion"
+	"github.com/3nderXP/elo/internal/tui/theme"
+	"github.com/3nderXP/elo/internal/tui/widget"
+)
+
+type Options struct {
+	Version  string
+	Messages i18n.Messages
+	Core     Core
+	// SuggestedMinecraft fills the first setup, and the user may change it.
+	SuggestedMinecraft string
+	// Animated is false for people who prefer no motion, and in tests.
+	Animated bool
+}
+
+type App struct {
+	options Options
+	run     operations
+	look    look
+	home    *home
+	desktop *desktop.Desktop
+	panels  map[string]panel
+	data    loaded
+
+	overlay       overlay
+	overlayMotion motion.Area
+	toast         *widget.Toast
+	toastMotion   motion.Area
+
+	spinner   spinner.Model
+	working   bool
+	animating bool
+	lastClick lastClick
+}
+
+func New(options Options) *App {
+	run := operations{core: options.Core, text: options.Messages}
+	a := &App{options: options, run: run, look: newLook(), spinner: spinner.New(spinner.WithSpinner(spinner.MiniDot))}
+	a.home = a.newHome()
+	a.panels = map[string]panel{
+		instancesWindow: newInstancesPanel(options.Messages, run),
+		statusWindow:    newStatusPanel(options.Messages, run),
+	}
+	a.desktop = desktop.New(options.Animated,
+		&desktop.Window{ID: statusWindow, Title: a.titleOf(statusWindow), Content: a.panels[statusWindow].draw},
+		&desktop.Window{ID: instancesWindow, Title: a.titleOf(instancesWindow), Content: a.panels[instancesWindow].draw},
+	)
+	return a
+}
+
+func (a *App) titleOf(window string) string {
+	text := a.options.Messages.Interface
+	return map[string]string{instancesWindow: text.Instances, statusWindow: text.Status}[window]
+}
+
+// Run shows the interface until the user leaves.
+func (a *App) Run() error {
+	_, err := tea.NewProgram(a).Run()
+	return err
+}
+
+func (a *App) newHome() *home {
+	const themeButton, helpButton, quitButton = "theme", "help", "quit"
+	text := a.options.Messages.Interface
+	fixed := func(label string) func() string { return func() string { return label } }
+	open := func(window string) func() response { return func() response { return a.openWindow(window) } }
+	return &home{
+		title:   "elo " + a.options.Version,
+		tagline: a.options.Messages.Commands.Root.Summary,
+		summary: a.summary,
+		rows: [][]homeButton{
+			{{id: instancesWindow, label: fixed(text.Instances), choose: open(instancesWindow)}},
+			{{id: statusWindow, label: fixed(text.Status), choose: open(statusWindow)}},
+			{{id: themeButton, label: func() string { return text.Theme + ": " + a.look.theme.Name }, choose: a.useNextTheme}},
+			{{id: helpButton, label: fixed(text.Help), choose: a.openHelp}, {id: quitButton, label: fixed(text.Quit), choose: quit}},
+		},
+	}
+}
+
+// openWindow makes the window grow from the button that opens it.
+func (a *App) openWindow(window string) response {
+	block, area := a.drawHome()
+	origin := area
+	for _, target := range block.Targets {
+		if target.ID == window {
+			origin = target.Area.Add(area.Min)
+		}
+	}
+	a.desktop.Open(window, origin)
+	return response{effect: a.run.load}
+}
+
+// summary tells what the game is using, so that it is known without opening a
+// window.
+func (a *App) summary(palette theme.Palette) string {
+	text, active := a.options.Messages.Interface, string(a.data.status.Active)
+	if a.data.statusProblem != nil || !a.data.status.IsConsistent() {
+		return lipgloss.NewStyle().Foreground(palette.Alert).Render(text.Attention(cmp.Or(active, "elo")))
+	}
+	if active == "" {
+		return lipgloss.NewStyle().Foreground(palette.Muted).Render(text.Idle)
+	}
+	return lipgloss.NewStyle().Foreground(palette.Accent).Render(text.Playing(active))
+}
+
+func quit() response { return response{effect: tea.Quit} }
+
+func (a *App) useNextTheme() response {
+	a.look.useNextTheme()
+	return response{}
+}
+
+func (a *App) openHelp() response {
+	text := a.options.Messages.Interface
+	return response{overlay: newNotice(text.Help, text.HelpText, text.Accept)}
+}
+
+func (a *App) Init() tea.Cmd { return a.run.load }
+
+func (a *App) Update(message tea.Msg) (tea.Model, tea.Cmd) {
+	next := a.handle(message)
+	return a, tea.Batch(next, a.animate())
+}
+
+func (a *App) handle(message tea.Msg) tea.Cmd {
+	switch message := message.(type) {
+	case tea.WindowSizeMsg:
+		a.resize(image.Pt(message.Width, message.Height))
+	case tea.ColorProfileMsg:
+		a.look.adaptTo(message.Profile)
+	case tea.FocusMsg:
+		return a.reload()
+	case tea.KeyPressMsg:
+		return a.press(message)
+	case tea.MouseClickMsg:
+		if message.Button == tea.MouseLeft {
+			return a.click(image.Pt(message.X, message.Y))
+		}
+	case tea.MouseMotionMsg:
+		a.desktop.Drag(image.Pt(message.X, message.Y))
+	case tea.MouseReleaseMsg:
+		a.desktop.Drop()
+	case tea.MouseWheelMsg:
+		return a.scroll(message.Button)
+	case frame:
+		a.step(message)
+	case spinner.TickMsg:
+		return a.spin(message)
+	default:
+		return a.receive(message)
+	}
+	return nil
+}
+
+// receive handles the answers of the operations.
+func (a *App) receive(message tea.Msg) tea.Cmd {
+	text := a.options.Messages.Interface
+	switch message := message.(type) {
+	case loaded:
+		a.data = message
+		for _, panel := range a.panels {
+			panel.show(message)
+		}
+	case setupNeeded:
+		a.open(newSetupForm(text, a.options.SuggestedMinecraft, a.run))
+	case asked:
+		a.working = false
+		a.open(newQuestion(message, text.Cancel))
+	case finished:
+		a.working = false
+		a.overlay = nil
+		a.notify(&widget.Toast{Title: "elo", Heading: text.Done, Message: message.notice})
+		return a.run.loadSelecting(message.created)
+	case failed:
+		a.working = false
+		a.showProblem(message.problem)
+		return a.reload()
+	default:
+		return a.passToOverlay(message)
+	}
+	return nil
+}
+
+func (a *App) showProblem(err error) {
+	var problems []string
+	for _, problem := range explain.Separate(err) {
+		problems = append(problems, explain.Error(problem, a.options.Messages))
+	}
+	explained := strings.Join(problems, "\n\n")
+	if open, isForm := a.overlay.(*form); isForm {
+		open.problem = explained
+		return
+	}
+	text := a.options.Messages.Interface
+	a.open(newNotice(text.Problem, explained, text.Accept))
+}
+
+// reload shows what changed outside of this window. A form is left alone, because
+// a missing setup would open it again and lose what was typed.
+func (a *App) reload() tea.Cmd {
+	if _, isForm := a.overlay.(*form); isForm || a.working {
+		return nil
+	}
+	return a.run.load
+}
+
+func (a *App) spin(tick spinner.TickMsg) tea.Cmd {
+	if !a.working {
+		return nil
+	}
+	var next tea.Cmd
+	a.spinner, next = a.spinner.Update(tick)
+	return next
+}
+
+func (a *App) follow(answer response) tea.Cmd {
+	a.open(answer.overlay)
+	if answer.operation == nil {
+		return answer.effect
+	}
+	a.working = true
+	return tea.Batch(answer.operation, answer.effect, a.spinner.Tick)
+}

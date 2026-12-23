@@ -189,6 +189,13 @@ func (r Reset) Apply() error {
 }
 
 func (r Reset) apply() error {
+	current, err := settings.Load(r.manager.home)
+	if err != nil {
+		return err
+	}
+	if current.ActiveInstance() != string(r.active) {
+		return ChangedError{Path: r.manager.home.ConfigFile()}
+	}
 	if err := r.plan.apply(); err != nil {
 		return err
 	}

@@ -43,7 +43,8 @@ The port must add Go tests for these, because the shared tests do not cover them
 - confirmation answered at a terminal instead of with `--yes`;
 - `instances version --remove-incompatible` and `addons search --limit`;
 - the addon integrity cache, tested only through Bash functions;
-- the interactive interface, tested only through Bash functions;
+- the interactive interface, tested only through Bash functions. Instances, setup,
+  and status are done, in `internal/tui/app_test.go`;
 - `update` and `uninstall`, tested only through the Bash installer.
 
 ## Bash

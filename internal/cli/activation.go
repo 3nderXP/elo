@@ -3,6 +3,7 @@ package cli
 import (
 	"github.com/spf13/cobra"
 
+	"github.com/3nderXP/elo/internal/explain"
 	"github.com/3nderXP/elo/internal/instance"
 	"github.com/3nderXP/elo/internal/link"
 )
@@ -55,19 +56,11 @@ func (a App) activateInstance(nameText, modeText string, assumeYes bool) error {
 }
 
 func (a App) confirmActivation(activation link.Activation, assumeYes bool) error {
-	deleted := activation.Deletes()
-	if activation.Previous == activation.Name && len(deleted) == 0 {
+	question := explain.ActivationQuestion(activation, a.Messages.Instances)
+	if question == "" {
 		return nil
 	}
-	messages := a.Messages.Instances
-	question := messages.ConfirmActivation(string(activation.Name))
-	if activation.Previous != "" {
-		question = messages.ConfirmSwitch(string(activation.Previous), string(activation.Name))
-	}
-	if len(deleted) > 0 {
-		question = messages.ConfirmReplacement(string(activation.Name), deleted)
-	}
-	return a.confirm(question, assumeYes, messages.ActivationCancelled)
+	return a.confirm(question, assumeYes, a.Messages.Instances.ActivationCancelled)
 }
 
 func (a App) newResetInstancesCommand() *cobra.Command {

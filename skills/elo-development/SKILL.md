@@ -17,7 +17,8 @@ Bash version is frozen and receives only critical fixes.
    assume the remote name. On a dirty tree, divergence, missing upstream, pull
    failure, or any branch other than `develop`, stop and ask the user how to
    proceed.
-2. Read `specs/README.md` and `specs/code-style.md`.
+2. Read `specs/README.md` and `specs/code-style.md`. Check the issues, pull requests,
+   and board as `specs/project-tracking.md` requires, now and during the task.
 3. Read every reference in this skill:
    - [Bash and shell](references/bash.md)
    - [Minecraft domain](references/minecraft.md)

@@ -16,15 +16,17 @@ elo_recorded_paths() {
     awk 'NF && !seen[$0]++'
 }
 
-# Prints, without repetition, the standard folders, the paths of an optional
-# instance, and the recorded paths.
-elo_known_paths() {
+# Prints the standard folders and the paths of an optional instance.
+elo_own_paths() {
   local instance="$1"
-  {
-    elo_managed_folders | tr ' ' '\n'
-    [[ -z "$instance" ]] || elo_instance_managed_paths "$instance"
-    elo_recorded_paths
-  } | awk 'NF && !seen[$0]++'
+  elo_managed_folders | tr ' ' '\n'
+  [[ -z "$instance" ]] || elo_instance_managed_paths "$instance"
+}
+
+# Prints, without repetition, the own paths of an optional instance and the
+# recorded paths.
+elo_known_paths() {
+  { elo_own_paths "$1"; elo_recorded_paths; } | awk 'NF && !seen[$0]++'
 }
 
 elo_expected_link_target() {
@@ -48,12 +50,8 @@ elo_remove_managed_link() {
   destination="$minecraft_path/$folder"
   expected="$(elo_expected_link_target "$linked" "$folder")"
 
-  if [[ ! -e "$destination" && ! -L "$destination" ]]; then
-    elo_state_unset "$(elo_linked_key "$folder")"
-    return
-  fi
   if [[ ! -L "$destination" ]]; then
-    elo_die "Inconsistent state: $destination should be an Elo symlink. Move it elsewhere and try again."
+    elo_die "Inconsistent state: $destination should be an Elo symlink."
     return 1
   fi
 
@@ -63,7 +61,7 @@ elo_remove_managed_link() {
     return 1
   fi
 
-  rm -- "$destination"
+  rm -- "$destination" || return
   elo_state_unset "$(elo_linked_key "$folder")"
 }
 
@@ -88,7 +86,7 @@ elo_restore_original() {
         elo_die "Cannot restore safely: destination already exists at $destination"
         return 1
       fi
-      mv -- "$backup" "$destination"
+      mv -- "$backup" "$destination" || return
       ;;
     absent | removed)
       if [[ -e "$destination" || -L "$destination" ]]; then
@@ -290,12 +288,13 @@ elo_cmd_link() {
 }
 
 elo_cmd_reset() {
-  local minecraft_path folders folder active pending=0 failed=0
+  local minecraft_path folders own_paths folder active pending=0 failed=0
 
   elo_require_initialized || return
   minecraft_path="$(elo_minecraft_path)" || return
   active="$(elo_active_instance)"
   folders="$(elo_known_paths "$active")"
+  own_paths="$(elo_own_paths "$active")"
 
   while (($# > 0)); do
     case "$1" in
@@ -330,8 +329,12 @@ elo_cmd_reset() {
 
   for folder in $folders; do
     elo_validate_managed_folder "$folder" || return
-    if ! elo_release_folder "$folder" "$minecraft_path"; then
+    elo_release_folder "$folder" "$minecraft_path" && continue
+    # A path of an earlier instance must not keep the current one active.
+    if grep -Fxq -- "$folder" <<<"$own_paths"; then
       failed=1
+    else
+      elo_warn "Left as it is: $minecraft_path/$folder"
     fi
   done
 

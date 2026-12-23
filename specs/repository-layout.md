@@ -3,6 +3,7 @@
 ```text
 elo/
 ├── cmd/elo/            Go entry point
+├── cmd/elo-gallery/    preview of the interface, for developers
 ├── internal/           Go packages, listed in architecture.md
 ├── go.mod, go.sum
 ├── install.sh          installer

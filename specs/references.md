@@ -1,0 +1,74 @@
+# References
+
+Official documentation of what this project uses. Read the relevant page before
+writing code against a tool, and again when updating it: APIs change, and memory,
+human or model, is often about an older version.
+
+## How to look something up
+
+1. **Go modules:** `go doc` describes the exact version in `go.mod` and works
+   offline. Start here.
+
+   ```bash
+   go doc charm.land/bubbletea/v2.View
+   go doc -short charm.land/lipgloss/v2
+   ```
+
+2. **Raw files below:** plain text, easy for LLMs to read. They follow the newest
+   code. To read the version in use, replace the branch with its tag, such as
+   `main` with `v2.4.1`.
+3. **Changes between versions:** the releases page of each repository.
+
+A pull request that adds a tool or a module adds its link here. One that updates a
+major version checks that the links still describe it.
+
+## Interactive interface (Charm)
+
+| Tool | Guide | Changes from v1 | API |
+| --- | --- | --- | --- |
+| Bubble Tea | [README](https://raw.githubusercontent.com/charmbracelet/bubbletea/main/README.md), [examples](https://raw.githubusercontent.com/charmbracelet/bubbletea/main/examples/README.md) | [upgrade guide](https://raw.githubusercontent.com/charmbracelet/bubbletea/main/UPGRADE_GUIDE_V2.md) | [pkg.go.dev](https://pkg.go.dev/charm.land/bubbletea/v2) |
+| Lip Gloss | [README](https://raw.githubusercontent.com/charmbracelet/lipgloss/main/README.md) | [upgrade guide](https://raw.githubusercontent.com/charmbracelet/lipgloss/main/UPGRADE_GUIDE_V2.md) | [pkg.go.dev](https://pkg.go.dev/charm.land/lipgloss/v2) |
+| Bubbles | [README](https://raw.githubusercontent.com/charmbracelet/bubbles/main/README.md) | [upgrade guide](https://raw.githubusercontent.com/charmbracelet/bubbles/main/UPGRADE_GUIDE_V2.md) | [pkg.go.dev](https://pkg.go.dev/charm.land/bubbles/v2) |
+| colorprofile | [README](https://raw.githubusercontent.com/charmbracelet/colorprofile/main/README.md) | | |
+| VHS (screenshots) | [README](https://raw.githubusercontent.com/charmbracelet/vhs/main/README.md) | | |
+| Gum (Bash version) | [README](https://raw.githubusercontent.com/charmbracelet/gum/main/README.md) | | |
+
+Elo uses version 2 of these modules. Most examples on the internet are for version
+1, which has other import paths and another `View`.
+
+Also: [NO_COLOR](https://no-color.org/).
+
+## Command line
+
+- Cobra: [README](https://raw.githubusercontent.com/spf13/cobra/main/README.md),
+  [user guide](https://raw.githubusercontent.com/spf13/cobra/main/site/content/user_guide.md),
+  [API](https://pkg.go.dev/github.com/spf13/cobra)
+- pflag: [README](https://raw.githubusercontent.com/spf13/pflag/master/README.md)
+- x/term: [API](https://pkg.go.dev/golang.org/x/term)
+
+## Go
+
+- [Release notes of Go 1.26](https://go.dev/doc/go1.26)
+- [Module layout](https://go.dev/doc/modules/layout)
+- [Effective Go](https://go.dev/doc/effective_go)
+- Google style guide: [decisions](https://raw.githubusercontent.com/google/styleguide/gh-pages/go/decisions.md),
+  [best practices](https://raw.githubusercontent.com/google/styleguide/gh-pages/go/best-practices.md)
+
+## Modrinth
+
+- [API](https://docs.modrinth.com/api/)
+- [`.mrpack` format](https://support.modrinth.com/en/articles/8802351-modrinth-modpack-format-mrpack)
+
+## Website
+
+- GSAP: [README](https://raw.githubusercontent.com/greensock/GSAP/master/README.md)
+- Lenis: [README](https://raw.githubusercontent.com/darkroomengineering/lenis/main/README.md)
+- [Netlify](https://docs.netlify.com/)
+
+## Repository and releases
+
+- GitHub Actions: [checkout](https://raw.githubusercontent.com/actions/checkout/main/README.md),
+  [setup-go](https://raw.githubusercontent.com/actions/setup-go/main/README.md)
+- GoReleaser, planned in #46: [index for LLMs](https://goreleaser.com/llms.txt)
+- [Conventional Commits](https://raw.githubusercontent.com/conventional-commits/conventionalcommits.org/master/content/v1.0.0/index.md)
+- [Semantic Versioning](https://raw.githubusercontent.com/semver/semver/master/semver.md)

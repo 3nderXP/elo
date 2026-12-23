@@ -60,7 +60,8 @@ type does not fit Go data structures.
 ## Modern and efficient
 
 Use the current idioms of each language, within the versions the project supports.
-Check the official documentation instead of relying on memory.
+Check the official documentation, listed in [references](references.md), instead of
+relying on memory.
 
 - **Go:** the version in `go.mod`. Prefer the standard library (`slices`, `maps`,
   `errors.AsType`, `os.Root`, `log/slog`). Wrap errors with `%w`. Pass

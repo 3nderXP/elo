@@ -12,6 +12,7 @@ Read for every change:
 5. [Architecture](architecture.md)
 6. [Safety](safety.md)
 7. [Language and localization](localization.md)
+8. [References](references.md): official documentation of every tool
 
 Area-specific specs:
 
@@ -19,6 +20,7 @@ Area-specific specs:
 - [Storage](storage.md)
 - [Symlinks and backups](linking.md)
 - [CLI contract](cli-contract.md)
+- [Interactive interface](tui.md)
 - [Testing](testing.md)
 - [GitFlow and releases](release-management.md)
 - [Current limitations](limitations.md)

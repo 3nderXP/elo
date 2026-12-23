@@ -47,6 +47,19 @@ branch or infer permission to return to `develop`. Release and hotfix work that
 needs a different base therefore requires explicit user direction before the
 LLM changes repository state.
 
+## Pull requests
+
+One pull request per issue, merged as soon as it is approved and its checks pass.
+Avoid stacking them. Each one has:
+
+- a Conventional Commits title, which becomes the squash commit;
+- the sections of `.github/pull_request_template.md`, without the empty ones;
+- an assignee, the type and `area:` labels, and the milestone of its issue;
+- `Closes #N` when it finishes the issue, or `Part of #N` when it does not.
+
+The project board tracks issues, not pull requests, so work appears there once.
+Move the issue to `In progress`, `In review`, and `Done` as it advances.
+
 ## Cleaning up merged branches
 
 A temporary branch lives only until its pull request is merged. Delete it then,

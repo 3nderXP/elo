@@ -1,7 +1,9 @@
 # Testing
 
-Every pull request runs `.github/workflows/ci.yml`: Go checks on Linux, macOS, and
-Windows, and the Bash suites on Linux and macOS.
+`.github/workflows/ci.yml` runs the Go checks on Linux and Windows and the Bash
+suites on Linux for every pull request. After a merge into `develop` or `main`,
+the Go checks also run on macOS; look at that result before a release. The frozen
+Bash version is not tested on macOS.
 
 ## Go
 

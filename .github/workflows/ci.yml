@@ -1,0 +1,57 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [develop, main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  go:
+    name: Go (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        # macOS runners often queue for a long time, so they never hold a pull request.
+        os: ${{ fromJSON(github.event_name == 'pull_request' && '["ubuntu-latest","windows-latest"]' || '["ubuntu-latest","windows-latest","macos-latest"]') }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - name: Formatting
+        run: test -z "$(gofmt -l cmd internal | tee /dev/stderr)"
+      - name: Modern idioms
+        run: test -z "$(go fix -diff ./... | tee /dev/stderr)"
+      - name: Tidy modules
+        run: go mod tidy -diff
+      - run: go vet ./...
+      - run: go test ./...
+      - run: go build ./cmd/elo
+
+  bash:
+    name: Bash
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - name: Syntax
+        run: bash -n install.sh elo.sh lib/*.sh tests/*.sh
+      - name: Tests
+        run: |
+          for suite in tests/*.sh; do
+            echo "::group::$suite"
+            "$suite"
+            echo "::endgroup::"
+          done

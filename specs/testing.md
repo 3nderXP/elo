@@ -1,5 +1,24 @@
 # Testing
 
+`.github/workflows/ci.yml` runs the Go checks on Linux and Windows and the Bash
+suites on Linux for every pull request. After a merge into `develop` or `main`,
+the Go checks also run on macOS; look at that result before a release. The frozen
+Bash version is not tested on macOS.
+
+## Go
+
+```bash
+gofmt -l cmd internal     # must print nothing
+go fix -diff ./...        # must print nothing
+go mod tidy -diff         # must print nothing
+go vet ./...
+go test ./...
+```
+
+Tests use `t.TempDir()`, never the network or real user data.
+
+## Bash
+
 `tests/test_elo.sh` covers instance management, backups, replace mode, external
 symlinks, active-instance removal, paths with spaces, help, and confirmations.
 `tests/test_install.sh` covers isolated installation, latest-stable updates,

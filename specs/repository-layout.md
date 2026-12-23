@@ -2,22 +2,27 @@
 
 ```text
 elo/
-├── install.sh
-├── elo.sh
-├── assets/branding/{README.md,banner.png,banner-frame.png,logo.png,elo.asc,shortcut-icon.png}
-├── site/
-├── lib/
-├── tests/
-├── skills/<skill-name>/{SKILL.md,agents,references}
-├── specs/
-├── README.md
-└── initial-feat.md
+├── cmd/elo/            Go entry point
+├── internal/           Go packages, listed in architecture.md
+├── go.mod, go.sum
+├── install.sh          installer
+├── elo.sh, lib/        Bash version, frozen until v0.7.0
+├── tests/              Bash test suites
+├── assets/branding/    brand artwork
+├── site/               website
+├── scripts/            website build tools
+├── specs/              normative contracts
+├── skills/             LLM knowledge
+├── .github/workflows/  automation
+├── AGENTS.md           starting point for LLMs
+└── README.md           user documentation
 ```
 
-Reusable code belongs in `lib/`, brand artwork in `assets/branding/`, the
-static project website in `site/`, tests in `tests/`, LLM knowledge in valid
-skill folders, normative contracts in `specs/`, and human documentation in
-README or `docs/`. Runtime data must never be created in the repository.
+Go tests sit next to the code they test, as `<name>_test.go`.
+
+New program code belongs in `internal/`, brand artwork in `assets/branding/`, the
+static project website in `site/`, LLM knowledge in valid skill folders,
+normative contracts in `specs/`, and human documentation in README. Runtime data must never be created in the repository.
 
 `site/` is the Netlify publishing root. It MUST stay plain HTML, CSS, and
 vanilla JavaScript with no build step, no bundler, no external runtime
@@ -28,9 +33,8 @@ palette MUST stay aligned with the interactive theme colors in
 `lib/interactive.sh`, and its ASCII wordmark MUST be the byte-exact content of
 `assets/branding/elo.asc`.
 
-New modules require a cohesive responsibility, `elo_` functions, explicit
-loading, tests, and an architecture update. Generated artifacts must use
-specific `.gitignore` rules.
+New packages require one responsibility, tests, and an architecture update.
+Generated artifacts must use specific
+`.gitignore` rules.
 
-Feature action plans may remain at repository root while active. Normative
-behavior remains in `specs/`; plans do not override specifications.
+Plans live in GitHub issues, not in the repository. #65 is the roadmap.

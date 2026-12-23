@@ -168,6 +168,27 @@ assert_contains "$output" "missing"
 "$ELO" addons install orphan second --yes >/dev/null
 assert_file "$ELO_HOME/instances/orphan/mods/sodium.jar"
 assert_file "$ELO_HOME/instances/orphan/mods/fabric-api.jar"
+if output="$("$ELO" addons remove orphan fabric-api --yes 2>&1)"; then
+  fail "removing a required addon should need --force"
+fi
+assert_contains "$output" "Sodium (modrinth:sodium01)"
+assert_contains "$output" "Second Mod (modrinth:second01)"
+assert_contains "$output" "--force"
+if "$ELO" addons remove orphan --file mods/fabric-api.jar --yes >/dev/null 2>&1; then
+  fail "removing a required file should need --force"
+fi
+assert_file "$ELO_HOME/instances/orphan/mods/fabric-api.jar"
+if "$ELO" addons remove orphan fabric-api --force </dev/null >/dev/null 2>&1; then
+  fail "--force should not replace the regular confirmation"
+fi
+assert_file "$ELO_HOME/instances/orphan/mods/fabric-api.jar"
+"$ELO" instances create forced --version 1.21.1 --loader fabric >/dev/null
+"$ELO" addons install forced sodium --yes >/dev/null
+output="$("$ELO" addons remove forced fabric-api --force --yes 2>&1)"
+assert_contains "$output" "Sodium (modrinth:sodium01)"
+assert_absent "$ELO_HOME/instances/forced/mods/fabric-api.jar"
+assert_file "$ELO_HOME/instances/forced/mods/sodium.jar"
+
 "$ELO" addons remove orphan sodium --remove-orphans --yes >/dev/null
 assert_absent "$ELO_HOME/instances/orphan/mods/sodium.jar"
 assert_file "$ELO_HOME/instances/orphan/mods/second.jar"

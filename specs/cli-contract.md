@@ -14,8 +14,8 @@ elo addons search <query> [--type <type>] [--instance <name>] [--provider <provi
 elo addons install <instance> <id-or-slug|file.mrpack> [--provider <provider>] [--platform iris|optifine] [--dry-run] [--yes]
 elo addons list <instance>
 elo addons adopt <instance> <mods|resourcepacks|shaderpacks>/<filename> [--yes]
-elo addons remove <instance> <id-or-slug> [--provider <provider>] [--remove-orphans] [--yes]
-elo addons remove <instance> --file <mods|resourcepacks|shaderpacks>/<filename> [--remove-orphans] [--yes]
+elo addons remove <instance> <id-or-slug> [--provider <provider>] [--remove-orphans] [--force] [--yes]
+elo addons remove <instance> --file <mods|resourcepacks|shaderpacks>/<filename> [--remove-orphans] [--force] [--yes]
 elo status
 elo update [--version <version>] [--yes]
 elo uninstall [--purge] [--yes]
@@ -190,6 +190,17 @@ entries with matching SHA-512 are offered for removal. Modified, missing,
 irregular, or incompletely mapped entries are retained or abort cleanup safely.
 Optional provider relationships and usage by external addons may be unknown,
 so users MUST review the proposed list before confirming cleanup.
+
+Both `addons remove` forms check recorded required dependencies first. When
+another installed addon requires the target, Elo lists the dependents on stderr
+and asks for a separate confirmation. `--yes` and non-interactive runs refuse
+with exit code `1`; only `--force` skips this check, and it does not replace
+`--yes`. Addons without recorded dependencies, such as modpack files and adopted
+files, are not reported.
+
+The interactive interface suggests the default Minecraft directory of the current
+system: `~/Library/Application Support/minecraft` on macOS and `~/.minecraft`
+elsewhere. Its `.mrpack` pickers refuse other file types and offer another choice.
 
 `elo addons adopt` records an external regular file as a local managed addon
 without moving or copying it. It stores the file's SHA-512, refuses files already

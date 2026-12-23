@@ -98,6 +98,10 @@ func Initialize(home storage.Home, minecraftPath string) (string, error) {
 }
 
 func realDirectory(path string) (string, error) {
+	path, err := expandHome(path)
+	if err != nil {
+		return "", err
+	}
 	info, err := os.Stat(path)
 	if err != nil || !info.IsDir() {
 		return "", DirectoryNotFoundError{Path: path}
@@ -107,6 +111,17 @@ func realDirectory(path string) (string, error) {
 		return "", err
 	}
 	return filepath.EvalSymlinks(absolute)
+}
+
+// expandHome does what a shell does with an unquoted "~", because a path typed in
+// the interactive interface never goes through a shell.
+func expandHome(path string) (string, error) {
+	rest, found := strings.CutPrefix(path, "~")
+	if !found || (rest != "" && !os.IsPathSeparator(rest[0])) {
+		return path, nil
+	}
+	home, err := os.UserHomeDir()
+	return filepath.Join(home, rest), err
 }
 
 func initialConfig(minecraftPath string) (storage.Document, error) {

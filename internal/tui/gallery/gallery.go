@@ -27,7 +27,7 @@ const (
 	confirmButton = "confirm"
 	cancelButton  = "cancel"
 
-	hints = " tab window · ↑↓ row · ←→ button · t theme · d dialog · n toast · - min · + max · x close · r restore · q quit"
+	hints = " tab window · ↑↓ row · ←→ button · t theme · d dialog · f form · n toast · - min · + max · x close · r restore · q quit"
 
 	progressTotal = 20
 )
@@ -46,6 +46,7 @@ type Gallery struct {
 	button   int
 	progress int
 
+	formOpen     bool
 	dialogOpen   bool
 	dialogButton int
 	toastOpen    bool
@@ -121,6 +122,7 @@ func (g *Gallery) press(key string) tea.Cmd {
 		"r":     g.desktop.Restore,
 		"t":     g.nextTheme,
 		"d":     func() { g.dialogOpen = true },
+		"f":     func() { g.formOpen = !g.formOpen },
 		"n":     func() { g.toastOpen = !g.toastOpen },
 		"up":    func() { g.move(-1) },
 		"down":  func() { g.move(1) },
@@ -229,6 +231,9 @@ func (g *Gallery) draw() string {
 	if g.toastOpen {
 		layers = append(layers, layerAt(g.drawToast()))
 	}
+	if g.formOpen {
+		layers = append(layers, layerAt(g.drawForm()))
+	}
 	if g.dialogOpen {
 		layers = append(layers, layerAt(g.drawDialog()))
 	}
@@ -263,6 +268,12 @@ func (g *Gallery) drawDialog() (widget.Block, image.Rectangle) {
 	}.Draw(g.palette(), min(54, g.size.X))
 	size := image.Pt(lipgloss.Width(dialog.Text), lipgloss.Height(dialog.Text))
 	return dialog, areaOf(dialog, g.size.Sub(size).Div(2))
+}
+
+func (g *Gallery) drawForm() (widget.Block, image.Rectangle) {
+	form := sampleForm.Draw(g.palette(), min(54, g.size.X))
+	size := image.Pt(lipgloss.Width(form.Text), lipgloss.Height(form.Text))
+	return form, areaOf(form, g.size.Sub(size).Div(2))
 }
 
 func areaOf(block widget.Block, corner image.Point) image.Rectangle {

@@ -171,6 +171,49 @@ quando algo não confere.`,
 			Unmanaged:        "não gerenciado",
 		},
 	},
+	Interface: InterfaceMessages{
+		Instances: "Instâncias",
+		Status:    "Estado",
+		Theme:     "Tema",
+		Help:      "Ajuda",
+		Quit:      "Sair",
+
+		Hints:   "↑↓ escolher · ←→ botão · enter confirmar · tab janela · esc menu · q sair",
+		Working: "Trabalhando… mantenha esta janela aberta.",
+		HelpText: `Cada instância tem seus próprios mods, configurações e mundos.
+Ative uma e abra o Minecraft no launcher de sempre.
+Desative para ter seus arquivos originais de volta.
+
+tab troca de janela e esc volta ao menu.
+- minimiza, + maximiza, x fecha e t troca o tema.
+O mouse funciona em tudo.`,
+		Done:    "Pronto!",
+		Problem: "Algo deu errado",
+
+		Activate:   "Ativar",
+		Create:     "Nova",
+		Deactivate: "Desativar",
+		Remove:     "Remover",
+		Cancel:     "Cancelar",
+		Accept:     "OK",
+		Save:       "Salvar",
+
+		NewInstance:   "Nova instância",
+		NameField:     "Nome (letras sem acento, números, _ e -)",
+		VersionField:  "Versão do Minecraft (opcional)",
+		LoaderField:   "Loader de mods (←→ para trocar)",
+		SetupTitle:    "Boas-vindas ao Elo",
+		SetupText:     "Onde fica a pasta do seu Minecraft? Nada muda nela até você ativar uma instância.",
+		MinecraftPath: "Pasta .minecraft",
+
+		EmptyLibrary: "Nenhuma instância ainda. Escolha Nova para criar a primeira.",
+		ConfirmRemoval: func(name string) string {
+			return fmt.Sprintf("Remover a instância '%s' para sempre?\nOs mods, as configurações e os mundos dela serão apagados.", name)
+		},
+		ConfirmActiveRemoval: func(name string) string {
+			return fmt.Sprintf("A instância '%s' está ativa. Devolver seus arquivos originais e removê-la para sempre?\nOs mods, as configurações e os mundos dela serão apagados.", name)
+		},
+	},
 	Errors: ErrorMessages{
 		UnknownCommand: func(name string) string {
 			return "Comando desconhecido: " + name
@@ -196,6 +239,7 @@ quando algo não confere.`,
 		MissingFlag: func(flag string) string {
 			return fmt.Sprintf("Informe %s.", flag)
 		},
+		TerminalNeeded: "O modo interativo precisa de um terminal. Execute 'elo help' para ver os comandos.",
 		NewlineInValue: "Os valores de configuração não podem ter quebra de linha.",
 		NotInitialized: "O Elo ainda não foi configurado. Execute 'elo init --minecraft-path <caminho>'.",
 		AlreadyInitialized: func(home string) string {

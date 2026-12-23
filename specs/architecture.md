@@ -21,6 +21,7 @@ internal/addon     registry, dependencies, install and removal plans
 internal/modpack   modpack import and version migration
 internal/update    releases, self-update, self-uninstall
 
+internal/explain   errors and data of the core in the user's language, for cli and tui
 internal/i18n      every text shown to the user, in each language
 internal/modrinth  Modrinth API
 internal/storage   Elo's files on disk: paths, parsing, atomic writes
@@ -28,9 +29,9 @@ internal/platform  differences between Linux, macOS, and Windows
 ```
 
 A package is created together with its first real code, never empty. Today only
-`cmd/elo`, `internal/cli`, `internal/i18n`, `internal/instance`,
-`internal/link`, `internal/platform`, `internal/settings`, `internal/storage`, and
-the drawing part of `internal/tui` exist.
+`cmd/elo`, `internal/cli`, `internal/explain`, `internal/i18n`,
+`internal/instance`, `internal/link`, `internal/platform`, `internal/settings`,
+`internal/storage`, and `internal/tui` exist.
 
 ### Dependency direction
 
@@ -61,6 +62,7 @@ A new module needs a reason in the pull request. Accepted:
 | `golang.org/x/sys` | File locks on Windows |
 | `golang.org/x/term` | Tells whether a person can answer a question |
 | `charm.land/bubbletea/v2`, `lipgloss/v2` | Interactive interface |
+| `charm.land/bubbles/v2` | Text field, with editing keys and paste, and spinner |
 | `github.com/charmbracelet/colorprofile`, `x/ansi` | What colors a terminal shows, and cutting styled text; already required by the two above |
 
 ### Installed files

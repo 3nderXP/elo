@@ -31,6 +31,8 @@ type Console struct {
 	Input  Input
 	Stdout io.Writer
 	Stderr io.Writer
+	// ShowsScreens tells whether Stdout is a terminal.
+	ShowsScreens bool
 }
 
 func (c Console) ask(question string, messages i18n.ConfirmationMessages) (accepted bool, err error) {

@@ -5,10 +5,15 @@ import (
 	"os"
 	"time"
 
+	"golang.org/x/term"
+
 	"github.com/3nderXP/elo/internal/cli"
 	"github.com/3nderXP/elo/internal/i18n"
+	"github.com/3nderXP/elo/internal/instance"
+	"github.com/3nderXP/elo/internal/link"
 	"github.com/3nderXP/elo/internal/platform"
 	"github.com/3nderXP/elo/internal/storage"
+	"github.com/3nderXP/elo/internal/tui"
 )
 
 // Set at build time with -ldflags "-X main.version=v1.2.3".
@@ -20,17 +25,34 @@ func main() {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
+	messages := i18n.MessagesIn(i18n.Detect(os.Getenv))
 	app := cli.App{
 		Version:  version,
-		Messages: i18n.MessagesIn(i18n.Detect(os.Getenv)),
+		Messages: messages,
 		Home:     home,
 		Now:      time.Now,
 		Files:    platform.Files{},
 		Console: cli.Console{
-			Input:  cli.FileInput{File: os.Stdin},
-			Stdout: os.Stdout,
-			Stderr: os.Stderr,
+			Input:        cli.FileInput{File: os.Stdin},
+			Stdout:       os.Stdout,
+			Stderr:       os.Stderr,
+			ShowsScreens: term.IsTerminal(int(os.Stdout.Fd())),
 		},
+		OpenInterface: newInterface(home, messages).Run,
 	}
 	os.Exit(app.Run(os.Args[1:]))
+}
+
+func newInterface(home storage.Home, messages i18n.Messages) *tui.App {
+	library := instance.NewLibrary(home, time.Now)
+	return tui.New(tui.Options{
+		Version:  version,
+		Messages: messages,
+		Core: tui.Core{
+			Home:    home,
+			Library: library,
+			Links:   link.NewManager(home, library, platform.Files{}),
+		},
+		SuggestedMinecraft: platform.DefaultMinecraftDirectory(),
+	})
 }

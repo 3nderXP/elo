@@ -1,6 +1,7 @@
 package instance
 
 import (
+	"cmp"
 	"errors"
 	"io/fs"
 	"os"
@@ -36,6 +37,7 @@ func NewLibrary(home storage.Home, now func() time.Time) Library {
 	return Library{home: home, now: now}
 }
 
+// Create makes an empty instance. The version and the loader may be left empty.
 func (l Library) Create(name Name, version MinecraftVersion, loader Loader) error {
 	if _, err := settings.Load(l.home); err != nil {
 		return err
@@ -66,8 +68,8 @@ func (l Library) newMetadata(name Name, version MinecraftVersion, loader Loader)
 	var metadata storage.Document
 	err := errors.Join(
 		metadata.Set(keyName, string(name)),
-		metadata.Set(keyMinecraftVersion, string(version)),
-		metadata.Set(keyLoader, string(loader)),
+		metadata.Set(keyMinecraftVersion, string(cmp.Or(version, UnknownVersion))),
+		metadata.Set(keyLoader, string(cmp.Or(loader, Vanilla))),
 		metadata.Set(keyCreatedAt, l.now().UTC().Format(time.RFC3339)),
 		metadata.Set(keyNotes, ""),
 	)

@@ -1,8 +1,6 @@
 package widget
 
 import (
-	"image"
-
 	"charm.land/lipgloss/v2"
 
 	"github.com/3nderXP/elo/internal/tui/theme"
@@ -16,12 +14,10 @@ type Toast struct {
 }
 
 func (t Toast) Draw(palette theme.Palette, width int) Block {
-	window := Window{Title: t.Title, Size: image.Pt(width, 0), Focused: true, Fixed: true}
-	space := window.ContentSize().X
-	content := Stack(
-		Text(lipgloss.NewStyle().Foreground(palette.Alert).Bold(true).Render(fit(t.Heading, space))),
-		Text(lipgloss.NewStyle().Foreground(palette.Muted).Width(space).Render(t.Message)),
-	)
-	window.Size = WindowSize(image.Pt(space, lipgloss.Height(content.Text)))
-	return window.Draw(palette, content)
+	return drawAround(palette, t.Title, width, func(width int) Block {
+		return Stack(
+			Text(lipgloss.NewStyle().Foreground(palette.Alert).Bold(true).Render(fit(t.Heading, width))),
+			Text(lipgloss.NewStyle().Foreground(palette.Muted).Width(width).Render(t.Message)),
+		)
+	})
 }

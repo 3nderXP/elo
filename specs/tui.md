@@ -4,8 +4,9 @@ The interface looks like the website: a Minecraft landscape with the windows of 
 small operating system over it.
 
 ```text
+internal/tui           the application: windows, forms, questions, and input
 internal/tui/theme     colors, by purpose
-internal/tui/widget    window, button, list, table, dialog, toast, progress
+internal/tui/widget    window, button, list, table, dialog, form, toast, progress
 internal/tui/scene     the landscape
 internal/tui/desktop   position, focus, and controls of the windows
 internal/tui/gallery   every widget with sample content, for developers
@@ -13,6 +14,28 @@ internal/tui/gallery   every widget with sample content, for developers
 
 See every widget and theme with `go run ./cmd/elo-gallery`. It is not part of the
 installed program.
+
+`elo` without arguments opens the application in a terminal. It has a menu, the
+instances (create, activate, deactivate, remove), and the status of the links. The
+first run asks for the Minecraft directory.
+
+## Application
+
+- `operations.go` is the only file that calls the core. Each operation is a Bubble
+  Tea command, so it runs outside the main loop, and answers with a message:
+  `asked` waits for the user, `finished` and `failed` tell the result.
+- During an operation the interface ignores every key except `ctrl+c` and shows that
+  it is working. Interrupting is safe because the core continues or undoes what
+  was started.
+- A `panel` is the content of a window. An `overlay` is a question or form that takes
+  all the input. Both answer input with a `response`, and only `App` acts on it.
+- A destructive question starts with the focus on cancel.
+- A form stays open, with what was typed, until its operation succeeds.
+- The lists are read again when the terminal gets the focus, because files change
+  outside of Elo.
+- Windows overlap in small terminals and are side by side from 104 by 29 on.
+- Tests press keys and click on the real application over the real core, in
+  temporary directories. They look for text on the screen and for files on disk.
 
 ## Themes
 

@@ -58,8 +58,6 @@ func (a App) createInstance(text string, version instance.MinecraftVersion, load
 	if err != nil {
 		return err
 	}
-	version = cmp.Or(version, instance.UnknownVersion)
-	loader = cmp.Or(loader, instance.Vanilla)
 	if err := a.library().Create(name, version, loader); err != nil {
 		return err
 	}

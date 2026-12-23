@@ -1,8 +1,6 @@
 package widget
 
 import (
-	"image"
-
 	"charm.land/lipgloss/v2"
 
 	"github.com/3nderXP/elo/internal/tui/theme"
@@ -17,15 +15,13 @@ type Dialog struct {
 }
 
 func (d Dialog) Draw(palette theme.Palette, width int) Block {
-	window := Window{Title: d.Title, Size: image.Pt(width, 0), Focused: true, Fixed: true}
-	space := window.ContentSize().X
-	message := lipgloss.NewStyle().Width(space).Align(lipgloss.Center).Render(d.Message)
-	content := Stack(
-		Text(""),
-		Text(message),
-		Text(""),
-		Centered(space, Buttons(palette, d.Focused, d.Buttons...)),
-	)
-	window.Size = WindowSize(image.Pt(space, lipgloss.Height(content.Text)))
-	return window.Draw(palette, content)
+	return drawAround(palette, d.Title, width, func(width int) Block {
+		message := lipgloss.NewStyle().Width(width).Align(lipgloss.Center).Render(d.Message)
+		return Stack(
+			Text(""),
+			Text(message),
+			Text(""),
+			Centered(width, Buttons(palette, d.Focused, d.Buttons...)),
+		)
+	})
 }

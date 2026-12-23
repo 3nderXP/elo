@@ -8,6 +8,13 @@ var sampleButtons = []widget.Button{
 	{ID: "remove", Label: "Remove"},
 }
 
+var sampleForm = widget.Form{
+	Title:   "new instance",
+	Fields:  []widget.Field{{Label: "Name", Value: "cool-mine"}, {Label: "Mod loader", Value: "◂ fabric ▸"}},
+	Problem: "Instance 'cool-mine' already exists.",
+	Buttons: []widget.Button{{ID: confirmButton, Label: "Save"}, {ID: cancelButton, Label: "Cancel"}},
+}
+
 func sampleMenu() widget.List {
 	return widget.List{ID: menuList, Items: []widget.Item{
 		{Title: "Instances", Detail: "3"},

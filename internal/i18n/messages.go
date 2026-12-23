@@ -9,6 +9,7 @@ type Messages struct {
 	Setup        SetupMessages
 	Instances    InstanceMessages
 	Status       StatusMessages
+	Interface    InterfaceMessages
 	Errors       ErrorMessages
 }
 
@@ -123,6 +124,41 @@ type StateMessages struct {
 	Unmanaged        string
 }
 
+// InterfaceMessages has the text that only the interactive interface shows.
+type InterfaceMessages struct {
+	Instances string
+	Status    string
+	Theme     string
+	Help      string
+	Quit      string
+
+	Hints    string
+	Working  string
+	HelpText string
+	Done     string
+	Problem  string
+
+	Activate   string
+	Create     string
+	Deactivate string
+	Remove     string
+	Cancel     string
+	Accept     string
+	Save       string
+
+	NewInstance   string
+	NameField     string
+	VersionField  string
+	LoaderField   string
+	SetupTitle    string
+	SetupText     string
+	MinecraftPath string
+
+	EmptyLibrary         string
+	ConfirmRemoval       func(name string) string
+	ConfirmActiveRemoval func(name string) string
+}
+
 type ErrorMessages struct {
 	UnknownCommand      func(name string) string
 	UnexpectedArgument  func(argument string) string
@@ -133,6 +169,7 @@ type ErrorMessages struct {
 	MissingFlagValue    func(flag string) string
 	MissingFlag         func(flag string) string
 	NewlineInValue      string
+	TerminalNeeded      string
 	NotInitialized      string
 	AlreadyInitialized  func(home string) string
 	DirectoryNotFound   func(path string) string

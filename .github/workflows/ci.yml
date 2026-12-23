@@ -55,6 +55,7 @@ jobs:
           test_confirmation_is_required
           test_switch_releases_old_paths
           test_reset_requires_minecraft_directory
+          test_interactive_mode_requires_terminal
 
   bash:
     name: Bash

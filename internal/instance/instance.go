@@ -8,6 +8,11 @@ const (
 	Vanilla        Loader           = "vanilla"
 )
 
+// CommonLoaders returns the loaders to suggest. An instance accepts any other.
+func CommonLoaders() []Loader {
+	return []Loader{Vanilla, "fabric", "forge", "neoforge", "quilt"}
+}
+
 type (
 	Name             string
 	MinecraftVersion string

@@ -80,6 +80,14 @@ func (d *Desktop) Focus(id string) {
 	d.windows = append(slices.Delete(d.windows, i, i+1), window)
 }
 
+// Open brings a window to the top, even if it was closed or minimized.
+func (d *Desktop) Open(id string) {
+	d.Focus(id)
+	if i := slices.IndexFunc(d.windows, func(w *Window) bool { return w.ID == id }); i >= 0 {
+		d.windows[i].closed, d.windows[i].minimized = false, false
+	}
+}
+
 // FocusNext brings the window at the bottom to the top.
 func (d *Desktop) FocusNext() {
 	for _, window := range d.windows {

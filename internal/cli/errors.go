@@ -31,6 +31,11 @@ type confirmationNeededError struct {
 
 func (e confirmationNeededError) Error() string { return "confirmation needed: " + e.question }
 
+// terminalNeededError reports that the interactive interface has nowhere to open.
+type terminalNeededError struct{}
+
+func (terminalNeededError) Error() string { return "a terminal is needed" }
+
 type inconsistentError struct{}
 
 func (inconsistentError) Error() string { return "links do not match the records" }

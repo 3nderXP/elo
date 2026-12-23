@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/3nderXP/elo/internal/explain"
 	"github.com/3nderXP/elo/internal/i18n"
 	"github.com/3nderXP/elo/internal/instance"
 	"github.com/3nderXP/elo/internal/link"
@@ -26,6 +27,8 @@ type App struct {
 	Now      func() time.Time
 	Files    link.Files
 	Console  Console
+	// OpenInterface runs the interactive interface until the user leaves.
+	OpenInterface func() error
 }
 
 // Run executes one command and returns the process exit code.
@@ -44,7 +47,7 @@ func (a App) Run(args []string) int {
 		return exitFailure
 	}
 
-	for _, problem := range separate(err) {
+	for _, problem := range explain.Separate(err) {
 		fmt.Fprintln(a.Console.Stderr, a.Messages.Prefixes.Error, describe(problem, a.Messages))
 	}
 

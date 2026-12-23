@@ -171,6 +171,49 @@ is 1 when something does not match.`,
 			Unmanaged:        "unmanaged",
 		},
 	},
+	Interface: InterfaceMessages{
+		Instances: "Instances",
+		Status:    "Status",
+		Theme:     "Theme",
+		Help:      "Help",
+		Quit:      "Quit",
+
+		Hints:   "↑↓ choose · ←→ button · enter confirm · tab window · esc menu · q quit",
+		Working: "Working… keep this window open.",
+		HelpText: `An instance has its own mods, settings, and worlds.
+Activate one and open Minecraft in your usual launcher.
+Deactivate it to get your original files back.
+
+tab changes the window, and esc returns to the menu.
+- minimizes, + maximizes, x closes, and t changes the theme.
+The mouse works everywhere.`,
+		Done:    "Done!",
+		Problem: "Something went wrong",
+
+		Activate:   "Activate",
+		Create:     "New",
+		Deactivate: "Deactivate",
+		Remove:     "Remove",
+		Cancel:     "Cancel",
+		Accept:     "OK",
+		Save:       "Save",
+
+		NewInstance:   "New instance",
+		NameField:     "Name (letters, numbers, _ and -)",
+		VersionField:  "Minecraft version (optional)",
+		LoaderField:   "Mod loader (←→ to change)",
+		SetupTitle:    "Welcome to Elo",
+		SetupText:     "Where is your Minecraft directory? Nothing in it changes until you activate an instance.",
+		MinecraftPath: ".minecraft directory",
+
+		EmptyLibrary: "No instances yet. Choose New to create the first one.",
+		ConfirmRemoval: func(name string) string {
+			return fmt.Sprintf("Permanently remove instance '%s'?\nIts mods, settings, and worlds are deleted.", name)
+		},
+		ConfirmActiveRemoval: func(name string) string {
+			return fmt.Sprintf("Instance '%s' is active. Restore your original files and permanently remove it?\nIts mods, settings, and worlds are deleted.", name)
+		},
+	},
 	Errors: ErrorMessages{
 		UnknownCommand: func(name string) string {
 			return "Unknown command: " + name
@@ -196,6 +239,7 @@ is 1 when something does not match.`,
 		MissingFlag: func(flag string) string {
 			return fmt.Sprintf("Provide %s.", flag)
 		},
+		TerminalNeeded: "Interactive mode requires a terminal. Run 'elo help' to see the commands.",
 		NewlineInValue: "Configuration values cannot contain newlines.",
 		NotInitialized: "Elo is not initialized. Run 'elo init --minecraft-path <path>'.",
 		AlreadyInitialized: func(home string) string {

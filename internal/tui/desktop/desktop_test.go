@@ -90,6 +90,18 @@ func TestControlsWork(t *testing.T) {
 	}
 }
 
+func TestOpenBringsAnyWindowBack(t *testing.T) {
+	for name, hide := range map[string]func(*Desktop){"closed": (*Desktop).Close, "minimized": (*Desktop).Minimize} {
+		desktop := newDesktop()
+		hide(desktop)
+		desktop.Focus("back")
+		desktop.Open("front")
+		if heights := desktop.heights(); desktop.Focused() != "front" || heights[len(heights)-1] != 10 {
+			t.Errorf("%s: focused = %q, heights = %v", name, desktop.Focused(), heights)
+		}
+	}
+}
+
 func TestActionsWithoutWindows(t *testing.T) {
 	desktop := newDesktop()
 	desktop.Close()

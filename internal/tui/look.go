@@ -18,8 +18,8 @@ type look struct {
 	landscape *lipgloss.Canvas // nil when the terminal has too few colors
 }
 
-func newLook() look {
-	return look{theme: theme.All()[0], profile: colorprofile.TrueColor}
+func newLook(chosen theme.Theme) look {
+	return look{theme: chosen, profile: colorprofile.TrueColor}
 }
 
 func (l *look) palette() theme.Palette { return l.theme.PaletteFor(l.profile) }
@@ -34,14 +34,11 @@ func (l *look) adaptTo(profile colorprofile.Profile) {
 	l.drawLandscape()
 }
 
-func (l *look) useNextTheme() {
-	themes := theme.All()
-	for i, candidate := range themes {
-		if candidate.Name == l.theme.Name {
-			l.theme = themes[(i+1)%len(themes)]
-			break
-		}
+func (l *look) use(chosen theme.Theme) {
+	if chosen.Name == l.theme.Name {
+		return
 	}
+	l.theme = chosen
 	l.drawLandscape()
 }
 

@@ -120,3 +120,8 @@ type IncompleteError struct {
 
 func (e IncompleteError) Error() string { return "incomplete: " + e.Cause.Error() }
 func (e IncompleteError) Unwrap() error { return e.Cause }
+
+// StillManagingError means that the original files must be restored first.
+type StillManagingError struct{}
+
+func (StillManagingError) Error() string { return "the current directory is still managed" }

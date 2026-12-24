@@ -44,3 +44,12 @@ func sampleTable() widget.Table {
 		},
 	}
 }
+
+const sampleTiles = 5
+
+var sampleTabs = widget.Tabs{Items: []widget.TabItem{{Symbol: "◐", Label: "Appearance"}, {Symbol: "▤", Label: "Minecraft"}, {Symbol: "?", Label: "About"}}}
+
+var sampleOptions = []widget.Option{
+	{Label: "Theme", Purpose: "Colors and landscape", Value: "Overworld"},
+	{Label: "Animations", Purpose: "Windows that grow and slide", Value: "On"},
+}

@@ -22,11 +22,11 @@ func newInstanceForm(messages i18n.Messages, run operations) *form {
 	created := &form{
 		title: text.NewInstance,
 		fields: []field{
-			newTextField(description{name: text.NameField}, ""),
+			newTextField(description{text.NameField, tips.Name}, ""),
 			newTextField(description{text.VersionField, tips.Version}, ""),
 			&choiceField{description: description{text.LoaderField, tips.Loader}, options: loaders},
 		},
-		buttons: []widget.Button{{ID: acceptButton, Label: text.Save}, {ID: cancelButton, Label: text.Cancel}},
+		buttons: []widget.Button{{ID: acceptButton, Symbol: acceptSymbol, Label: text.Save}, {ID: cancelButton, Label: text.Cancel}},
 		submit: func(values []string) tea.Cmd {
 			name, version, loader := strings.TrimSpace(values[0]), strings.TrimSpace(values[1]), values[2]
 			return run.create(name, instance.MinecraftVersion(version), instance.Loader(loader))
@@ -42,7 +42,7 @@ func newSetupForm(messages i18n.Messages, suggestedPath string, run operations) 
 		title:        text.SetupTitle,
 		introduction: text.SetupText,
 		fields:       []field{newTextField(description{text.MinecraftPath, messages.Tips.MinecraftPath}, suggestedPath)},
-		buttons:      []widget.Button{{ID: acceptButton, Label: text.Save}, {ID: cancelButton, Label: text.Quit}},
+		buttons:      []widget.Button{{ID: acceptButton, Symbol: acceptSymbol, Label: text.Save}, {ID: cancelButton, Label: text.Quit}},
 		submit:       func(values []string) tea.Cmd { return run.initialize(strings.TrimSpace(values[0])) },
 		leave:        tea.Quit,
 	}
@@ -50,11 +50,17 @@ func newSetupForm(messages i18n.Messages, suggestedPath string, run operations) 
 	return created
 }
 
+func newFolderForm(text i18n.Messages, run operations, current string) *form {
+	return newForm(text.Settings.ChangeDirectory, text.Interface.Save, text.Interface.Cancel, func(values []string) tea.Cmd {
+		return run.changeMinecraft(typedPath(values[0]))
+	}, newTextField(description{text.Settings.DirectoryField, text.Tips.MinecraftPath}, current))
+}
+
 func newForm(title string, accept, cancel string, submit func(values []string) tea.Cmd, fields ...field) *form {
 	created := &form{
 		title:   title,
 		fields:  fields,
-		buttons: []widget.Button{{ID: acceptButton, Label: accept}, {ID: cancelButton, Label: cancel}},
+		buttons: []widget.Button{{ID: acceptButton, Symbol: acceptSymbol, Label: accept}, {ID: cancelButton, Label: cancel}},
 		submit:  submit,
 	}
 	created.focus(0)
@@ -72,7 +78,7 @@ func newPackFileForm(text i18n.Messages, run operations, target instance.Name) *
 	}
 	return newForm(text.Interface.Import, text.Workshop.Continue, text.Interface.Cancel, func(values []string) tea.Cmd {
 		return run.importPack(strings.TrimSpace(values[0]), packSource{file: typedPath(values[1])})
-	}, newTextField(description{name: text.Interface.NameField}, ""), path)
+	}, newTextField(description{text.Interface.NameField, text.Tips.Name}, ""), path)
 }
 
 // typedPath accepts what a terminal writes when a file is dropped on it.
@@ -88,7 +94,7 @@ func typedPath(text string) string {
 func newImportForm(text i18n.Messages, run operations, chosen addon.Result) *form {
 	return newForm(chosen.Name, text.Workshop.Continue, text.Interface.Cancel, func(values []string) tea.Cmd {
 		return run.importPack(strings.TrimSpace(values[0]), packSource{project: chosen.ID, name: chosen.Name})
-	}, newTextField(description{name: text.Interface.NameField}, chosen.Slug))
+	}, newTextField(description{text.Interface.NameField, text.Tips.Name}, chosen.Slug))
 }
 
 func newShaderForm(text i18n.Messages, run operations, order addon.Order) *form {

@@ -131,6 +131,8 @@ func (a *App) hint() string {
 		return text.DialogHints
 	case a.desktop.Focused() == "":
 		return text.HomeHints
+	case a.desktop.Focused() == instancesWindow:
+		return text.InstancesHints
 	}
 	if _, isDivided := a.panels[a.desktop.Focused()].(divided); isDivided {
 		return text.AreaHints

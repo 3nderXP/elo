@@ -9,10 +9,12 @@ import (
 	"github.com/3nderXP/elo/internal/tui/theme"
 )
 
-// Cursor is a position in a sequence of rows that may not fit on the screen.
+// Cursor is a position in a sequence of items that may not fit on the screen. Some
+// widgets put several items in each row.
 type Cursor struct {
 	Scroll
 	position int
+	columns  int
 	// isFollowed brings the position into view the next time that it is drawn. The mouse
 	// may leave it outside of the view.
 	isFollowed bool
@@ -27,19 +29,32 @@ func (c *Cursor) MoveTo(position, total int) {
 
 func (c *Cursor) MoveBy(delta, total int) { c.MoveTo(c.position+delta, total) }
 
-func (c *Cursor) isVisible() bool { return c.position >= c.first && c.position < c.End() }
+// MoveRows keeps the column, and stays where there is no such row.
+func (c *Cursor) MoveRows(rows, total int) {
+	columns := max(1, c.columns)
+	last := (total - 1) / columns
+	row := max(0, min(c.row()+rows, last))
+	c.MoveTo(row*columns+c.position%columns, total)
+}
 
-// fit is called for every drawing, because only then is the space known.
-func (c *Cursor) fit(total, visible int) {
+func (c *Cursor) row() int { return c.position / max(1, c.columns) }
+
+func (c *Cursor) isVisible() bool { return c.row() >= c.first && c.row() < c.End() }
+
+func (c *Cursor) fit(total, visible int) { c.fitColumns(total, visible, 1) }
+
+// fitColumns is called for every drawing, because only then is the space known.
+func (c *Cursor) fitColumns(total, visible, columns int) {
 	c.isFollowed = c.isFollowed || c.isVisible()
+	c.columns = columns
 	c.position = max(0, min(c.position, total-1))
-	c.Scroll.fit(total, visible)
+	c.Scroll.fit((total+columns-1)/columns, visible)
 	if !c.isFollowed {
 		return
 	}
 	c.isFollowed = false
-	c.to(min(c.first, c.position))
-	c.to(max(c.first, c.position-visible+1))
+	c.to(min(c.first, c.row()))
+	c.to(max(c.first, c.row()-visible+1))
 }
 
 // drawRows draws the visible rows, the selected one, and a scroll bar when

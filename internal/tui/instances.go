@@ -5,10 +5,10 @@ import (
 	"image"
 	"slices"
 	"strconv"
-	"strings"
 
 	"charm.land/lipgloss/v2"
 
+	"github.com/3nderXP/elo/internal/addon"
 	"github.com/3nderXP/elo/internal/explain"
 	"github.com/3nderXP/elo/internal/i18n"
 	"github.com/3nderXP/elo/internal/instance"
@@ -25,15 +25,21 @@ const (
 	openButton       = "open"
 	importFileButton = "import-file"
 	removeButton     = "remove"
+	findPackButton   = "find-pack"
 
-	// Below this width there is space only for the list.
-	widthForDetails = 54
-	listWidth       = 30
-	panelGap        = 3
+	instanceDetailsWidth = 42
 )
 
-// instancesPanel has the list on the left and, on the right, what the selected
-// instance has. The buttons change with the selection.
+// Areas of the instances that take the focus.
+const (
+	toolsArea = iota
+	libraryArea
+	detailsArea
+	libraryAreas
+)
+
+// instancesPanel is the library: the instances as tiles, what can be added to it above
+// them, and the selected one beside them.
 type instancesPanel struct {
 	text      i18n.Messages
 	run       operations
@@ -41,11 +47,13 @@ type instancesPanel struct {
 	instances []listedInstance
 	problem   string
 	cursor    widget.Cursor
+	area      int
+	tool      int
 	button    int
 }
 
 func newInstancesPanel(text i18n.Messages, run operations, icons *icons) *instancesPanel {
-	return &instancesPanel{text: text, run: run, icons: icons}
+	return &instancesPanel{text: text, run: run, icons: icons, area: libraryArea}
 }
 
 func (p *instancesPanel) show(data loaded) {
@@ -77,26 +85,50 @@ func (p *instancesPanel) selectInstance(name instance.Name) {
 	}
 }
 
-func (p *instancesPanel) buttons() []widget.Button {
+// tools do not depend on what is selected.
+func (p *instancesPanel) tools() []widget.Button {
 	text := p.text.Interface
-	create := widget.Button{ID: createButton, Label: text.Create}
-	importFile := widget.Button{ID: importFileButton, Label: text.Import}
-	if len(p.instances) == 0 {
-		return []widget.Button{create, importFile}
+	return []widget.Button{
+		{ID: createButton, Symbol: createSymbol, Label: text.Create},
+		{ID: findPackButton, Symbol: searchSymbol, Label: text.FindModpack},
+		{ID: importFileButton, Symbol: fileSymbol, Label: text.Import},
 	}
-	first := widget.Button{ID: activateButton, Label: text.Activate}
-	if p.selected().Active {
-		first = widget.Button{ID: deactivateButton, Label: text.Deactivate}
-	}
-	return []widget.Button{first, {ID: openButton, Label: text.Open}, create, importFile, {ID: removeButton, Label: text.Remove}}
 }
+
+// buttons act on the selected instance.
+func (p *instancesPanel) buttons() []widget.Button {
+	if len(p.instances) == 0 {
+		return nil
+	}
+	text := p.text.Interface
+	first := widget.Button{ID: activateButton, Symbol: activateSymbol, Label: text.Activate}
+	if p.selected().Active {
+		first = widget.Button{ID: deactivateButton, Symbol: deactivateSymbol, Label: text.Deactivate}
+	}
+	return []widget.Button{
+		first,
+		{ID: openButton, Symbol: openSymbol, Label: text.Open},
+		{ID: removeButton, Symbol: closeSymbol, Label: text.Remove},
+	}
+}
+
+func (p *instancesPanel) areas() (focused, total int) { return p.area, libraryAreas }
+
+func (p *instancesPanel) focus(area int) { p.area = area }
 
 func (p *instancesPanel) tip() tip {
 	tips := p.text.Tips
-	return tipOfButton(p.buttons(), p.button, map[string]string{
-		activateButton: tips.Activate, deactivateButton: tips.Deactivate, openButton: tips.Open,
-		createButton: tips.Create, importFileButton: tips.Import, removeButton: tips.RemoveInstance,
-	})
+	switch p.area {
+	case toolsArea:
+		return tipOfButton(p.tools(), p.tool, map[string]string{
+			createButton: tips.Create, findPackButton: tips.FindModpack, importFileButton: tips.Import,
+		})
+	case detailsArea:
+		return tipOfButton(p.buttons(), p.button, map[string]string{
+			activateButton: tips.Activate, deactivateButton: tips.Deactivate, openButton: tips.Open, removeButton: tips.RemoveInstance,
+		})
+	}
+	return tip{title: p.text.Interface.Instances, text: tips.Instances + "\n\n" + tips.Activate}
 }
 
 func (p *instancesPanel) focusButton(position int) {
@@ -104,130 +136,238 @@ func (p *instancesPanel) focusButton(position int) {
 }
 
 func (p *instancesPanel) draw(palette theme.Palette, size image.Point, focused bool) widget.Block {
-	focusedButton := -1
-	if focused {
-		focusedButton = p.button
-	}
-	buttons := widget.Buttons(palette, widget.ShapeFor(size.Y), focusedButton, p.buttons()...)
-	above := image.Pt(size.X, max(0, size.Y-lipgloss.Height(buttons.Text)-1))
-	content := p.drawContent(palette, above, focused)
-	content.Text = lipgloss.NewStyle().Height(above.Y).MaxHeight(max(1, above.Y)).Render(content.Text)
-	return widget.Stack(content, widget.Text(""), buttons)
+	tools := p.drawTools(palette, size, focused)
+	const gap = 1
+	below := image.Pt(size.X, max(0, size.Y-lipgloss.Height(tools.Text)-gap))
+	return widget.Stack(tools, widget.Text(""), p.drawLibrary(palette, below, focused))
 }
 
-func (p *instancesPanel) drawContent(palette theme.Palette, size image.Point, focused bool) widget.Block {
-	paragraph := lipgloss.NewStyle().Width(size.X)
-	if p.problem != "" {
-		return widget.Text(paragraph.Foreground(palette.Alert).Render(p.problem))
+func (p *instancesPanel) drawTools(palette theme.Palette, size image.Point, focused bool) widget.Block {
+	position := -1
+	if focused && p.area == toolsArea {
+		position = p.tool
 	}
-	if len(p.instances) == 0 {
-		return widget.Text(paragraph.Foreground(palette.Muted).Render(p.text.Interface.EmptyLibrary))
+	tools := p.tools()
+	block := widget.Buttons(palette, shapeForTools(size.Y), position, tools...)
+	if lipgloss.Width(block.Text) <= size.X {
+		return block
 	}
-	if size.X < widthForDetails {
-		return p.drawList(palette, size, focused)
+	for i := range tools {
+		tools[i].Label = ""
 	}
-	return widget.Row(panelGap,
-		p.drawList(palette, image.Pt(listWidth, size.Y), focused),
-		p.drawDetails(palette, size.X-listWidth-panelGap),
+	return widget.Buttons(palette, shapeForTools(size.Y), position, tools...)
+}
+
+// shapeForTools leaves the height of a small window for the content.
+func shapeForTools(height int) widget.Shape {
+	const enough = 26
+	if height < enough {
+		return widget.Flat
+	}
+	return widget.Tall
+}
+
+func (p *instancesPanel) drawLibrary(palette theme.Palette, size image.Point, focused bool) widget.Block {
+	if len(p.instances) == 0 || size.X < widthForAreas && p.area != detailsArea {
+		return p.drawInstances(palette, size, focused)
+	}
+	if size.X < widthForAreas {
+		return p.drawDetails(palette, size, focused)
+	}
+	const gap = 1
+	details := min(instanceDetailsWidth, size.X/2)
+	return widget.Row(gap,
+		p.drawInstances(palette, image.Pt(size.X-details-gap, size.Y), focused),
+		p.drawDetails(palette, image.Pt(details, size.Y), focused),
 	)
 }
 
-func (p *instancesPanel) drawList(palette theme.Palette, size image.Point, focused bool) widget.Block {
-	if cards, icon, fits := p.icons.cards(instanceList, size.Y, mediumIcon, smallIcon); fits {
-		return p.drawCards(palette, cards, icon, size, focused)
+func (p *instancesPanel) drawInstances(palette theme.Palette, size image.Point, focused bool) widget.Block {
+	focused = focused && p.area == libraryArea
+	area := widget.Area{
+		ID: areaTarget, Index: libraryArea,
+		Title: p.text.Interface.Library(len(p.instances)), Size: size, Focused: focused,
+	}
+	space := area.ContentSize()
+	paragraph := lipgloss.NewStyle().Width(space.X)
+	if p.problem != "" {
+		return area.Draw(palette, widget.Text(paragraph.Foreground(palette.Alert).Render(p.problem)))
+	}
+	if len(p.instances) == 0 {
+		return area.Draw(palette, widget.Text(paragraph.Foreground(palette.Muted).Render(p.text.Interface.EmptyLibrary)))
+	}
+	if grid, fits := p.icons.grid(instanceList, make([]widget.Tile, len(p.instances)), space); fits {
+		return area.Draw(palette, p.fill(palette, grid).Draw(palette, space, focused))
 	}
 	list := widget.List{ID: instanceList, Cursor: &p.cursor}
 	for _, listed := range p.instances {
-		marker := "  "
-		if listed.Active {
-			marker = "● "
-		}
-		list.Items = append(list.Items, widget.Item{Title: marker + string(listed.Name), Detail: string(listed.MinecraftVersion)})
+		list.Items = append(list.Items, widget.Item{Title: p.marked(listed) + string(listed.Name), Detail: string(listed.MinecraftVersion)})
 	}
-	return list.Draw(palette, size, focused)
+	return area.Draw(palette, list.Draw(palette, space, focused))
 }
 
-func (p *instancesPanel) drawCards(palette theme.Palette, cards widget.Cards, icon, size image.Point, focused bool) widget.Block {
-	cards.Cursor = &p.cursor
-	for _, listed := range p.instances {
-		card := widget.Card{
-			Picture: p.icons.draw(palette, portraitOf(listed.Instance), icon).Text,
-			Title:   string(listed.Name),
-			Text:    strings.TrimSpace(string(listed.MinecraftVersion) + " " + string(listed.Loader)),
-		}
-		if listed.Active {
-			card.Detail = "●"
-		}
-		cards.Items = append(cards.Items, card)
+func (p *instancesPanel) marked(listed listedInstance) string {
+	if listed.Active {
+		return activateSymbol + " "
 	}
-	return cards.Draw(palette, size, focused)
+	return ""
 }
 
-func (p *instancesPanel) drawDetails(palette theme.Palette, width int) widget.Block {
-	selected, text := p.selected(), p.text.Interface
-	status := lipgloss.NewStyle().Foreground(palette.Muted).Render(text.Inactive)
-	if selected.Active {
-		status = lipgloss.NewStyle().Foreground(palette.Accent).Render("● " + text.Active)
+func (p *instancesPanel) fill(palette theme.Palette, grid widget.Grid) widget.Grid {
+	grid.Cursor = &p.cursor
+	for i, listed := range p.instances {
+		grid.Items[i] = widget.Tile{
+			Picture: p.icons.picture(palette, portraitOf(listed.Instance), grid.Picture),
+			Title:   p.marked(listed) + string(listed.Name),
+			Detail:  targetOf(listed.Instance),
+		}
 	}
-	facts := widget.Facts{
-		{Label: text.VersionLabel, Value: string(cmp.Or(selected.MinecraftVersion, "-"))},
-		{Label: text.LoaderLabel, Value: string(cmp.Or(selected.Loader, "-"))},
-		{Label: text.ModsLabel, Value: strconv.Itoa(selected.contents.Mods)},
-		{Label: text.ResourcePacksLabel, Value: strconv.Itoa(selected.contents.ResourcePacks)},
-		{Label: text.ShadersLabel, Value: strconv.Itoa(selected.contents.Shaders)},
-		{Label: text.WorldsLabel, Value: strconv.Itoa(selected.contents.Worlds)},
+	return grid
+}
+
+// targetOf leaves out what is not known.
+func targetOf(listed instance.Instance) string {
+	version, loader := string(listed.MinecraftVersion), string(listed.Loader)
+	if version == "" || version == unknownVersion {
+		return loader
 	}
-	name := lipgloss.NewStyle().Bold(true).MaxWidth(width).Render(string(selected.Name))
-	heading := widget.Stack(widget.Text(name), widget.Text(status))
-	if p.icons.areShown() {
-		heading = widget.Row(2, p.icons.draw(palette, portraitOf(selected.Instance), mediumIcon), heading)
+	return version + " · " + loader
+}
+
+const unknownVersion = "unknown"
+
+func (p *instancesPanel) drawDetails(palette theme.Palette, size image.Point, focused bool) widget.Block {
+	selected := p.selected()
+	focused = focused && p.area == detailsArea
+	area := widget.Area{ID: areaTarget, Index: detailsArea, Title: string(selected.Name), Size: size, Focused: focused}
+	space := area.ContentSize()
+	position := -1
+	if focused {
+		position = p.button
 	}
-	return widget.Stack(heading, widget.Text(""), facts.Draw(palette, width))
+	facts := factsOf(selected, p.text, palette, space.X)
+	shape := shapeForTools(size.Y)
+	buttons := widget.Column(palette, shape, space.X, position, p.buttons()...)
+	const gaps = 2
+	left := image.Pt(space.X, space.Y-lipgloss.Height(buttons.Text)-lipgloss.Height(facts.Text)-gaps)
+	content := facts
+	if icon, fits := p.icons.largest(left); fits {
+		picture := p.icons.draw(palette, portraitOf(selected.Instance), icon)
+		content = widget.Stack(widget.Centered(space.X, picture), widget.Text(""), facts)
+	}
+	return area.Draw(palette, aboveButtons(content, buttons, space.Y))
+}
+
+// factsOf describes an instance in every window that shows one.
+func factsOf(listed listedInstance, messages i18n.Messages, palette theme.Palette, width int) widget.Block {
+	text := messages.Interface
+	situation := lipgloss.NewStyle().Foreground(palette.Muted).Render(deactivateSymbol + " " + text.Inactive)
+	if listed.Active {
+		situation = lipgloss.NewStyle().Foreground(palette.Accent).Render(activateSymbol + " " + text.Active)
+	}
+	return widget.Facts{
+		{Label: text.SituationLabel, Value: situation},
+		{Label: text.VersionLabel, Value: string(cmp.Or(listed.MinecraftVersion, "-"))},
+		{Label: text.LoaderLabel, Value: string(cmp.Or(listed.Loader, "-"))},
+		{Label: text.ModsLabel, Value: strconv.Itoa(listed.contents.Mods)},
+		{Label: text.ResourcePacksLabel, Value: strconv.Itoa(listed.contents.ResourcePacks)},
+		{Label: text.ShadersLabel, Value: strconv.Itoa(listed.contents.Shaders)},
+		{Label: text.WorldsLabel, Value: strconv.Itoa(listed.contents.Worlds)},
+	}.Draw(palette, width)
 }
 
 func (p *instancesPanel) press(key string) response {
+	shortcuts := map[string]string{"n": createButton, "o": openButton, "a": p.switchButton(), "delete": removeButton}
+	if button, found := shortcuts[key]; found {
+		return p.choose(button)
+	}
+	switch p.area {
+	case toolsArea:
+		return p.pressOnTools(key)
+	case detailsArea:
+		return p.pressOnDetails(key)
+	}
 	switch key {
-	case "up":
-		p.moveBy(-1)
-	case "down":
-		p.moveBy(1)
 	case "left":
-		p.focusButton(p.button - 1)
+		p.moveBy(-1)
 	case "right":
-		p.focusButton(p.button + 1)
+		p.moveBy(1)
 	case "enter":
-		return p.choose(p.buttons()[p.button].ID)
-	case "delete":
-		return p.choose(removeButton)
-	case "n":
-		return p.choose(createButton)
-	case "o":
-		return p.choose(openButton)
+		return p.open()
+	}
+	if rows, vertical := rowsOf(key); vertical {
+		p.cursor.MoveRows(rows, len(p.instances))
 	}
 	return response{}
 }
 
-func (p *instancesPanel) moveBy(rows int) {
-	p.cursor.MoveBy(rows, len(p.instances))
+// switchButton is what the first button does at this moment.
+func (p *instancesPanel) switchButton() string {
+	if p.selected().Active {
+		return deactivateButton
+	}
+	return activateButton
+}
+
+// open starts the library of a new user with its first instance.
+func (p *instancesPanel) open() response {
+	if len(p.instances) == 0 {
+		return p.choose(createButton)
+	}
+	return p.choose(openButton)
+}
+
+func (p *instancesPanel) pressOnTools(key string) response {
+	switch key {
+	case "left":
+		p.tool = max(0, p.tool-1)
+	case "right":
+		p.tool = min(len(p.tools())-1, p.tool+1)
+	case "down":
+		p.area = libraryArea
+	case "enter":
+		return p.choose(p.tools()[p.tool].ID)
+	}
+	return response{}
+}
+
+func (p *instancesPanel) pressOnDetails(key string) response {
+	switch key {
+	case "up":
+		p.focusButton(p.button - 1)
+	case "down":
+		p.focusButton(p.button + 1)
+	case "left":
+		p.area = libraryArea
+	case "enter":
+		if buttons := p.buttons(); len(buttons) > 0 {
+			return p.choose(buttons[p.button].ID)
+		}
+	}
+	return response{}
+}
+
+func (p *instancesPanel) moveBy(items int) {
+	p.cursor.MoveBy(items, len(p.instances))
 }
 
 func (p *instancesPanel) click(target widget.Target) response {
-	if target.ID == instanceList {
+	switch target.ID {
+	case areaTarget:
+		p.area = target.Index
+		return response{}
+	case instanceList:
+		p.area = libraryArea
 		p.cursor.MoveTo(target.Index, len(p.instances))
 		return response{}
 	}
-	position := slices.IndexFunc(p.buttons(), func(button widget.Button) bool { return button.ID == target.ID })
-	if position < 0 {
-		return response{}
-	}
-	p.focusButton(position)
 	return p.choose(target.ID)
 }
 
 // doubleClick opens an instance, as in any file manager.
 func (p *instancesPanel) doubleClick(target widget.Target) response {
 	if target.ID != instanceList {
-		return response{}
+		return p.click(target)
 	}
 	p.cursor.MoveTo(target.Index, len(p.instances))
 	return p.choose(openButton)
@@ -239,6 +379,8 @@ func (p *instancesPanel) choose(button string) response {
 		return response{overlay: newInstanceForm(p.text, p.run)}
 	case importFileButton:
 		return response{overlay: newPackFileForm(p.text, p.run, "")}
+	case findPackButton:
+		return response{effect: browse(browseRequested{kind: addon.Modpack})}
 	}
 	selected := p.selected().Name
 	if selected == "" {

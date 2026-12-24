@@ -25,3 +25,25 @@ func TestDetect(t *testing.T) {
 		})
 	}
 }
+
+func TestChoose(t *testing.T) {
+	system := map[string]string{"LANG": "en_US.UTF-8"}
+	forced := map[string]string{"ELO_LANG": "en", "LANG": "pt_BR.UTF-8"}
+	tests := map[string]struct {
+		environment map[string]string
+		saved       string
+		want        Language
+	}{
+		"saved wins over the system":   {system, "pt-BR", BrazilianPortuguese},
+		"nothing saved":                {system, "", English},
+		"ELO_LANG wins over the saved": {forced, "pt-BR", English},
+	}
+	for name, test := range tests {
+		t.Run(name, func(t *testing.T) {
+			getenv := func(variable string) string { return test.environment[variable] }
+			if got := Choose(getenv, test.saved); got != test.want {
+				t.Errorf("got %q, want %q", got, test.want)
+			}
+		})
+	}
+}

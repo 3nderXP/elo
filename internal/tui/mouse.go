@@ -118,6 +118,9 @@ func (a *App) click(point image.Point) tea.Cmd {
 	if target.ID == widget.TipButton {
 		return a.follow(a.openTip())
 	}
+	if target.ID == activeCard {
+		return a.openInstance(a.data.status.Active)
+	}
 	return a.follow(a.home.click(target))
 }
 

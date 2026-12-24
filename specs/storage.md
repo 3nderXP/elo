@@ -14,7 +14,10 @@
 line and are parsed as data. Values cannot contain newlines.
 
 `config.conf` stores `MINECRAFT_PATH`, `ACTIVE_INSTANCE`, `MANAGED_FOLDERS`,
-and `PREFERRED_PROVIDER`. `state.conf` stores `LINKED_<folder>` and
+and `PREFERRED_PROVIDER`, and the preferences `LANGUAGE` (a code, empty for the
+language of the system), `THEME`, `ANIMATIONS`, and `ICONS` (`on` or `off`). A missing
+or unknown preference has its default. `MINECRAFT_PATH` changes only while no instance
+is active and nothing is linked or backed up. `state.conf` stores `LINKED_<folder>` and
 `ORIGINAL_<folder>`, whose values are `backed_up`, `absent`, or `removed`.
 
 `addons.conf` records provider/project IDs plus slug, display name, resolved

@@ -53,6 +53,9 @@ func New(animated bool, windows ...*Window) *Desktop {
 	return &Desktop{animated: animated, windows: windows}
 }
 
+// Animate turns the animations on or off.
+func (d *Desktop) Animate(isOn bool) { d.animated = isOn }
+
 func (d *Desktop) Resize(size image.Point) { d.size = size }
 
 // Place suggests an area for a window. One that the user arranged stays where it

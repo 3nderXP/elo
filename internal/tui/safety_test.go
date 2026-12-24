@@ -46,8 +46,8 @@ func TestTargetRemovedOutsideKeepsAValidButton(t *testing.T) {
 	u := newUserWith(t, "pack")
 	u.shop.publishPack(t, "a.jar")
 	u.openInstance()
-	u.press("down", "enter", "tab", "left", "down", "right")
-	u.requireSees("▸ Add to instance ◂")
+	u.press("down", "enter", "shift+tab", "left", "down", "right")
+	u.requireSees("↓ Add to instance")
 	if err := u.core.Library.Remove("pack"); err != nil {
 		t.Fatal(err)
 	}
@@ -67,7 +67,7 @@ func TestOnlyTheLastLoadCounts(t *testing.T) {
 	if u.app.opening.opened.Name != "small" {
 		t.Errorf("the window shows %q", u.app.opening.opened.Name)
 	}
-	u.requireSees("What to do")
+	u.requireSees("Actions")
 }
 
 func TestNothingActsOnThePreviousInstance(t *testing.T) {
@@ -85,7 +85,7 @@ func TestModpackDownloadCanBeCancelled(t *testing.T) {
 		t.Run(key, func(t *testing.T) {
 			u := newUserWith(t)
 			u.shop.publishPack(t, "a.jar")
-			u.press("down", "enter", "tab", "left", "down", "enter")
+			u.press("down", "enter", "shift+tab", "left", "down", "enter")
 			u.shop.isSlow = true
 			u.whileWorking = func() {
 				u.requireSees("Downloading", "ADVENTURE")
@@ -105,7 +105,7 @@ func TestModpackDownloadCanBeCancelled(t *testing.T) {
 func TestLeavingWithAQuestionDeletesTheModpack(t *testing.T) {
 	u := newUserWith(t)
 	u.shop.publishPack(t, "a.jar")
-	u.press("down", "enter", "tab", "left", "down", "enter", "enter", "enter")
+	u.press("down", "enter", "shift+tab", "left", "down", "enter", "enter", "enter")
 	u.requireSees("Files to download: 1")
 	u.press("ctrl+c")
 	u.app.run.work.end()
@@ -129,7 +129,7 @@ func TestLeavingWaitsForWhatJustStarted(t *testing.T) {
 
 func TestRepeatedSearchShowsEachResultOnce(t *testing.T) {
 	u := newUserWith(t)
-	first := u.app.browser.open("")
+	first := u.app.browser.open(browseRequested{})
 	second := u.app.browser.search()
 	u.do(second)
 	u.do(first)
@@ -143,7 +143,7 @@ func TestFailedPageKeepsTheResults(t *testing.T) {
 	for i := range 45 {
 		u.shop.publish(addon.ResourcePack, fmt.Sprintf("textures%02d", i), fmt.Sprintf("textures%02d.zip", i))
 	}
-	u.press("down", "enter", "tab", "right", "down")
+	u.press("down", "enter", "shift+tab", "right", "down")
 	u.shop.problem = errors.New("no connection")
 	u.press("pgdown", "pgdown")
 	u.requireSees("no connection", "Results (20 of 45)", "TEXTURES19")
@@ -200,7 +200,7 @@ func TestCleanupTellsWhatStays(t *testing.T) {
 	u.press("enter")
 	u.openInstance()
 	u.press("tab", "delete", "left", "enter", "esc")
-	u.requireSees("Dependency that no addon needs anymore.")
+	u.requireSees("It came with another addon")
 	if err := os.WriteFile(u.path("pack", "mods/api.jar"), []byte("changed"), 0o644); err != nil {
 		t.Fatal(err)
 	}

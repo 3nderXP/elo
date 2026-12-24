@@ -4,7 +4,6 @@ import (
 	"cmp"
 	"image"
 	"slices"
-	"strconv"
 	"strings"
 
 	tea "charm.land/bubbletea/v2"
@@ -30,10 +29,14 @@ const (
 	widthForAreas  = 70
 	heightForAreas = 16
 
-	factsHeight   = 10
-	detailsHeight = 10
-	heightForIcon = 25
-	sideWidth     = 33
+	// A larger one has the selected addon beside the list, and not below it.
+	widthForColumns = 128
+
+	factsHeight       = 9
+	detailsHeight     = 12
+	installedIcon     = 5 // rows; modpacks have many addons
+	sideWidth         = 36
+	addonDetailsWidth = 44
 )
 
 // Areas of the window of an instance that take the focus.
@@ -57,6 +60,7 @@ type instancePanel struct {
 }
 
 type action struct {
+	symbol string
 	label  string
 	tip    string
 	choose func() response
@@ -106,19 +110,19 @@ func (p *instancePanel) actionsOfInstance() []action {
 	operation := func(work tea.Cmd) func() response {
 		return func() response { return response{operation: work} }
 	}
-	first := action{text.Interface.Activate, tips.Activate, operation(p.run.activate(name))}
+	first := action{activateSymbol, text.Interface.Activate, tips.Activate, operation(p.run.activate(name))}
 	if p.opened.Active {
-		first = action{text.Interface.Deactivate, tips.Deactivate, operation(p.run.deactivate)}
+		first = action{deactivateSymbol, text.Interface.Deactivate, tips.Deactivate, operation(p.run.deactivate)}
 	}
 	return []action{
 		first,
-		{text.Workshop.AddAddons, tips.AddAddons, func() response { return response{effect: browse(name)} }},
-		{text.Workshop.AddModpackFile, tips.AddModpackFile, func() response { return response{overlay: newPackFileForm(text, p.run, name)} }},
-		{text.Workshop.ChangeVersion, tips.ChangeVersion, func() response {
+		{createSymbol, text.Workshop.AddAddons, tips.AddAddons, func() response { return response{effect: browse(browseRequested{target: name})} }},
+		{fileSymbol, text.Workshop.AddModpackFile, tips.AddModpackFile, func() response { return response{overlay: newPackFileForm(text, p.run, name)} }},
+		{repeatSymbol, text.Workshop.ChangeVersion, tips.ChangeVersion, func() response {
 			return response{overlay: newVersionForm(text, p.run, p.opened.Instance)}
 		}},
-		{text.Workshop.CleanUp, tips.CleanUp, operation(p.run.cleanUp(name))},
-		{text.Interface.RemoveInstance, tips.RemoveInstance, operation(p.run.remove(name))},
+		{cleanSymbol, text.Workshop.CleanUp, tips.CleanUp, operation(p.run.cleanUp(name))},
+		{closeSymbol, text.Interface.RemoveInstance, tips.RemoveInstance, operation(p.run.remove(name))},
 	}
 }
 
@@ -134,12 +138,12 @@ func (p *instancePanel) buttons() []widget.Button {
 	if !found {
 		return nil
 	}
-	remove := widget.Button{ID: removeAddonButton, Label: p.text.Interface.Remove}
+	remove := widget.Button{ID: removeAddonButton, Symbol: closeSymbol, Label: p.text.Interface.Remove}
 	if selected.State == addon.External {
-		return []widget.Button{{ID: adoptButton, Label: p.text.Workshop.Adopt}, remove}
+		return []widget.Button{{ID: adoptButton, Symbol: acceptSymbol, Label: p.text.Workshop.Adopt}, remove}
 	}
 	if selected.State == addon.Missing && !selected.Key.IsLocal() {
-		return []widget.Button{{ID: restoreAddon, Label: p.text.Workshop.DownloadAgain}, remove}
+		return []widget.Button{{ID: restoreAddon, Symbol: repeatSymbol, Label: p.text.Workshop.DownloadAgain}, remove}
 	}
 	return []widget.Button{remove}
 }
@@ -149,20 +153,34 @@ func (p *instancePanel) draw(palette theme.Palette, size image.Point, focused bo
 		return p.drawOneArea(palette, size, focused)
 	}
 	const gap = 1
+	side := p.drawSide(palette, image.Pt(sideWidth, size.Y), focused)
 	right := size.X - sideWidth - gap
-	facts := factsHeight
-	if p.icons.areShown() && size.Y >= heightForIcon {
-		facts += largeIcon.Y + 1
+	if size.X >= widthForColumns {
+		return widget.Row(gap, side,
+			p.drawAddons(palette, image.Pt(right-addonDetailsWidth-gap, size.Y), focused),
+			p.drawSelected(palette, image.Pt(addonDetailsWidth, size.Y), focused),
+		)
 	}
-	return widget.Row(gap,
-		widget.Stack(
-			p.drawFacts(palette, image.Pt(sideWidth, facts)),
-			p.drawActions(palette, image.Pt(sideWidth, size.Y-facts), focused),
-		),
-		widget.Stack(
-			p.drawAddons(palette, image.Pt(right, size.Y-detailsHeight), focused),
-			p.drawSelected(palette, image.Pt(right, detailsHeight), focused),
-		),
+	details := min(detailsHeight, size.Y/2)
+	return widget.Row(gap, side, widget.Stack(
+		p.drawAddons(palette, image.Pt(right, size.Y-details), focused),
+		p.drawSelected(palette, image.Pt(right, details), focused),
+	))
+}
+
+// drawSide has the instance above what can be done with it. The icon takes what is left.
+func (p *instancePanel) drawSide(palette theme.Palette, size image.Point, focused bool) widget.Block {
+	const border, gap = 2, 1
+	actions := len(p.actionsOfInstance()) + border
+	inside := widget.Area{Size: image.Pt(size.X, size.Y-actions)}.ContentSize()
+	facts := factsHeight
+	if icon, fits := p.icons.largest(image.Pt(inside.X, inside.Y-factsHeight+border-gap)); fits {
+		facts += icon.Y + gap
+	}
+	facts = min(facts, size.Y-actions)
+	return widget.Stack(
+		p.drawFacts(palette, image.Pt(size.X, facts)),
+		p.drawActions(palette, image.Pt(size.X, size.Y-facts), focused),
 	)
 }
 
@@ -178,26 +196,13 @@ func (p *instancePanel) drawOneArea(palette theme.Palette, size image.Point, foc
 }
 
 func (p *instancePanel) drawFacts(palette theme.Palette, size image.Point) widget.Block {
-	text, opened := p.text.Interface, p.opened
-	area := widget.Area{Title: p.text.Workshop.About, Size: size}
-	situation := text.Inactive
-	if opened.Active {
-		situation = "● " + text.Active
-	}
-	facts := widget.Facts{
-		{Label: text.SituationLabel, Value: situation},
-		{Label: text.VersionLabel, Value: string(cmp.Or(opened.MinecraftVersion, "-"))},
-		{Label: text.LoaderLabel, Value: string(cmp.Or(opened.Loader, "-"))},
-		{Label: p.text.Modpacks.PackLabel, Value: cmp.Or(opened.modpack, "-")},
-		{Label: text.ModsLabel, Value: strconv.Itoa(opened.contents.Mods)},
-		{Label: text.ResourcePacksLabel, Value: strconv.Itoa(opened.contents.ResourcePacks)},
-		{Label: text.ShadersLabel, Value: strconv.Itoa(opened.contents.Shaders)},
-		{Label: text.WorldsLabel, Value: strconv.Itoa(opened.contents.Worlds)},
-	}
-	content := facts.Draw(palette, area.ContentSize().X)
-	if size.Y > factsHeight {
-		portrait := p.icons.draw(palette, portraitOf(opened.Instance), largeIcon)
-		content = widget.Stack(widget.Centered(area.ContentSize().X, portrait), widget.Text(""), content)
+	area := widget.Area{Title: cmp.Or(p.opened.modpack, p.text.Workshop.About), Size: size}
+	space := area.ContentSize()
+	content := factsOf(p.opened.listedInstance, p.text, palette, space.X)
+	const gap = 1
+	if icon, fits := p.icons.largest(image.Pt(space.X, space.Y-lipgloss.Height(content.Text)-gap)); fits {
+		portrait := p.icons.draw(palette, portraitOf(p.opened.Instance), icon)
+		content = widget.Stack(widget.Centered(space.X, portrait), widget.Text(""), content)
 	}
 	return area.Draw(palette, content)
 }
@@ -208,7 +213,7 @@ func (p *instancePanel) drawActions(palette theme.Palette, size image.Point, foc
 	actions := p.actionsOfInstance()
 	list := widget.List{ID: actionList, Cursor: &p.actions}
 	for _, action := range actions {
-		list.Items = append(list.Items, widget.Item{Title: action.label, HasTip: true})
+		list.Items = append(list.Items, widget.Item{Title: action.symbol + " " + action.label, HasTip: true})
 	}
 	return area.Draw(palette, list.Draw(palette, area.ContentSize(), focused))
 }
@@ -225,8 +230,7 @@ func (p *instancePanel) drawAddons(palette theme.Palette, size image.Point, focu
 	if len(p.opened.addons) == 0 {
 		return area.Draw(palette, widget.Text(lipgloss.NewStyle().Foreground(palette.Muted).Width(space.X).Render(p.text.Workshop.NoAddons)))
 	}
-	// Modpacks have many addons, so the small icon is better here at any size.
-	if cards, _, fits := p.icons.cards(addonTable, space.Y, smallIcon); fits {
+	if cards, fits := p.icons.cards(addonTable, space.Y, installedIcon); fits {
 		return area.Draw(palette, p.drawCards(palette, cards, space, focused))
 	}
 	columns := p.text.Addons
@@ -244,13 +248,21 @@ func (p *instancePanel) drawCards(palette theme.Palette, cards widget.Cards, siz
 	cards.Cursor = &p.addons
 	for _, installed := range p.opened.addons {
 		cards.Items = append(cards.Items, widget.Card{
-			Picture: p.icons.draw(palette, portrait{key: installed.Key, kind: installed.File.Type}, smallIcon).Text,
+			Picture: p.icons.picture(palette, portrait{key: installed.Key, kind: installed.File.Type}, cards.Picture),
 			Title:   installed.Name,
-			Detail:  explain.AddonState(installed.State, p.text.Addons),
-			Text:    cmp.Or(installed.ReleaseNumber, "-"),
+			Detail:  p.warning(installed),
+			Text:    cmp.Or(installed.ReleaseNumber, "-") + "\n" + kindName(installed.File.Type, p.text),
 		})
 	}
 	return cards.Draw(palette, size, focused)
+}
+
+// warning leaves out the state of most addons, so that the others stand out.
+func (p *instancePanel) warning(installed addon.Installed) string {
+	if installed.State == addon.Managed {
+		return ""
+	}
+	return explain.AddonState(installed.State, p.text.Addons)
 }
 
 func (p *instancePanel) drawSelected(palette theme.Palette, size image.Point, focused bool) widget.Block {
@@ -263,19 +275,37 @@ func (p *instancePanel) drawSelected(palette theme.Palette, size image.Point, fo
 	if focused && p.area == addonsArea {
 		focusedButton = p.button
 	}
+	space := area.ContentSize()
+	buttons := actionButtons(palette, shapeForTools(size.Y), space.X, focusedButton, p.buttons()...)
+	free := image.Pt(space.X, space.Y-lipgloss.Height(buttons.Text))
+	return area.Draw(palette, aboveButtons(p.describe(palette, selected, free), buttons, space.Y))
+}
+
+// describe puts the icon above the text or beside it, where it can be larger.
+func (p *instancePanel) describe(palette theme.Palette, selected addon.Installed, space image.Point) widget.Block {
+	subject := portrait{key: selected.Key, kind: selected.File.Type}
+	text := p.describeInWords(palette, selected, space.X)
+	const gap, side = 1, 2
+	above, _ := p.icons.largest(image.Pt(space.X, space.Y-lipgloss.Height(text.Text)-gap))
+	beside, _ := p.icons.largest(image.Pt(space.X/3, space.Y-gap))
+	if above.Y+beside.Y == 0 {
+		return text
+	}
+	if above.Y >= beside.Y {
+		return widget.Stack(widget.Centered(space.X, p.icons.draw(palette, subject, above)), widget.Text(""), text)
+	}
+	return widget.Row(side, p.icons.draw(palette, subject, beside), p.describeInWords(palette, selected, space.X-beside.X-side))
+}
+
+func (p *instancePanel) describeInWords(palette theme.Palette, selected addon.Installed, width int) widget.Block {
+	labels := p.text.Workshop
 	facts := widget.Facts{
-		{Label: p.text.Workshop.FileLabel, Value: selected.File.String()},
-		{Label: p.text.Workshop.SourceLabel, Value: cmp.Or(string(selected.Key), "-")},
-		{Label: p.text.Workshop.ReasonLabel, Value: p.reason(selected)},
+		{Label: p.text.Settings.VersionLabel, Value: cmp.Or(selected.ReleaseNumber, "-")},
+		{Label: p.text.Interface.SituationLabel, Value: explain.AddonState(selected.State, p.text.Addons)},
+		{Label: labels.FileLabel, Value: selected.File.String()},
 	}
-	buttons := widget.Buttons(palette, widget.ShapeFor(size.Y), focusedButton, p.buttons()...)
-	content := facts.Draw(palette, area.ContentSize().X)
-	if p.icons.areShown() && size.Y >= detailsHeight {
-		const gap = 2
-		portrait := p.icons.draw(palette, portrait{key: selected.Key, kind: selected.File.Type}, mediumIcon)
-		content = widget.Row(gap, portrait, facts.Draw(palette, area.ContentSize().X-mediumIcon.X-gap))
-	}
-	return area.Draw(palette, aboveButtons(content, buttons, area.ContentSize().Y))
+	reason := lipgloss.NewStyle().Foreground(palette.Muted).Width(width).Render(p.reason(selected))
+	return widget.Stack(facts.Draw(palette, width), widget.Text(reason))
 }
 
 // reason tells why an addon is there, which matters before removing it.
@@ -390,14 +420,17 @@ func installOrAsk(text i18n.Messages, run operations, order addon.Order, kind ad
 
 type (
 	instanceChosen struct{ name instance.Name }
-	// browseRequested opens the search. Without an instance, the active one is used.
-	browseRequested struct{ target instance.Name }
+	// browseRequested opens the search. Without a kind, it keeps the last one.
+	browseRequested struct {
+		target instance.Name
+		kind   addon.Type
+	}
 )
 
 func openInstance(name instance.Name) tea.Cmd {
 	return func() tea.Msg { return instanceChosen{name: name} }
 }
 
-func browse(target instance.Name) tea.Cmd {
-	return func() tea.Msg { return browseRequested{target: target} }
+func browse(wanted browseRequested) tea.Cmd {
+	return func() tea.Msg { return wanted }
 }

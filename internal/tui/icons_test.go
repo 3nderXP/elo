@@ -17,6 +17,7 @@ import (
 
 	"github.com/3nderXP/elo/internal/addon"
 	"github.com/3nderXP/elo/internal/i18n"
+	"github.com/3nderXP/elo/internal/settings"
 	"github.com/3nderXP/elo/internal/storage"
 )
 
@@ -111,10 +112,10 @@ func TestIconsNeedColors(t *testing.T) {
 func TestDefaultIconsStayWithoutTheProvider(t *testing.T) {
 	u := newUserWithIcons(t)
 	u.press("enter")
-	if u.app.icons.draw(u.app.look.palette(), portrait{instance: "pack"}, mediumIcon).Text == "" {
+	if u.app.icons.draw(u.app.look.palette(), portrait{instance: "pack"}, image.Pt(12, 6)).Text == "" {
 		t.Error("the instance has no icon")
 	}
-	u.requireSees("pack", "1.21.1 fabric")
+	u.requireSees("pack", "1.21.1 · fabric")
 }
 
 func TestLongListOfCardsScrolls(t *testing.T) {
@@ -151,7 +152,7 @@ func TestInstanceHasTheIconOfItsModpack(t *testing.T) {
 }
 
 func BenchmarkDrawIcons(b *testing.B) {
-	app := New(Options{Messages: i18n.MessagesIn(i18n.English), Icons: true})
+	app := New(Options{Messages: i18n.MessagesIn(i18n.English), Preferences: settings.Preferences{Icons: true}})
 	app.resize(image.Pt(160, 45))
 	app.openWindow(browserWindow)
 	for i := range 40 {

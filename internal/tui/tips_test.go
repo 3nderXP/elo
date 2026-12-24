@@ -21,11 +21,11 @@ func TestShiftTabUndoesTab(t *testing.T) {
 	u.openInstance()
 	u.press("down", "enter")
 	var visited [][2]any
-	for range 9 {
+	for range 11 {
 		visited = append(visited, u.focus())
 		u.press("tab")
 	}
-	if visited[0] != visited[7] {
+	if visited[0] != visited[9] {
 		t.Errorf("tab does not go around: %v", visited)
 	}
 	for i := len(visited) - 1; i >= 0; i-- {
@@ -52,10 +52,10 @@ func TestTipsExplainTheFocus(t *testing.T) {
 	u := newUserWith(t, "pack")
 	u.press("i")
 	u.requireSees("Each instance keeps its own mods")
-	u.press("enter", "enter", "i")
-	u.requireSees("The game starts to use the folders")
+	u.press("esc", "enter", "i")
+	u.requireSees("Minecraft starts to use the mods")
 	u.press("esc", "o", "down", "i")
-	u.requireSees("Opens the search with only what is compatible")
+	u.requireSees("Opens the search with only what")
 	u.press("esc", "tab", "i")
 	u.requireSees("Managed: installed by Elo")
 }
@@ -80,9 +80,9 @@ func TestTipsWorkWithTheMouse(t *testing.T) {
 func TestFormExplainsTheFocusedField(t *testing.T) {
 	u := newUserWith(t)
 	u.press("enter", "n", "tab", "tab")
-	u.requireSees("The program that makes mods work.")
+	u.requireSees("What makes mods work.")
 	u.press("shift+tab")
-	u.requireSees("The same version that you choose in your launcher")
+	u.requireSees("The same one that you choose in your launcher")
 }
 
 func TestLettersAreTypedInsteadOfExplained(t *testing.T) {

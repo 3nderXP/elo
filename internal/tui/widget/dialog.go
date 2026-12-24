@@ -25,7 +25,7 @@ const dialogChrome = frameTop + frameBottom + 2
 // shape gives up tall buttons before hiding a part of the message.
 func (d Dialog) shape(size image.Point) Shape {
 	width := Window{Size: image.Pt(size.X, 0)}.ContentSize().X
-	if len(d.lines(width))+dialogChrome+Tall.height() > size.Y {
+	if len(d.lines(width))+dialogChrome+Tall.Height() > size.Y {
 		return Flat
 	}
 	return Tall
@@ -37,7 +37,7 @@ func (d Dialog) Draw(palette theme.Palette, size image.Point) Block {
 	return drawAround(palette, d.Title, size.X, func(width int) Block {
 		return Stack(
 			Text(""),
-			d.drawMessage(palette, width, max(1, size.Y-dialogChrome-shape.height())),
+			d.drawMessage(palette, width, max(1, size.Y-dialogChrome-shape.Height())),
 			Text(""),
 			Centered(width, Buttons(palette, shape, d.Focused, d.Buttons...)),
 		)

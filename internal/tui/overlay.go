@@ -47,7 +47,7 @@ func newQuestion(ask asked, cancel string) *question {
 		dialog: widget.Dialog{
 			Title:   ask.title,
 			Message: ask.question,
-			Buttons: []widget.Button{{ID: acceptButton, Label: ask.accept}, {ID: cancelButton, Label: cancel}},
+			Buttons: []widget.Button{{ID: acceptButton, Symbol: acceptSymbol, Label: ask.accept}, {ID: cancelButton, Label: cancel}},
 			Focused: focused,
 		},
 	}

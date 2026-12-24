@@ -15,6 +15,14 @@ var languagesByCode = map[string]Language{
 	"pt": BrazilianPortuguese,
 }
 
+// Languages returns what the user can choose, in alphabetical order of their names.
+func Languages() []Language { return []Language{English, BrazilianPortuguese} }
+
+// Name is how people who speak the language call it.
+func (l Language) Name() string {
+	return map[Language]string{English: "English", BrazilianPortuguese: "Português (Brasil)"}[l]
+}
+
 // ELO_LANG comes first; the others follow the POSIX order of precedence.
 var languageVariables = []string{"ELO_LANG", "LC_ALL", "LC_MESSAGES", "LANG"}
 
@@ -27,6 +35,14 @@ func Detect(getenv func(string) string) Language {
 		}
 	}
 	return English
+}
+
+// Choose prefers the variable of Elo, then what the user saved, then the system.
+func Choose(getenv func(string) string, saved string) Language {
+	if saved == "" || getenv(languageVariables[0]) != "" {
+		return Detect(getenv)
+	}
+	return parseLocale(saved)
 }
 
 func parseLocale(locale string) Language {

@@ -6,19 +6,19 @@ const (
 	instancesWindow = "instances"
 	instanceWindow  = "instance"
 	browserWindow   = "browser"
-	statusWindow    = "status"
+	settingsWindow  = "settings"
 )
 
 // windows lists the windows in the order of the taskbar.
-var windows = []string{instancesWindow, instanceWindow, browserWindow, statusWindow}
+var windows = []string{instancesWindow, instanceWindow, browserWindow, settingsWindow}
 
 // layout puts the windows in the middle, each a little apart from the others so
 // that all of them can be reached with the mouse. Windows to work in cover almost
 // everything.
 func layout(desktop image.Point) map[string]image.Rectangle {
 	return map[string]image.Rectangle{
-		instancesWindow: centered(desktop, image.Pt(78, 20)).Add(image.Pt(-1, 0)),
-		statusWindow:    centered(desktop, image.Pt(74, 19)).Add(image.Pt(3, 2)),
+		instancesWindow: centered(desktop, almostAll(desktop)).Add(image.Pt(-2, -1)),
+		settingsWindow:  centered(desktop, image.Pt(78, 24)),
 		instanceWindow:  centered(desktop, almostAll(desktop)),
 		browserWindow:   centered(desktop, almostAll(desktop)).Add(image.Pt(2, 1)),
 	}

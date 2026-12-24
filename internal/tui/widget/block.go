@@ -142,6 +142,10 @@ func Centered(width int, block Block) Block {
 
 // fit makes one line exactly this wide.
 func fit(line string, width int) string {
+	missing := width - lipgloss.Width(line)
+	if missing >= 0 {
+		return line + strings.Repeat(" ", missing)
+	}
 	line = ansi.Truncate(line, max(0, width), "…")
 	return line + strings.Repeat(" ", max(0, width-lipgloss.Width(line)))
 }

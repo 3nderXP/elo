@@ -343,7 +343,7 @@ changes. A modified file is never touched.`,
 			return "Modpack installed into instance: " + instance
 		},
 		ActivateAgain: func(instance string) string {
-			return fmt.Sprintf("The modpack brought new files. To use them, activate the instance again: elo instances activate %s", instance)
+			return fmt.Sprintf("The modpack brought new files. Activate '%s' again so the game uses them.", instance)
 		},
 		LoaderNotInstalled: func(loader, minecraft string) string {
 			return fmt.Sprintf("Elo does not install the loader. In your launcher, choose %s for Minecraft %s.", loader, minecraft)
@@ -424,45 +424,47 @@ changes. A modified file is never touched.`,
 	Interface: InterfaceMessages{
 		Instances: "Instances",
 		Addons:    "Addons",
-		Status:    "Status",
-		Theme:     "Theme",
+		Settings:  "Settings",
 		Help:      "Help",
 		Quit:      "Quit",
 
-		HomeHints:   "↑↓ choose · enter open · i tip · ? help · q quit",
-		WindowHints: "arrows choose · enter confirm · esc close · i tip",
-		AreaHints:   "tab next area · enter confirm · esc close · i tip",
-		DialogHints: "tab next · enter confirm · esc cancel",
+		HomeHints:      "↑↓ choose · enter open · i explain · q quit",
+		InstancesHints: "enter open · a activate · n new · i explain",
+		WindowHints:    "enter confirm · esc close · i explain",
+		AreaHints:      "tab next area · enter confirm · esc close · i explain",
+		DialogHints:    "tab next · enter confirm · esc cancel",
 
 		Idle: "No active instance",
 		Playing: func(name string) string {
 			return "● " + name + " is active"
 		},
 		Attention: func(name string) string {
-			return "▲ " + name + ": something is wrong, see Status"
+			return "▲ Problem in " + name + ": see Settings"
 		},
 
-		Working:     "Working… keep this window open.",
+		Working:     "Working… do not close Elo.",
 		Downloading: "Downloading",
 		Cancelled:   "Cancelled",
-		HelpText: `An instance has its own mods, settings, and worlds.
+		HelpText: `Each instance has its own mods, settings, and worlds.
 Activate one and open Minecraft in your usual launcher.
-Deactivate it to get your original files back.
+Deactivate it to get your own files back.
 
-tab next area or window · shift+tab goes back
-i tip · esc close · t theme
-- minimize · + maximize · n new instance
+Keyboard
+tab and shift+tab change the area or window
+i explains what is selected · esc closes · t theme
+- minimizes · + maximizes
 shift+arrows move · ctrl+arrows resize
 
-With the mouse, drag the title bar to move a window
-and its edges to resize it.`,
+Mouse
+Drag the title bar, the edges, and the scroll bars.
+Double click opens an item.`,
 		Done:    "Done!",
-		Problem: "Something went wrong",
+		Problem: "It did not work",
 
 		Activate:       "Activate",
-		Create:         "New",
+		Create:         "New instance",
 		Open:           "Open",
-		Import:         "Import",
+		Import:         "Import file",
 		RemoveInstance: "Remove instance",
 		Deactivate:     "Deactivate",
 		Remove:         "Remove",
@@ -470,9 +472,9 @@ and its edges to resize it.`,
 		Accept:         "OK",
 		Save:           "Save",
 
-		RestoreOriginals: "Restore original files",
+		RestoreOriginals: "Restore my files",
 		Activated: func(name string) string {
-			return name + " is active. Open Minecraft in your usual launcher."
+			return name + " is active. Now open Minecraft in your launcher."
 		},
 
 		Active:             "Active",
@@ -486,60 +488,89 @@ and its edges to resize it.`,
 		WorldsLabel:        "Worlds",
 
 		NewInstance:   "New instance",
-		NameField:     "Name (letters, numbers, _ and -)",
-		VersionField:  "Minecraft version (optional)",
-		LoaderField:   "Mod loader (←→ to change)",
+		NameField:     "Name",
+		VersionField:  "Minecraft version",
+		LoaderField:   "Mod loader",
 		SetupTitle:    "Welcome to Elo",
-		SetupText:     "Where is your Minecraft directory? Nothing in it changes until you activate an instance.",
-		MinecraftPath: ".minecraft directory",
+		SetupText:     "Where is your Minecraft? Nothing changes there until you activate an instance.",
+		MinecraftPath: ".minecraft folder",
 
-		EmptyLibrary: "No instances yet. Choose New to create the first one.",
+		Library:      func(count int) string { return fmt.Sprintf("Your instances (%d)", count) },
+		FindModpack:  "Find a modpack",
+		EmptyLibrary: "You have no instances yet.\n\nCreate an empty one, find a ready modpack, or import a .mrpack file.",
 		ConfirmRemoval: func(name string) string {
-			return fmt.Sprintf("Permanently remove instance '%s'?\nIts mods, settings, and worlds are deleted.", name)
+			return fmt.Sprintf("Permanently remove instance '%s'?\n\nIts mods, settings, and worlds are deleted.", name)
 		},
 		ConfirmRemovalInUse: func(name string) string {
-			return fmt.Sprintf("Instance '%s' is in use. Deactivate, restore your original files, and permanently remove it?\nIts mods, settings, and worlds are deleted.", name)
+			return fmt.Sprintf("Instance '%s' is in use.\n\nDeactivate it, get your files back, and remove it for good? Its mods, settings, and worlds are deleted.", name)
 		},
 	},
 	Tips: TipMessages{
-		Instances:      "Each instance keeps its own mods, settings, and worlds apart from the others. Here you create, open, and activate them.",
-		Addons:         "Search for mods, resource packs, shaders, and modpacks, and install them in an instance.",
-		Status:         "Shows whether each folder of .minecraft comes from the active instance or is your original.",
-		Theme:          "Changes the colors and the landscape.",
-		Activate:       "The game starts to use the folders of this instance. Your original folders go to a backup and come back when you deactivate it. Then open Minecraft in your usual launcher.",
-		Deactivate:     "Puts your original folders back in .minecraft. The instance keeps everything it has.",
-		Open:           "Shows the data, the addons, and everything you can do with the instance.",
-		Create:         "Creates an empty instance. The Minecraft version and the loader tell Elo which addons are compatible.",
-		Import:         "Creates an instance from a .mrpack file, the format of Modrinth modpacks. To search for a modpack, use Addons.",
-		RemoveInstance: "Deletes the instance with its mods, settings, and worlds. It cannot be undone. Elo asks first.",
-		AddAddons:      "Opens the search with only what is compatible with this instance.",
-		AddModpackFile: "Puts the content of a .mrpack file in this instance. The version and the loader must be the same.",
-		ChangeVersion:  "Changes the Minecraft version of the instance and can update its addons too. Elo does not install Minecraft: choose the same version in your launcher.",
-		CleanUp:        "Some mods bring others that they need. This removes the ones that no addon needs anymore. What you added yourself stays.",
-		AddonStates:    "Managed: installed by Elo, which knows its version and what it needs.\n\nExternal: added by hand. Manage lets Elo take care of the file, without moving it.\n\nModified: the file changed after it was installed.\n\nMissing: the file is gone, but it can be downloaded again.",
-		Search:         "Type a name and press enter. Empty, it shows the most popular.",
-		Kind:           "Mods change the game and need a loader. Resource packs change textures and sounds. Shaders change light and shadows. Modpacks bring many mods already configured.",
-		Target:         "Choose the instance that will receive the addon. The search then shows only what works with its version and loader.",
-		Install:        "Downloads the addon and what it needs to work. Elo shows the list before it starts.",
-		NewInstance:    "Creates an instance only for this modpack, with the right version and loader.",
-		AddHere:        "Puts the modpack in the chosen instance, together with what is already there.",
-		StatusTable:    "Link: the instance that the folder comes from.\n\nOriginal: what happened to the folder you had before.\n\nState: whether everything is as Elo left it.",
-		Version:        "The same version that you choose in your launcher, such as 1.21.1.",
-		Loader:         "The program that makes mods work. Elo does not install it. For no mods, choose vanilla.",
+		Instances:      "Each instance keeps its own mods, settings, and worlds, apart from the others.",
+		Addons:         "Mods, resource packs, shaders, and whole modpacks, straight from Modrinth.",
+		Settings:       "Theme, language, the folder of your game, and whether everything is in its place.",
+		Activate:       "Minecraft starts to use the mods, worlds, and settings of this instance. Yours are kept safe and come back when you deactivate it.\n\nThen just open the game in your usual launcher.",
+		Deactivate:     "Your own files come back to Minecraft. The instance keeps everything it has.",
+		Open:           "Shows the addons and everything that you can do with this instance.",
+		Create:         "Starts empty. With the version and the mod loader, Elo shows only the addons that work in it.",
+		Import:         "Uses a .mrpack file from your computer, the format of Modrinth modpacks.",
+		FindModpack:    "Opens the search with ready modpacks: mods, settings, and version already chosen.",
+		RemoveInstance: "Deletes the instance with its mods, settings, and worlds. It cannot be undone, so Elo asks first.",
+		AddAddons:      "Opens the search with only what works in this instance.",
+		AddModpackFile: "Adds what a .mrpack file has to this instance. Both must have the same version and mod loader.",
+		ChangeVersion:  "Takes the instance to another Minecraft version, and updates the addons too if you want.\n\nElo does not install Minecraft: choose the same version in your launcher.",
+		CleanUp:        "Some mods bring others that they need. This removes the ones that nothing uses anymore. What you installed stays.",
+		AddonStates:    "Managed: installed by Elo, which knows the version and what it needs.\n\nExternal: you put the file there. Choose Manage and Elo takes care of it, without moving it.\n\nModified: the file changed after it was installed.\n\nMissing: the file is gone, but can be downloaded again.",
+		Search:         "Type a name and press enter. With nothing typed, you see the most popular.",
+		Kind:           "Mods change the game and need a loader.\n\nResource packs change textures and sounds.\n\nShaders change light and shadows.\n\nModpacks bring everything together, already configured.",
+		Target:         "The instance that receives the addon. The search shows only what works in it.",
+		Install:        "Downloads the addon with everything it needs. Elo shows the list before it starts.",
+		NewInstance:    "Creates an instance just for this modpack, with the right version and loader.",
+		AddHere:        "Adds the modpack to the instance that you chose, together with what it already has.",
+		StatusTable:    "Link: the instance that the folder comes from.\n\nOriginal: what happened to the folder that you had.\n\nState: whether it is as Elo left it.",
+		Name:           "Letters, numbers, _ and -.",
+		Version:        "The same one that you choose in your launcher, such as 1.21.1.",
+		Loader:         "What makes mods work. Elo does not install it: do that in your launcher. For a game without mods, use vanilla.",
 		PackFile:       "You can drag the file to the terminal.",
-		Platform:       "The mod that shows shaders. Iris is for Fabric, Quilt, and NeoForge. OptiFine is an older alternative.",
-		Policy:         "Addons made for one version often do not start in another.",
-		MinecraftPath:  "The folder where your launcher keeps the game.",
+		Platform:       "The mod that shows shaders. Iris works with Fabric, Quilt, and NeoForge. OptiFine is an older option.",
+		Policy:         "Addons made for one version almost never work in another.",
+		MinecraftPath:  "Where your launcher keeps the game.",
+	},
+	Settings: SettingsMessages{
+		Appearance: "Appearance",
+		Minecraft:  "Minecraft",
+		About:      "About",
+
+		Theme:             "Theme",
+		ThemePurpose:      "Colors and landscape",
+		Language:          "Language",
+		LanguagePurpose:   "Used here and in the commands",
+		SystemLanguage:    "Same as system",
+		Animations:        "Animations",
+		AnimationsPurpose: "Windows that grow and slide",
+		Icons:             "Icons",
+		IconsPurpose:      "Pictures of addons and instances",
+		On:                "On",
+		Off:               "Off",
+
+		ChangeDirectory:  "Change folder",
+		DirectoryField:   ".minecraft folder",
+		DirectoryChanged: func(path string) string { return "Elo now uses " + path },
+
+		VersionLabel: "Version",
+		DataLabel:    "Your data",
+		ProjectLabel: "Project",
+		AboutText:    "Elo is not a launcher. It takes care of mods, worlds, and settings, and you play in the launcher that you already use.",
 	},
 	Workshop: WorkshopMessages{
 		About:    "Instance",
-		Actions:  "What to do",
+		Actions:  "Actions",
 		Selected: "Details",
 		Addons:   func(count int) string { return fmt.Sprintf("Addons (%d)", count) },
-		NoAddons: "No addons yet.",
+		NoAddons: "Nothing here yet. Choose Add addons to start.",
 
 		AddAddons:      "Add addons",
-		AddModpackFile: "Add a modpack file",
+		AddModpackFile: "Add .mrpack file",
 		ChangeVersion:  "Change version",
 		CleanUp:        "Remove unused addons",
 		Adopt:          "Manage",
@@ -547,43 +578,44 @@ and its edges to resize it.`,
 		Continue:       "Continue",
 
 		FileLabel:   "File",
-		SourceLabel: "Source",
-		ReasonLabel: "Why",
-		AddedByHand: "Added by hand. Elo does not manage it.",
-		ChosenByYou: "You added it.",
-		NotNeeded:   "Dependency that no addon needs anymore.",
-		NeededBy:    func(names string) string { return "Needed by " + names },
+		AddedByHand: "You put this file here. Elo does not take care of it yet.",
+		ChosenByYou: "You installed it.",
+		NotNeeded:   "It came with another addon, and nothing uses it anymore.",
+		NeededBy:    func(names string) string { return "Used by " + names },
 
-		ConfirmAdoption: "Let Elo manage this file? It stays where it is.",
-		ModifiedWarning: "This file was modified. Elo cannot get your changes back.",
+		ConfirmAdoption: "Let Elo take care of this file? It stays where it is.",
+		ModifiedWarning: "This file was changed after it was installed. Elo cannot recover the changes.",
 		OnlyCopyWarning: "Elo cannot download this file again.",
 
 		PathField:        "Path of the .mrpack file",
 		NewVersionField:  "New Minecraft version",
-		PolicyField:      "Addons (←→ to change)",
-		MigrateAddons:    "Update the compatible ones",
-		MigrateAndRemove: "Update and remove the others",
-		KeepAddons:       "Leave as they are",
+		PolicyField:      "And the addons?",
+		MigrateAddons:    "Update the ones that work",
+		MigrateAndRemove: "Update, and remove the others",
+		KeepAddons:       "Leave them as they are",
 	},
 	Browser: BrowserMessages{
 		Search:        "Search",
 		Kind:          "Type",
-		Target:        "Compatible with",
-		PlatformField: "Shader mod (←→ to change)",
+		Target:        "Install in",
+		PlatformField: "Shader mod",
 
 		Mods:          "Mods",
 		ResourcePacks: "Resource packs",
 		Shaders:       "Shaders",
 		Modpacks:      "Modpacks",
-		AnyVersion:    "Any version",
+		Mod:           "Mod",
+		ResourcePack:  "Resource pack",
+		Shader:        "Shader",
+		AnyVersion:    "Choose…",
 
 		Results:      func(shown, total int) string { return fmt.Sprintf("Results (%d of %d)", shown, total) },
 		Searching:    "Searching…",
 		Downloads:    func(count string) string { return count + " downloads" },
-		ChooseTarget: "To install it, choose an instance in Compatible with.",
+		ChooseTarget: "To install it, choose an instance in \"Install in\", above.",
 
 		Install:        "Install",
-		NewInstance:    "New instance",
+		NewInstance:    "Create instance",
 		AddHere:        "Add to instance",
 		ConfirmInstall: func(instance string) string { return "Install in " + instance + "?" },
 		Installed:      func(name, instance string) string { return name + " is installed in " + instance + "." },
@@ -677,8 +709,9 @@ and its edges to resize it.`,
 		LinksUnsupported: func(directory, cause string) string {
 			return fmt.Sprintf("Links cannot be created in %s, so nothing was changed. %s", directory, cause)
 		},
-		Busy:         "Another Elo command is running. Wait for it to finish and try again.",
-		PartialReset: "Reset incomplete: everything else was restored. Solve the problems above and run 'elo instances reset' again.",
+		StillManaging: "Deactivate the instance first, so your files go back to the right folder.",
+		Busy:          "Another Elo command is running. Wait for it to finish and try again.",
+		PartialReset:  "Reset incomplete: everything else was restored. Solve the problems above and run 'elo instances reset' again.",
 		Incomplete: func(cause string) string {
 			return cause + "\nThe operation stopped halfway, but no backup was discarded. Run the same command again to continue, or 'elo instances reset' to go back."
 		},

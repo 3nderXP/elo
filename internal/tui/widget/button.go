@@ -52,8 +52,10 @@ func (b Button) Draw(palette theme.Palette) Block {
 	shadow := lipgloss.NewStyle().Foreground(palette.StoneDark)
 	lines := []string{face.Render(label)}
 	if b.Shape == Tall {
-		lines = []string{face.Render(strings.Repeat(" ", width)), face.Render(label)}
-		shadow = lipgloss.NewStyle().Foreground(color).Background(palette.StoneDark)
+		// The face has half a row on each side of the label, or it would look off center.
+		top := lipgloss.NewStyle().Foreground(color)
+		lines = []string{top.Render(strings.Repeat("▄", width)), face.Render(label)}
+		shadow = top.Background(palette.StoneDark)
 	}
 	lines = append(lines, shadow.Render(strings.Repeat("▀", width)))
 	return Block{

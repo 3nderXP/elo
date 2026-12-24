@@ -136,21 +136,27 @@ func (a *App) clickWhileWorking(point image.Point) {
 }
 
 func (a *App) clickInWindow(target widget.Target, point image.Point, double bool) tea.Cmd {
-	focused, open := a.panels[a.desktop.Focused()]
-	if !open || target.ID == "" || a.grab(target, point) {
+	if target.ID == "" || a.grab(target, point) {
 		return nil
+	}
+	if target.ID == widget.Section {
+		return a.follow(a.openSection(sections[target.Index]))
 	}
 	if target.ID == widget.TipButton {
 		return a.follow(a.openTip())
 	}
-	if rows, hasRows := focused.(opener); hasRows && double {
+	a.sidebar.focused = false
+	page, open := a.focusedPage()
+	if !open {
+		return nil
+	}
+	if rows, hasRows := page.(opener); hasRows && double {
 		return a.follow(rows.doubleClick(target))
 	}
-	return a.follow(focused.click(target))
+	return a.follow(page.click(target))
 }
 
-// clickTask does what taskbars do: the window in use is minimized, and any other
-// comes to the front.
+// clickTask does what taskbars do: it minimizes the window, or restores it.
 func (a *App) clickTask(window string) response {
 	if window == "" {
 		return response{}
@@ -159,7 +165,8 @@ func (a *App) clickTask(window string) response {
 		a.desktop.Minimize()
 		return response{}
 	}
-	return a.openWindow(window)
+	a.desktop.FocusNext()
+	return response{effect: a.load()}
 }
 
 func (a *App) isDoubleClick(point image.Point) bool {

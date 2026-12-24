@@ -2,6 +2,7 @@ package tui
 
 import (
 	"image"
+	"slices"
 
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
@@ -38,9 +39,7 @@ func (a *App) View() tea.View {
 func (a *App) resize(size image.Point) {
 	a.look.resize(size)
 	a.desktop.Resize(a.desktopSize())
-	for window, area := range layout(a.desktopSize()) {
-		a.desktop.Place(window, area)
-	}
+	a.desktop.Place(programWindow, windowArea(a.desktopSize()))
 }
 
 func (a *App) desktopSize() image.Point { return a.look.size.Sub(image.Pt(0, taskbarHeight)) }
@@ -54,8 +53,10 @@ func (a *App) draw() string {
 		a.reactive = nil
 		return a.askForSpace()
 	}
-	screen := []widget.Placed{placed(a.drawHome())}
-	screen = append(screen, a.desktop.Draw(a.look.palette(), a.overlay == nil)...)
+	screen := a.desktop.Draw(a.look.palette(), a.overlay == nil)
+	if home := placed(a.drawHome()); !isHidden(home, screen) {
+		screen = append([]widget.Placed{home}, screen...)
+	}
 	if a.toast != nil {
 		block, _ := a.drawToast()
 		screen = append(screen, placed(block, a.toastMotion.Current()))
@@ -77,6 +78,11 @@ func (a *App) draw() string {
 	}
 	a.mouse.lit = a.litAt(a.mouse.point)
 	return widget.Compose(size, a.look.landscape, a.mouse.lit, append(screen, taskbar)...)
+}
+
+// isHidden tells whether one of the windows covers everything of a block.
+func isHidden(block widget.Placed, windows []widget.Placed) bool {
+	return slices.ContainsFunc(windows, func(window widget.Placed) bool { return block.Area.In(window.Area) })
 }
 
 // askForSpace also fits where only a few words do.
@@ -133,10 +139,8 @@ func (a *App) drawToast() (widget.Block, image.Rectangle) {
 
 func (a *App) drawTaskbar() (widget.Block, image.Rectangle) {
 	bar := widget.Taskbar{Hint: a.hint()}
-	for _, window := range windows {
-		if a.desktop.IsRunning(window) {
-			bar.Tasks = append(bar.Tasks, widget.Task{ID: window, Title: a.titleOf(window), Focused: window == a.desktop.Focused()})
-		}
+	if a.desktop.IsRunning(programWindow) {
+		bar.Tasks = []widget.Task{{ID: programWindow, Title: a.titleOf(a.trail.current()), Focused: a.desktop.Focused() != ""}}
 	}
 	size := a.look.size
 	return bar.Draw(a.look.palette(), size.X), image.Rect(0, size.Y-taskbarHeight, size.X, size.Y)
@@ -157,13 +161,14 @@ func (a *App) hint() string {
 
 func (a *App) windowHint() string {
 	text := a.options.Messages.Interface
-	switch a.desktop.Focused() {
-	case "":
+	page, open := a.focusedPage()
+	switch {
+	case a.desktop.Focused() == "":
 		return text.HomeHints
-	case instancesWindow:
+	case open && a.trail.current() == instancesPage:
 		return text.InstancesHints
 	}
-	if _, isDivided := a.panels[a.desktop.Focused()].(divided); isDivided {
+	if _, isDivided := page.(divided); isDivided || a.sidebar.focused {
 		return text.AreaHints
 	}
 	return text.WindowHints

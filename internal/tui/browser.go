@@ -55,6 +55,7 @@ type browserPanel struct {
 	kind      *choiceField
 	target    *choiceField // the first option is no instance
 	instances []instance.Name
+	installed map[instance.Name]map[addon.Key]bool
 	area      int
 
 	requested addon.Search
@@ -83,9 +84,10 @@ func newBrowserPanel(text i18n.Messages, run operations, icons *icons) *browserP
 
 func (p *browserPanel) show(data loaded) {
 	chosen := p.targetName()
-	p.instances = nil
+	p.instances, p.installed = nil, map[instance.Name]map[addon.Key]bool{}
 	for _, listed := range data.instances {
 		p.instances = append(p.instances, listed.Name)
+		p.installed[listed.Name] = listed.addons
 	}
 	p.target.options = []string{p.text.Browser.AnyVersion}
 	for _, name := range p.instances {
@@ -100,6 +102,17 @@ func (p *browserPanel) targetName() instance.Name {
 		return ""
 	}
 	return p.instances[p.target.chosen-1]
+}
+
+// has tells whether the chosen instance already has a result.
+func (p *browserPanel) has(result addon.Result) bool { return p.installed[p.targetName()][result.Key] }
+
+// detailOf shows what matters most about a result.
+func (p *browserPanel) detailOf(result addon.Result) string {
+	if p.has(result) {
+		return acceptSymbol + " " + p.text.Browser.AlreadyInstalled
+	}
+	return compact(result.Downloads)
 }
 
 func (p *browserPanel) chooseTarget(name instance.Name) {
@@ -199,10 +212,13 @@ func (p *browserPanel) buttons() []widget.Button {
 		}
 		return buttons
 	}
-	if target != "" {
-		buttons = append(buttons, widget.Button{ID: installButton, Symbol: fileSymbol, Label: text.Install})
+	if target == "" {
+		return nil
 	}
-	return buttons
+	if selected, found := p.selected(); found && p.has(selected) {
+		return []widget.Button{{ID: installButton, Symbol: acceptSymbol, Label: text.AlreadyInstalled}}
+	}
+	return []widget.Button{{ID: installButton, Symbol: fileSymbol, Label: text.Install}}
 }
 
 func (p *browserPanel) draw(palette theme.Palette, size image.Point, focused bool) widget.Block {
@@ -270,7 +286,7 @@ func (p *browserPanel) drawList(palette theme.Palette, size image.Point, focused
 	}
 	list := widget.List{ID: resultList, Cursor: &p.cursor}
 	for _, result := range p.results {
-		list.Items = append(list.Items, widget.Item{Title: result.Name, Detail: compact(result.Downloads)})
+		list.Items = append(list.Items, widget.Item{Title: result.Name, Detail: p.detailOf(result)})
 	}
 	return list.Draw(palette, size, focused)
 }
@@ -281,7 +297,7 @@ func (p *browserPanel) drawCards(palette theme.Palette, cards widget.Cards, size
 		cards.Items = append(cards.Items, widget.Card{
 			Picture: p.icons.picture(palette, portrait{key: result.Key, kind: result.Type}, cards.Picture),
 			Title:   result.Name,
-			Detail:  compact(result.Downloads),
+			Detail:  p.detailOf(result),
 			Text:    result.Description,
 		})
 	}
@@ -441,7 +457,13 @@ func (p *browserPanel) choose(button string) response {
 	}
 	switch button {
 	case installButton:
-		return installOrAsk(p.text, p.run, addon.Order{Instance: p.targetName(), Addon: selected.ID}, selected.Type)
+		order := addon.Order{Instance: p.targetName(), Addon: selected.ID}
+		if selected.Type == addon.Shader && p.has(selected) {
+			// It is kept as it is, so there is no reason to ask for its mod again.
+			order.Platform = addon.Iris
+			return response{operation: p.run.install(order)}
+		}
+		return installOrAsk(p.text, p.run, order, selected.Type)
 	case importButton:
 		return response{overlay: newImportForm(p.text, p.run, selected)}
 	case addModpackButton:

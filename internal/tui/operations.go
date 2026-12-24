@@ -58,6 +58,7 @@ type (
 	listedInstance struct {
 		instance.Instance
 		contents instance.Contents
+		addons   map[addon.Key]bool // the ones that Elo manages and are in place
 		// iconChosenAt is zero without an image of the user.
 		iconChosenAt time.Time
 	}
@@ -85,6 +86,7 @@ type (
 		ask   tea.Cmd
 	}
 	finished struct {
+		heading string // "Done!" when empty
 		notice  string
 		created instance.Name
 		// installed has the addons whose icons are worth keeping for later.
@@ -105,8 +107,11 @@ func (o operations) load(request int, opened, selected instance.Name) tea.Cmd {
 		}
 		data := loaded{request: request, libraryProblem: err, selected: selected}
 		for _, found := range instances {
+			// The page of the instance explains a problem with its addons.
+			present, _ := o.core.Addons.Present(found.Name)
 			listed := listedInstance{
 				Instance:     found,
+				addons:       present,
 				contents:     o.core.Library.Contents(found.Name),
 				iconChosenAt: o.core.Portraits.ChosenAt(found.Name),
 			}

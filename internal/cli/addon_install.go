@@ -67,10 +67,13 @@ func (a App) installAddon(ctx context.Context, nameText, requested string, optio
 	if collisions := installation.Collisions(); len(collisions) > 0 {
 		return addon.CollisionError{Files: collisions}
 	}
+	messages := a.Messages.Addons
+	if installation.LacksLoader() {
+		a.warn(messages.LacksLoader(nameText))
+	}
 	if options.dryRun {
 		return nil
 	}
-	messages := a.Messages.Addons
 	if err := a.confirm(messages.ConfirmInstall(requested, nameText), options.assumeYes, messages.InstallCancelled); err != nil {
 		return err
 	}

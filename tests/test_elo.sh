@@ -105,10 +105,12 @@ test_switch_releases_old_paths() {
   "$ELO" instances activate modpack --yes >/dev/null
   assert_link_target "$MINECRAFT_PATH/options.txt" "$ELO_HOME/instances/modpack/options.txt"
   "$ELO" instances activate plain --yes >/dev/null
-  [[ ! -L "$MINECRAFT_PATH/options.txt" ]] || fail "options.txt should no longer be a symlink"
-  [[ "$(cat "$MINECRAFT_PATH/options.txt")" == "original" ]] || fail "options.txt should be the original"
+  assert_link_target "$MINECRAFT_PATH/options.txt" "$ELO_HOME/instances/plain/options.txt"
+  printf 'plain\n' >"$MINECRAFT_PATH/options.txt"
+  [[ "$(cat "$ELO_HOME/instances/modpack/options.txt")" == "modpack" ]] || fail "each instance should have its own options.txt"
   "$ELO" status >/dev/null || fail "status should be consistent after a switch"
   "$ELO" instances reset --yes >/dev/null
+  [[ "$(cat "$MINECRAFT_PATH/options.txt")" == "original" ]] || fail "options.txt should be the original"
 
   # What earlier versions left behind after a switch and a reset.
   mv -- "$MINECRAFT_PATH/options.txt" "$ELO_HOME/backups/original/options.txt.bak"

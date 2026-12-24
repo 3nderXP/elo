@@ -247,7 +247,7 @@ modificado nunca é tocado.`,
 		Update:           "Atualizar",
 		LookForUpdate:    "Buscar atualização",
 		RestartsAfter:    "Suas instâncias não mudam, e o Elo abre de novo quando terminar.",
-		WhereToUpdate:    "Para instalar, abra Configurações, Sobre.",
+		WhereToUpdate:    "Para instalar, use o botão do menu inicial.",
 		Uninstall:        "Desinstalar",
 		DeleteEverything: "Apagar tudo",
 		UpdateTo: func(version string) string {
@@ -360,6 +360,9 @@ modificado nunca é tocado.`,
 			return fmt.Sprintf("Instalar '%s' e tudo de que ele precisa em '%s'?", addon, instance)
 		},
 		InstallCancelled: "Instalação cancelada.",
+		LacksLoader: func(instance string) string {
+			return "A instância '" + instance + "' é vanilla, então o jogo não vai carregar mods. Para usar, crie uma instância com o loader que eles pedem."
+		},
 		Downloading: func(name string, number, total, _ int) string {
 			return fmt.Sprintf("Baixando %d de %d: %s", number, total, name)
 		},
@@ -520,6 +523,7 @@ modificado nunca é tocado.`,
 			RealDirectory:    "pasta real",
 			Unmanaged:        "não gerenciado",
 			Rewritten:        "salvo pelo jogo",
+			Shared:           "compartilhado até a próxima troca",
 		},
 	},
 	Interface: InterfaceMessages{
@@ -531,8 +535,8 @@ modificado nunca é tocado.`,
 
 		HomeHints:      "↑↓ escolhe · enter abre · q sai",
 		InstancesHints: "enter abre · a ativa · n nova",
-		WindowHints:    "enter confirma · esc fecha",
-		AreaHints:      "tab muda de área · enter confirma · esc fecha",
+		WindowHints:    "enter confirma · esc volta",
+		AreaHints:      "tab muda de área · enter confirma · esc volta",
 		DialogHints:    "tab avança · enter confirma · esc cancela",
 		TipHint:        " · i explica",
 
@@ -560,8 +564,8 @@ Ative uma e abra o Minecraft no launcher de sempre.
 Desative para ter seus arquivos de volta.
 
 Teclado
-tab e shift+tab mudam de área ou de janela
-esc fecha · t tema
+tab e shift+tab mudam de área
+esc volta · x fecha · t tema
 i explica o que está escolhido, quando há um "i" na barra de título
 - minimiza · + maximiza
 shift+setas movem · ctrl+setas redimensionam
@@ -656,7 +660,7 @@ Clique duas vezes para abrir um item.`,
 		LanguagePurpose:   "Vale aqui e nos comandos",
 		SystemLanguage:    "Igual ao sistema",
 		Animations:        "Animações",
-		AnimationsPurpose: "Janelas que crescem e deslizam",
+		AnimationsPurpose: "Janelas e nuvens que se movem",
 		Icons:             "Ícones",
 		IconsPurpose:      "Imagens dos addons e das instâncias",
 		On:                "Ligado",
@@ -727,11 +731,15 @@ Clique duas vezes para abrir um item.`,
 		Downloads:    func(count string) string { return count + " downloads" },
 		ChooseTarget: "Para instalar, escolha uma instância em \"Instalar em\", ali em cima.",
 
-		Install:        "Instalar",
-		NewInstance:    "Criar instância",
-		AddHere:        "Juntar à instância",
-		ConfirmInstall: func(instance string) string { return "Instalar em " + instance + "?" },
-		Installed:      func(name, instance string) string { return name + " foi instalado em " + instance + "." },
+		Install:          "Instalar",
+		NewInstance:      "Criar instância",
+		AddHere:          "Juntar à instância",
+		ConfirmInstall:   func(instance string) string { return "Instalar em " + instance + "?" },
+		Installed:        func(name, instance string) string { return name + " foi instalado em " + instance + "." },
+		AlreadyInstalled: "Já instalado",
+		InPlace: func(kind, name, version, instance string) string {
+			return fmt.Sprintf("O %s %s já está em %s, na versão %s. Nada foi baixado.", strings.ToLower(kind), name, instance, version)
+		},
 	},
 	Errors: ErrorMessages{
 		NotInstalled:      "Este Elo não veio do instalador, então não consegue se atualizar nem se desinstalar.",

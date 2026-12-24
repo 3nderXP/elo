@@ -64,7 +64,7 @@ func TestClickOutsideDoesNothing(t *testing.T) {
 }
 
 func TestControlsWork(t *testing.T) {
-	const minimize, maximize, closing = 40, 43, 46
+	const minimize, maximize, closing = 37, 40, 43
 	click := func(d *Desktop, x int) { d.Click(palette, image.Pt(x, 6), false) }
 
 	desktop := newDesktop()

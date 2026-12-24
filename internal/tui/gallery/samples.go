@@ -51,5 +51,5 @@ var sampleTabs = widget.Tabs{Items: []widget.TabItem{{Symbol: "◐", Label: "App
 
 var sampleOptions = []widget.Option{
 	{Label: "Theme", Purpose: "Colors and landscape", Value: "Overworld"},
-	{Label: "Animations", Purpose: "Windows that grow and slide", Value: "On"},
+	{Label: "Animations", Purpose: "Windows and clouds that move", Value: "On"},
 }

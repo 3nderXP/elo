@@ -19,6 +19,20 @@ installed program.
 `elo` without arguments opens the application in a terminal. The first run opens the setup
 guide.
 
+## Frames
+
+`internal/tui/widget/frame.go` draws every frame. Its material tells what a window is for:
+
+- `Banner`, for the menu and the window, follows `assets/branding/banner-frame.png`: thin
+  stone with a dark outline, held by corners of wood. The corners are larger than the stone
+  and carved, with light from above and from the left, which gives depth.
+- `Wood` is a board, for dialogs.
+- `Stone`, for notices, is thin and has no title bar, because a heavy frame hides a short
+  text.
+
+Windows with fewer than 32 rows have thinner stone below, with a lower corner that is still
+whole. Very narrow ones have no corners. Each theme has its own wood.
+
 ## Any terminal
 
 - Everything works with the keyboard alone. The focus has a symbol besides its color, for
@@ -34,8 +48,8 @@ guide.
 The goal is to feel like a native program, and to guide the future GUI.
 
 - **Home** is the title screen: the main menu, alone, and which instance the game is
-  using, with its icon. It is the first item of the menu, and opens the window of the
-  instance, which grows from there while the menu stays behind. It is part of the background and has no window controls.
+  using, with its icon. It is the first item of the menu, and opens the
+  instance in the window, which grows from there while the menu stays behind. It is part of the background and has no window controls.
 - **Instances** is the library: what adds instances is above, the instances are tiles,
   and the selected one is beside them with what can be done to it. `enter` opens it.
 - **Addons** has a tab for each kind, the search, and the instance that receives them.
@@ -44,20 +58,27 @@ The goal is to feel like a native program, and to guide the future GUI.
 - **Settings** has everything that applies to all of Elo: appearance, the Minecraft
   directory with the state of its links, and what Elo is. A choice applies at once. Its last page
   updates and uninstalls Elo, and a new version also shows in the title of the menu.
-- **Windows** are popups that the menu opens. They have minimize, maximize, and close,
-  move by the title bar, resize by any edge, and maximize with a double click.
-  Dialogs and notices have only close.
-- A window grows from the button that opened it and returns to it when closed, so it
-  is clear where it came from. The settings turn every animation off, and
+- **The window** is one, and everything opens inside it. The sidebar goes to a section,
+  and has only symbols below 100 columns. The title tells the way, such as
+  `Instances › fabric`. `esc` returns one page, and closes the window at the first one.
+  It has minimize, maximize, and close, moves by the title bar, resizes by any edge, and
+  maximizes with a double click.
+- **Dialogs** open over the window only for what interrupts: a question, a form, progress,
+  or a problem. They have only close. Never open another window for a page.
+- The window grows from the button that opened it and returns to it when closed, so it
+  is clear where it came from. The clouds move slowly, and rest while the terminal does
+  not have the focus or a window hides them. The settings turn every animation off, and
   `ELO_MOTION=off` does it for one run.
-- Windows to work in, such as an instance or the search, cover almost the whole screen
-  with a clear margin, and are divided into areas with titles. The area with the focus
-  has another color and `▸`. A window below 70 columns shows one area at a time.
+- The window covers almost the whole screen, and all of it below 100 columns. Pages are
+  divided into areas with titles. The area with the focus has another color and `▸`. A
+  page below 70 columns shows one area at a time.
 - A double click on a row opens it.
 - The search shows what is popular before anything is typed, and loads more results
   while the user scrolls.
+- The search marks what the chosen instance already has. Installing it again downloads
+  nothing, and the notice says so.
 - Long downloads show their progress and can be cancelled, which changes nothing.
-- The taskbar has the windows in use and the keys that work at that moment.
+- The taskbar has the window and the keys that work at that moment.
 - A window shows a list and what the selected item has. Its buttons are only the
   actions that make sense for that item, such as Activate or Deactivate.
 - Only what is not clear by its name has a tip: the `i` key, the `i` in the title bar, or
@@ -90,10 +111,10 @@ The goal is to feel like a native program, and to guide the future GUI.
 | Keys | Action |
 | --- | --- |
 | `↑` `↓` `←` `→` `enter` | choose and confirm |
-| `tab` `shift+tab` | next and previous area, window, or field |
+| `tab` `shift+tab` | next and previous area or field, and the sidebar |
 | `i` | explain what has the focus, when it has a tip |
 | `page up` `page down` | ten rows |
-| `esc` | close or cancel |
+| `esc` | go back or cancel |
 | `-` `+` `x` | minimize, maximize, close |
 | `shift` + arrows, `ctrl` + arrows | move and resize the window |
 | `n` `o` `a` `delete` | new, open, activate or deactivate, and remove, in the lists |
@@ -102,7 +123,7 @@ The goal is to feel like a native program, and to guide the future GUI.
 ## Application
 
 - `App.furnish` makes every panel in the current language. When the language changes, it
-  makes them again and the open windows stay.
+  makes them again and the open page stays.
 - `operations.savePreferences` writes in order, so an older choice never replaces a newer
   one.
 - The program draws only when something changed. Mouse movements over the same target are
@@ -121,7 +142,8 @@ The goal is to feel like a native program, and to guide the future GUI.
 - `shift+tab` always undoes `tab`.
 - A panel with several areas implements `divided`, and one with a text field implements
   `typist`, so letters are typed instead of being shortcuts.
-- A `panel` is the content of a window. An `overlay` is a question or form that takes
+- `pages.go` has the navigation: `trail` is the pages that the user went through.
+- A `panel` is the content of a page. An `overlay` is a question or form that takes
   all the input. Both answer input with a `response`, and only `App` acts on it.
 - A destructive question starts with the focus on cancel.
 - A form stays open, with what was typed, until its operation succeeds.

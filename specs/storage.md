@@ -4,7 +4,7 @@
 ~/.elo/
 ├── config.conf
 ├── state.conf
-├── instances/<instance-name>/{instance.conf,addons.conf,mods,resourcepacks,shaderpacks,config,saves,<MANAGED_PATHS>}
+├── instances/<instance-name>/{instance.conf,addons.conf,mods,resourcepacks,shaderpacks,config,saves,options.txt,servers.dat,<MANAGED_PATHS>}
 ├── cache/addons/<instance-name>/integrity.conf
 ├── cache/icons/<addon-key-hash>
 └── backups/original/<folder>.bak
@@ -45,6 +45,9 @@ the icon of the modpack. A modpack cannot bring this file.
 it in its own way. An empty file means that the project has no icon. Icons older than
 30 days are downloaded again when they are needed, and the oldest are deleted when the
 cache passes 64 MiB. The directory can be deleted at any time.
+
+The files where the game keeps the choices of the player, such as `options.txt`, are in
+every instance after its first activation; see "Files of the game" in `specs/linking.md`.
 
 Each instance may store comma-separated `MANAGED_PATHS` for exact root files or
 trees supplied by a modpack. These paths are linked, backed up and restored like

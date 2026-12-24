@@ -12,7 +12,6 @@ type situation struct {
 	workspace workspace
 	library   instance.Library
 	folders   []string
-	active    instance.Name
 }
 
 func (m Manager) current() (situation, error) {
@@ -33,12 +32,11 @@ func (m Manager) current() (situation, error) {
 	if err != nil {
 		return situation{}, err
 	}
-	place := workspace{home: m.home, minecraft: minecraft, files: m.files, records: records}
+	place := workspace{home: m.home, minecraft: minecraft, active: active, files: m.files, records: records}
 	return situation{
 		workspace: place,
 		library:   m.library,
 		folders:   chosen.ManagedFolders(),
-		active:    active,
 	}, place.checkMinecraft()
 }
 
@@ -76,11 +74,11 @@ func (s situation) selectEverything() (selection, error) {
 	if err != nil {
 		return selection{}, err
 	}
-	return s.selectWith(slices.Concat(recorded, backedUp), s.active)
+	return s.selectWith(slices.Concat(recorded, backedUp), s.workspace.active)
 }
 
 func (s situation) selectWith(inUse []Path, name instance.Name) (selection, error) {
-	wanted, err := parsePaths(s.folders)
+	wanted, err := parsePaths(slices.Concat(s.folders, instance.GameFiles()))
 	if err != nil {
 		return selection{}, err
 	}

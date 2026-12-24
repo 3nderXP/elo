@@ -246,7 +246,7 @@ changes. A modified file is never touched.`,
 		Update:           "Update",
 		LookForUpdate:    "Look for updates",
 		RestartsAfter:    "Your instances are not touched, and Elo opens again when it finishes.",
-		WhereToUpdate:    "To install it, open Settings, About.",
+		WhereToUpdate:    "To install it, use the button in the main menu.",
 		Uninstall:        "Uninstall",
 		DeleteEverything: "Delete everything",
 		UpdateTo: func(version string) string {
@@ -359,6 +359,9 @@ changes. A modified file is never touched.`,
 			return fmt.Sprintf("Install '%s' and required dependencies into '%s'?", addon, instance)
 		},
 		InstallCancelled: "Installation cancelled.",
+		LacksLoader: func(instance string) string {
+			return "Instance '" + instance + "' is vanilla, so the game will not load mods. To use them, create an instance with the loader that they need."
+		},
 		Downloading: func(name string, number, total, _ int) string {
 			return fmt.Sprintf("Downloading %d of %d: %s", number, total, name)
 		},
@@ -519,6 +522,7 @@ changes. A modified file is never touched.`,
 			RealDirectory:    "real directory",
 			Unmanaged:        "unmanaged",
 			Rewritten:        "saved by the game",
+			Shared:           "shared until the next switch",
 		},
 	},
 	Interface: InterfaceMessages{
@@ -530,8 +534,8 @@ changes. A modified file is never touched.`,
 
 		HomeHints:      "↑↓ choose · enter open · q quit",
 		InstancesHints: "enter open · a activate · n new",
-		WindowHints:    "enter confirm · esc close",
-		AreaHints:      "tab next area · enter confirm · esc close",
+		WindowHints:    "enter confirm · esc back",
+		AreaHints:      "tab next area · enter confirm · esc back",
 		DialogHints:    "tab next · enter confirm · esc cancel",
 		TipHint:        " · i explain",
 
@@ -559,8 +563,8 @@ Activate one and open Minecraft in your usual launcher.
 Deactivate it to get your own files back.
 
 Keyboard
-tab and shift+tab change the area or window
-esc closes · t theme
+tab and shift+tab change the area
+esc goes back · x closes · t theme
 i explains what is selected, when the title bar has an "i"
 - minimizes · + maximizes
 shift+arrows move · ctrl+arrows resize
@@ -655,7 +659,7 @@ Double click opens an item.`,
 		LanguagePurpose:   "Used here and in the commands",
 		SystemLanguage:    "Same as system",
 		Animations:        "Animations",
-		AnimationsPurpose: "Windows that grow and slide",
+		AnimationsPurpose: "Windows and clouds that move",
 		Icons:             "Icons",
 		IconsPurpose:      "Pictures of addons and instances",
 		On:                "On",
@@ -726,11 +730,15 @@ Double click opens an item.`,
 		Downloads:    func(count string) string { return count + " downloads" },
 		ChooseTarget: "To install it, choose an instance in \"Install in\", above.",
 
-		Install:        "Install",
-		NewInstance:    "Create instance",
-		AddHere:        "Add to instance",
-		ConfirmInstall: func(instance string) string { return "Install in " + instance + "?" },
-		Installed:      func(name, instance string) string { return name + " is installed in " + instance + "." },
+		Install:          "Install",
+		NewInstance:      "Create instance",
+		AddHere:          "Add to instance",
+		ConfirmInstall:   func(instance string) string { return "Install in " + instance + "?" },
+		Installed:        func(name, instance string) string { return name + " is installed in " + instance + "." },
+		AlreadyInstalled: "Already installed",
+		InPlace: func(kind, name, version, instance string) string {
+			return fmt.Sprintf("The %s %s is already in %s, with version %s. Nothing was downloaded.", strings.ToLower(kind), name, instance, version)
+		},
 	},
 	Errors: ErrorMessages{
 		NotInstalled:      "This Elo did not come from the installer, so it cannot update or uninstall itself.",

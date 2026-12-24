@@ -26,6 +26,9 @@ type Palette struct {
 	Stone     color.Color // title bars and idle buttons
 	StoneLit  color.Color
 	StoneDark color.Color
+	Wood      color.Color // corners of windows
+	WoodLit   color.Color
+	WoodDark  color.Color
 	Controls  Controls
 }
 

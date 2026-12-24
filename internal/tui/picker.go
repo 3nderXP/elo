@@ -37,7 +37,7 @@ func (p *picker) draw(palette theme.Palette, size image.Point) widget.Block {
 	chrome := widget.WindowSize(image.Pt(0, margins))
 	space := image.Pt(min(width, size.X-chrome.X), max(1, min(len(p.options), size.Y-chrome.Y)))
 	window := widget.Window{
-		Title: p.title, Focused: true, Controls: widget.OnlyClose,
+		Title: p.title, Focused: true, Controls: widget.OnlyClose, Material: widget.Wood,
 		Size: widget.WindowSize(space.Add(image.Pt(0, margins))),
 	}
 	return window.Draw(palette, widget.Stack(widget.Text(""), list.Draw(palette, space, true)))

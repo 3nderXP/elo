@@ -56,7 +56,17 @@ func (h *home) draw(palette theme.Palette, screen image.Point, focused bool) (wi
 	return block, image.Rectangle{Min: corner, Max: corner.Add(size)}
 }
 
-// fit gives up the card, then tall buttons, and then the logo.
+// offer puts a button above the others. The focus stays on the same button, or a key that
+// was already on its way would choose the new one.
+func (h *home) offer(button homeButton) {
+	h.rows = append([][]homeButton{{button}}, h.rows...)
+	if h.row != activeRow {
+		h.row++
+	}
+}
+
+// fit gives up the card, then tall buttons, then the logo, and then everything that is not
+// needed to choose.
 func (h *home) fit(palette theme.Palette, screen image.Point, focused bool) widget.Block {
 	logo := h.drawLogo(palette)
 	isActiveFocused := focused && h.row == activeRow
@@ -76,7 +86,11 @@ func (h *home) fit(palette theme.Palette, screen image.Point, focused bool) widg
 			return block
 		}
 	}
-	return h.drawWindow(palette, screen, widget.Flat, focused, summary)
+	block := h.drawWindow(palette, screen, widget.Flat, focused, summary)
+	if lipgloss.Height(block.Text) <= screen.Y {
+		return block
+	}
+	return h.wrap(palette, screen, focused, widget.Stack(summary, h.drawButtons(palette, widget.Flat, focused)))
 }
 
 func (h *home) drawLogo(palette theme.Palette) widget.Block {
@@ -97,6 +111,10 @@ func (h *home) drawWindow(palette theme.Palette, screen image.Point, shape widge
 		widget.Text(""),
 		h.drawButtons(palette, shape, focused),
 	)...)
+	return h.wrap(palette, screen, focused, content)
+}
+
+func (h *home) wrap(palette theme.Palette, screen image.Point, focused bool, content widget.Block) widget.Block {
 	window := widget.Window{
 		Title:    h.title,
 		Focused:  focused,

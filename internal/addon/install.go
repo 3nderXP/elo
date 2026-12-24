@@ -37,6 +37,7 @@ type Installation struct {
 	Steps    []Step
 	manager  Manager
 	provider Provider
+	loader   instance.Loader
 }
 
 // Order asks for an addon. Only shaders have a platform.
@@ -72,7 +73,7 @@ func (m Manager) PlanInstallation(ctx context.Context, order Order) (Installatio
 	if err := planned.request(ctx, order.Addon); err != nil {
 		return Installation{}, err
 	}
-	return Installation{Instance: order.Instance, Steps: planned.steps, manager: m, provider: provider}, nil
+	return Installation{Instance: order.Instance, Steps: planned.steps, manager: m, provider: provider, loader: target.Loader}, nil
 }
 
 // Collisions returns the files that keep the installation from being applied.
@@ -84,6 +85,18 @@ func (i Installation) Collisions() []File {
 		}
 	}
 	return files
+}
+
+// IsInPlace tells that the instance already has everything. Applying it still records that
+// the user asked for the addon.
+func (i Installation) IsInPlace() bool {
+	return !slices.ContainsFunc(i.Steps, func(step Step) bool { return step.Action != Keep })
+}
+
+// LacksLoader tells that the game will ignore the mods, because nothing loads them. An
+// unknown loader may be right, so only vanilla counts.
+func (i Installation) LacksLoader() bool {
+	return i.loader == instance.Vanilla && slices.ContainsFunc(i.Steps, func(step Step) bool { return step.File.Type == Mod })
 }
 
 // Progress tells which download is running, and how many are done.
@@ -200,7 +213,7 @@ func register(registered *registry, step Step) error {
 
 func actionFor(record Record, registered registry, directory string) (Action, error) {
 	existing, managed := registered.find(record.Key)
-	if managed && existing.File.isValid() && exists(existing.File.in(directory)) {
+	if managed && existing.isPresent(directory) {
 		return Keep, nil
 	}
 	// Another project has the same file, and others may need that one.

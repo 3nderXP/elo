@@ -132,8 +132,7 @@ func (g *Gallery) resize(size image.Point) {
 func (g *Gallery) drawLandscape() {
 	g.landscape = nil
 	if g.profile >= colorprofile.ANSI256 {
-		g.landscape = lipgloss.NewCanvas(g.size.X, g.size.Y)
-		g.landscape.Compose(lipgloss.NewLayer(scene.Draw(g.themes[g.theme].Scene, g.size)))
+		g.landscape = scene.Draw(g.themes[g.theme].Scene, g.size, 0)
 	}
 }
 
@@ -286,7 +285,7 @@ func (g *Gallery) drawHints() string {
 }
 
 func (g *Gallery) drawToast() (widget.Block, image.Rectangle) {
-	toast := widget.Toast{Title: "elo", Heading: "Instance activated!", Message: "cool-mine is ready to play."}.Draw(g.palette(), 34)
+	toast := widget.Toast{Heading: "Instance activated!", Message: "cool-mine is ready to play."}.Draw(g.palette(), 34)
 	return toast, areaOf(toast, g.size.Sub(image.Pt(35, lipgloss.Height(toast.Text)+2)))
 }
 

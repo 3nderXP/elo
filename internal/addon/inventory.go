@@ -47,6 +47,24 @@ func (m Manager) List(name instance.Name) ([]Installed, error) {
 	return append(list, external...), err
 }
 
+// Present returns the addons that Elo manages and whose files are in place. Unlike List, it
+// does not check their content, so it is fast enough for every instance at once.
+func (m Manager) Present(name instance.Name) (map[Key]bool, error) {
+	registered, err := m.registry(name)
+	if err != nil {
+		return nil, err
+	}
+	present := make(map[Key]bool, len(registered.records))
+	for _, record := range registered.records {
+		present[record.Key] = record.isPresent(m.directory(name))
+	}
+	return present, nil
+}
+
+func (r Record) isPresent(directory string) bool {
+	return r.File.isValid() && exists(r.File.in(directory))
+}
+
 func integrityOf(m Manager, name instance.Name) integrity {
 	return readIntegrity(m.home.AddonCacheDirectory(string(name)))
 }

@@ -48,10 +48,10 @@ func TestWindowKeepsItsSize(t *testing.T) {
 func TestWindowControlsAreOnTheRight(t *testing.T) {
 	window := Window{Title: "elo", Size: image.Pt(30, 6)}.Draw(palette, Text(""))
 	bar := strings.Split(plain(window), "\n")[1]
-	if !strings.HasSuffix(bar, " -  +  x  ▐") {
+	if !strings.HasSuffix(bar, " -  +  x  ▀▀▀▀") {
 		t.Errorf("title bar = %q", bar)
 	}
-	for x, want := range map[int]string{3: TitleBar, 20: MinimizeButton, 23: MaximizeButton, 26: CloseButton} {
+	for x, want := range map[int]string{6: TitleBar, 17: MinimizeButton, 20: MaximizeButton, 23: CloseButton} {
 		if target, _ := window.TargetAt(image.Pt(x, 1)); target.ID != want {
 			t.Errorf("target at %d = %q, want %q", x, target.ID, want)
 		}
@@ -74,6 +74,39 @@ func TestTargetsFollowTheirContentIntoTheWindow(t *testing.T) {
 		return
 	}
 	t.Error("the button was not drawn")
+}
+
+func TestCornersAreNeverCut(t *testing.T) {
+	low := frame{palette: palette, focused: true, width: 40, height: 10}.bottom()
+	corner := frame{palette: palette, focused: true}.corner(lowCarving[0], lowCarving[1])
+	if !strings.HasPrefix(low.Text, corner) || !strings.HasSuffix(low.Text, corner) {
+		t.Error("a frame with one row below does not have whole corners")
+	}
+}
+
+func TestNoticesAndDialogsFillTheirWidth(t *testing.T) {
+	for width := 20; width < 50; width += 7 {
+		notice := Toast{Heading: "Done!", Message: "Your choices were saved."}.Draw(palette, width)
+		requireSize(t, notice, image.Pt(width, lipgloss.Height(notice.Text)))
+		dialog := Dialog{Title: "elo", Message: "Continue?"}.Draw(palette, image.Pt(width, 20))
+		requireSize(t, dialog, image.Pt(width, lipgloss.Height(dialog.Text)))
+	}
+}
+
+func TestNoticesHaveTheSameMarginOnEverySide(t *testing.T) {
+	const width = 30
+	lines := strings.Split(plain(Toast{Heading: "Done!", Message: strings.Repeat("x", 100)}.Draw(palette, width)), "\n")
+	last := len(lines) - 1
+	for _, y := range []int{1, last - 1} {
+		if strings.Trim(lines[y], "▐▌ ") != "" {
+			t.Errorf("row %d is not a margin: %q", y, lines[y])
+		}
+	}
+	text := strings.Trim(lines[3], "▐▌")
+	left := len(text) - len(strings.TrimLeft(text, " "))
+	if right := len(text) - len(strings.TrimRight(text, " ")); left != 2 || right != left {
+		t.Errorf("margins are %d and %d: %q", left, right, text)
+	}
 }
 
 func TestFocusIsVisibleWithoutColors(t *testing.T) {

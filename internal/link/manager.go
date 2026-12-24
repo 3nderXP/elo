@@ -25,12 +25,14 @@ type Links interface {
 }
 
 // Files changes files. Move must never overwrite, and SettleMove must finish or
-// undo a Move that was interrupted. Lock fails with BusyError when another process
+// undo a Move that was interrupted. Copy follows links, never overwrites, and never shows
+// half of a file. Lock fails with BusyError when another process
 // has the lock.
 type Files interface {
 	Links
 	Move(source, destination string) error
 	SettleMove(source, destination string) error
+	Copy(source, destination string) error
 	Delete(path string) error
 	Lock(path string) (unlock func() error, err error)
 }
@@ -97,27 +99,38 @@ func (m Manager) PlanActivation(name instance.Name, mode Mode) (Activation, erro
 		return Activation{}, err
 	}
 	planned := newPlan(current.workspace, name, selected.paths, func(at location) ([]step, error) {
-		provided, err := current.provides(name, at.path)
-		if err != nil {
-			return nil, err
-		}
-		isWaiting := at.occupant == rewrittenFile && at.instance == name
-		if !provided && !isWaiting || slices.ContainsFunc(selected.paths, at.path.isInside) {
+		if slices.ContainsFunc(selected.paths, at.path.isInside) {
 			return releaseSteps(at)
 		}
-		steps, err := linkSteps(at, name, mode)
-		if err != nil {
-			return nil, err
-		}
-		return steps, current.workspace.checkOverlap(at, name)
+		return current.activationSteps(at, name, mode)
 	})
 	return Activation{
 		Name:     name,
-		Previous: current.active,
+		Previous: current.workspace.active,
 		Ignored:  selected.ignored,
 		manager:  m,
 		plan:     planned,
 	}, planned.problem()
+}
+
+func (s situation) activationSteps(at location, name instance.Name, mode Mode) ([]step, error) {
+	copies, err := s.copySteps(at, name)
+	if err != nil {
+		return nil, err
+	}
+	provided, err := s.provides(name, at.path)
+	if err != nil {
+		return nil, err
+	}
+	isWaiting := at.occupant == rewrittenFile && at.instance == name
+	if !provided && !isWaiting && !slices.Contains(copies, copyToSelected) {
+		return releaseSteps(at)
+	}
+	steps, err := linkSteps(at, name, mode)
+	if err != nil {
+		return nil, err
+	}
+	return slices.Concat(copies, steps), s.workspace.checkOverlap(at, name)
 }
 
 // Deletes returns the files and directories that Apply deletes for good.
@@ -177,7 +190,7 @@ func (m Manager) PlanReset() (Reset, error) {
 	if len(planned.changes) == 0 {
 		err = planned.problem()
 	}
-	return Reset{active: current.active, manager: m, plan: planned}, err
+	return Reset{active: current.workspace.active, manager: m, plan: planned}, err
 }
 
 // IsNeeded tells whether Elo is managing anything.

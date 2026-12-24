@@ -63,10 +63,31 @@ activation or reset keeps the older version as `<file>.previous` and moves the n
 the instance. `status` calls it "saved by the game". Folders are never collected: a real
 folder in the place of a link is still refused.
 
+### Files of the game
+
+The game keeps the choices of the player in files beside the folders: `options.txt`,
+`servers.dat`, and, with OptiFine, `optionsof.txt` and `optionsshaders.txt`. The list is
+`GameFiles` in `internal/instance`. Every instance has its own, because the game forgets the
+resource packs that it does not find.
+
+- An instance that has none receives, when it is activated, a copy of the file in use.
+- A real file that no record mentions was saved while the active instance was in use, by
+  the game or with a version of Elo before v0.7. When another instance is activated, the
+  active one receives a copy too. The file itself is backed up like any original.
+- The copies are the first steps, before anything leaves its place.
+- A link that the user made stays, unless the instance has the file: it shares the file
+  on purpose.
+- The game renames `servers.dat` to `servers.dat_old` before saving. When that is a link to
+  the instance, it is removed as the new file is collected.
+- `status` leaves out the ones that do not exist, and calls one that is still of nobody
+  "shared until the next switch".
+- A modpack brings its own to an instance that has nothing else, and the replaced one is
+  kept as `<file>.previous`. In any other instance, the ones of the player stay.
+
 ### Other rules
 
-- The paths of an operation are the managed folders, the `MANAGED_PATHS` of the
-  instance, and every path in `state.conf`. The last ones may belong to an instance
+- The paths of an operation are the managed folders, the files of the game, the
+  `MANAGED_PATHS` of the instance, and every path in `state.conf`. The last ones may belong to an instance
   that was active before, and are released when the new one does not have them.
 - A path inside another managed path is not linked, but is still released if it has a
   record.

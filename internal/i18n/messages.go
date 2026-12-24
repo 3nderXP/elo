@@ -210,6 +210,7 @@ type AddonMessages struct {
 	Plan             func(addon, instance string) string
 	ConfirmInstall   func(addon, instance string) string
 	InstallCancelled string
+	LacksLoader      func(instance string) string
 	Downloading      ProgressText
 	Reused           func(file string) string
 	Installed        func(name, file string) string
@@ -319,6 +320,7 @@ type StateMessages struct {
 	RealDirectory    string
 	Unmanaged        string
 	Rewritten        string
+	Shared           string
 }
 
 // TipMessages explain what is not clear by its name alone.
@@ -450,6 +452,9 @@ type BrowserMessages struct {
 	AddHere        string
 	ConfirmInstall func(instance string) string
 	Installed      func(name, instance string) string
+	// AlreadyInstalled marks what the instance has, and InPlace explains it.
+	AlreadyInstalled string
+	InPlace          func(kind, name, version, instance string) string
 }
 
 // InterfaceMessages has the text that only the interactive interface shows.

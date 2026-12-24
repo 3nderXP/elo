@@ -109,7 +109,7 @@ func (r *rowLines) add(column int, text string) int {
 		if i == len(r.texts) {
 			r.texts, r.widths = append(r.texts, ""), append(r.widths, 0)
 		}
-		width := column + lipgloss.Width(line)
+		width := column + widthOf(line)
 		r.texts[i] += strings.Repeat(" ", column-r.widths[i]) + line
 		r.widths[i] = width
 		widest = max(widest, width)
@@ -133,7 +133,7 @@ func indent(text string, width int) string {
 
 // Centered places a block in the middle of a wider line.
 func Centered(width int, block Block) Block {
-	margin := max(0, (width-lipgloss.Width(block.Text))/2)
+	margin := max(0, (width-widthOf(block.Text))/2)
 	return Block{
 		Text:    indent(block.Text, margin),
 		Targets: block.targetsMovedBy(image.Pt(margin, 0)),
@@ -142,12 +142,12 @@ func Centered(width int, block Block) Block {
 
 // fit makes one line exactly this wide.
 func fit(line string, width int) string {
-	missing := width - lipgloss.Width(line)
+	missing := width - widthOf(line)
 	if missing >= 0 {
 		return line + strings.Repeat(" ", missing)
 	}
 	line = ansi.Truncate(line, max(0, width), "…")
-	return line + strings.Repeat(" ", max(0, width-lipgloss.Width(line)))
+	return line + strings.Repeat(" ", max(0, width-widthOf(line)))
 }
 
 // paint cuts or extends text to a size and gives the colors to everything that has

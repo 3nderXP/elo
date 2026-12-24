@@ -3,7 +3,6 @@ package tui
 import (
 	"cmp"
 	"context"
-	"slices"
 	"strings"
 	"time"
 
@@ -37,6 +36,9 @@ func (o operations) install(order addon.Order) tea.Cmd {
 		if collisions := planned.Collisions(); len(collisions) > 0 {
 			return failed{problem: addon.CollisionError{Files: collisions}}
 		}
+		if planned.IsInPlace() {
+			return o.confirmInPlace(planned)
+		}
 		name := planned.Steps[0].Name
 		apply := o.work.watch(func(ctx context.Context, report func(addon.Progress)) tea.Msg {
 			if err := planned.Apply(ctx, report); err != nil {
@@ -44,15 +46,28 @@ func (o operations) install(order addon.Order) tea.Cmd {
 			}
 			return finished{notice: o.text.Browser.Installed(name, string(order.Instance)), installed: keysOf(planned.Steps)}
 		})
-		if !slices.ContainsFunc(planned.Steps, func(step addon.Step) bool { return step.Action != addon.Keep }) {
-			return apply()
+		question := o.text.Browser.ConfirmInstall(string(order.Instance)) + "\n\n" + o.describeSteps(planned.Steps)
+		if planned.LacksLoader() {
+			question += "\n\n▲ " + o.text.Addons.LacksLoader(string(order.Instance))
 		}
 		return asked{
 			title:    name,
-			question: o.text.Browser.ConfirmInstall(string(order.Instance)) + "\n\n" + o.describeSteps(planned.Steps),
+			question: question,
 			accept:   o.text.Browser.Install,
 			apply:    apply,
 		}
+	}
+}
+
+// confirmInPlace shows no progress, because there is nothing to download.
+func (o operations) confirmInPlace(planned addon.Installation) tea.Msg {
+	if err := planned.Apply(o.work.context, func(addon.Progress) {}); err != nil {
+		return failed{problem: err}
+	}
+	requested, text := planned.Steps[0], o.text.Browser
+	return finished{
+		heading: text.AlreadyInstalled,
+		notice:  text.InPlace(kindName(requested.File.Type, o.text), requested.Name, requested.ReleaseNumber, string(planned.Instance)),
 	}
 }
 

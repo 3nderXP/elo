@@ -20,7 +20,7 @@ type Dialog struct {
 }
 
 // dialogChrome is the height of everything but the message.
-const dialogChrome = frameTop + frameBottom + 2
+const dialogChrome = frameTop + cornerHeight + 2
 
 // shape gives up tall buttons before hiding a part of the message.
 func (d Dialog) shape(size image.Point) Shape {

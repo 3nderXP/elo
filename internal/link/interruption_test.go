@@ -3,6 +3,7 @@ package link_test
 import (
 	"errors"
 	"fmt"
+	"os"
 	"testing"
 
 	"github.com/3nderXP/elo/internal/instance"
@@ -41,6 +42,10 @@ func (f *failingFiles) Unlink(path string) error {
 
 func (f *failingFiles) Move(source, destination string) error {
 	return f.attempt(func() error { return f.Files.Move(source, destination) })
+}
+
+func (f *failingFiles) Copy(source, destination string) error {
+	return f.attempt(func() error { return f.Files.Copy(source, destination) })
 }
 
 func (f *failingFiles) Delete(path string) error {
@@ -90,6 +95,13 @@ func TestInterruptedOperationsCanBeRepeatedOrReset(t *testing.T) {
 		alphaBefore(w)
 		w.rewriteOptions()
 	}
+	sharedBefore := func(w *world) {
+		w.createGamma()
+		w.must(os.Remove(w.inMinecraft("options.txt")))
+		w.must(w.activate("beta", link.Backup))
+		writeFile(w.t, w.inMinecraft("options.txt"), "used by beta")
+		w.original["options.txt"] = "used by beta"
+	}
 	activate := func(name instance.Name) func(*world) error {
 		return func(w *world) error { return w.activate(name, link.Backup) }
 	}
@@ -104,6 +116,11 @@ func TestInterruptedOperationsCanBeRepeatedOrReset(t *testing.T) {
 		"switch after playing": {savedByTheGame, activate("beta"), func(w *world) {
 			w.requireActive("beta")
 			w.requireCollectedOptions()
+		}},
+		"switch with a shared file": {sharedBefore, activate("gamma"), func(w *world) {
+			w.requireActive("gamma")
+			w.requireContent(w.inInstance("beta", "options.txt"), "used by beta")
+			w.requireContent(w.inInstance("gamma", "options.txt"), "used by beta")
 		}},
 		"reset after playing": {savedByTheGame, (*world).reset, func(w *world) {
 			w.requireOriginal()

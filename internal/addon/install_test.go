@@ -6,8 +6,10 @@ import (
 	"os"
 	"slices"
 	"testing"
+	"time"
 
 	"github.com/3nderXP/elo/internal/addon"
+	"github.com/3nderXP/elo/internal/instance"
 )
 
 func TestInstallBringsDependencies(t *testing.T) {
@@ -194,5 +196,27 @@ func TestSearchUsesTheInstance(t *testing.T) {
 	for _, limit := range []int{0, 101} {
 		_, err := w.manager.Search(t.Context(), addon.Search{Limit: limit})
 		requireError[addon.InvalidLimitError](t, err)
+	}
+}
+
+func TestVanillaDoesNotLoadMods(t *testing.T) {
+	w := newWorld(t)
+	w.catalog.publish(addon.Mod, "sodium", "sodium.jar")
+	w.catalog.publish(addon.ResourcePack, "faithful", "faithful.zip")
+	if err := instance.NewLibrary(w.home, time.Now).Create("plain", "1.21.1", instance.Vanilla); err != nil {
+		t.Fatal(err)
+	}
+	for _, test := range []struct {
+		target instance.Name
+		addon  string
+		want   bool
+	}{{"plain", "sodium", true}, {"plain", "faithful", false}, {pack, "sodium", false}} {
+		planned, err := w.manager.PlanInstallation(t.Context(), addon.Order{Instance: test.target, Addon: test.addon})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := planned.LacksLoader(); got != test.want {
+			t.Errorf("%s in %s: lacks a loader = %v", test.addon, test.target, got)
+		}
 	}
 }

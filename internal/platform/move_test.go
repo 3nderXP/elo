@@ -142,3 +142,30 @@ func TestCheckLinksLeavesNothing(t *testing.T) {
 	}
 	requireEmpty(t, directory)
 }
+
+func TestCopyFollowsLinksAndNeverOverwrites(t *testing.T) {
+	directory := t.TempDir()
+	source, destination := filepath.Join(directory, "a", "options.txt"), filepath.Join(directory, "b", "options.txt")
+	link := filepath.Join(directory, "options.txt")
+	writeFile(t, source, "mine")
+	writeFile(t, filepath.Join(directory, "b", ".elo-copy-options.txt"), "left by an interruption")
+	if err := os.Symlink(source, link); err != nil {
+		t.Skip(err)
+	}
+	if err := (Files{}).Copy(link, destination); err != nil {
+		t.Fatal(err)
+	}
+	requireContent(t, destination, "mine")
+	if info, err := os.Lstat(destination); err != nil || !info.Mode().IsRegular() {
+		t.Errorf("the copy is not a file: %v, %v", info, err)
+	}
+
+	writeFile(t, destination, "changed")
+	if err := (Files{}).Copy(link, destination); !errors.Is(err, os.ErrExist) {
+		t.Errorf("got %v, want ErrExist", err)
+	}
+	requireContent(t, destination, "changed")
+	if left, _ := filepath.Glob(filepath.Join(directory, "b", ".elo-*")); len(left) > 0 {
+		t.Errorf("left behind: %q", left)
+	}
+}

@@ -4,6 +4,8 @@ package tui
 
 import (
 	"cmp"
+	"context"
+	"errors"
 	"image"
 	"strings"
 
@@ -13,6 +15,7 @@ import (
 
 	"github.com/3nderXP/elo/internal/explain"
 	"github.com/3nderXP/elo/internal/i18n"
+	"github.com/3nderXP/elo/internal/instance"
 	"github.com/3nderXP/elo/internal/tui/desktop"
 	"github.com/3nderXP/elo/internal/tui/motion"
 	"github.com/3nderXP/elo/internal/tui/theme"
@@ -36,7 +39,9 @@ type App struct {
 	home    *home
 	desktop *desktop.Desktop
 	panels  map[string]panel
+	browser *browserPanel
 	data    loaded
+	opened  instance.Name // shown in the window of an instance
 
 	overlay       overlay
 	overlayMotion motion.Area
@@ -45,6 +50,8 @@ type App struct {
 
 	spinner   spinner.Model
 	working   bool
+	progress  *progressed // of the operation that is running, if it tells
+	leaving   bool        // after the operation that is running
 	animating bool
 	lastClick lastClick
 }
@@ -53,20 +60,29 @@ func New(options Options) *App {
 	run := operations{core: options.Core, text: options.Messages}
 	a := &App{options: options, run: run, look: newLook(), spinner: spinner.New(spinner.WithSpinner(spinner.MiniDot))}
 	a.home = a.newHome()
+	a.browser = newBrowserPanel(options.Messages, run)
 	a.panels = map[string]panel{
 		instancesWindow: newInstancesPanel(options.Messages, run),
+		instanceWindow:  newInstancePanel(options.Messages, run),
+		browserWindow:   a.browser,
 		statusWindow:    newStatusPanel(options.Messages, run),
 	}
-	a.desktop = desktop.New(options.Animated,
-		&desktop.Window{ID: statusWindow, Title: a.titleOf(statusWindow), Content: a.panels[statusWindow].draw},
-		&desktop.Window{ID: instancesWindow, Title: a.titleOf(instancesWindow), Content: a.panels[instancesWindow].draw},
-	)
+	arranged := make([]*desktop.Window, len(windows))
+	for i, window := range windows {
+		arranged[i] = &desktop.Window{ID: window, Title: a.titleOf(window), Content: a.panels[window].draw}
+	}
+	a.desktop = desktop.New(options.Animated, arranged...)
 	return a
 }
 
 func (a *App) titleOf(window string) string {
 	text := a.options.Messages.Interface
-	return map[string]string{instancesWindow: text.Instances, statusWindow: text.Status}[window]
+	return map[string]string{
+		instancesWindow: text.Instances,
+		instanceWindow:  string(a.opened),
+		browserWindow:   text.Addons,
+		statusWindow:    text.Status,
+	}[window]
 }
 
 // Run shows the interface until the user leaves.
@@ -86,8 +102,11 @@ func (a *App) newHome() *home {
 		summary: a.summary,
 		rows: [][]homeButton{
 			{{id: instancesWindow, label: fixed(text.Instances), choose: open(instancesWindow)}},
-			{{id: statusWindow, label: fixed(text.Status), choose: open(statusWindow)}},
-			{{id: themeButton, label: func() string { return text.Theme + ": " + a.look.theme.Name }, choose: a.useNextTheme}},
+			{{id: browserWindow, label: fixed(text.Addons), choose: func() response { return response{effect: browse(a.data.status.Active)} }}},
+			{
+				{id: statusWindow, label: fixed(text.Status), choose: open(statusWindow)},
+				{id: themeButton, label: func() string { return text.Theme + ": " + a.look.theme.Name }, choose: a.useNextTheme},
+			},
 			{{id: helpButton, label: fixed(text.Help), choose: a.openHelp}, {id: quitButton, label: fixed(text.Quit), choose: quit}},
 		},
 	}
@@ -103,7 +122,19 @@ func (a *App) openWindow(window string) response {
 		}
 	}
 	a.desktop.Open(window, origin)
-	return response{effect: a.run.load}
+	return response{effect: a.load()}
+}
+
+func (a *App) load() tea.Cmd { return a.run.load(a.opened, "") }
+
+func (a *App) openInstance(name instance.Name) tea.Cmd {
+	a.opened = name
+	a.desktop.Rename(instanceWindow, string(name))
+	return a.openWindow(instanceWindow).effect
+}
+
+func (a *App) openBrowser(target instance.Name) tea.Cmd {
+	return tea.Batch(a.openWindow(browserWindow).effect, a.browser.open(target))
 }
 
 // summary tells what the game is using, so that it is known without opening a
@@ -131,7 +162,7 @@ func (a *App) openHelp() response {
 	return response{overlay: newNotice(text.Help, text.HelpText, text.Accept)}
 }
 
-func (a *App) Init() tea.Cmd { return a.run.load }
+func (a *App) Init() tea.Cmd { return a.load() }
 
 func (a *App) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 	next := a.handle(message)
@@ -173,22 +204,34 @@ func (a *App) receive(message tea.Msg) tea.Cmd {
 	text := a.options.Messages.Interface
 	switch message := message.(type) {
 	case loaded:
-		a.data = message
-		for _, panel := range a.panels {
-			panel.show(message)
-		}
+		a.show(message)
+	case instanceChosen:
+		return a.openInstance(message.name)
+	case browseRequested:
+		return a.openBrowser(message.target)
+	case found:
+		a.browser.receive(message)
+	case progressed:
+		a.progress = &message
+		return message.next
 	case setupNeeded:
 		a.open(newSetupForm(text, a.options.SuggestedMinecraft, a.run))
 	case asked:
-		a.working = false
+		a.stopWorking()
 		a.open(newQuestion(message, text.Cancel))
+		// What comes before a question may have changed something.
+		return a.load()
 	case finished:
-		a.working = false
+		if a.stopWorking(); a.leaving {
+			return tea.Quit
+		}
 		a.overlay = nil
 		a.notify(&widget.Toast{Title: "elo", Heading: text.Done, Message: message.notice})
-		return a.run.loadSelecting(message.created)
+		return a.run.load(a.opened, message.created)
 	case failed:
-		a.working = false
+		if a.stopWorking(); a.leaving {
+			return tea.Quit
+		}
 		a.showProblem(message.problem)
 		return a.reload()
 	default:
@@ -197,7 +240,25 @@ func (a *App) receive(message tea.Msg) tea.Cmd {
 	return nil
 }
 
+func (a *App) show(data loaded) {
+	a.data = data
+	for _, panel := range a.panels {
+		panel.show(data)
+	}
+	if a.opened != "" && data.opened.Name == "" && data.libraryProblem == nil {
+		a.opened = ""
+		a.desktop.Dismiss(instanceWindow)
+	}
+}
+
+func (a *App) stopWorking() { a.working, a.progress = false, nil }
+
 func (a *App) showProblem(err error) {
+	if errors.Is(err, context.Canceled) {
+		text := a.options.Messages
+		a.notify(&widget.Toast{Title: "elo", Heading: text.Interface.Cancelled, Message: text.Errors.Interrupted})
+		return
+	}
 	var problems []string
 	for _, problem := range explain.Separate(err) {
 		problems = append(problems, explain.Error(problem, a.options.Messages))
@@ -217,7 +278,7 @@ func (a *App) reload() tea.Cmd {
 	if _, isForm := a.overlay.(*form); isForm || a.working {
 		return nil
 	}
-	return a.run.load
+	return a.load()
 }
 
 func (a *App) spin(tick spinner.TickMsg) tea.Cmd {

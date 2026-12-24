@@ -66,6 +66,9 @@ func (k Key) provider() string {
 	return provider
 }
 
+// IsLocal tells that no provider has the addon, so it cannot be downloaded again.
+func (k Key) IsLocal() bool { return k.provider() == localSource }
+
 func (k Key) project() string {
 	_, project, _ := strings.Cut(string(k), ":")
 	return project

@@ -30,6 +30,13 @@ The goal is to feel like a native program, and to guide the future GUI.
   Dialogs and notices have only close.
 - A window grows from the button that opened it and returns to it when closed, so it
   is clear where it came from. `ELO_MOTION=off` turns every animation off.
+- Windows to work in, such as an instance or the search, cover almost the whole screen
+  with a clear margin, and are divided into areas with titles. The area with the focus
+  has another color and `▸`. A window below 70 columns shows one area at a time.
+- A double click on a row opens it.
+- The search shows what is popular before anything is typed, and loads more results
+  while the user scrolls.
+- Long downloads show their progress and can be cancelled, which changes nothing.
 - The taskbar has the windows in use and the keys that work at that moment.
 - A window shows a list and what the selected item has. Its buttons are only the
   actions that make sense for that item, such as Activate or Deactivate.
@@ -39,21 +46,27 @@ The goal is to feel like a native program, and to guide the future GUI.
 | Keys | Action |
 | --- | --- |
 | `↑` `↓` `←` `→` `enter` | choose and confirm |
-| `tab` | next window, or next field |
+| `tab` | next area, next window, or next field |
+| `page up` `page down` | ten rows |
 | `esc` | close or cancel |
 | `-` `+` `x` | minimize, maximize, close |
 | `shift` + arrows, `ctrl` + arrows | move and resize the window |
-| `n` `delete` | new and remove, in the list of instances |
+| `n` `o` `delete` | new, open, and remove, in the lists |
 | `t` `?` `q` | theme, help, quit |
 
 ## Application
 
-- `operations.go` is the only file that calls the core. Each operation is a Bubble
+- Only `operations.go`, `addon_operations.go`, and `modpack_operations.go` call the
+  core. Each operation is a Bubble
   Tea command, so it runs outside the main loop, and answers with a message:
   `asked` waits for the user, `finished` and `failed` tell the result.
-- During an operation the interface ignores every key except `ctrl+c` and shows that
-  it is working. Interrupting is safe because the core continues or undoes what
+- `watch` runs long work and delivers its progress one message at a time. Cancelling it
+  waits for the work to delete its unfinished files, even with `ctrl+c`.
+- During an operation the interface ignores every other key and shows that it is
+  working. Interrupting is safe because the core continues or undoes what
   was started.
+- A panel with several areas implements `divided`, and one with a text field implements
+  `typist`, so letters are typed instead of being shortcuts.
 - A `panel` is the content of a window. An `overlay` is a question or form that takes
   all the input. Both answer input with a `response`, and only `App` acts on it.
 - A destructive question starts with the focus on cancel.

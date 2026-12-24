@@ -37,6 +37,19 @@ func (m Manager) PlanRemoval(name instance.Name, provider, idOrSlug string) (Rem
 	return m.planRemoval(name, registered, record, false)
 }
 
+// PlanRecordRemoval is PlanRemoval for an addon that is already known.
+func (m Manager) PlanRecordRemoval(name instance.Name, key Key) (Removal, error) {
+	registered, err := m.registry(name)
+	if err != nil {
+		return Removal{}, err
+	}
+	record, found := registered.find(key)
+	if !found {
+		return Removal{}, NotInstalledError{Text: string(key)}
+	}
+	return m.planRemoval(name, registered, record, false)
+}
+
 // PlanFileRemoval accepts a file with any content, managed or not.
 func (m Manager) PlanFileRemoval(name instance.Name, file File) (Removal, error) {
 	registered, err := m.registry(name)

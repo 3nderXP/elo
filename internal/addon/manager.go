@@ -91,8 +91,10 @@ type Search struct {
 	Type     Type
 	Instance instance.Name
 	Provider string
-	Limit    int
-	Offset   int
+	// AnyVersion looks for everything, even when an instance is active.
+	AnyVersion bool
+	Limit      int
+	Offset     int
 }
 
 const largestPage = 100
@@ -119,6 +121,9 @@ func (m Manager) Search(ctx context.Context, search Search) (Page, error) {
 }
 
 func (m Manager) searchNeeds(search Search) (Needs, error) {
+	if search.AnyVersion {
+		return Needs{}, nil
+	}
 	current, err := settings.Load(m.home)
 	if err != nil {
 		return Needs{}, err

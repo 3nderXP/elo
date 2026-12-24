@@ -21,6 +21,8 @@ const (
 	activateButton   = "activate"
 	deactivateButton = "deactivate"
 	createButton     = "create"
+	openButton       = "open"
+	importFileButton = "import-file"
 	removeButton     = "remove"
 
 	// Below this width there is space only for the list.
@@ -76,14 +78,15 @@ func (p *instancesPanel) selectInstance(name instance.Name) {
 func (p *instancesPanel) buttons() []widget.Button {
 	text := p.text.Interface
 	create := widget.Button{ID: createButton, Label: text.Create}
+	importFile := widget.Button{ID: importFileButton, Label: text.Import}
 	if len(p.instances) == 0 {
-		return []widget.Button{create}
+		return []widget.Button{create, importFile}
 	}
 	first := widget.Button{ID: activateButton, Label: text.Activate}
 	if p.selected().Active {
 		first = widget.Button{ID: deactivateButton, Label: text.Deactivate}
 	}
-	return []widget.Button{first, create, {ID: removeButton, Label: text.Remove}}
+	return []widget.Button{first, {ID: openButton, Label: text.Open}, create, importFile, {ID: removeButton, Label: text.Remove}}
 }
 
 func (p *instancesPanel) focusButton(position int) {
@@ -167,6 +170,8 @@ func (p *instancesPanel) press(key string) response {
 		return p.choose(removeButton)
 	case "n":
 		return p.choose(createButton)
+	case "o":
+		return p.choose(openButton)
 	}
 	return response{}
 }
@@ -188,15 +193,28 @@ func (p *instancesPanel) click(target widget.Target) response {
 	return p.choose(target.ID)
 }
 
+// doubleClick opens an instance, as in any file manager.
+func (p *instancesPanel) doubleClick(target widget.Target) response {
+	if target.ID != instanceList {
+		return response{}
+	}
+	return p.choose(openButton)
+}
+
 func (p *instancesPanel) choose(button string) response {
-	if button == createButton {
+	switch button {
+	case createButton:
 		return response{overlay: newInstanceForm(p.text.Interface, p.run)}
+	case importFileButton:
+		return response{overlay: newPackFileForm(p.text, p.run, "")}
 	}
 	selected := p.selected().Name
 	if selected == "" {
 		return response{}
 	}
 	switch button {
+	case openButton:
+		return response{effect: openInstance(selected)}
 	case activateButton:
 		return response{operation: p.run.activate(selected)}
 	case deactivateButton:

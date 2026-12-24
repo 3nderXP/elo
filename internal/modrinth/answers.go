@@ -13,16 +13,17 @@ import (
 )
 
 type hit struct {
-	ID        string `json:"project_id"`
-	Slug      string `json:"slug"`
-	Type      string `json:"project_type"`
-	Title     string `json:"title"`
-	Downloads int    `json:"downloads"`
+	ID          string `json:"project_id"`
+	Slug        string `json:"slug"`
+	Type        string `json:"project_type"`
+	Title       string `json:"title"`
+	Description string `json:"description"`
+	Downloads   int    `json:"downloads"`
 }
 
 func (h hit) result() addon.Result {
 	found := project{ID: h.ID, Slug: h.Slug, Type: h.Type, Title: h.Title}
-	return addon.Result{Project: found.project(), Downloads: h.Downloads}
+	return addon.Result{Project: found.project(), Description: printable(h.Description), Downloads: h.Downloads}
 }
 
 type project struct {

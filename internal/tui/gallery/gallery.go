@@ -315,7 +315,8 @@ func (g *Gallery) drawMenu(palette theme.Palette, size image.Point, focused bool
 func (g *Gallery) menuHeight() int { return len(g.menu.Items) }
 
 func (g *Gallery) drawTable(palette theme.Palette, size image.Point, focused bool) widget.Block {
-	return g.table.Draw(palette, size, focused)
+	area := widget.Area{Title: "Instances", Size: size, Focused: focused}
+	return area.Draw(palette, g.table.Draw(palette, area.ContentSize(), focused))
 }
 
 func (g *Gallery) tableHeight() int { return 6 }

@@ -30,8 +30,9 @@ type response struct {
 
 // question is a dialog that runs an operation when it is accepted.
 type question struct {
-	dialog widget.Dialog
-	accept tea.Cmd
+	dialog  widget.Dialog
+	accept  tea.Cmd
+	dismiss tea.Cmd
 }
 
 func newQuestion(ask asked, cancel string) *question {
@@ -40,7 +41,8 @@ func newQuestion(ask asked, cancel string) *question {
 		focused = 1
 	}
 	return &question{
-		accept: ask.apply,
+		accept:  ask.apply,
+		dismiss: ask.dismiss,
 		dialog: widget.Dialog{
 			Title:   ask.title,
 			Message: ask.question,
@@ -75,7 +77,7 @@ func (q *question) update(message tea.Msg) response {
 func (q *question) press(key string) response {
 	switch key {
 	case "esc":
-		return response{}
+		return response{effect: q.dismiss}
 	case "enter":
 		return q.choose(q.dialog.Buttons[q.dialog.Focused].ID)
 	case "up":
@@ -95,7 +97,7 @@ func (q *question) choose(id string) response {
 	case acceptButton:
 		return response{operation: q.accept}
 	case cancelButton, widget.CloseButton:
-		return response{}
+		return response{effect: q.dismiss}
 	}
 	return response{overlay: q}
 }

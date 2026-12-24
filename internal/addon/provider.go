@@ -40,7 +40,8 @@ type Page struct {
 
 type Result struct {
 	Project
-	Downloads int
+	Description string
+	Downloads   int
 }
 
 type Project struct {

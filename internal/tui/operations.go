@@ -5,10 +5,12 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/3nderXP/elo/internal/addon"
 	"github.com/3nderXP/elo/internal/explain"
 	"github.com/3nderXP/elo/internal/i18n"
 	"github.com/3nderXP/elo/internal/instance"
 	"github.com/3nderXP/elo/internal/link"
+	"github.com/3nderXP/elo/internal/modpack"
 	"github.com/3nderXP/elo/internal/settings"
 	"github.com/3nderXP/elo/internal/storage"
 )
@@ -18,6 +20,9 @@ type Core struct {
 	Home    storage.Home
 	Library instance.Library
 	Links   link.Manager
+	Addons  addon.Manager
+	// Modpacks imports and installs modpacks.
+	Modpacks modpack.Manager
 }
 
 // operations are commands of Bubble Tea: they run outside the main loop, so the
@@ -35,11 +40,19 @@ type (
 		statusProblem  error
 		// selected is an instance that was just created.
 		selected instance.Name
+		// opened has the instance of the open window. Its name is empty when there is none.
+		opened openedInstance
 	}
 	// listedInstance has what the list shows about an instance.
 	listedInstance struct {
 		instance.Instance
 		contents instance.Contents
+	}
+	openedInstance struct {
+		listedInstance
+		modpack string
+		addons  []addon.Installed
+		problem error
 	}
 	setupNeeded struct{}
 	// asked waits for the user to accept what was planned.
@@ -49,6 +62,7 @@ type (
 		accept      string
 		destructive bool
 		apply       tea.Cmd
+		dismiss     tea.Cmd // runs when the user does not accept
 	}
 	finished struct {
 		notice  string
@@ -57,28 +71,30 @@ type (
 	failed struct{ problem error }
 )
 
-func (o operations) load() tea.Msg {
-	instances, err := o.core.Library.List()
-	if _, missing := errors.AsType[settings.NotInitializedError](err); missing {
-		return setupNeeded{}
+// load reads everything that the windows show, with the addons of one instance.
+func (o operations) load(opened, selected instance.Name) tea.Cmd {
+	return func() tea.Msg {
+		instances, err := o.core.Library.List()
+		if _, missing := errors.AsType[settings.NotInitializedError](err); missing {
+			return setupNeeded{}
+		}
+		data := loaded{libraryProblem: err, selected: selected}
+		for _, found := range instances {
+			listed := listedInstance{Instance: found, contents: o.core.Library.Contents(found.Name)}
+			data.instances = append(data.instances, listed)
+			if found.Name == opened {
+				data.opened = o.inspect(listed)
+			}
+		}
+		data.status, data.statusProblem = o.core.Links.Status()
+		return data
 	}
-	listed := make([]listedInstance, len(instances))
-	for i, found := range instances {
-		listed[i] = listedInstance{Instance: found, contents: o.core.Library.Contents(found.Name)}
-	}
-	status, statusErr := o.core.Links.Status()
-	return loaded{instances: listed, libraryProblem: err, status: status, statusProblem: statusErr}
 }
 
-func (o operations) loadSelecting(name instance.Name) tea.Cmd {
-	return func() tea.Msg {
-		message := o.load()
-		if data, ok := message.(loaded); ok {
-			data.selected = name
-			return data
-		}
-		return message
-	}
+func (o operations) inspect(listed listedInstance) openedInstance {
+	opened := openedInstance{listedInstance: listed, modpack: o.core.Library.ModpackName(listed.Name)}
+	opened.addons, opened.problem = o.core.Addons.List(listed.Name)
+	return opened
 }
 
 func attempt(work func() error, notice string) tea.Cmd {

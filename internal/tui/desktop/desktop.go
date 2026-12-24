@@ -187,6 +187,21 @@ func (d *Desktop) Close() {
 	}
 }
 
+// Rename changes the title of a window.
+func (d *Desktop) Rename(id, title string) {
+	if window := d.find(id); window != nil {
+		window.Title = title
+	}
+}
+
+// Dismiss closes a window whose content does not exist anymore.
+func (d *Desktop) Dismiss(id string) {
+	if window := d.find(id); window != nil && window.state != closed {
+		window.state, window.maximized = closed, false
+		window.motion.JumpTo(window.origin)
+	}
+}
+
 func (d *Desktop) IsMoving() bool {
 	return slices.ContainsFunc(d.windows, func(w *Window) bool { return w.motion.IsMoving() })
 }

@@ -36,6 +36,7 @@ func (f *form) draw(palette theme.Palette, size image.Point) widget.Block {
 	for i, field := range f.fields {
 		fields[i] = widget.Field{
 			Label: field.label(),
+			Tip:   field.tip(),
 			Value: func(width int) string { return field.draw(palette, width) },
 		}
 	}

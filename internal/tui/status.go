@@ -70,7 +70,7 @@ func (p *statusPanel) draw(palette theme.Palette, size image.Point, focused bool
 	used := lipgloss.Height(widget.Stack(blocks...).Text)
 	var below []widget.Block
 	if p.managed {
-		restore := widget.Button{ID: restoreButton, Label: p.text.Interface.RestoreOriginals, Focused: focused}.Draw(palette)
+		restore := widget.Button{ID: restoreButton, Label: p.text.Interface.RestoreOriginals, Focused: focused, Shape: widget.ShapeFor(size.Y)}.Draw(palette)
 		used += lipgloss.Height(restore.Text) + 1
 		below = []widget.Block{widget.Text(""), restore}
 	}
@@ -79,6 +79,10 @@ func (p *statusPanel) draw(palette theme.Palette, size image.Point, focused bool
 	table := p.table.Draw(palette, space, focused)
 	table.Text = lipgloss.NewStyle().Height(space.Y).Render(table.Text)
 	return widget.Stack(append(append(blocks, table), below...)...)
+}
+
+func (p *statusPanel) tip() tip {
+	return tip{title: p.text.Interface.Status, text: p.text.Tips.StatusTable}
 }
 
 func (p *statusPanel) press(key string) response {

@@ -75,7 +75,7 @@ func New(options Options) *App {
 	}
 	arranged := make([]*desktop.Window, len(windows))
 	for i, window := range windows {
-		arranged[i] = &desktop.Window{ID: window, Title: a.titleOf(window), Content: a.panels[window].draw}
+		arranged[i] = &desktop.Window{ID: window, Title: a.titleOf(window), HasTip: true, Content: a.panels[window].draw}
 	}
 	a.desktop = desktop.New(options.Animated, arranged...)
 	return a
@@ -105,7 +105,7 @@ func (a *App) Run() error {
 
 func (a *App) newHome() *home {
 	const themeButton, helpButton, quitButton = "theme", "help", "quit"
-	text := a.options.Messages.Interface
+	text, tips := a.options.Messages.Interface, a.options.Messages.Tips
 	fixed := func(label string) func() string { return func() string { return label } }
 	open := func(window string) func() response { return func() response { return a.openWindow(window) } }
 	return &home{
@@ -113,11 +113,11 @@ func (a *App) newHome() *home {
 		tagline: a.options.Messages.Commands.Root.Summary,
 		summary: a.summary,
 		rows: [][]homeButton{
-			{{id: instancesWindow, label: fixed(text.Instances), choose: open(instancesWindow)}},
-			{{id: browserWindow, label: fixed(text.Addons), choose: func() response { return response{effect: browse(a.data.status.Active)} }}},
+			{{id: instancesWindow, label: fixed(text.Instances), tip: tips.Instances, choose: open(instancesWindow)}},
+			{{id: browserWindow, label: fixed(text.Addons), tip: tips.Addons, choose: func() response { return response{effect: browse(a.data.status.Active)} }}},
 			{
-				{id: statusWindow, label: fixed(text.Status), choose: open(statusWindow)},
-				{id: themeButton, label: func() string { return text.Theme + ": " + a.look.theme.Name }, choose: a.useNextTheme},
+				{id: statusWindow, label: fixed(text.Status), tip: tips.Status, choose: open(statusWindow)},
+				{id: themeButton, label: func() string { return text.Theme + ": " + a.look.theme.Name }, tip: tips.Theme, choose: a.useNextTheme},
 			},
 			{{id: helpButton, label: fixed(text.Help), choose: a.openHelp}, {id: quitButton, label: fixed(text.Quit), choose: quit}},
 		},
@@ -237,7 +237,7 @@ func (a *App) receive(message tea.Msg) tea.Cmd {
 		a.progress = &message
 		return message.next
 	case setupNeeded:
-		a.open(newSetupForm(text, a.options.SuggestedMinecraft, a.run))
+		a.open(newSetupForm(a.options.Messages, a.options.SuggestedMinecraft, a.run))
 	case asked:
 		a.stopWorking()
 		a.open(newQuestion(message, text.Cancel))

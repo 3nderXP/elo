@@ -426,9 +426,9 @@ modificado nunca é tocado.`,
 		Help:      "Ajuda",
 		Quit:      "Sair",
 
-		HomeHints:   "↑↓ escolher · enter abrir · ? ajuda · q sair",
-		WindowHints: "↑↓ escolher · ←→ botão · enter confirmar · esc fechar",
-		AreaHints:   "tab próxima área · setas escolher · enter confirmar · esc fechar",
+		HomeHints:   "↑↓ escolher · enter abrir · i dica · ? ajuda · q sair",
+		WindowHints: "setas escolher · enter confirmar · esc fechar · i dica",
+		AreaHints:   "tab próxima área · enter confirmar · esc fechar · i dica",
 		DialogHints: "tab próximo · enter confirmar · esc cancelar",
 
 		Idle: "Nenhuma instância ativa",
@@ -446,7 +446,8 @@ modificado nunca é tocado.`,
 Ative uma e abra o Minecraft no launcher de sempre.
 Desative para ter seus arquivos originais de volta.
 
-tab próxima área ou janela · esc fechar · t tema
+tab próxima área ou janela · shift+tab volta
+i dica · esc fechar · t tema
 - minimizar · + maximizar · n nova instância
 shift+setas movem · ctrl+setas redimensionam
 
@@ -496,6 +497,36 @@ a janela e as bordas para redimensionar.`,
 		ConfirmRemovalInUse: func(name string) string {
 			return fmt.Sprintf("A instância '%s' está em uso. Desativar, devolver seus arquivos originais e removê-la para sempre?\nOs mods, as configurações e os mundos dela serão apagados.", name)
 		},
+	},
+	Tips: TipMessages{
+		Instances:      "Cada instância guarda seus mods, configurações e mundos separados das outras. Aqui você cria, abre e ativa.",
+		Addons:         "Busque mods, resource packs, shaders e modpacks e instale em uma instância.",
+		Status:         "Mostra se cada pasta do .minecraft vem da instância ativa ou é a sua original.",
+		Theme:          "Troca as cores e a paisagem.",
+		Activate:       "O jogo passa a usar as pastas desta instância. Suas pastas originais vão para um backup e voltam quando você desativar. Depois, abra o Minecraft no launcher de sempre.",
+		Deactivate:     "Devolve suas pastas originais ao .minecraft. A instância continua com tudo o que tem.",
+		Open:           "Mostra os dados, os addons e tudo o que dá para fazer com a instância.",
+		Create:         "Cria uma instância vazia. A versão do Minecraft e o loader dizem ao Elo quais addons são compatíveis.",
+		Import:         "Cria uma instância a partir de um arquivo .mrpack, o formato dos modpacks do Modrinth. Para buscar um modpack, use Addons.",
+		RemoveInstance: "Apaga a instância com seus mods, configurações e mundos. Não dá para desfazer. O Elo pergunta antes.",
+		AddAddons:      "Abre a busca só com o que é compatível com esta instância.",
+		AddModpackFile: "Põe o conteúdo de um arquivo .mrpack nesta instância. A versão e o loader precisam ser os mesmos.",
+		ChangeVersion:  "Troca a versão do Minecraft da instância e pode atualizar os addons junto. O Elo não instala o Minecraft: escolha a mesma versão no seu launcher.",
+		CleanUp:        "Alguns mods trazem outros de que precisam. Isto remove os que nenhum addon usa mais. O que você mesmo adicionou fica.",
+		AddonStates:    "Gerenciado: instalado pelo Elo, que sabe a versão e do que ele precisa.\n\nExterno: adicionado à mão. Gerenciar deixa o Elo cuidar do arquivo, sem mover.\n\nModificado: o arquivo mudou depois de instalado.\n\nAusente: o arquivo sumiu, mas dá para baixar de novo.",
+		Search:         "Digite um nome e aperte enter. Vazio, mostra os mais populares.",
+		Kind:           "Mods mudam o jogo e precisam de um loader. Resource packs mudam texturas e sons. Shaders mudam luz e sombras. Modpacks trazem vários mods já configurados.",
+		Target:         "Escolha a instância que vai receber o addon. A busca mostra só o que funciona com a versão e o loader dela.",
+		Install:        "Baixa o addon e o que ele precisa para funcionar. O Elo mostra a lista antes de começar.",
+		NewInstance:    "Cria uma instância só para este modpack, com a versão e o loader certos.",
+		AddHere:        "Põe o modpack na instância escolhida, junto com o que já existe nela.",
+		StatusTable:    "Link: a instância de onde a pasta vem.\n\nOriginal: o que aconteceu com a pasta que você tinha antes.\n\nEstado: se está tudo como o Elo deixou.",
+		Version:        "A mesma versão que você escolhe no launcher, como 1.21.1.",
+		Loader:         "O programa que faz os mods funcionarem. O Elo não instala ele. Sem mods, escolha vanilla.",
+		PackFile:       "Dá para arrastar o arquivo até o terminal.",
+		Platform:       "O mod que mostra shaders. O Iris é para Fabric, Quilt e NeoForge. O OptiFine é uma alternativa mais antiga.",
+		Policy:         "Addons feitos para uma versão muitas vezes não abrem em outra.",
+		MinecraftPath:  "A pasta onde o seu launcher guarda o jogo.",
 	},
 	Workshop: WorkshopMessages{
 		About:    "Instância",

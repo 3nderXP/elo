@@ -100,10 +100,13 @@ func (u *user) send(message tea.Msg) {
 func (u *user) press(keys ...string) {
 	special := map[string]rune{
 		"up": tea.KeyUp, "down": tea.KeyDown, "left": tea.KeyLeft, "right": tea.KeyRight,
-		"enter": tea.KeyEnter, "esc": tea.KeyEscape, "tab": tea.KeyTab,
+		"pgdown": tea.KeyPgDown, "pgup": tea.KeyPgUp, "enter": tea.KeyEnter, "esc": tea.KeyEscape, "tab": tea.KeyTab,
 	}
 	for _, key := range keys {
 		message := tea.KeyPressMsg{Code: []rune(key)[0], Text: key}
+		if key == "shift+tab" {
+			message = tea.KeyPressMsg{Code: tea.KeyTab, Mod: tea.ModShift}
+		}
 		if code, found := special[key]; found {
 			message = tea.KeyPressMsg{Code: code}
 		}

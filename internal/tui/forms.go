@@ -13,7 +13,8 @@ import (
 	"github.com/3nderXP/elo/internal/tui/widget"
 )
 
-func newInstanceForm(text i18n.InterfaceMessages, run operations) *form {
+func newInstanceForm(messages i18n.Messages, run operations) *form {
+	text, tips := messages.Interface, messages.Tips
 	var loaders []string
 	for _, loader := range instance.CommonLoaders() {
 		loaders = append(loaders, string(loader))
@@ -21,9 +22,9 @@ func newInstanceForm(text i18n.InterfaceMessages, run operations) *form {
 	created := &form{
 		title: text.NewInstance,
 		fields: []field{
-			newTextField(text.NameField, ""),
-			newTextField(text.VersionField, ""),
-			&choiceField{name: text.LoaderField, options: loaders},
+			newTextField(description{name: text.NameField}, ""),
+			newTextField(description{text.VersionField, tips.Version}, ""),
+			&choiceField{description: description{text.LoaderField, tips.Loader}, options: loaders},
 		},
 		buttons: []widget.Button{{ID: acceptButton, Label: text.Save}, {ID: cancelButton, Label: text.Cancel}},
 		submit: func(values []string) tea.Cmd {
@@ -35,11 +36,12 @@ func newInstanceForm(text i18n.InterfaceMessages, run operations) *form {
 	return created
 }
 
-func newSetupForm(text i18n.InterfaceMessages, suggestedPath string, run operations) *form {
+func newSetupForm(messages i18n.Messages, suggestedPath string, run operations) *form {
+	text := messages.Interface
 	created := &form{
 		title:        text.SetupTitle,
 		introduction: text.SetupText,
-		fields:       []field{newTextField(text.MinecraftPath, suggestedPath)},
+		fields:       []field{newTextField(description{text.MinecraftPath, messages.Tips.MinecraftPath}, suggestedPath)},
 		buttons:      []widget.Button{{ID: acceptButton, Label: text.Save}, {ID: cancelButton, Label: text.Quit}},
 		submit:       func(values []string) tea.Cmd { return run.initialize(strings.TrimSpace(values[0])) },
 		leave:        tea.Quit,
@@ -62,7 +64,7 @@ func newForm(title string, accept, cancel string, submit func(values []string) t
 // newPackFileForm asks for a modpack on the disk. Without a target, it also asks for
 // the name of a new instance.
 func newPackFileForm(text i18n.Messages, run operations, target instance.Name) *form {
-	path := newTextField(text.Workshop.PathField, "")
+	path := newTextField(description{text.Workshop.PathField, text.Tips.PackFile}, "")
 	if target != "" {
 		return newForm(text.Workshop.AddModpackFile, text.Workshop.Continue, text.Interface.Cancel, func(values []string) tea.Cmd {
 			return run.addPack(target, packSource{file: typedPath(values[0])})
@@ -70,7 +72,7 @@ func newPackFileForm(text i18n.Messages, run operations, target instance.Name) *
 	}
 	return newForm(text.Interface.Import, text.Workshop.Continue, text.Interface.Cancel, func(values []string) tea.Cmd {
 		return run.importPack(strings.TrimSpace(values[0]), packSource{file: typedPath(values[1])})
-	}, newTextField(text.Interface.NameField, ""), path)
+	}, newTextField(description{name: text.Interface.NameField}, ""), path)
 }
 
 // typedPath accepts what a terminal writes when a file is dropped on it.
@@ -86,12 +88,12 @@ func typedPath(text string) string {
 func newImportForm(text i18n.Messages, run operations, chosen addon.Result) *form {
 	return newForm(chosen.Name, text.Workshop.Continue, text.Interface.Cancel, func(values []string) tea.Cmd {
 		return run.importPack(strings.TrimSpace(values[0]), packSource{project: chosen.ID, name: chosen.Name})
-	}, newTextField(text.Interface.NameField, chosen.Slug))
+	}, newTextField(description{name: text.Interface.NameField}, chosen.Slug))
 }
 
 func newShaderForm(text i18n.Messages, run operations, order addon.Order) *form {
 	platforms := []addon.Platform{addon.Iris, addon.Optifine}
-	choice := &choiceField{name: text.Browser.PlatformField, options: []string{"Iris", "OptiFine"}}
+	choice := &choiceField{description: description{text.Browser.PlatformField, text.Tips.Platform}, options: []string{"Iris", "OptiFine"}}
 	return newForm(text.Browser.Install, text.Workshop.Continue, text.Interface.Cancel, func([]string) tea.Cmd {
 		order.Platform = platforms[choice.chosen]
 		return run.install(order)
@@ -99,11 +101,11 @@ func newShaderForm(text i18n.Messages, run operations, order addon.Order) *form 
 }
 
 func newVersionForm(text i18n.Messages, run operations, current instance.Instance) *form {
-	policy := &choiceField{name: text.Workshop.PolicyField, options: []string{
+	policy := &choiceField{description: description{text.Workshop.PolicyField, text.Tips.Policy}, options: []string{
 		text.Workshop.MigrateAddons, text.Workshop.MigrateAndRemove, text.Workshop.KeepAddons,
 	}}
 	return newForm(text.Workshop.ChangeVersion, text.Workshop.Continue, text.Interface.Cancel, func(values []string) tea.Cmd {
 		version := instance.MinecraftVersion(strings.TrimSpace(values[0]))
 		return run.changeVersion(current.Name, version, addonPolicy(policy.chosen))
-	}, newTextField(text.Workshop.NewVersionField, string(current.MinecraftVersion)), policy)
+	}, newTextField(description{text.Workshop.NewVersionField, text.Tips.Version}, string(current.MinecraftVersion)), policy)
 }

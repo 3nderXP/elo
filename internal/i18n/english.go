@@ -425,9 +425,9 @@ changes. A modified file is never touched.`,
 		Help:      "Help",
 		Quit:      "Quit",
 
-		HomeHints:   "↑↓ choose · enter open · ? help · q quit",
-		WindowHints: "↑↓ choose · ←→ button · enter confirm · esc close",
-		AreaHints:   "tab next area · arrows choose · enter confirm · esc close",
+		HomeHints:   "↑↓ choose · enter open · i tip · ? help · q quit",
+		WindowHints: "arrows choose · enter confirm · esc close · i tip",
+		AreaHints:   "tab next area · enter confirm · esc close · i tip",
 		DialogHints: "tab next · enter confirm · esc cancel",
 
 		Idle: "No active instance",
@@ -445,7 +445,8 @@ changes. A modified file is never touched.`,
 Activate one and open Minecraft in your usual launcher.
 Deactivate it to get your original files back.
 
-tab next area or window · esc close · t theme
+tab next area or window · shift+tab goes back
+i tip · esc close · t theme
 - minimize · + maximize · n new instance
 shift+arrows move · ctrl+arrows resize
 
@@ -495,6 +496,36 @@ and its edges to resize it.`,
 		ConfirmRemovalInUse: func(name string) string {
 			return fmt.Sprintf("Instance '%s' is in use. Deactivate, restore your original files, and permanently remove it?\nIts mods, settings, and worlds are deleted.", name)
 		},
+	},
+	Tips: TipMessages{
+		Instances:      "Each instance keeps its own mods, settings, and worlds apart from the others. Here you create, open, and activate them.",
+		Addons:         "Search for mods, resource packs, shaders, and modpacks, and install them in an instance.",
+		Status:         "Shows whether each folder of .minecraft comes from the active instance or is your original.",
+		Theme:          "Changes the colors and the landscape.",
+		Activate:       "The game starts to use the folders of this instance. Your original folders go to a backup and come back when you deactivate it. Then open Minecraft in your usual launcher.",
+		Deactivate:     "Puts your original folders back in .minecraft. The instance keeps everything it has.",
+		Open:           "Shows the data, the addons, and everything you can do with the instance.",
+		Create:         "Creates an empty instance. The Minecraft version and the loader tell Elo which addons are compatible.",
+		Import:         "Creates an instance from a .mrpack file, the format of Modrinth modpacks. To search for a modpack, use Addons.",
+		RemoveInstance: "Deletes the instance with its mods, settings, and worlds. It cannot be undone. Elo asks first.",
+		AddAddons:      "Opens the search with only what is compatible with this instance.",
+		AddModpackFile: "Puts the content of a .mrpack file in this instance. The version and the loader must be the same.",
+		ChangeVersion:  "Changes the Minecraft version of the instance and can update its addons too. Elo does not install Minecraft: choose the same version in your launcher.",
+		CleanUp:        "Some mods bring others that they need. This removes the ones that no addon needs anymore. What you added yourself stays.",
+		AddonStates:    "Managed: installed by Elo, which knows its version and what it needs.\n\nExternal: added by hand. Manage lets Elo take care of the file, without moving it.\n\nModified: the file changed after it was installed.\n\nMissing: the file is gone, but it can be downloaded again.",
+		Search:         "Type a name and press enter. Empty, it shows the most popular.",
+		Kind:           "Mods change the game and need a loader. Resource packs change textures and sounds. Shaders change light and shadows. Modpacks bring many mods already configured.",
+		Target:         "Choose the instance that will receive the addon. The search then shows only what works with its version and loader.",
+		Install:        "Downloads the addon and what it needs to work. Elo shows the list before it starts.",
+		NewInstance:    "Creates an instance only for this modpack, with the right version and loader.",
+		AddHere:        "Puts the modpack in the chosen instance, together with what is already there.",
+		StatusTable:    "Link: the instance that the folder comes from.\n\nOriginal: what happened to the folder you had before.\n\nState: whether everything is as Elo left it.",
+		Version:        "The same version that you choose in your launcher, such as 1.21.1.",
+		Loader:         "The program that makes mods work. Elo does not install it. For no mods, choose vanilla.",
+		PackFile:       "You can drag the file to the terminal.",
+		Platform:       "The mod that shows shaders. Iris is for Fabric, Quilt, and NeoForge. OptiFine is an older alternative.",
+		Policy:         "Addons made for one version often do not start in another.",
+		MinecraftPath:  "The folder where your launcher keeps the game.",
 	},
 	Workshop: WorkshopMessages{
 		About:    "Instance",

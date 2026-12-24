@@ -26,6 +26,7 @@ const (
 type Window struct {
 	ID      string
 	Title   string
+	HasTip  bool
 	Area    image.Rectangle
 	Content Content
 
@@ -163,6 +164,27 @@ func (d *Desktop) FocusNext() {
 	}
 }
 
+// FocusPrevious undoes FocusNext.
+func (d *Desktop) FocusPrevious() {
+	window := d.top()
+	if window == nil {
+		return
+	}
+	i := slices.Index(d.windows, window)
+	d.windows = slices.Insert(slices.Delete(d.windows, i, i+1), 0, window)
+	for _, previous := range slices.Backward(d.windows) {
+		if previous.state != closed {
+			d.show(previous)
+			return
+		}
+	}
+}
+
+// IsEmpty tells whether no window is open or minimized.
+func (d *Desktop) IsEmpty() bool {
+	return !slices.ContainsFunc(d.windows, func(window *Window) bool { return window.state != closed })
+}
+
 func (d *Desktop) Minimize() {
 	window := d.top()
 	if window == nil {
@@ -277,7 +299,7 @@ func (d *Desktop) Draw(palette theme.Palette, active bool) []widget.Placed {
 
 func (d *Desktop) draw(palette theme.Palette, window *Window, focused bool) (widget.Block, image.Rectangle) {
 	area := window.motion.Current()
-	frame := widget.Window{Title: window.Title, Size: area.Size(), Focused: focused}
+	frame := widget.Window{Title: window.Title, Size: area.Size(), Focused: focused, HasTip: window.HasTip}
 
 	// Drawn for the full size and then cut, so the text does not move around while
 	// the window grows.

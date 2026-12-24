@@ -45,13 +45,49 @@ func (a *App) pressWhileWorking(key string) {
 	}
 }
 
-// advance goes to the next area of the window and, after the last one, to the next
-// window.
-func (a *App) advance() {
-	if focused, isDivided := a.panels[a.desktop.Focused()].(divided); isDivided && focused.advance() {
+// moveFocus goes to the next area of the window, or the previous one, and past the last to
+// another window. Alone, a window starts again, and the menu goes through its buttons.
+func (a *App) moveFocus(delta int) {
+	if a.desktop.IsEmpty() {
+		a.home.step(delta)
+		return
+	}
+	if current, isDivided := a.focusedAreas(); isDivided {
+		if focused, total := current.areas(); focused+delta >= 0 && focused+delta < total {
+			current.focus(focused + delta)
+			return
+		}
+	}
+	a.focusWindow(delta)
+	next, isDivided := a.focusedAreas()
+	if !isDivided {
+		return
+	}
+	if _, total := next.areas(); delta < 0 {
+		next.focus(total - 1)
+		return
+	}
+	next.focus(0)
+}
+
+func (a *App) focusWindow(delta int) {
+	if delta < 0 {
+		a.desktop.FocusPrevious()
 		return
 	}
 	a.desktop.FocusNext()
+}
+
+func (a *App) focusedAreas() (divided, bool) {
+	focused, isDivided := a.panels[a.desktop.Focused()].(divided)
+	return focused, isDivided
+}
+
+func (a *App) openTip() response {
+	if focused, open := a.panels[a.desktop.Focused()]; open {
+		return focused.tip().open(a.options.Messages)
+	}
+	return a.home.tip().open(a.options.Messages)
 }
 
 func (a *App) typing() (typist, bool) {
@@ -60,7 +96,7 @@ func (a *App) typing() (typist, bool) {
 }
 
 // Keys that a text field does not use, so they keep their meaning while typing.
-var keysWhileTyping = []string{"esc", "tab", "enter", "up", "down"}
+var keysWhileTyping = []string{"esc", "tab", "shift+tab", "enter", "up", "down"}
 
 func (a *App) shortcuts() map[string]func() response {
 	arrange := func(change func()) func() response {
@@ -72,14 +108,16 @@ func (a *App) shortcuts() map[string]func() response {
 	move := func(x, y int) func() response { return arrange(func() { a.desktop.Move(image.Pt(x, y)) }) }
 	resize := func(x, y int) func() response { return arrange(func() { a.desktop.ResizeWindow(image.Pt(x, y)) }) }
 	return map[string]func() response{
-		"q":   quit,
-		"?":   a.openHelp,
-		"t":   a.useNextTheme,
-		"tab": arrange(a.advance),
-		"esc": arrange(a.desktop.Close),
-		"x":   arrange(a.desktop.Close),
-		"-":   arrange(a.desktop.Minimize),
-		"+":   arrange(a.desktop.Maximize),
+		"q":         quit,
+		"?":         a.openHelp,
+		"t":         a.useNextTheme,
+		"i":         a.openTip,
+		"tab":       arrange(func() { a.moveFocus(1) }),
+		"shift+tab": arrange(func() { a.moveFocus(-1) }),
+		"esc":       arrange(a.desktop.Close),
+		"x":         arrange(a.desktop.Close),
+		"-":         arrange(a.desktop.Minimize),
+		"+":         arrange(a.desktop.Maximize),
 
 		"shift+left": move(-2, 0), "shift+right": move(2, 0), "shift+up": move(0, -1), "shift+down": move(0, 1),
 		"ctrl+left": resize(-2, 0), "ctrl+right": resize(2, 0), "ctrl+up": resize(0, -1), "ctrl+down": resize(0, 1),
@@ -120,7 +158,7 @@ func (a *App) scroll(button tea.MouseButton, point image.Point) tea.Cmd {
 	if a.overlay != nil {
 		return nil
 	}
-	focused, isDivided := a.panels[a.desktop.Focused()].(divided)
+	focused, isDivided := a.focusedAreas()
 	if target, hit := a.desktop.Find(a.look.palette(), areaTarget, point); hit && isDivided {
 		focused.focus(target.Index)
 	}
@@ -152,6 +190,9 @@ func (a *App) click(point image.Point) tea.Cmd {
 	}
 	block, area := a.drawHome()
 	target, _ := block.TargetAt(point.Sub(area.Min))
+	if target.ID == widget.TipButton {
+		return a.follow(a.openTip())
+	}
 	return a.follow(a.home.click(target))
 }
 
@@ -178,6 +219,9 @@ func (a *App) clickInWindow(target widget.Target, double bool) tea.Cmd {
 	focused, open := a.panels[a.desktop.Focused()]
 	if !open || target.ID == "" {
 		return nil
+	}
+	if target.ID == widget.TipButton {
+		return a.follow(a.openTip())
 	}
 	if rows, hasRows := focused.(opener); hasRows && double {
 		return a.follow(rows.doubleClick(target))

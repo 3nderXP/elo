@@ -21,7 +21,7 @@ jobs:
       fail-fast: false
       matrix:
         # macOS runners often queue for a long time, so they never hold a pull request.
-        os: ${{ fromJSON(github.event_name == 'pull_request' && '["macos-latest","ubuntu-latest","windows-latest"]' || '["ubuntu-latest","windows-latest","macos-latest"]') }}
+        os: ${{ fromJSON(github.event_name == 'pull_request' && '["macos-15-intel","macos-14","macos-latest"]' || '["ubuntu-latest","windows-latest","macos-latest"]') }}
     defaults:
       run:
         shell: bash

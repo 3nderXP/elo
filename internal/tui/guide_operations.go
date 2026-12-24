@@ -61,7 +61,7 @@ func (o operations) finishGuide(choices guideChoices) tea.Cmd {
 }
 
 func (o operations) applyDirectory(choices guideChoices) (notice string, err error) {
-	saved, path := o.text.Guide.Saved, typedPath(choices.directory.value())
+	saved, path := o.text.Guide.Saved, o.typedPath(choices.directory.value())
 	if choices.onlyPreferences || path == choices.minecraft {
 		return saved, nil
 	}

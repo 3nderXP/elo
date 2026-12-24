@@ -1,8 +1,6 @@
 package tui
 
 import (
-	"os"
-	"path/filepath"
 	"strings"
 
 	tea "charm.land/bubbletea/v2"
@@ -37,9 +35,10 @@ func newInstanceForm(messages i18n.Messages, run operations) *form {
 }
 
 func newFolderForm(text i18n.Messages, run operations, current string) *form {
+	folder := newTextField(description{text.Settings.DirectoryField, text.Tips.MinecraftPath}, current)
 	return newForm(text.Settings.ChangeDirectory, text.Interface.Save, text.Interface.Cancel, func(values []string) tea.Cmd {
-		return run.changeMinecraft(typedPath(values[0]))
-	}, newTextField(description{text.Settings.DirectoryField, text.Tips.MinecraftPath}, current))
+		return run.changeMinecraft(run.typedPath(values[0]))
+	}, folder).searchable(run.searchFolder(folder, text.Settings.DirectoryField))
 }
 
 func newForm(title string, accept, cancel string, submit func(values []string) tea.Cmd, fields ...field) *form {
@@ -57,30 +56,22 @@ func newForm(title string, accept, cancel string, submit func(values []string) t
 // the name of a new instance.
 func newPackFileForm(text i18n.Messages, run operations, target instance.Name) *form {
 	path := newTextField(description{text.Workshop.PathField, text.Tips.PackFile}, "")
+	search := run.searchFile(path, text.Workshop.PathField, "mrpack")
 	if target != "" {
 		return newForm(text.Workshop.AddModpackFile, text.Workshop.Continue, text.Interface.Cancel, func(values []string) tea.Cmd {
-			return run.addPack(target, packSource{file: typedPath(values[0])})
-		}, path)
+			return run.addPack(target, packSource{file: run.typedPath(values[0])})
+		}, path).searchable(search)
 	}
 	return newForm(text.Interface.Import, text.Workshop.Continue, text.Interface.Cancel, func(values []string) tea.Cmd {
-		return run.importPack(strings.TrimSpace(values[0]), packSource{file: typedPath(values[1])})
-	}, newTextField(description{text.Interface.NameField, text.Tips.Name}, ""), path)
+		return run.importPack(strings.TrimSpace(values[0]), packSource{file: run.typedPath(values[1])})
+	}, newTextField(description{text.Interface.NameField, text.Tips.Name}, ""), path).searchable(search)
 }
 
 func newIconForm(text i18n.Messages, run operations, name instance.Name) *form {
+	image := newTextField(description{text.Workshop.ImageField, text.Tips.ImageFile}, "")
 	return newForm(text.Workshop.ChangeIcon, text.Interface.Save, text.Interface.Cancel, func(values []string) tea.Cmd {
-		return run.chooseIcon(name, typedPath(values[0]))
-	}, newTextField(description{text.Workshop.ImageField, text.Tips.ImageFile}, ""))
-}
-
-// typedPath accepts what a terminal writes when a file is dropped on it.
-func typedPath(text string) string {
-	path := strings.Trim(strings.TrimSpace(text), `'"`)
-	home, err := os.UserHomeDir()
-	if rest, found := strings.CutPrefix(path, "~/"); found && err == nil {
-		return filepath.Join(home, rest)
-	}
-	return path
+		return run.chooseIcon(name, run.typedPath(values[0]))
+	}, image).searchable(run.searchFile(image, text.Workshop.ChangeIcon, "png", "jpg", "jpeg", "webp"))
 }
 
 func newImportForm(text i18n.Messages, run operations, chosen addon.Result) *form {

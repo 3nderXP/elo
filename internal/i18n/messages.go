@@ -469,6 +469,7 @@ type InterfaceMessages struct {
 
 	Idle      string
 	Playing   func(name string) string
+	Browse    string
 	Attention func(name string) string
 
 	Working     string

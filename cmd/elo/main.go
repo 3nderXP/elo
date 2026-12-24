@@ -50,6 +50,7 @@ func main() {
 		Icons:     icon.NewCache(home, icon.Catalogs{modrinth.Name: client}, time.Now),
 		Portraits: icon.NewPortraits(home, library, platform.Files{}),
 		Program:   newInstalledProgram(newProgram()),
+		Files:     platform.NewFilePicker(),
 	}
 	interactive := newInterface(core, messages, preferences)
 	app := cli.App{

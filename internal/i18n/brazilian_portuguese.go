@@ -535,7 +535,8 @@ modificado nunca é tocado.`,
 		DialogHints:    "tab avança · enter confirma · esc cancela",
 		TipHint:        " · i explica",
 
-		Idle: "Nenhuma instância ativa",
+		Idle:   "Nenhuma instância ativa",
+		Browse: "Procurar…",
 		Playing: func(name string) string {
 			return "● " + name + " está ativa"
 		},

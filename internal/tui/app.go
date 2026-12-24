@@ -271,11 +271,15 @@ func (a *App) drawActive(palette theme.Palette, width int) (widget.Block, bool) 
 }
 
 // openWindow makes the window grow from the button that opens it.
-func (a *App) openWindow(window string) response {
+func (a *App) openWindow(window string) response { return a.openFrom(window, window) }
+
+// openFrom makes the window grow from a target of the menu. Another source is a small
+// area, never the whole menu, or the menu would seem to become the window.
+func (a *App) openFrom(source, window string) response {
+	origin := centered(a.desktopSize(), image.Pt(homeWidth, widget.Tall.Height()))
 	block, area := a.drawHome()
-	origin := area
 	for _, target := range block.Targets {
-		if target.ID == window {
+		if target.ID == source {
 			origin = target.Area.Add(area.Min)
 		}
 	}
@@ -294,6 +298,9 @@ func (a *App) openInstance(name instance.Name) tea.Cmd {
 	}
 	a.opened = name
 	a.desktop.Rename(instanceWindow, string(name))
+	if name == a.data.status.Active {
+		return a.openFrom(activeCard, instanceWindow).effect
+	}
 	return a.openWindow(instanceWindow).effect
 }
 

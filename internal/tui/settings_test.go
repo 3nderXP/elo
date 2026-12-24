@@ -121,3 +121,17 @@ func TestMenuShowsTheActiveInstance(t *testing.T) {
 	u.clickOn("1.21.1 · fabric")
 	u.requireSees("Actions")
 }
+
+func TestActiveInstanceGrowsFromItsCard(t *testing.T) {
+	u := newUserWithIcons(t)
+	u.send(tea.WindowSizeMsg{Width: 160, Height: 50})
+	u.press("enter", "a", "enter", "esc")
+	u.app.desktop.Animate(true)
+	_, menu := u.app.drawHome()
+	card := u.placeOf("1.21.1 · fabric")
+	u.app.openInstance("pack")
+	window := u.app.desktop.Draw(u.app.look.palette(), true)[0].Area
+	if !card.In(window) || !window.In(menu) || window.Dy() > menu.Dy()/2 {
+		t.Errorf("grows from %v, with the card at %v and the menu at %v", window, card, menu)
+	}
+}

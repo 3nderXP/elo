@@ -232,8 +232,8 @@ func (a *App) newHome() *home {
 		title:   a.homeTitle(),
 		tagline: a.options.Messages.Commands.Root.Summary,
 		summary: a.summary,
-		active:  a.activeButton,
-		menu: [][]homeButton{
+		card:    a.drawActive,
+		rows: [][]homeButton{
 			{{id: instancesWindow, symbol: instancesSymbol, label: text.Instances, choose: open(instancesWindow)}},
 			{{id: browserWindow, symbol: addonsSymbol, label: text.Addons, choose: search}},
 			{{id: settingsWindow, symbol: settingsSymbol, label: text.Settings, choose: open(settingsWindow)}},
@@ -245,21 +245,41 @@ func (a *App) newHome() *home {
 	}
 }
 
-// activeButton opens the window of the instance that the game uses.
-func (a *App) activeButton() (homeButton, bool) {
-	active := a.data.status.Active
-	return homeButton{
-		id: instanceWindow, symbol: openSymbol, label: a.options.Messages.Interface.OpenActive(string(active)),
-		choose: func() response { return response{effect: a.openInstance(active)} },
-	}, active != ""
+// activeCard is the target of the active instance in the menu.
+const activeCard = "active"
+
+// drawActive shows which instance the game uses, with its icon.
+func (a *App) drawActive(palette theme.Palette, width int) (widget.Block, bool) {
+	at := slices.IndexFunc(a.data.instances, func(listed listedInstance) bool { return listed.Active })
+	icon, fits := a.icons.largest(image.Pt(width/3, width/3))
+	if at < 0 || !fits {
+		return widget.Block{}, false
+	}
+	active, muted := a.data.instances[at], lipgloss.NewStyle().Foreground(palette.Muted)
+	const gap = 2
+	words := lipgloss.NewStyle().Width(width - icon.X - gap)
+	text := a.options.Messages.Interface
+	card := widget.Row(gap, a.icons.draw(palette, portraitOf(active.Instance), icon), widget.Text(strings.Join([]string{
+		"",
+		words.Bold(true).Render(string(active.Name)),
+		muted.Render(targetOf(active.Instance)),
+		muted.Render(fmt.Sprintf("%s: %d", text.ModsLabel, active.contents.Mods)),
+		words.Render(a.summaryOf(palette, activateSymbol+" "+text.Active)),
+	}, "\n")))
+	card.Targets = []widget.Target{{ID: activeCard, Area: image.Rect(0, 0, width, icon.Y)}}
+	return card, true
 }
 
 // openWindow makes the window grow from the button that opens it.
-func (a *App) openWindow(window string) response {
+func (a *App) openWindow(window string) response { return a.openFrom(window, window) }
+
+// openFrom makes the window grow from a target of the menu. Another source is a small
+// area, never the whole menu, or the menu would seem to become the window.
+func (a *App) openFrom(source, window string) response {
+	origin := centered(a.desktopSize(), image.Pt(homeWidth, widget.Tall.Height()))
 	block, area := a.drawHome()
-	origin := area
 	for _, target := range block.Targets {
-		if target.ID == window {
+		if target.ID == source {
 			origin = target.Area.Add(area.Min)
 		}
 	}
@@ -278,6 +298,9 @@ func (a *App) openInstance(name instance.Name) tea.Cmd {
 	}
 	a.opened = name
 	a.desktop.Rename(instanceWindow, string(name))
+	if name == a.data.status.Active {
+		return a.openFrom(activeCard, instanceWindow).effect
+	}
 	return a.openWindow(instanceWindow).effect
 }
 
@@ -288,6 +311,11 @@ func (a *App) openBrowser(wanted browseRequested) tea.Cmd {
 // summary tells what the game is using, so that it is known without opening a
 // window.
 func (a *App) summary(palette theme.Palette) string {
+	return a.summaryOf(palette, a.options.Messages.Interface.Playing(string(a.data.status.Active)))
+}
+
+// summaryOf uses the words for an active instance only when everything is right.
+func (a *App) summaryOf(palette theme.Palette, playing string) string {
 	text, active := a.options.Messages.Interface, string(a.data.status.Active)
 	if a.data.statusProblem != nil || !a.data.status.IsConsistent() {
 		return lipgloss.NewStyle().Foreground(palette.Alert).Render(text.Attention(cmp.Or(active, "elo")))
@@ -295,7 +323,7 @@ func (a *App) summary(palette theme.Palette) string {
 	if active == "" {
 		return lipgloss.NewStyle().Foreground(palette.Muted).Render(text.Idle)
 	}
-	return lipgloss.NewStyle().Foreground(palette.Accent).Render(text.Playing(active))
+	return lipgloss.NewStyle().Foreground(palette.Accent).Render(playing)
 }
 
 func quit() response { return response{effect: tea.Quit} }

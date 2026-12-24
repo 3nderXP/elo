@@ -96,8 +96,10 @@ func TestGuideFindsMinecraftInTheFileWindow(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if used, err := current.MinecraftDirectory(); err != nil || used != picker.chosen {
-		t.Errorf("uses %q, %v", used, err)
+	// Windows shortens the names of temporary directories.
+	want, _ := filepath.EvalSymlinks(picker.chosen)
+	if used, err := current.MinecraftDirectory(); err != nil || used != want {
+		t.Errorf("uses %q, %v, want %q", used, err, want)
 	}
 }
 
@@ -108,21 +110,4 @@ func TestBrowsingNeedsAFileWindow(t *testing.T) {
 	if strings.Contains(u.screen(), "Browse…") {
 		t.Errorf("offers what the system does not have:\n%s", u.screen())
 	}
-}
-
-func TestMenuOpensTheActiveInstance(t *testing.T) {
-	u := newUserWith(t, "pack")
-	if strings.Contains(u.screen(), "Open pack") {
-		t.Fatal("offers an instance that is not active")
-	}
-	u.press("enter", "a", "enter", "esc")
-	u.requireSees("Open pack")
-	u.press("up", "enter")
-	u.requireSees("Actions", "Addons (0)")
-	if got := u.app.desktop.Focused(); got != instanceWindow {
-		t.Errorf("focus on %q", got)
-	}
-	u.press("esc")
-	u.clickOn("Open pack")
-	u.requireSees("Actions")
 }

@@ -115,6 +115,9 @@ func (a *App) click(point image.Point) tea.Cmd {
 		return a.clickInWindow(target, point, double)
 	}
 	target, _ := placed(a.drawHome()).TargetAt(point)
+	if target.ID == activeCard {
+		return a.openInstance(a.data.status.Active)
+	}
 	return a.follow(a.home.click(target))
 }
 

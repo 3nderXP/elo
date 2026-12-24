@@ -467,12 +467,10 @@ type InterfaceMessages struct {
 	// TipHint follows the others when what has the focus can be explained.
 	TipHint string
 
-	Idle    string
-	Playing func(name string) string
-	// OpenActive is the button that opens the instance in use.
-	OpenActive func(name string) string
-	Browse     string
-	Attention  func(name string) string
+	Idle      string
+	Playing   func(name string) string
+	Browse    string
+	Attention func(name string) string
 
 	Working     string
 	Downloading string

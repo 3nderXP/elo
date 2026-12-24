@@ -90,8 +90,11 @@ authorizes non-interactive execution. Flat instance and addon commands do not
 exist; unknown legacy forms return exit code `2` without compatibility aliases.
 
 In the Go version, `elo` without arguments opens the interface described in
-[tui.md](tui.md) and needs no Gum. It covers instances, addons, modpacks, and
-status.
+[tui.md](tui.md) and needs no Gum. Everything in this contract can be done there, except
+what only helps scripts or diagnosis: `--yes`, `--dry-run`, because every plan is shown
+before it is accepted, and `update --version`. A choice of provider appears when there is
+more than one. Replace mode and purge are the second answer of the questions to activate
+and to uninstall, and ask again.
 Its settings have the language, which the commands use too, the theme, the animations,
 and the icons. `ELO_LANG`, `ELO_MOTION=off`, and `ELO_ICONS=off` win for one run.
 

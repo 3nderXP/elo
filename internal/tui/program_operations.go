@@ -64,24 +64,43 @@ func (o operations) updateProgram(current string) tea.Cmd {
 }
 
 func (o operations) uninstallProgram() tea.Msg {
-	home, program := o.core.Home, o.core.Program
-	removal, err := program.Installation.PlanRemoval(home, false, program.Desktop)
+	question := o.askToUninstall(false)
+	if removal, isQuestion := question.(asked); isQuestion {
+		removal.another = alternative{label: o.text.Program.DeleteEverything, ask: func() tea.Msg { return o.askToUninstall(true) }}
+		return removal
+	}
+	return question
+}
+
+// askToUninstall deletes the instances too in a purge.
+func (o operations) askToUninstall(purges bool) tea.Msg {
+	home, text := string(o.core.Home), o.text.Program
+	removal, err := o.core.Program.Installation.PlanRemoval(o.core.Home, purges, o.core.Program.Desktop)
 	if err != nil {
 		return failed{problem: err}
 	}
-	return asked{
-		title:       o.text.Program.Uninstall,
-		question:    o.text.Program.ConfirmUninstall(string(home)),
-		accept:      o.text.Program.Uninstall,
+	question := asked{
+		title:       text.Uninstall,
+		question:    text.ConfirmUninstall(home),
+		accept:      text.Uninstall,
 		destructive: true,
-		apply: func() tea.Msg {
-			if err := o.core.Links.GiveBack(); err != nil {
-				return failed{problem: err}
-			}
-			if _, err := removal.Apply(); err != nil {
-				return failed{problem: err}
-			}
-			return removed{farewell: o.text.Program.Uninstalled(string(home))}
-		},
+		apply:       o.uninstall(removal, text.Uninstalled(home)),
+	}
+	if removal.DeletesData {
+		question.question, question.accept = text.ConfirmPurge(home), text.DeleteEverything
+		question.apply = o.uninstall(removal, text.Purged)
+	}
+	return question
+}
+
+func (o operations) uninstall(removal update.Removal, farewell string) tea.Cmd {
+	return func() tea.Msg {
+		if err := o.core.Links.GiveBack(); err != nil {
+			return failed{problem: err}
+		}
+		if _, err := removal.Apply(); err != nil {
+			return failed{problem: err}
+		}
+		return removed{farewell: farewell}
 	}
 }

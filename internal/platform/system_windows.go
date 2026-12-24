@@ -23,6 +23,15 @@ func syncDirectory(string) error {
 	return nil
 }
 
+// SystemLanguage returns the language that the user prefers, such as "pt-BR".
+func SystemLanguage() string {
+	languages, err := windows.GetUserPreferredUILanguages(windows.MUI_LANGUAGE_NAME)
+	if err != nil || len(languages) == 0 {
+		return ""
+	}
+	return languages[0]
+}
+
 // CanInstall tells whether Elo knows how to install itself here.
 const CanInstall = false
 

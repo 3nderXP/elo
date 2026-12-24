@@ -13,7 +13,8 @@ The Go program supports English (`en`) and Brazilian Portuguese (`pt-BR`). The
 frozen Bash version stays in English.
 
 `ELO_LANG` decides the language, then the one saved in the settings, and then the first
-variable with a value: `LC_ALL`, `LC_MESSAGES`, `LANG`. A choice in the settings is
+variable with a value: `LC_ALL`, `LC_MESSAGES`, `LANG`. Without any, the system answers,
+such as on Windows, which sets none of them. A choice in the settings is
 visible at once, even where `ELO_LANG` is set. Any Portuguese locale selects `pt-BR`. An unsupported
 language selects English. Scripts that read Elo's output should set
 `ELO_LANG=en`.

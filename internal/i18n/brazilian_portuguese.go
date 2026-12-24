@@ -244,11 +244,12 @@ modificado nunca é tocado.`,
 			return "Baixando o Elo " + version + "..."
 		},
 
-		Update:        "Atualizar",
-		LookForUpdate: "Buscar atualização",
-		RestartsAfter: "Suas instâncias não mudam, e o Elo abre de novo quando terminar.",
-		WhereToUpdate: "Para instalar, abra Configurações, Sobre.",
-		Uninstall:     "Desinstalar",
+		Update:           "Atualizar",
+		LookForUpdate:    "Buscar atualização",
+		RestartsAfter:    "Suas instâncias não mudam, e o Elo abre de novo quando terminar.",
+		WhereToUpdate:    "Para instalar, abra Configurações, Sobre.",
+		Uninstall:        "Desinstalar",
+		DeleteEverything: "Apagar tudo",
 		UpdateTo: func(version string) string {
 			return "Atualizar para " + version
 		},
@@ -535,7 +536,11 @@ modificado nunca é tocado.`,
 		DialogHints:    "tab avança · enter confirma · esc cancela",
 		TipHint:        " · i explica",
 
-		Idle:   "Nenhuma instância ativa",
+		Idle:       "Nenhuma instância ativa",
+		DeleteMine: "Apagar os meus",
+		ConfirmReplacement: func(name string, paths []string) string {
+			return fmt.Sprintf("Estes arquivos seus serão apagados para sempre, e desativar não traz de volta:\n\n%s\n\nAtivar '%s' mesmo assim?", strings.Join(paths, "\n"), name)
+		},
 		Browse: "Procurar…",
 		Playing: func(name string) string {
 			return "● " + name + " está ativa"

@@ -243,11 +243,12 @@ changes. A modified file is never touched.`,
 			return "Downloading Elo " + version + "..."
 		},
 
-		Update:        "Update",
-		LookForUpdate: "Look for updates",
-		RestartsAfter: "Your instances are not touched, and Elo opens again when it finishes.",
-		WhereToUpdate: "To install it, open Settings, About.",
-		Uninstall:     "Uninstall",
+		Update:           "Update",
+		LookForUpdate:    "Look for updates",
+		RestartsAfter:    "Your instances are not touched, and Elo opens again when it finishes.",
+		WhereToUpdate:    "To install it, open Settings, About.",
+		Uninstall:        "Uninstall",
+		DeleteEverything: "Delete everything",
 		UpdateTo: func(version string) string {
 			return "Update to " + version
 		},
@@ -534,7 +535,11 @@ changes. A modified file is never touched.`,
 		DialogHints:    "tab next · enter confirm · esc cancel",
 		TipHint:        " · i explain",
 
-		Idle:   "No active instance",
+		Idle:       "No active instance",
+		DeleteMine: "Delete mine",
+		ConfirmReplacement: func(name string, paths []string) string {
+			return fmt.Sprintf("These files of yours will be deleted forever, and deactivating will not bring them back:\n\n%s\n\nActivate '%s' anyway?", strings.Join(paths, "\n"), name)
+		},
 		Browse: "Browse…",
 		Playing: func(name string) string {
 			return "● " + name + " is active"

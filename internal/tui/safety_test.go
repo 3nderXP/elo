@@ -227,3 +227,33 @@ func TestSelectionFollowsTheAddon(t *testing.T) {
 		t.Errorf("selected %q", selected.File.Name)
 	}
 }
+
+func TestActivationCanDeleteWhatIsInTheWay(t *testing.T) {
+	u := newUserWith(t, "pack")
+	mine := filepath.Join(u.minecraft, "mods", "mine.jar")
+	if err := errorsOf(os.Mkdir(filepath.Dir(mine), 0o755), os.WriteFile(mine, nil, 0o644)); err != nil {
+		t.Fatal(err)
+	}
+	u.press("enter", "a", "tab", "enter")
+	u.requireSees("deleted forever", filepath.Join("mods"))
+	u.press("enter")
+	if _, err := os.Stat(mine); err != nil || u.active() != "" {
+		t.Fatalf("Cancel must have the focus: %v", err)
+	}
+	u.press("a", "tab", "enter")
+	u.clickOn("Delete mine")
+	if u.active() != "pack" {
+		t.Error("the instance is not active")
+	}
+	if _, err := os.Stat(filepath.Dir(mine) + ".bak"); !errors.Is(err, os.ErrNotExist) {
+		t.Errorf("a backup was kept: %v", err)
+	}
+}
+
+func TestActivationWithNothingInTheWayHasOneAnswer(t *testing.T) {
+	u := newUserWith(t, "pack")
+	u.press("enter", "a")
+	if strings.Contains(u.screen(), "Delete mine") {
+		t.Errorf("offers to delete nothing:\n%s", u.screen())
+	}
+}

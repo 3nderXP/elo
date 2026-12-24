@@ -32,6 +32,9 @@ func syncDirectory(path string) error {
 	return errors.Join(err, directory.Close())
 }
 
+// SystemLanguage is empty because the environment has the language.
+func SystemLanguage() string { return "" }
+
 // CanInstall tells whether Elo knows how to install itself here.
 const CanInstall = true
 

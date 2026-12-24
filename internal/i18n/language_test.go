@@ -7,7 +7,6 @@ func TestDetect(t *testing.T) {
 		environment map[string]string
 		want        Language
 	}{
-		"nothing set":                 {nil, English},
 		"system in Portuguese":        {map[string]string{"LANG": "pt_BR.UTF-8"}, BrazilianPortuguese},
 		"system in English":           {map[string]string{"LANG": "en_US.UTF-8"}, English},
 		"unsupported language":        {map[string]string{"LANG": "fr_FR.UTF-8"}, English},
@@ -19,10 +18,19 @@ func TestDetect(t *testing.T) {
 	for name, test := range tests {
 		t.Run(name, func(t *testing.T) {
 			getenv := func(variable string) string { return test.environment[variable] }
-			if got := Detect(getenv); got != test.want {
+			if got := Detect(getenv, "en-US"); got != test.want {
 				t.Errorf("got %q, want %q", got, test.want)
 			}
 		})
+	}
+}
+
+func TestDetectAsksTheSystemWithoutVariables(t *testing.T) {
+	nothing := func(string) string { return "" }
+	for system, want := range map[string]Language{"": English, "pt-BR": BrazilianPortuguese, "fr-FR": English} {
+		if got := Detect(nothing, system); got != want {
+			t.Errorf("%q: got %q, want %q", system, got, want)
+		}
 	}
 }
 
@@ -41,7 +49,7 @@ func TestChoose(t *testing.T) {
 	for name, test := range tests {
 		t.Run(name, func(t *testing.T) {
 			getenv := func(variable string) string { return test.environment[variable] }
-			if got := Choose(getenv, test.saved); got != test.want {
+			if got := Choose(getenv, test.saved, ""); got != test.want {
 				t.Errorf("got %q, want %q", got, test.want)
 			}
 		})

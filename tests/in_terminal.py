@@ -41,7 +41,6 @@ while time.monotonic() - started < TIME_LIMIT:
         os.write(terminal, CTRL_C)
 
 else:
-    os.system("ps -axo pid,ppid,stat,wchan,command | grep -E 'elo|bash' >&2")
     os.kill(process, signal.SIGKILL)
     sys.stderr.buffer.write(shown[-2000:])
     sys.exit("the command ignored Ctrl+C" if found else "the text did not appear")

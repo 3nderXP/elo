@@ -15,9 +15,11 @@ import (
 	"github.com/charmbracelet/colorprofile"
 	"github.com/charmbracelet/x/ansi"
 
+	"github.com/3nderXP/elo/internal/addon"
 	"github.com/3nderXP/elo/internal/i18n"
 	"github.com/3nderXP/elo/internal/instance"
 	"github.com/3nderXP/elo/internal/link"
+	"github.com/3nderXP/elo/internal/modpack"
 	"github.com/3nderXP/elo/internal/platform"
 	"github.com/3nderXP/elo/internal/settings"
 	"github.com/3nderXP/elo/internal/storage"
@@ -28,16 +30,24 @@ type user struct {
 	*testing.T
 	app       *App
 	core      Core
+	shop      *shop
 	minecraft string
-	left      bool
+	// whileWorking runs at each progress of an operation.
+	whileWorking func()
+	left         bool
 }
 
 func newUser(t *testing.T) *user {
 	t.Helper()
 	home := storage.Home(filepath.Join(t.TempDir(), "elo"))
 	library := instance.NewLibrary(home, time.Now)
-	core := Core{Home: home, Library: library, Links: link.NewManager(home, library, platform.Files{})}
-	u := &user{T: t, core: core, minecraft: t.TempDir()}
+	shop := newShop()
+	addons := addon.NewManager(home, library, addon.Providers{"modrinth": shop}, platform.Files{}, time.Now)
+	core := Core{
+		Home: home, Library: library, Links: link.NewManager(home, library, platform.Files{}),
+		Addons: addons, Modpacks: modpack.NewManager(home, library, addons, shop, platform.Files{}),
+	}
+	u := &user{T: t, core: core, shop: shop, minecraft: t.TempDir()}
 	u.app = New(Options{Version: "v1", Messages: i18n.MessagesIn(i18n.English), Core: core, SuggestedMinecraft: u.minecraft})
 	u.app.Update(tea.WindowSizeMsg{Width: 120, Height: 32})
 	return u
@@ -65,6 +75,12 @@ func (u *user) do(command tea.Cmd) {
 	}
 	switch message := command().(type) {
 	case nil, spinner.TickMsg:
+	case progressed:
+		_, next := u.app.Update(message)
+		if u.whileWorking != nil {
+			u.whileWorking()
+		}
+		u.do(next)
 	case tea.QuitMsg:
 		u.left = true
 	case tea.BatchMsg:
@@ -173,7 +189,7 @@ func TestCreateInstance(t *testing.T) {
 
 func TestFormShowsTheProblemAndCanBeCorrected(t *testing.T) {
 	u := newUserWith(t, "taken")
-	u.press("enter", "right", "enter")
+	u.press("enter", "n")
 	u.write("taken")
 	u.press("tab", "tab", "tab", "enter")
 	u.requireSees("New instance", "Instance 'taken' already exists.")
@@ -232,13 +248,13 @@ func TestCancelChangesNothing(t *testing.T) {
 
 func TestRemovalNeedsMoreThanEnter(t *testing.T) {
 	u := newUserWith(t, "first")
-	u.press("enter", "right", "right", "enter")
+	u.press("enter", "delete")
 	u.requireSees("Permanently remove instance 'first'?", "worlds")
 	u.press("enter")
 	if !u.core.Library.Contains("first") {
 		t.Fatal("enter alone removed the instance")
 	}
-	u.press("enter", "right", "enter")
+	u.press("delete", "right", "enter")
 	if u.core.Library.Contains("first") {
 		t.Error("the instance was not removed")
 	}
@@ -247,7 +263,7 @@ func TestRemovalNeedsMoreThanEnter(t *testing.T) {
 func TestRemoveActiveInstanceRestoresFirst(t *testing.T) {
 	u := newUserWith(t, "first")
 	u.press("enter", "enter", "enter")
-	u.press("right", "right", "enter")
+	u.press("delete")
 	u.requireSees("Instance 'first' is in use.")
 	u.press("right", "enter")
 	if u.active() != "" || u.core.Library.Contains("first") {
@@ -280,7 +296,7 @@ func TestStatusFollowsTheDisk(t *testing.T) {
 	u.send(tea.FocusMsg{})
 	u.press("esc")
 	u.requireSees("something is wrong")
-	u.press("down", "enter")
+	u.press("down", "down", "enter")
 	u.requireSees("missing link", "do not match", "Restore original files")
 	u.press("enter", "enter")
 	if u.active() != "" {
@@ -368,7 +384,7 @@ func (u *user) lineWith(text string) string { return strings.Split(u.screen(), "
 
 func TestOnlyTheLeftButtonClicks(t *testing.T) {
 	u := newUserWith(t, "first")
-	u.press("enter", "right", "right", "enter")
+	u.press("enter", "delete")
 	for _, button := range []tea.MouseButton{tea.MouseRight, tea.MouseMiddle} {
 		for y := range 31 {
 			for x := range 120 {
@@ -383,7 +399,7 @@ func TestOnlyTheLeftButtonClicks(t *testing.T) {
 
 func TestRemovalNeverDeactivatesAnotherInstance(t *testing.T) {
 	u := newUserWith(t, "first", "second")
-	u.press("enter", "enter", "enter", "right", "right", "enter")
+	u.press("enter", "enter", "enter", "delete")
 	u.requireSees("Instance 'first' is in use.")
 	activation, err := u.core.Links.PlanActivation("second", link.Backup)
 	if err := errorsOf(err, activation.Apply()); err != nil {
@@ -498,7 +514,7 @@ func TestFillsAnyTerminal(t *testing.T) {
 				u := newUserWith(t, "first", "second")
 				u.send(size)
 				u.send(tea.ColorProfileMsg{Profile: profile})
-				for _, key := range []string{"?", "esc", "t", "enter", "right", "enter", "esc", "+", "esc", "down", "enter"} {
+				for _, key := range []string{"?", "esc", "t", "enter", "right", "enter", "esc", "+", "esc", "down", "enter", "tab", "down", "esc", "up", "enter", "o", "tab", "+"} {
 					u.press(key)
 					screen := u.app.draw()
 					if lines := strings.Count(screen, "\n") + 1; lines > size.Height || lipgloss.Width(screen) > size.Width {

@@ -48,6 +48,9 @@ func (a *App) draw() string {
 	if a.overlay != nil {
 		screen = append(screen, a.drawMovingOverlay())
 	}
+	if a.progress != nil {
+		screen = append(screen, placed(a.drawProgress()))
+	}
 	screen = append(screen, placed(a.drawTaskbar()))
 	return widget.Compose(size, a.look.landscape, screen...)
 }
@@ -72,7 +75,16 @@ func (a *App) drawMovingOverlay() widget.Placed {
 
 func (a *App) drawOverlay() (widget.Block, image.Rectangle) {
 	space := a.desktopSize()
-	block := a.overlay.draw(a.look.palette(), image.Pt(min(overlayWidth, space.X), space.Y))
+	return a.inTheMiddle(a.overlay.draw(a.look.palette(), image.Pt(min(overlayWidth, space.X), space.Y)))
+}
+
+func (a *App) drawProgress() (widget.Block, image.Rectangle) {
+	text := a.options.Messages.Interface
+	return a.inTheMiddle(a.progress.draw(a.look.palette(), text.Downloading, text.Cancel, min(overlayWidth, a.look.size.X)))
+}
+
+func (a *App) inTheMiddle(block widget.Block) (widget.Block, image.Rectangle) {
+	space := a.desktopSize()
 	size := sizeOf(block)
 	corner := space.Sub(size).Div(2)
 	corner.Y = max(0, corner.Y)
@@ -105,10 +117,13 @@ func (a *App) hint() string {
 		return lipgloss.NewStyle().Foreground(a.look.palette().Accent).Render(a.spinner.View() + " " + text.Working)
 	case a.overlay != nil:
 		return text.DialogHints
-	case a.desktop.Focused() != "":
-		return text.WindowHints
+	case a.desktop.Focused() == "":
+		return text.HomeHints
 	}
-	return text.HomeHints
+	if _, isDivided := a.panels[a.desktop.Focused()].(divided); isDivided {
+		return text.AreaHints
+	}
+	return text.WindowHints
 }
 
 func sizeOf(block widget.Block) image.Point {

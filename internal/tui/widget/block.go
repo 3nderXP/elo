@@ -5,6 +5,7 @@ package widget
 import (
 	"image"
 	"image/color"
+	"slices"
 	"strings"
 
 	"charm.land/lipgloss/v2"
@@ -36,6 +37,15 @@ func (b Block) TargetAt(point image.Point) (Target, bool) {
 		}
 	}
 	return Target{}, false
+}
+
+// Find returns the target with an identity at a point, even one below others.
+func (b Block) Find(id string, point image.Point) (Target, bool) {
+	at := slices.IndexFunc(b.Targets, func(target Target) bool { return target.ID == id && point.In(target.Area) })
+	if at < 0 {
+		return Target{}, false
+	}
+	return b.Targets[at], true
 }
 
 func (b Block) targetsMovedBy(offset image.Point) []Target {

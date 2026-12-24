@@ -13,6 +13,7 @@ import (
 	"github.com/3nderXP/elo/internal/i18n"
 	"github.com/3nderXP/elo/internal/instance"
 	"github.com/3nderXP/elo/internal/link"
+	"github.com/3nderXP/elo/internal/modpack"
 	"github.com/3nderXP/elo/internal/modrinth"
 	"github.com/3nderXP/elo/internal/platform"
 	"github.com/3nderXP/elo/internal/storage"
@@ -30,13 +31,23 @@ func main() {
 	}
 	messages := i18n.MessagesIn(i18n.Detect(os.Getenv))
 	client := modrinth.NewClient(version, cmp.Or(os.Getenv("ELO_MODRINTH_API"), modrinth.Address))
+	library := instance.NewLibrary(home, time.Now)
+	providers := addon.Providers{modrinth.Name: client}
+	addons := addon.NewManager(home, library, providers, platform.Files{}, time.Now)
+	core := tui.Core{
+		Home:     home,
+		Library:  library,
+		Links:    link.NewManager(home, library, platform.Files{}),
+		Addons:   addons,
+		Modpacks: modpack.NewManager(home, library, addons, client, platform.Files{}),
+	}
 	app := cli.App{
 		Version:     version,
 		Messages:    messages,
 		Home:        home,
 		Now:         time.Now,
 		Files:       platform.Files{},
-		Providers:   addon.Providers{modrinth.Name: client},
+		Providers:   providers,
 		ModpackHost: client,
 		Console: cli.Console{
 			Input:        cli.FileInput{File: os.Stdin},
@@ -44,21 +55,16 @@ func main() {
 			Stderr:       os.Stderr,
 			ShowsScreens: term.IsTerminal(int(os.Stdout.Fd())),
 		},
-		OpenInterface: newInterface(home, messages).Run,
+		OpenInterface: newInterface(core, messages).Run,
 	}
 	os.Exit(app.Run(os.Args[1:]))
 }
 
-func newInterface(home storage.Home, messages i18n.Messages) *tui.App {
-	library := instance.NewLibrary(home, time.Now)
+func newInterface(core tui.Core, messages i18n.Messages) *tui.App {
 	return tui.New(tui.Options{
-		Version:  version,
-		Messages: messages,
-		Core: tui.Core{
-			Home:    home,
-			Library: library,
-			Links:   link.NewManager(home, library, platform.Files{}),
-		},
+		Version:            version,
+		Messages:           messages,
+		Core:               core,
 		SuggestedMinecraft: platform.DefaultMinecraftDirectory(),
 		Animated:           os.Getenv("ELO_MOTION") != "off",
 	})

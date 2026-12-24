@@ -1,0 +1,409 @@
+package tui
+
+import (
+	"cmp"
+	"fmt"
+	"image"
+	"slices"
+
+	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
+
+	"github.com/3nderXP/elo/internal/addon"
+	"github.com/3nderXP/elo/internal/explain"
+	"github.com/3nderXP/elo/internal/i18n"
+	"github.com/3nderXP/elo/internal/instance"
+	"github.com/3nderXP/elo/internal/tui/theme"
+	"github.com/3nderXP/elo/internal/tui/widget"
+)
+
+const (
+	resultList  = "results"
+	filterField = "filter"
+
+	installButton    = "install"
+	importButton     = "import"
+	addModpackButton = "add-modpack"
+
+	resultsByPage = 20
+	// The next page is asked before the user gets to the end of this one.
+	rowsBeforeNextPage = 5
+
+	filterHeight = 3
+	kindWidth    = 24
+	targetWidth  = 26
+)
+
+// Areas of the search that take the focus.
+const (
+	textArea = iota
+	kindArea
+	targetArea
+	resultsArea
+	browserAreas
+)
+
+var kinds = []addon.Type{addon.Mod, addon.ResourcePack, addon.Shader, addon.Modpack}
+
+// browserPanel searches the provider. The filters are above the results, and the
+// selected result is beside them.
+type browserPanel struct {
+	text      i18n.Messages
+	run       operations
+	query     *textField
+	kind      *choiceField
+	target    *choiceField // the first option is no instance
+	instances []instance.Name
+	area      int
+
+	requested addon.Search
+	requests  int // only the answer of the last one counts
+	loading   bool
+	problem   string
+	results   []addon.Result
+	total     int
+	cursor    widget.Cursor
+	button    int
+}
+
+func newBrowserPanel(text i18n.Messages, run operations) *browserPanel {
+	labels := text.Browser
+	panel := &browserPanel{
+		text:   text,
+		run:    run,
+		query:  newTextField(labels.Search, ""),
+		kind:   &choiceField{name: labels.Kind, options: []string{labels.Mods, labels.ResourcePacks, labels.Shaders, labels.Modpacks}},
+		target: &choiceField{name: labels.Target, options: []string{labels.AnyVersion}},
+	}
+	panel.focus(textArea)
+	return panel
+}
+
+func (p *browserPanel) show(data loaded) {
+	chosen := p.targetName()
+	p.instances = nil
+	for _, listed := range data.instances {
+		p.instances = append(p.instances, listed.Name)
+	}
+	p.target.options = []string{p.text.Browser.AnyVersion}
+	for _, name := range p.instances {
+		p.target.options = append(p.target.options, string(name))
+	}
+	p.chooseTarget(chosen)
+	p.focusButton(p.button)
+}
+
+func (p *browserPanel) targetName() instance.Name {
+	if p.target.chosen == 0 {
+		return ""
+	}
+	return p.instances[p.target.chosen-1]
+}
+
+func (p *browserPanel) chooseTarget(name instance.Name) {
+	p.target.chosen = slices.Index(p.instances, name) + 1
+}
+
+func (p *browserPanel) chosenKind() addon.Type { return kinds[p.kind.chosen] }
+
+// open prepares the search for an instance, and shows what is popular.
+func (p *browserPanel) open(target instance.Name) tea.Cmd {
+	p.chooseTarget(target)
+	p.focus(textArea)
+	return p.search()
+}
+
+func (p *browserPanel) search() tea.Cmd {
+	p.results, p.total, p.problem = nil, 0, ""
+	p.cursor, p.button = widget.Cursor{}, 0
+	target := p.targetName()
+	return p.request(addon.Search{
+		Text: p.query.value(), Type: p.chosenKind(), Instance: target, AnyVersion: target == "", Limit: resultsByPage,
+	})
+}
+
+func (p *browserPanel) request(search addon.Search) tea.Cmd {
+	p.requests++
+	p.requested, p.loading = search, true
+	return p.run.search(p.requests, search)
+}
+
+// receive returns a problem that would hide results if it were shown in their place.
+func (p *browserPanel) receive(answer found) (problem string) {
+	if answer.request != p.requests {
+		return ""
+	}
+	p.loading, p.problem = false, ""
+	if answer.problem == nil {
+		p.results = append(p.results, answer.page.Results...)
+		p.total = answer.page.Total
+		return ""
+	}
+	problem = explain.Error(answer.problem, p.text)
+	if len(p.results) > 0 {
+		return problem
+	}
+	p.problem = problem
+	return ""
+}
+
+func (p *browserPanel) nextPage() tea.Cmd {
+	if p.loading || len(p.results) >= p.total || p.cursor.Position() < len(p.results)-rowsBeforeNextPage {
+		return nil
+	}
+	next := p.requested
+	next.Offset = len(p.results)
+	return p.request(next)
+}
+
+func (p *browserPanel) focus(area int) {
+	p.area = area
+	p.query.setFocus(area == textArea)
+}
+
+func (p *browserPanel) advance() bool {
+	p.focus((p.area + 1) % browserAreas)
+	return p.area != textArea
+}
+
+func (p *browserPanel) isTyping() bool { return p.area == textArea }
+
+func (p *browserPanel) write(message tea.Msg) tea.Cmd { return p.query.update(message) }
+
+func (p *browserPanel) selected() (addon.Result, bool) {
+	if len(p.results) == 0 {
+		return addon.Result{}, false
+	}
+	return p.results[p.cursor.Position()], true
+}
+
+func (p *browserPanel) buttons() []widget.Button {
+	text, target := p.text.Browser, p.targetName()
+	var buttons []widget.Button
+	if p.chosenKind() == addon.Modpack {
+		buttons = append(buttons, widget.Button{ID: importButton, Label: text.NewInstance})
+		if target != "" {
+			buttons = append(buttons, widget.Button{ID: addModpackButton, Label: text.AddHere})
+		}
+		return buttons
+	}
+	if target != "" {
+		buttons = append(buttons, widget.Button{ID: installButton, Label: text.Install})
+	}
+	return buttons
+}
+
+func (p *browserPanel) draw(palette theme.Palette, size image.Point, focused bool) widget.Block {
+	const gap = 1
+	if size.X < widthForAreas {
+		half := (size.X - gap) / 2
+		return widget.Stack(
+			p.drawFilter(palette, textArea, p.query, size.X, focused),
+			widget.Row(gap,
+				p.drawFilter(palette, kindArea, p.kind, half, focused),
+				p.drawFilter(palette, targetArea, p.target, size.X-half-gap, focused)),
+			p.drawResults(palette, image.Pt(size.X, max(0, size.Y-2*filterHeight)), focused, true),
+		)
+	}
+	below := size.Y - filterHeight
+	resultsWidth := (size.X - gap) * 11 / 20
+	return widget.Stack(
+		widget.Row(gap,
+			p.drawFilter(palette, textArea, p.query, size.X-kindWidth-targetWidth-2*gap, focused),
+			p.drawFilter(palette, kindArea, p.kind, kindWidth, focused),
+			p.drawFilter(palette, targetArea, p.target, targetWidth, focused)),
+		widget.Row(gap,
+			p.drawResults(palette, image.Pt(resultsWidth, below), focused, false),
+			p.drawSelected(palette, image.Pt(size.X-resultsWidth-gap, below), focused)),
+	)
+}
+
+func (p *browserPanel) drawFilter(palette theme.Palette, index int, filter field, width int, focused bool) widget.Block {
+	area := widget.Area{Title: filter.label(), Size: image.Pt(width, filterHeight), Focused: focused && p.area == index}
+	space := area.ContentSize()
+	return area.Draw(palette, widget.Block{
+		Text:    filter.draw(palette, space.X),
+		Targets: []widget.Target{{ID: filterField, Index: index, Area: image.Rectangle{Max: space}}},
+	})
+}
+
+func (p *browserPanel) drawResults(palette theme.Palette, size image.Point, focused, withButtons bool) widget.Block {
+	focused = focused && p.area == resultsArea
+	area := widget.Area{
+		ID: areaTarget, Index: resultsArea,
+		Title: p.text.Browser.Results(len(p.results), p.total), Size: size, Focused: focused,
+	}
+	space := area.ContentSize()
+	if notice, style := p.notice(palette); notice != "" {
+		return area.Draw(palette, widget.Text(style.Width(space.X).Render(notice)))
+	}
+	list := widget.List{ID: resultList}
+	for _, result := range p.results {
+		list.Items = append(list.Items, widget.Item{Title: result.Name, Detail: compact(result.Downloads)})
+	}
+	buttons := widget.Text("")
+	if withButtons {
+		buttons = p.drawButtons(palette, focused)
+		space.Y = max(0, space.Y-lipgloss.Height(buttons.Text)-1)
+	}
+	p.cursor.MoveTo(p.cursor.Position(), len(p.results), space.Y)
+	list.Cursor = p.cursor
+	content := list.Draw(palette, space, focused)
+	if withButtons {
+		content = aboveButtons(content, buttons, area.ContentSize().Y)
+	}
+	return area.Draw(palette, content)
+}
+
+// notice explains why there are no results to show.
+func (p *browserPanel) notice(palette theme.Palette) (string, lipgloss.Style) {
+	style := lipgloss.NewStyle().Foreground(palette.Muted)
+	switch {
+	case p.problem != "":
+		return p.problem, style.Foreground(palette.Alert)
+	case len(p.results) > 0:
+		return "", style
+	case p.loading:
+		return p.text.Browser.Searching, style
+	}
+	return p.text.Addons.NoneFound, style
+}
+
+func (p *browserPanel) drawSelected(palette theme.Palette, size image.Point, focused bool) widget.Block {
+	selected, found := p.selected()
+	area := widget.Area{Title: cmp.Or(selected.Name, p.text.Workshop.Selected), Size: size}
+	if !found {
+		return area.Draw(palette, widget.Text(""))
+	}
+	space := area.ContentSize()
+	muted := lipgloss.NewStyle().Foreground(palette.Muted)
+	content := widget.Stack(
+		widget.Text(muted.Render(p.text.Browser.Downloads(compact(selected.Downloads)))),
+		widget.Text(""),
+		widget.Text(lipgloss.NewStyle().Width(space.X).Render(selected.Description)),
+	)
+	if len(p.buttons()) == 0 {
+		hint := lipgloss.NewStyle().Foreground(palette.Structure).Width(space.X).Render(p.text.Browser.ChooseTarget)
+		return area.Draw(palette, aboveButtons(content, widget.Text(hint), space.Y))
+	}
+	return area.Draw(palette, aboveButtons(content, p.drawButtons(palette, focused && p.area == resultsArea), space.Y))
+}
+
+func (p *browserPanel) drawButtons(palette theme.Palette, focused bool) widget.Block {
+	position := -1
+	if focused {
+		position = p.button
+	}
+	return widget.Buttons(palette, position, p.buttons()...)
+}
+
+func (p *browserPanel) press(key string) response {
+	if p.area != resultsArea {
+		return p.pressOnFilter(key)
+	}
+	if rows, vertical := rowsOf(key); vertical {
+		if rows < 0 && p.cursor.Position() == 0 {
+			p.focus(textArea)
+			return response{}
+		}
+		p.cursor.MoveBy(rows, len(p.results), len(p.results))
+		return response{effect: p.nextPage()}
+	}
+	switch key {
+	case "left":
+		p.focusButton(p.button - 1)
+	case "right":
+		p.focusButton(p.button + 1)
+	case "enter":
+		if buttons := p.buttons(); len(buttons) > 0 {
+			return p.choose(buttons[p.button].ID)
+		}
+	}
+	return response{}
+}
+
+func (p *browserPanel) pressOnFilter(key string) response {
+	switch key {
+	case "enter":
+		p.focus(resultsArea)
+		return response{effect: p.search()}
+	case "down":
+		p.focus(resultsArea)
+	case "left", "right":
+		return response{effect: p.change(key)}
+	}
+	return response{}
+}
+
+// change picks another option of a filter and searches again.
+func (p *browserPanel) change(key string) tea.Cmd {
+	filter := map[int]*choiceField{kindArea: p.kind, targetArea: p.target}[p.area]
+	if filter == nil {
+		return nil
+	}
+	filter.move(key)
+	return p.search()
+}
+
+func (p *browserPanel) focusButton(position int) {
+	p.button = max(0, min(position, len(p.buttons())-1))
+}
+
+func (p *browserPanel) click(target widget.Target) response {
+	switch target.ID {
+	case filterField:
+		again := p.area == target.Index
+		p.focus(target.Index)
+		if again {
+			return response{effect: p.change("right")}
+		}
+		return response{}
+	case areaTarget:
+		p.focus(target.Index)
+		return response{}
+	case resultList:
+		p.focus(resultsArea)
+		p.cursor.MoveTo(target.Index, len(p.results), len(p.results))
+		return response{effect: p.nextPage()}
+	}
+	return p.choose(target.ID)
+}
+
+// doubleClick on a result does what its first button does.
+func (p *browserPanel) doubleClick(target widget.Target) response {
+	if target.ID != resultList {
+		return response{}
+	}
+	selection := p.click(target)
+	if buttons := p.buttons(); len(buttons) > 0 {
+		return p.choose(buttons[0].ID)
+	}
+	return selection
+}
+
+func (p *browserPanel) choose(button string) response {
+	selected, found := p.selected()
+	if !found {
+		return response{}
+	}
+	switch button {
+	case installButton:
+		return installOrAsk(p.text, p.run, addon.Order{Instance: p.targetName(), Addon: selected.ID}, selected.Type)
+	case importButton:
+		return response{overlay: newImportForm(p.text, p.run, selected)}
+	case addModpackButton:
+		return response{operation: p.run.addPack(p.targetName(), packSource{project: selected.ID, name: selected.Name})}
+	}
+	return response{}
+}
+
+// compact shortens a large number, such as 12.3M.
+func compact(number int) string {
+	switch {
+	case number >= 1_000_000:
+		return fmt.Sprintf("%.1fM", float64(number)/1_000_000)
+	case number >= 1_000:
+		return fmt.Sprintf("%.1fk", float64(number)/1_000)
+	}
+	return fmt.Sprint(number)
+}

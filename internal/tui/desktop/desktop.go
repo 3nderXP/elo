@@ -187,6 +187,21 @@ func (d *Desktop) Close() {
 	}
 }
 
+// Rename changes the title of a window.
+func (d *Desktop) Rename(id, title string) {
+	if window := d.find(id); window != nil {
+		window.Title = title
+	}
+}
+
+// Dismiss closes a window whose content does not exist anymore.
+func (d *Desktop) Dismiss(id string) {
+	if window := d.find(id); window != nil && window.state != closed {
+		window.state, window.maximized = closed, false
+		window.motion.JumpTo(window.origin)
+	}
+}
+
 func (d *Desktop) IsMoving() bool {
 	return slices.ContainsFunc(d.windows, func(w *Window) bool { return w.motion.IsMoving() })
 }
@@ -221,6 +236,16 @@ func (d *Desktop) Click(palette theme.Palette, point image.Point, double bool) (
 		return target, true
 	}
 	return widget.Target{}, false
+}
+
+// Find returns a target of the focused window at a point, even one below others.
+func (d *Desktop) Find(palette theme.Palette, id string, point image.Point) (widget.Target, bool) {
+	window := d.find(d.Focused())
+	if window == nil {
+		return widget.Target{}, false
+	}
+	block, area := d.draw(palette, window, false)
+	return block.Find(id, point.Sub(area.Min))
 }
 
 func (d *Desktop) control(target string) (handled bool) {

@@ -84,6 +84,12 @@ func (l Library) AddModpack(name Name, imported Imported, isFirstContent bool) e
 	})
 }
 
+// ModpackName is empty when the instance has no modpack, or when it cannot be read.
+func (l Library) ModpackName(name Name) string {
+	metadata, _ := storage.ReadDocument(l.MetadataFile(name))
+	return metadata.Value(keyModpackName)
+}
+
 // SetVersion does not touch the addons. The caller must have the lock.
 func (l Library) SetVersion(name Name, version MinecraftVersion) error {
 	return l.change(name, func(metadata *storage.Document) error {

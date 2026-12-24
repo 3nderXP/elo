@@ -13,6 +13,8 @@ type Messages struct {
 	Migration    MigrationMessages
 	Status       StatusMessages
 	Interface    InterfaceMessages
+	Workshop     WorkshopMessages
+	Browser      BrowserMessages
 	Errors       ErrorMessages
 }
 
@@ -262,8 +264,70 @@ type StateMessages struct {
 }
 
 // InterfaceMessages has the text that only the interactive interface shows.
+// WorkshopMessages are the texts of the window of an instance.
+type WorkshopMessages struct {
+	About    string
+	Actions  string
+	Selected string
+	Addons   func(count int) string
+	NoAddons string
+
+	AddAddons      string
+	AddModpackFile string
+	ChangeVersion  string
+	CleanUp        string
+	Adopt          string
+	DownloadAgain  string
+	Continue       string
+
+	FileLabel   string
+	SourceLabel string
+	ReasonLabel string
+	AddedByHand string
+	ChosenByYou string
+	NotNeeded   string
+	NeededBy    func(names string) string
+
+	ConfirmAdoption string
+	ModifiedWarning string
+	OnlyCopyWarning string
+
+	PathField        string
+	NewVersionField  string
+	PolicyField      string
+	MigrateAddons    string
+	MigrateAndRemove string
+	KeepAddons       string
+}
+
+// BrowserMessages are the texts of the search for addons.
+type BrowserMessages struct {
+	Search        string
+	Kind          string
+	Target        string
+	PlatformField string
+
+	Mods          string
+	ResourcePacks string
+	Shaders       string
+	Modpacks      string
+	AnyVersion    string
+
+	Results      func(shown, total int) string
+	Searching    string
+	Downloads    func(count string) string
+	ChooseTarget string
+
+	Install        string
+	NewInstance    string
+	AddHere        string
+	ConfirmInstall func(instance string) string
+	Installed      func(name, instance string) string
+}
+
 type InterfaceMessages struct {
 	Instances string
+	Addons    string
 	Status    string
 	Theme     string
 	Help      string
@@ -271,30 +335,37 @@ type InterfaceMessages struct {
 
 	HomeHints   string
 	WindowHints string
+	AreaHints   string
 	DialogHints string
 
 	Idle      string
 	Playing   func(name string) string
 	Attention func(name string) string
 
-	Working  string
-	HelpText string
-	Done     string
-	Problem  string
+	Working     string
+	Downloading string
+	Cancelled   string
+	HelpText    string
+	Done        string
+	Problem     string
 
-	Activate   string
-	Create     string
-	Deactivate string
-	Remove     string
-	Cancel     string
-	Accept     string
-	Save       string
+	Activate       string
+	Create         string
+	Open           string
+	Import         string
+	RemoveInstance string
+	Deactivate     string
+	Remove         string
+	Cancel         string
+	Accept         string
+	Save           string
 
 	RestoreOriginals string
 	Activated        func(name string) string
 
 	Active             string
 	Inactive           string
+	SituationLabel     string
 	VersionLabel       string
 	LoaderLabel        string
 	ModsLabel          string

@@ -420,6 +420,7 @@ modificado nunca é tocado.`,
 	},
 	Interface: InterfaceMessages{
 		Instances: "Instâncias",
+		Addons:    "Addons",
 		Status:    "Estado",
 		Theme:     "Tema",
 		Help:      "Ajuda",
@@ -427,6 +428,7 @@ modificado nunca é tocado.`,
 
 		HomeHints:   "↑↓ escolher · enter abrir · ? ajuda · q sair",
 		WindowHints: "↑↓ escolher · ←→ botão · enter confirmar · esc fechar",
+		AreaHints:   "tab próxima área · setas escolher · enter confirmar · esc fechar",
 		DialogHints: "tab próximo · enter confirmar · esc cancelar",
 
 		Idle: "Nenhuma instância ativa",
@@ -437,12 +439,14 @@ modificado nunca é tocado.`,
 			return "▲ " + name + ": algo está errado, veja Estado"
 		},
 
-		Working: "Trabalhando… mantenha esta janela aberta.",
+		Working:     "Trabalhando… mantenha esta janela aberta.",
+		Downloading: "Baixando",
+		Cancelled:   "Cancelado",
 		HelpText: `Cada instância tem seus próprios mods e mundos.
 Ative uma e abra o Minecraft no launcher de sempre.
 Desative para ter seus arquivos originais de volta.
 
-tab próxima janela · esc fechar · t tema
+tab próxima área ou janela · esc fechar · t tema
 - minimizar · + maximizar · n nova instância
 shift+setas movem · ctrl+setas redimensionam
 
@@ -451,13 +455,16 @@ a janela e as bordas para redimensionar.`,
 		Done:    "Pronto!",
 		Problem: "Algo deu errado",
 
-		Activate:   "Ativar",
-		Create:     "Nova",
-		Deactivate: "Desativar",
-		Remove:     "Remover",
-		Cancel:     "Cancelar",
-		Accept:     "OK",
-		Save:       "Salvar",
+		Activate:       "Ativar",
+		Create:         "Nova",
+		Open:           "Abrir",
+		Import:         "Importar",
+		RemoveInstance: "Remover instância",
+		Deactivate:     "Desativar",
+		Remove:         "Remover",
+		Cancel:         "Cancelar",
+		Accept:         "OK",
+		Save:           "Salvar",
 
 		RestoreOriginals: "Devolver arquivos originais",
 		Activated: func(name string) string {
@@ -466,6 +473,7 @@ a janela e as bordas para redimensionar.`,
 
 		Active:             "Ativa",
 		Inactive:           "Inativa",
+		SituationLabel:     "Situação",
 		VersionLabel:       "Minecraft",
 		LoaderLabel:        "Loader de mods",
 		ModsLabel:          "Mods",
@@ -488,6 +496,63 @@ a janela e as bordas para redimensionar.`,
 		ConfirmRemovalInUse: func(name string) string {
 			return fmt.Sprintf("A instância '%s' está em uso. Desativar, devolver seus arquivos originais e removê-la para sempre?\nOs mods, as configurações e os mundos dela serão apagados.", name)
 		},
+	},
+	Workshop: WorkshopMessages{
+		About:    "Instância",
+		Actions:  "O que fazer",
+		Selected: "Detalhes",
+		Addons:   func(count int) string { return fmt.Sprintf("Addons (%d)", count) },
+		NoAddons: "Nenhum addon ainda.",
+
+		AddAddons:      "Adicionar addons",
+		AddModpackFile: "Adicionar .mrpack",
+		ChangeVersion:  "Trocar versão",
+		CleanUp:        "Remover addons sem uso",
+		Adopt:          "Gerenciar",
+		DownloadAgain:  "Baixar de novo",
+		Continue:       "Continuar",
+
+		FileLabel:   "Arquivo",
+		SourceLabel: "Origem",
+		ReasonLabel: "Motivo",
+		AddedByHand: "Adicionado à mão. O Elo não o gerencia.",
+		ChosenByYou: "Você adicionou.",
+		NotNeeded:   "Dependência que nenhum addon usa mais.",
+		NeededBy:    func(names string) string { return "Usado por " + names },
+
+		ConfirmAdoption: "Deixar o Elo gerenciar este arquivo? Ele continua onde está.",
+		ModifiedWarning: "Este arquivo foi modificado. O Elo não consegue recuperar suas mudanças.",
+		OnlyCopyWarning: "O Elo não consegue baixar este arquivo de novo.",
+
+		PathField:        "Caminho do arquivo .mrpack",
+		NewVersionField:  "Nova versão do Minecraft",
+		PolicyField:      "Addons (←→ para trocar)",
+		MigrateAddons:    "Atualizar os compatíveis",
+		MigrateAndRemove: "Atualizar e remover os outros",
+		KeepAddons:       "Deixar como estão",
+	},
+	Browser: BrowserMessages{
+		Search:        "Buscar",
+		Kind:          "Tipo",
+		Target:        "Compatível com",
+		PlatformField: "Mod de shaders (←→ para trocar)",
+
+		Mods:          "Mods",
+		ResourcePacks: "Resource packs",
+		Shaders:       "Shaders",
+		Modpacks:      "Modpacks",
+		AnyVersion:    "Qualquer versão",
+
+		Results:      func(shown, total int) string { return fmt.Sprintf("Resultados (%d de %d)", shown, total) },
+		Searching:    "Buscando…",
+		Downloads:    func(count string) string { return count + " downloads" },
+		ChooseTarget: "Para instalar, escolha uma instância em Compatível com.",
+
+		Install:        "Instalar",
+		NewInstance:    "Nova instância",
+		AddHere:        "Pôr na instância",
+		ConfirmInstall: func(instance string) string { return "Instalar em " + instance + "?" },
+		Installed:      func(name, instance string) string { return name + " foi instalado em " + instance + "." },
 	},
 	Errors: ErrorMessages{
 		UnknownCommand: func(name string) string {

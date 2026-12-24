@@ -2,6 +2,7 @@ package tui
 
 import (
 	"image"
+	"slices"
 	"time"
 
 	tea "charm.land/bubbletea/v2"
@@ -17,22 +18,49 @@ type lastClick struct {
 }
 
 func (a *App) press(key tea.KeyPressMsg) tea.Cmd {
-	// Always available, because every operation can be interrupted and continued.
+	// Always available. What is running is cancelled, and deletes its unfinished files.
 	if key.String() == "ctrl+c" {
 		return tea.Quit
 	}
 	if a.working {
+		a.pressWhileWorking(key.String())
 		return nil
 	}
 	a.toast = nil
 	if a.overlay != nil {
 		return a.follow(a.overlay.update(key))
 	}
+	if field, typing := a.typing(); typing && !slices.Contains(keysWhileTyping, key.String()) {
+		return field.write(key)
+	}
 	if action, found := a.shortcuts()[key.String()]; found {
 		return a.follow(action())
 	}
 	return a.pressInFocused(key.String())
 }
+
+func (a *App) pressWhileWorking(key string) {
+	if key == "esc" || (key == "enter" && a.progress != nil) {
+		a.run.work.cancel()
+	}
+}
+
+// advance goes to the next area of the window and, after the last one, to the next
+// window.
+func (a *App) advance() {
+	if focused, isDivided := a.panels[a.desktop.Focused()].(divided); isDivided && focused.advance() {
+		return
+	}
+	a.desktop.FocusNext()
+}
+
+func (a *App) typing() (typist, bool) {
+	focused, canType := a.panels[a.desktop.Focused()].(typist)
+	return focused, canType && focused.isTyping()
+}
+
+// Keys that a text field does not use, so they keep their meaning while typing.
+var keysWhileTyping = []string{"esc", "tab", "enter", "up", "down"}
 
 func (a *App) shortcuts() map[string]func() response {
 	arrange := func(change func()) func() response {
@@ -47,7 +75,7 @@ func (a *App) shortcuts() map[string]func() response {
 		"q":   quit,
 		"?":   a.openHelp,
 		"t":   a.useNextTheme,
-		"tab": arrange(a.desktop.FocusNext),
+		"tab": arrange(a.advance),
 		"esc": arrange(a.desktop.Close),
 		"x":   arrange(a.desktop.Close),
 		"-":   arrange(a.desktop.Minimize),
@@ -67,13 +95,20 @@ func (a *App) pressInFocused(key string) tea.Cmd {
 
 // passToOverlay delivers pasted text and the answers to commands of a text field.
 func (a *App) passToOverlay(message tea.Msg) tea.Cmd {
-	if a.working || a.overlay == nil {
+	if a.working {
 		return nil
 	}
-	return a.follow(a.overlay.update(message))
+	if a.overlay != nil {
+		return a.follow(a.overlay.update(message))
+	}
+	if field, typing := a.typing(); typing {
+		return field.write(message)
+	}
+	return nil
 }
 
-func (a *App) scroll(button tea.MouseButton) tea.Cmd {
+// scroll moves the rows under the mouse, even when another area has the focus.
+func (a *App) scroll(button tea.MouseButton, point image.Point) tea.Cmd {
 	keys := map[tea.MouseButton]string{tea.MouseWheelUp: "up", tea.MouseWheelDown: "down"}
 	key, vertical := keys[button]
 	if !vertical || a.working {
@@ -85,12 +120,17 @@ func (a *App) scroll(button tea.MouseButton) tea.Cmd {
 	if a.overlay != nil {
 		return nil
 	}
+	focused, isDivided := a.panels[a.desktop.Focused()].(divided)
+	if target, hit := a.desktop.Find(a.look.palette(), areaTarget, point); hit && isDivided {
+		focused.focus(target.Index)
+	}
 	return a.pressInFocused(key)
 }
 
 func (a *App) click(point image.Point) tea.Cmd {
 	double := a.isDoubleClick(point)
 	if a.working {
+		a.clickWhileWorking(point)
 		return nil
 	}
 	if a.overlay != nil {
@@ -108,7 +148,7 @@ func (a *App) click(point image.Point) tea.Cmd {
 		return a.follow(a.clickTask(target.ID))
 	}
 	if target, hit := a.desktop.Click(a.look.palette(), point, double); hit {
-		return a.clickInWindow(target)
+		return a.clickInWindow(target, double)
 	}
 	block, area := a.drawHome()
 	target, _ := block.TargetAt(point.Sub(area.Min))
@@ -124,10 +164,23 @@ func (a *App) clickInOverlay(point image.Point) tea.Cmd {
 	return a.follow(a.overlay.click(target))
 }
 
-func (a *App) clickInWindow(target widget.Target) tea.Cmd {
+func (a *App) clickWhileWorking(point image.Point) {
+	if a.progress == nil {
+		return
+	}
+	block, area := a.drawProgress()
+	if target, hit := block.TargetAt(point.Sub(area.Min)); hit && target.ID != widget.TitleBar {
+		a.run.work.cancel()
+	}
+}
+
+func (a *App) clickInWindow(target widget.Target, double bool) tea.Cmd {
 	focused, open := a.panels[a.desktop.Focused()]
 	if !open || target.ID == "" {
 		return nil
+	}
+	if rows, hasRows := focused.(opener); hasRows && double {
+		return a.follow(rows.doubleClick(target))
 	}
 	return a.follow(focused.click(target))
 }

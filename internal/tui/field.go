@@ -74,15 +74,17 @@ func (f *choiceField) setFocus(bool) {}
 func (f *choiceField) draw(theme.Palette, int) string { return "◂ " + f.value() + " ▸" }
 
 func (f *choiceField) update(message tea.Msg) tea.Cmd {
-	key, pressed := message.(tea.KeyPressMsg)
-	if !pressed {
-		return nil
+	if key, pressed := message.(tea.KeyPressMsg); pressed {
+		f.move(key.String())
 	}
-	switch key.String() {
+	return nil
+}
+
+func (f *choiceField) move(key string) {
+	switch key {
 	case "left":
 		f.chosen = (f.chosen + len(f.options) - 1) % len(f.options)
 	case "right", "space":
 		f.chosen = (f.chosen + 1) % len(f.options)
 	}
-	return nil
 }

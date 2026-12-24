@@ -2,6 +2,7 @@ package widget
 
 import (
 	"image"
+	"strings"
 
 	"charm.land/lipgloss/v2"
 
@@ -26,9 +27,27 @@ func (t Taskbar) Draw(palette theme.Palette, width int) Block {
 	for _, task := range t.Tasks {
 		tasks = append(tasks, task.draw(palette))
 	}
-	bar := Row(1, append(tasks, Text(" "+t.Hint))...)
+	left := width - 1
+	for _, task := range tasks {
+		left -= lipgloss.Width(task.Text) + 1
+	}
+	bar := Row(1, append(tasks, Text(" "+shortened(t.Hint, left)))...)
 	bar.Text = paint(bar.Text, image.Pt(width, 1), palette.Muted, palette.Panel)
 	return bar
+}
+
+const hintSeparator = " · "
+
+// shortened drops the last parts of a hint, because half a word helps nobody.
+func shortened(hint string, width int) string {
+	for lipgloss.Width(hint) > width {
+		end := strings.LastIndex(hint, hintSeparator)
+		if end < 0 {
+			return ""
+		}
+		hint = hint[:end]
+	}
+	return hint
 }
 
 func (t Task) draw(palette theme.Palette) Block {

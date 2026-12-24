@@ -1,10 +1,13 @@
 package tui
 
 import (
+	"os"
+	"path/filepath"
 	"strings"
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/3nderXP/elo/internal/addon"
 	"github.com/3nderXP/elo/internal/i18n"
 	"github.com/3nderXP/elo/internal/instance"
 	"github.com/3nderXP/elo/internal/tui/widget"
@@ -43,4 +46,64 @@ func newSetupForm(text i18n.InterfaceMessages, suggestedPath string, run operati
 	}
 	created.focus(0)
 	return created
+}
+
+func newForm(title string, accept, cancel string, submit func(values []string) tea.Cmd, fields ...field) *form {
+	created := &form{
+		title:   title,
+		fields:  fields,
+		buttons: []widget.Button{{ID: acceptButton, Label: accept}, {ID: cancelButton, Label: cancel}},
+		submit:  submit,
+	}
+	created.focus(0)
+	return created
+}
+
+// newPackFileForm asks for a modpack on the disk. Without a target, it also asks for
+// the name of a new instance.
+func newPackFileForm(text i18n.Messages, run operations, target instance.Name) *form {
+	path := newTextField(text.Workshop.PathField, "")
+	if target != "" {
+		return newForm(text.Workshop.AddModpackFile, text.Workshop.Continue, text.Interface.Cancel, func(values []string) tea.Cmd {
+			return run.addPack(target, packSource{file: typedPath(values[0])})
+		}, path)
+	}
+	return newForm(text.Interface.Import, text.Workshop.Continue, text.Interface.Cancel, func(values []string) tea.Cmd {
+		return run.importPack(strings.TrimSpace(values[0]), packSource{file: typedPath(values[1])})
+	}, newTextField(text.Interface.NameField, ""), path)
+}
+
+// typedPath accepts what a terminal writes when a file is dropped on it.
+func typedPath(text string) string {
+	path := strings.Trim(strings.TrimSpace(text), `'"`)
+	home, err := os.UserHomeDir()
+	if rest, found := strings.CutPrefix(path, "~/"); found && err == nil {
+		return filepath.Join(home, rest)
+	}
+	return path
+}
+
+func newImportForm(text i18n.Messages, run operations, chosen addon.Result) *form {
+	return newForm(chosen.Name, text.Workshop.Continue, text.Interface.Cancel, func(values []string) tea.Cmd {
+		return run.importPack(strings.TrimSpace(values[0]), packSource{project: chosen.ID, name: chosen.Name})
+	}, newTextField(text.Interface.NameField, chosen.Slug))
+}
+
+func newShaderForm(text i18n.Messages, run operations, order addon.Order) *form {
+	platforms := []addon.Platform{addon.Iris, addon.Optifine}
+	choice := &choiceField{name: text.Browser.PlatformField, options: []string{"Iris", "OptiFine"}}
+	return newForm(text.Browser.Install, text.Workshop.Continue, text.Interface.Cancel, func([]string) tea.Cmd {
+		order.Platform = platforms[choice.chosen]
+		return run.install(order)
+	}, choice)
+}
+
+func newVersionForm(text i18n.Messages, run operations, current instance.Instance) *form {
+	policy := &choiceField{name: text.Workshop.PolicyField, options: []string{
+		text.Workshop.MigrateAddons, text.Workshop.MigrateAndRemove, text.Workshop.KeepAddons,
+	}}
+	return newForm(text.Workshop.ChangeVersion, text.Workshop.Continue, text.Interface.Cancel, func(values []string) tea.Cmd {
+		version := instance.MinecraftVersion(strings.TrimSpace(values[0]))
+		return run.changeVersion(current.Name, version, addonPolicy(policy.chosen))
+	}, newTextField(text.Workshop.NewVersionField, string(current.MinecraftVersion)), policy)
 }

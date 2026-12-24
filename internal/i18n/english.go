@@ -419,6 +419,7 @@ changes. A modified file is never touched.`,
 	},
 	Interface: InterfaceMessages{
 		Instances: "Instances",
+		Addons:    "Addons",
 		Status:    "Status",
 		Theme:     "Theme",
 		Help:      "Help",
@@ -426,6 +427,7 @@ changes. A modified file is never touched.`,
 
 		HomeHints:   "↑↓ choose · enter open · ? help · q quit",
 		WindowHints: "↑↓ choose · ←→ button · enter confirm · esc close",
+		AreaHints:   "tab next area · arrows choose · enter confirm · esc close",
 		DialogHints: "tab next · enter confirm · esc cancel",
 
 		Idle: "No active instance",
@@ -436,12 +438,14 @@ changes. A modified file is never touched.`,
 			return "▲ " + name + ": something is wrong, see Status"
 		},
 
-		Working: "Working… keep this window open.",
+		Working:     "Working… keep this window open.",
+		Downloading: "Downloading",
+		Cancelled:   "Cancelled",
 		HelpText: `An instance has its own mods, settings, and worlds.
 Activate one and open Minecraft in your usual launcher.
 Deactivate it to get your original files back.
 
-tab next window · esc close · t theme
+tab next area or window · esc close · t theme
 - minimize · + maximize · n new instance
 shift+arrows move · ctrl+arrows resize
 
@@ -450,13 +454,16 @@ and its edges to resize it.`,
 		Done:    "Done!",
 		Problem: "Something went wrong",
 
-		Activate:   "Activate",
-		Create:     "New",
-		Deactivate: "Deactivate",
-		Remove:     "Remove",
-		Cancel:     "Cancel",
-		Accept:     "OK",
-		Save:       "Save",
+		Activate:       "Activate",
+		Create:         "New",
+		Open:           "Open",
+		Import:         "Import",
+		RemoveInstance: "Remove instance",
+		Deactivate:     "Deactivate",
+		Remove:         "Remove",
+		Cancel:         "Cancel",
+		Accept:         "OK",
+		Save:           "Save",
 
 		RestoreOriginals: "Restore original files",
 		Activated: func(name string) string {
@@ -465,6 +472,7 @@ and its edges to resize it.`,
 
 		Active:             "Active",
 		Inactive:           "Inactive",
+		SituationLabel:     "Status",
 		VersionLabel:       "Minecraft",
 		LoaderLabel:        "Mod loader",
 		ModsLabel:          "Mods",
@@ -487,6 +495,63 @@ and its edges to resize it.`,
 		ConfirmRemovalInUse: func(name string) string {
 			return fmt.Sprintf("Instance '%s' is in use. Deactivate, restore your original files, and permanently remove it?\nIts mods, settings, and worlds are deleted.", name)
 		},
+	},
+	Workshop: WorkshopMessages{
+		About:    "Instance",
+		Actions:  "What to do",
+		Selected: "Details",
+		Addons:   func(count int) string { return fmt.Sprintf("Addons (%d)", count) },
+		NoAddons: "No addons yet.",
+
+		AddAddons:      "Add addons",
+		AddModpackFile: "Add a modpack file",
+		ChangeVersion:  "Change version",
+		CleanUp:        "Remove unused addons",
+		Adopt:          "Manage",
+		DownloadAgain:  "Download again",
+		Continue:       "Continue",
+
+		FileLabel:   "File",
+		SourceLabel: "Source",
+		ReasonLabel: "Why",
+		AddedByHand: "Added by hand. Elo does not manage it.",
+		ChosenByYou: "You added it.",
+		NotNeeded:   "Dependency that no addon needs anymore.",
+		NeededBy:    func(names string) string { return "Needed by " + names },
+
+		ConfirmAdoption: "Let Elo manage this file? It stays where it is.",
+		ModifiedWarning: "This file was modified. Elo cannot get your changes back.",
+		OnlyCopyWarning: "Elo cannot download this file again.",
+
+		PathField:        "Path of the .mrpack file",
+		NewVersionField:  "New Minecraft version",
+		PolicyField:      "Addons (←→ to change)",
+		MigrateAddons:    "Update the compatible ones",
+		MigrateAndRemove: "Update and remove the others",
+		KeepAddons:       "Leave as they are",
+	},
+	Browser: BrowserMessages{
+		Search:        "Search",
+		Kind:          "Type",
+		Target:        "Compatible with",
+		PlatformField: "Shader mod (←→ to change)",
+
+		Mods:          "Mods",
+		ResourcePacks: "Resource packs",
+		Shaders:       "Shaders",
+		Modpacks:      "Modpacks",
+		AnyVersion:    "Any version",
+
+		Results:      func(shown, total int) string { return fmt.Sprintf("Results (%d of %d)", shown, total) },
+		Searching:    "Searching…",
+		Downloads:    func(count string) string { return count + " downloads" },
+		ChooseTarget: "To install it, choose an instance in Compatible with.",
+
+		Install:        "Install",
+		NewInstance:    "New instance",
+		AddHere:        "Add to instance",
+		ConfirmInstall: func(instance string) string { return "Install in " + instance + "?" },
+		Installed:      func(name, instance string) string { return name + " is installed in " + instance + "." },
 	},
 	Errors: ErrorMessages{
 		UnknownCommand: func(name string) string {

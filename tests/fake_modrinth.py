@@ -13,6 +13,7 @@ import json
 import sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from socketserver import TCPServer
 from urllib.parse import parse_qs, unquote_plus, urlsplit
 
 CONTENT = b"fixture addon\n"
@@ -155,8 +156,15 @@ class Handler(BaseHTTPRequestHandler):
         """Keeps the output of the tests clean."""
 
 
+class Server(ThreadingHTTPServer):
+    def server_bind(self) -> None:
+        """Skips the search for the name of the host, which can take many seconds on macOS."""
+        TCPServer.server_bind(self)
+        self.server_name, self.server_port = self.server_address[:2]
+
+
 def main() -> None:
-    server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    server = Server(("127.0.0.1", 0), Handler)
     ready = Path(sys.argv[1])
     unfinished = ready.with_suffix(".tmp")
     unfinished.write_text(f"http://127.0.0.1:{server.server_port}", encoding="utf-8")

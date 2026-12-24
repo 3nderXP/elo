@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"github.com/3nderXP/elo/internal/i18n"
 	"image"
 
 	tea "charm.land/bubbletea/v2"
@@ -16,12 +17,34 @@ type panel interface {
 	press(key string) response
 	click(target widget.Target) response
 	show(data loaded)
+	// tip explains what has the focus.
+	tip() tip
 }
 
-// divided is a panel with several areas. advance moves the focus to the next one, or
-// returns to the first and answers false.
+// tip explains something whose name is not enough.
+type tip struct {
+	title string
+	text  string
+}
+
+func (t tip) open(text i18n.Messages) response {
+	if t.text == "" {
+		return response{}
+	}
+	return response{overlay: newNotice(t.title, t.text, text.Interface.Accept)}
+}
+
+// tipOfButton explains a button by its label.
+func tipOfButton(buttons []widget.Button, focused int, texts map[string]string) tip {
+	if focused < 0 || focused >= len(buttons) {
+		return tip{}
+	}
+	return tip{title: buttons[focused].Label, text: texts[buttons[focused].ID]}
+}
+
+// divided is a panel with several areas, which take the focus in order.
 type divided interface {
-	advance() bool
+	areas() (focused, total int)
 	focus(area int)
 }
 

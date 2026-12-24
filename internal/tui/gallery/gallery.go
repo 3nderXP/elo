@@ -325,7 +325,7 @@ func (g *Gallery) drawControls(palette theme.Palette, size image.Point, _ bool) 
 	progress := widget.Progress{Label: "Downloading mods", Done: g.progress, Total: progressTotal}
 	return widget.Stack(
 		widget.Text(""),
-		widget.Buttons(palette, g.button, sampleButtons...),
+		widget.Buttons(palette, widget.Tall, g.button, sampleButtons...),
 		widget.Text(""),
 		progress.Draw(palette, size.X),
 	)

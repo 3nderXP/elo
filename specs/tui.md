@@ -40,13 +40,17 @@ The goal is to feel like a native program, and to guide the future GUI.
 - The taskbar has the windows in use and the keys that work at that moment.
 - A window shows a list and what the selected item has. Its buttons are only the
   actions that make sense for that item, such as Activate or Deactivate.
+- What is not clear by its name alone has a tip: the `i` key, the `i` in the title bar,
+  or the `i` in a row. Forms show the tip of the field below it. New actions need one.
+- Buttons have a row above and below the label. They are lower only where space is short.
 - A problem and the button that solves it are in the same place.
 - After an action, a notice tells the result and what to do next.
 
 | Keys | Action |
 | --- | --- |
 | `↑` `↓` `←` `→` `enter` | choose and confirm |
-| `tab` | next area, next window, or next field |
+| `tab` `shift+tab` | next and previous area, window, or field |
+| `i` | explain what has the focus |
 | `page up` `page down` | ten rows |
 | `esc` | close or cancel |
 | `-` `+` `x` | minimize, maximize, close |
@@ -68,6 +72,7 @@ The goal is to feel like a native program, and to guide the future GUI.
 - During an operation the interface ignores every other key and shows that it is
   working. Interrupting is safe because the core continues or undoes what
   was started.
+- `shift+tab` always undoes `tab`.
 - A panel with several areas implements `divided`, and one with a text field implements
   `typist`, so letters are typed instead of being shortcuts.
 - A `panel` is the content of a window. An `overlay` is a question or form that takes

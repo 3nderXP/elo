@@ -20,16 +20,26 @@ type Dialog struct {
 }
 
 // dialogChrome is the height of everything but the message.
-const dialogChrome = frameTop + frameBottom + 2 + buttonHeight
+const dialogChrome = frameTop + frameBottom + 2
+
+// shape gives up tall buttons before hiding a part of the message.
+func (d Dialog) shape(size image.Point) Shape {
+	width := Window{Size: image.Pt(size.X, 0)}.ContentSize().X
+	if len(d.lines(width))+dialogChrome+Tall.height() > size.Y {
+		return Flat
+	}
+	return Tall
+}
 
 // Draw keeps the dialog inside the size, and the buttons always visible.
 func (d Dialog) Draw(palette theme.Palette, size image.Point) Block {
+	shape := d.shape(size)
 	return drawAround(palette, d.Title, size.X, func(width int) Block {
 		return Stack(
 			Text(""),
-			Text(d.drawMessage(palette, width, max(1, size.Y-dialogChrome))),
+			Text(d.drawMessage(palette, width, max(1, size.Y-dialogChrome-shape.height()))),
 			Text(""),
-			Centered(width, Buttons(palette, d.Focused, d.Buttons...)),
+			Centered(width, Buttons(palette, shape, d.Focused, d.Buttons...)),
 		)
 	})
 }
@@ -56,5 +66,5 @@ func (d Dialog) lines(width int) []string {
 // MaxScroll returns the last useful value of Scroll for a size.
 func (d Dialog) MaxScroll(size image.Point) int {
 	width := Window{Size: image.Pt(size.X, 0)}.ContentSize().X
-	return max(0, len(d.lines(width))-max(1, size.Y-dialogChrome))
+	return max(0, len(d.lines(width))-max(1, size.Y-dialogChrome-d.shape(size).height()))
 }

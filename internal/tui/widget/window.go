@@ -15,6 +15,8 @@ const (
 	MinimizeButton = "window:minimize"
 	MaximizeButton = "window:maximize"
 	CloseButton    = "window:close"
+	// TipButton explains what has the focus in the window.
+	TipButton = "window:tip"
 )
 
 const (
@@ -32,6 +34,7 @@ type Window struct {
 	Size     image.Point
 	Focused  bool
 	Controls Controls
+	HasTip   bool
 }
 
 // Controls are the buttons on the right of the title bar.
@@ -104,20 +107,25 @@ func (w Window) drawBar(palette theme.Palette) Block {
 }
 
 func (w Window) drawControls(palette theme.Palette) Block {
-	if w.Controls == NoControls {
-		return Text("")
-	}
 	control := func(id, symbol string, style lipgloss.Style) Block {
 		return Block{
 			Text:    style.Foreground(palette.Ink).Bold(true).Render(" " + symbol + " "),
 			Targets: []Target{{ID: id, Area: image.Rect(0, 0, controlWidth, 1)}},
 		}
 	}
+	tip := Text("")
+	if w.HasTip {
+		tip = control(TipButton, "i", lipgloss.NewStyle().Background(palette.Structure))
+	}
+	if w.Controls == NoControls {
+		return tip
+	}
 	closing := control(CloseButton, "x", lipgloss.NewStyle().Background(palette.Controls.Close))
 	if w.Controls == OnlyClose {
-		return closing
+		return Row(0, tip, closing)
 	}
 	return Row(0,
+		tip,
 		control(MinimizeButton, "-", lipgloss.NewStyle().Background(palette.Controls.Minimize)),
 		control(MaximizeButton, "+", lipgloss.NewStyle().Background(palette.Controls.Maximize)),
 		closing,

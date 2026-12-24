@@ -71,9 +71,9 @@ func newBrowserPanel(text i18n.Messages, run operations) *browserPanel {
 	panel := &browserPanel{
 		text:   text,
 		run:    run,
-		query:  newTextField(labels.Search, ""),
-		kind:   &choiceField{name: labels.Kind, options: []string{labels.Mods, labels.ResourcePacks, labels.Shaders, labels.Modpacks}},
-		target: &choiceField{name: labels.Target, options: []string{labels.AnyVersion}},
+		query:  newTextField(description{name: labels.Search}, ""),
+		kind:   &choiceField{description: description{name: labels.Kind}, options: []string{labels.Mods, labels.ResourcePacks, labels.Shaders, labels.Modpacks}},
+		target: &choiceField{description: description{name: labels.Target}, options: []string{labels.AnyVersion}},
 	}
 	panel.focus(textArea)
 	return panel
@@ -161,9 +161,24 @@ func (p *browserPanel) focus(area int) {
 	p.query.setFocus(area == textArea)
 }
 
-func (p *browserPanel) advance() bool {
-	p.focus((p.area + 1) % browserAreas)
-	return p.area != textArea
+func (p *browserPanel) areas() (focused, total int) { return p.area, browserAreas }
+
+func (p *browserPanel) tip() tip {
+	text, tips := p.text.Browser, p.text.Tips
+	switch p.area {
+	case textArea:
+		return tip{title: text.Search, text: tips.Search}
+	case kindArea:
+		return tip{title: text.Kind, text: tips.Kind}
+	case targetArea:
+		return tip{title: text.Target, text: tips.Target}
+	}
+	if len(p.buttons()) == 0 {
+		return tip{title: text.Install, text: text.ChooseTarget}
+	}
+	return tipOfButton(p.buttons(), p.button, map[string]string{
+		installButton: tips.Install, importButton: tips.NewInstance, addModpackButton: tips.AddHere,
+	})
 }
 
 func (p *browserPanel) isTyping() bool { return p.area == textArea }
@@ -243,7 +258,7 @@ func (p *browserPanel) drawResults(palette theme.Palette, size image.Point, focu
 	}
 	buttons := widget.Text("")
 	if withButtons {
-		buttons = p.drawButtons(palette, focused)
+		buttons = p.drawButtons(palette, widget.Flat, focused)
 		space.Y = max(0, space.Y-lipgloss.Height(buttons.Text)-1)
 	}
 	p.cursor.MoveTo(p.cursor.Position(), len(p.results), space.Y)
@@ -286,15 +301,15 @@ func (p *browserPanel) drawSelected(palette theme.Palette, size image.Point, foc
 		hint := lipgloss.NewStyle().Foreground(palette.Structure).Width(space.X).Render(p.text.Browser.ChooseTarget)
 		return area.Draw(palette, aboveButtons(content, widget.Text(hint), space.Y))
 	}
-	return area.Draw(palette, aboveButtons(content, p.drawButtons(palette, focused && p.area == resultsArea), space.Y))
+	return area.Draw(palette, aboveButtons(content, p.drawButtons(palette, widget.ShapeFor(space.Y), focused && p.area == resultsArea), space.Y))
 }
 
-func (p *browserPanel) drawButtons(palette theme.Palette, focused bool) widget.Block {
+func (p *browserPanel) drawButtons(palette theme.Palette, shape widget.Shape, focused bool) widget.Block {
 	position := -1
 	if focused {
 		position = p.button
 	}
-	return widget.Buttons(palette, position, p.buttons()...)
+	return widget.Buttons(palette, shape, position, p.buttons()...)
 }
 
 func (p *browserPanel) press(key string) response {

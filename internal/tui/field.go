@@ -9,8 +9,18 @@ import (
 	"github.com/3nderXP/elo/internal/tui/theme"
 )
 
+// description is what a person reads about a field.
+type description struct {
+	name    string
+	purpose string
+}
+
+func (d description) label() string { return d.name }
+func (d description) tip() string   { return d.purpose }
+
 type field interface {
 	label() string
+	tip() string
 	value() string
 	draw(palette theme.Palette, width int) string
 	setFocus(focused bool)
@@ -21,19 +31,18 @@ type field interface {
 var steadyCursor = textinput.CursorStyle{Blink: false}
 
 type textField struct {
-	name  string
+	description
 	input textinput.Model
 }
 
-func newTextField(name, value string) *textField {
+func newTextField(about description, value string) *textField {
 	input := textinput.New()
 	input.Prompt = ""
 	input.SetStyles(textinput.Styles{Cursor: steadyCursor})
 	input.SetValue(value)
-	return &textField{name: name, input: input}
+	return &textField{description: about, input: input}
 }
 
-func (f *textField) label() string { return f.name }
 func (f *textField) value() string { return f.input.Value() }
 
 func (f *textField) setFocus(focused bool) {
@@ -62,12 +71,11 @@ func (f *textField) draw(palette theme.Palette, width int) string {
 }
 
 type choiceField struct {
-	name    string
+	description
 	options []string
 	chosen  int
 }
 
-func (f *choiceField) label() string { return f.name }
 func (f *choiceField) value() string { return f.options[f.chosen] }
 func (f *choiceField) setFocus(bool) {}
 

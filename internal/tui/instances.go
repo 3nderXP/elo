@@ -89,6 +89,14 @@ func (p *instancesPanel) buttons() []widget.Button {
 	return []widget.Button{first, {ID: openButton, Label: text.Open}, create, importFile, {ID: removeButton, Label: text.Remove}}
 }
 
+func (p *instancesPanel) tip() tip {
+	tips := p.text.Tips
+	return tipOfButton(p.buttons(), p.button, map[string]string{
+		activateButton: tips.Activate, deactivateButton: tips.Deactivate, openButton: tips.Open,
+		createButton: tips.Create, importFileButton: tips.Import, removeButton: tips.RemoveInstance,
+	})
+}
+
 func (p *instancesPanel) focusButton(position int) {
 	p.button = max(0, min(position, len(p.buttons())-1))
 }
@@ -98,7 +106,7 @@ func (p *instancesPanel) draw(palette theme.Palette, size image.Point, focused b
 	if focused {
 		focusedButton = p.button
 	}
-	buttons := widget.Buttons(palette, focusedButton, p.buttons()...)
+	buttons := widget.Buttons(palette, widget.ShapeFor(size.Y), focusedButton, p.buttons()...)
 	above := image.Pt(size.X, max(0, size.Y-lipgloss.Height(buttons.Text)-1))
 	content := p.drawContent(palette, above, focused)
 	content.Text = lipgloss.NewStyle().Height(above.Y).MaxHeight(max(1, above.Y)).Render(content.Text)
@@ -205,7 +213,7 @@ func (p *instancesPanel) doubleClick(target widget.Target) response {
 func (p *instancesPanel) choose(button string) response {
 	switch button {
 	case createButton:
-		return response{overlay: newInstanceForm(p.text.Interface, p.run)}
+		return response{overlay: newInstanceForm(p.text, p.run)}
 	case importFileButton:
 		return response{overlay: newPackFileForm(p.text, p.run, "")}
 	}

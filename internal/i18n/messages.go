@@ -14,6 +14,7 @@ type Messages struct {
 	Status       StatusMessages
 	Interface    InterfaceMessages
 	Workshop     WorkshopMessages
+	Tips         TipMessages
 	Browser      BrowserMessages
 	Errors       ErrorMessages
 }
@@ -264,6 +265,38 @@ type StateMessages struct {
 }
 
 // InterfaceMessages has the text that only the interactive interface shows.
+// TipMessages explain what is not clear by its name alone.
+type TipMessages struct {
+	Instances      string
+	Addons         string
+	Status         string
+	Theme          string
+	Activate       string
+	Deactivate     string
+	Open           string
+	Create         string
+	Import         string
+	RemoveInstance string
+	AddAddons      string
+	AddModpackFile string
+	ChangeVersion  string
+	CleanUp        string
+	AddonStates    string
+	Search         string
+	Kind           string
+	Target         string
+	Install        string
+	NewInstance    string
+	AddHere        string
+	StatusTable    string
+	Version        string
+	Loader         string
+	PackFile       string
+	Platform       string
+	Policy         string
+	MinecraftPath  string
+}
+
 // WorkshopMessages are the texts of the window of an instance.
 type WorkshopMessages struct {
 	About    string

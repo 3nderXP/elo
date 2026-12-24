@@ -56,6 +56,7 @@ type instancePanel struct {
 
 type action struct {
 	label  string
+	tip    string
 	choose func() response
 }
 
@@ -81,33 +82,41 @@ func (p *instancePanel) clear() { p.opened = openedInstance{} }
 
 func (p *instancePanel) focus(area int) { p.area = area }
 
-// advance moves the focus to the next area, and tells whether there was one.
-func (p *instancePanel) advance() bool {
-	p.area = (p.area + 1) % instanceAreas
-	return p.area != actionsArea
+func (p *instancePanel) areas() (focused, total int) { return p.area, instanceAreas }
+
+func (p *instancePanel) tip() tip {
+	tips := p.text.Tips
+	if p.area == actionsArea {
+		if actions := p.actionsOfInstance(); len(actions) > 0 {
+			chosen := actions[p.actions.Position()]
+			return tip{title: chosen.label, text: chosen.tip}
+		}
+		return tip{}
+	}
+	return tip{title: p.text.Interface.Addons, text: tips.AddonStates}
 }
 
 func (p *instancePanel) actionsOfInstance() []action {
-	text, name := p.text, p.opened.Name
+	text, tips, name := p.text, p.text.Tips, p.opened.Name
 	if name == "" {
 		return nil
 	}
 	operation := func(work tea.Cmd) func() response {
 		return func() response { return response{operation: work} }
 	}
-	first := action{text.Interface.Activate, operation(p.run.activate(name))}
+	first := action{text.Interface.Activate, tips.Activate, operation(p.run.activate(name))}
 	if p.opened.Active {
-		first = action{text.Interface.Deactivate, operation(p.run.deactivate)}
+		first = action{text.Interface.Deactivate, tips.Deactivate, operation(p.run.deactivate)}
 	}
 	return []action{
 		first,
-		{text.Workshop.AddAddons, func() response { return response{effect: browse(name)} }},
-		{text.Workshop.AddModpackFile, func() response { return response{overlay: newPackFileForm(text, p.run, name)} }},
-		{text.Workshop.ChangeVersion, func() response {
+		{text.Workshop.AddAddons, tips.AddAddons, func() response { return response{effect: browse(name)} }},
+		{text.Workshop.AddModpackFile, tips.AddModpackFile, func() response { return response{overlay: newPackFileForm(text, p.run, name)} }},
+		{text.Workshop.ChangeVersion, tips.ChangeVersion, func() response {
 			return response{overlay: newVersionForm(text, p.run, p.opened.Instance)}
 		}},
-		{text.Workshop.CleanUp, operation(p.run.cleanUp(name))},
-		{text.Interface.RemoveInstance, operation(p.run.remove(name))},
+		{text.Workshop.CleanUp, tips.CleanUp, operation(p.run.cleanUp(name))},
+		{text.Interface.RemoveInstance, tips.RemoveInstance, operation(p.run.remove(name))},
 	}
 }
 
@@ -188,7 +197,7 @@ func (p *instancePanel) drawActions(palette theme.Palette, size image.Point, foc
 	actions := p.actionsOfInstance()
 	list := widget.List{ID: actionList}
 	for _, action := range actions {
-		list.Items = append(list.Items, widget.Item{Title: action.label})
+		list.Items = append(list.Items, widget.Item{Title: action.label, HasTip: true})
 	}
 	p.actions.MoveTo(p.actions.Position(), len(actions), area.ContentSize().Y)
 	list.Cursor = p.actions
@@ -234,7 +243,7 @@ func (p *instancePanel) drawSelected(palette theme.Palette, size image.Point, fo
 		{Label: p.text.Workshop.SourceLabel, Value: cmp.Or(string(selected.Key), "-")},
 		{Label: p.text.Workshop.ReasonLabel, Value: p.reason(selected)},
 	}
-	buttons := widget.Buttons(palette, focusedButton, p.buttons()...)
+	buttons := widget.Buttons(palette, widget.ShapeFor(size.Y), focusedButton, p.buttons()...)
 	content := facts.Draw(palette, area.ContentSize().X)
 	return area.Draw(palette, aboveButtons(content, buttons, area.ContentSize().Y))
 }
@@ -306,6 +315,10 @@ func (p *instancePanel) click(target widget.Target) response {
 	case areaTarget:
 		p.focus(target.Index)
 		return response{}
+	case widget.RowTip:
+		p.focus(actionsArea)
+		p.actions.MoveTo(target.Index, len(p.actionsOfInstance()), len(p.actionsOfInstance()))
+		return p.tip().open(p.text)
 	case actionList:
 		p.area = actionsArea
 		p.actions.MoveTo(target.Index, len(p.actionsOfInstance()), len(p.actionsOfInstance()))

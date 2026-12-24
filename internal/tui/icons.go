@@ -4,6 +4,7 @@ import (
 	"image"
 	"image/color"
 	"maps"
+	"slices"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/colorprofile"
@@ -16,15 +17,15 @@ import (
 	"github.com/3nderXP/elo/internal/tui/widget"
 )
 
-// Sizes of the icons, in cells. A cell is twice as tall as it is wide.
-var (
-	smallIcon  = image.Pt(4, 2)
-	mediumIcon = image.Pt(6, 3)
-	largeIcon  = image.Pt(12, 6)
-)
+// iconSizes are in cells, from the largest. A cell is twice as tall as it is wide.
+var iconSizes = []image.Point{{32, 16}, {28, 14}, {24, 12}, {20, 10}, {16, 8}, {12, 6}, {10, 5}, {8, 4}, {6, 3}}
 
-// fewestCards must be visible, or a list without icons shows more.
-const fewestCards = 3
+const (
+	// fewestCards must be visible, or a list without icons shows more.
+	fewestCards = 3
+	// Below this, pictures side by side need no line between them.
+	tallIcon = 4
+)
 
 // portrait is what an icon stands for. Without a picture for the key, the instance or
 // the kind of addon chooses a default one.
@@ -64,16 +65,45 @@ func newIcons(run operations, isOn bool) *icons {
 
 func (i *icons) adaptTo(profile colorprofile.Profile) { i.hasColor = profile >= colorprofile.ANSI256 }
 
-// cards chooses the largest of some sizes that shows enough cards. Without icons, or
-// where space is short, a list of names is better.
-func (i *icons) cards(id string, height int, sizes ...image.Point) (cards widget.Cards, size image.Point, fits bool) {
-	for _, size := range sizes {
-		cards := widget.Cards{ID: id, Height: size.Y}
-		if i.areShown() && cards.VisibleRows(height) >= fewestCards {
-			return cards, size, true
+// largest chooses the largest icon that fits in a space.
+func (i *icons) largest(space image.Point) (size image.Point, fits bool) {
+	at := slices.IndexFunc(iconSizes, func(size image.Point) bool { return size.X <= space.X && size.Y <= space.Y })
+	if !i.areShown() || at < 0 {
+		return image.Point{}, false
+	}
+	return iconSizes[at], true
+}
+
+// cards chooses the largest icons, up to a size, that leave enough cards visible. Without
+// icons, or where space is short, a list of names is better.
+func (i *icons) cards(id string, height, largest int) (cards widget.Cards, fits bool) {
+	for _, size := range iconSizes {
+		cards := widget.Cards{ID: id, Picture: size}
+		if size.Y >= tallIcon {
+			cards.Gap = 1
+		}
+		if i.areShown() && size.Y <= largest && cards.VisibleRows(height) >= fewestCards {
+			return cards, true
 		}
 	}
-	return widget.Cards{}, image.Point{}, false
+	return widget.Cards{}, false
+}
+
+// grid shows every tile at once when it can, with the largest icons possible.
+func (i *icons) grid(id string, tiles []widget.Tile, space image.Point) (grid widget.Grid, fits bool) {
+	const largest = 10
+	for _, size := range iconSizes {
+		if size.Y > largest {
+			continue
+		}
+		grid = widget.Grid{ID: id, Items: tiles, Picture: size}
+		if total, visible := grid.Rows(space); i.areShown() && visible >= total {
+			return grid, true
+		}
+	}
+	grid.Picture = image.Pt(12, 6)
+	_, visible := grid.Rows(space)
+	return grid, i.areShown() && visible > 0
 }
 
 func (i *icons) areShown() bool { return i.isOn && i.hasColor }
@@ -135,6 +165,11 @@ func (i *icons) settle(settled iconsSettled) {
 	for _, one := range settled.wanted {
 		delete(i.asked, one.Key)
 	}
+}
+
+// picture draws an icon only when somebody sees it.
+func (i *icons) picture(palette theme.Palette, subject portrait, size image.Point) func() string {
+	return func() string { return i.draw(palette, subject, size).Text }
 }
 
 // draw returns nothing when the icons are not shown.

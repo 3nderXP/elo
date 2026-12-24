@@ -15,6 +15,7 @@ type Messages struct {
 	Interface    InterfaceMessages
 	Workshop     WorkshopMessages
 	Tips         TipMessages
+	Settings     SettingsMessages
 	Browser      BrowserMessages
 	Errors       ErrorMessages
 }
@@ -266,18 +267,17 @@ type StateMessages struct {
 	Rewritten        string
 }
 
-// InterfaceMessages has the text that only the interactive interface shows.
 // TipMessages explain what is not clear by its name alone.
 type TipMessages struct {
 	Instances      string
 	Addons         string
-	Status         string
-	Theme          string
+	Settings       string
 	Activate       string
 	Deactivate     string
 	Open           string
 	Create         string
 	Import         string
+	FindModpack    string
 	RemoveInstance string
 	AddAddons      string
 	AddModpackFile string
@@ -291,12 +291,41 @@ type TipMessages struct {
 	NewInstance    string
 	AddHere        string
 	StatusTable    string
+	Name           string
 	Version        string
 	Loader         string
 	PackFile       string
 	Platform       string
 	Policy         string
 	MinecraftPath  string
+}
+
+// SettingsMessages are the texts of the window with the choices of the user.
+type SettingsMessages struct {
+	Appearance string
+	Minecraft  string
+	About      string
+
+	Theme             string
+	ThemePurpose      string
+	Language          string
+	LanguagePurpose   string
+	SystemLanguage    string
+	Animations        string
+	AnimationsPurpose string
+	Icons             string
+	IconsPurpose      string
+	On                string
+	Off               string
+
+	ChangeDirectory  string
+	DirectoryField   string
+	DirectoryChanged func(path string) string
+
+	VersionLabel string
+	DataLabel    string
+	ProjectLabel string
+	AboutText    string
 }
 
 // WorkshopMessages are the texts of the window of an instance.
@@ -316,8 +345,6 @@ type WorkshopMessages struct {
 	Continue       string
 
 	FileLabel   string
-	SourceLabel string
-	ReasonLabel string
 	AddedByHand string
 	ChosenByYou string
 	NotNeeded   string
@@ -346,6 +373,9 @@ type BrowserMessages struct {
 	ResourcePacks string
 	Shaders       string
 	Modpacks      string
+	Mod           string
+	ResourcePack  string
+	Shader        string
 	AnyVersion    string
 
 	Results      func(shown, total int) string
@@ -360,18 +390,19 @@ type BrowserMessages struct {
 	Installed      func(name, instance string) string
 }
 
+// InterfaceMessages has the text that only the interactive interface shows.
 type InterfaceMessages struct {
 	Instances string
 	Addons    string
-	Status    string
-	Theme     string
+	Settings  string
 	Help      string
 	Quit      string
 
-	HomeHints   string
-	WindowHints string
-	AreaHints   string
-	DialogHints string
+	HomeHints      string
+	InstancesHints string
+	WindowHints    string
+	AreaHints      string
+	DialogHints    string
 
 	Idle      string
 	Playing   func(name string) string
@@ -416,6 +447,8 @@ type InterfaceMessages struct {
 	SetupText     string
 	MinecraftPath string
 
+	Library             func(count int) string
+	FindModpack         string
 	EmptyLibrary        string
 	ConfirmRemoval      func(name string) string
 	ConfirmRemovalInUse func(name string) string
@@ -456,6 +489,7 @@ type ErrorMessages struct {
 	MinecraftChanged   func(recorded, configured string) string
 	InterruptedMove    func(path, aside string) string
 	LinksUnsupported   func(directory, cause string) string
+	StillManaging      string
 	Busy               string
 	PartialReset       string
 	Incomplete         func(cause string) string

@@ -6,6 +6,7 @@ import (
 	"cmp"
 	"context"
 	"errors"
+	"fmt"
 	"image"
 	"os/signal"
 	"slices"
@@ -19,6 +20,7 @@ import (
 	"github.com/3nderXP/elo/internal/explain"
 	"github.com/3nderXP/elo/internal/i18n"
 	"github.com/3nderXP/elo/internal/instance"
+	"github.com/3nderXP/elo/internal/settings"
 	"github.com/3nderXP/elo/internal/tui/desktop"
 	"github.com/3nderXP/elo/internal/tui/motion"
 	"github.com/3nderXP/elo/internal/tui/theme"
@@ -28,28 +30,33 @@ import (
 type Options struct {
 	Version  string
 	Messages i18n.Messages
-	Core     Core
+	// MessagesIn returns the texts of a language that the user chose, or of the system
+	// when it is empty.
+	MessagesIn func(language string) i18n.Messages
+	Core       Core
 	// SuggestedMinecraft fills the first setup, and the user may change it.
 	SuggestedMinecraft string
-	// Animated is false for people who prefer no motion, and in tests.
-	Animated bool
-	// Icons shows pictures of addons and instances where there are enough colors.
-	Icons bool
+	Preferences        settings.Preferences
+	// WithoutMotion and WithoutIcons win over the preferences, and are not saved.
+	WithoutMotion bool
+	WithoutIcons  bool
 }
 
 type App struct {
-	options Options
-	run     operations
-	look    look
-	home    *home
-	desktop *desktop.Desktop
-	panels  map[string]panel
-	browser *browserPanel
-	opening *instancePanel
-	data    loaded
-	loads   int           // only the answer of the last one counts
-	created instance.Name // selected when the next answer arrives
-	opened  instance.Name // shown in the window of an instance
+	options     Options
+	preferences settings.Preferences
+	run         operations
+	look        look
+	home        *home
+	desktop     *desktop.Desktop
+	panels      map[string]panel
+	browser     *browserPanel
+	opening     *instancePanel
+	settings    *settingsPanel
+	data        loaded
+	loads       int           // only the answer of the last one counts
+	created     instance.Name // selected when the next answer arrives
+	opened      instance.Name // shown in the window of an instance
 
 	overlay       overlay
 	overlayMotion motion.Area
@@ -61,28 +68,87 @@ type App struct {
 	working   bool
 	progress  *progressed // of the operation that is running, if it tells
 	animating bool
-	lastClick lastClick
+	mouse     mouse
+	// reactive has what the last frame drew that answers to the mouse.
+	reactive []widget.Placed
+	frame    string
+	isStale  bool // the frame does not show the last change
 }
 
 func New(options Options) *App {
-	run := operations{core: options.Core, text: options.Messages, work: newWork()}
-	a := &App{options: options, run: run, look: newLook(), spinner: spinner.New(spinner.WithSpinner(spinner.MiniDot))}
-	a.icons = newIcons(run, options.Icons)
-	a.home = a.newHome()
-	a.browser = newBrowserPanel(options.Messages, run, a.icons)
-	a.opening = newInstancePanel(options.Messages, run, a.icons)
-	a.panels = map[string]panel{
-		instancesWindow: newInstancesPanel(options.Messages, run, a.icons),
-		instanceWindow:  a.opening,
-		browserWindow:   a.browser,
-		statusWindow:    newStatusPanel(options.Messages, run),
+	run := operations{core: options.Core, text: options.Messages, work: newWork(), saves: &saves{}}
+	a := &App{
+		options: options, preferences: options.Preferences, run: run,
+		look: newLook(theme.Named(options.Preferences.Theme)), spinner: spinner.New(spinner.WithSpinner(spinner.MiniDot)),
 	}
+	a.icons = newIcons(run, a.showsIcons())
 	arranged := make([]*desktop.Window, len(windows))
 	for i, window := range windows {
-		arranged[i] = &desktop.Window{ID: window, Title: a.titleOf(window), HasTip: true, Content: a.panels[window].draw}
+		arranged[i] = &desktop.Window{ID: window, HasTip: true, Content: func(palette theme.Palette, size image.Point, focused bool) widget.Block {
+			return drawWithMargin(a.panels[window], palette, size, focused)
+		}}
 	}
-	a.desktop = desktop.New(options.Animated, arranged...)
+	a.desktop = desktop.New(a.isAnimated(), arranged...)
+	a.furnish()
 	return a
+}
+
+// drawWithMargin separates the content from the title bar where there is space for it.
+func drawWithMargin(content panel, palette theme.Palette, size image.Point, focused bool) widget.Block {
+	const enough, margin = 20, 1
+	if size.Y < enough {
+		return content.draw(palette, size, focused)
+	}
+	return widget.Stack(widget.Text(""), content.draw(palette, size.Sub(image.Pt(0, margin)), focused))
+}
+
+func (a *App) isAnimated() bool { return a.preferences.Animated && !a.options.WithoutMotion }
+func (a *App) showsIcons() bool { return a.preferences.Icons && !a.options.WithoutIcons }
+
+// furnish makes the menu and the content of the windows in the current language.
+func (a *App) furnish() {
+	text := a.options.Messages
+	a.home = a.newHome()
+	a.browser = newBrowserPanel(text, a.run, a.icons)
+	a.opening = newInstancePanel(text, a.run, a.icons)
+	a.settings = newSettingsPanel(text, a.run, a.options.Version, func() settings.Preferences { return a.preferences })
+	a.panels = map[string]panel{
+		instancesWindow: newInstancesPanel(text, a.run, a.icons),
+		instanceWindow:  a.opening,
+		browserWindow:   a.browser,
+		settingsWindow:  a.settings,
+	}
+	for _, window := range windows {
+		a.desktop.Rename(window, a.titleOf(window))
+	}
+}
+
+// prefer applies choices at once and then saves them.
+func (a *App) prefer(chosen settings.Preferences) tea.Cmd {
+	isTranslated := chosen.Language != a.preferences.Language
+	a.preferences = chosen
+	a.look.use(theme.Named(chosen.Theme))
+	a.icons.isOn = a.showsIcons()
+	a.desktop.Animate(a.isAnimated())
+	effects := []tea.Cmd{a.run.savePreferences(chosen), a.load()}
+	if isTranslated {
+		effects = append(effects, a.translate(chosen.Language))
+	}
+	return tea.Batch(effects...)
+}
+
+// translate keeps the open windows, and searches again because the results were in the
+// panel that it replaces.
+func (a *App) translate(language string) tea.Cmd {
+	a.options.Messages = a.options.MessagesIn(language)
+	a.run.text = a.options.Messages
+	target := a.browser.targetName()
+	a.furnish()
+	a.show(a.data)
+	if !a.desktop.IsRunning(browserWindow) {
+		return nil
+	}
+	return a.browser.open(browseRequested{target: target})
 }
 
 func (a *App) titleOf(window string) string {
@@ -91,7 +157,7 @@ func (a *App) titleOf(window string) string {
 		instancesWindow: text.Instances,
 		instanceWindow:  string(a.opened),
 		browserWindow:   text.Addons,
-		statusWindow:    text.Status,
+		settingsWindow:  text.Settings,
 	}[window]
 }
 
@@ -108,24 +174,50 @@ func (a *App) Run() error {
 }
 
 func (a *App) newHome() *home {
-	const themeButton, helpButton, quitButton = "theme", "help", "quit"
+	const helpButton, quitButton = "help", "quit"
 	text, tips := a.options.Messages.Interface, a.options.Messages.Tips
-	fixed := func(label string) func() string { return func() string { return label } }
 	open := func(window string) func() response { return func() response { return a.openWindow(window) } }
+	search := func() response { return response{effect: browse(browseRequested{target: a.data.status.Active})} }
 	return &home{
 		title:   "elo " + a.options.Version,
 		tagline: a.options.Messages.Commands.Root.Summary,
 		summary: a.summary,
+		card:    a.drawActive,
 		rows: [][]homeButton{
-			{{id: instancesWindow, label: fixed(text.Instances), tip: tips.Instances, choose: open(instancesWindow)}},
-			{{id: browserWindow, label: fixed(text.Addons), tip: tips.Addons, choose: func() response { return response{effect: browse(a.data.status.Active)} }}},
+			{{id: instancesWindow, symbol: instancesSymbol, label: text.Instances, tip: tips.Instances, choose: open(instancesWindow)}},
+			{{id: browserWindow, symbol: addonsSymbol, label: text.Addons, tip: tips.Addons, choose: search}},
+			{{id: settingsWindow, symbol: settingsSymbol, label: text.Settings, tip: tips.Settings, choose: open(settingsWindow)}},
 			{
-				{id: statusWindow, label: fixed(text.Status), tip: tips.Status, choose: open(statusWindow)},
-				{id: themeButton, label: func() string { return text.Theme + ": " + a.look.theme.Name }, tip: tips.Theme, choose: a.useNextTheme},
+				{id: helpButton, symbol: helpSymbol, label: text.Help, choose: a.openHelp},
+				{id: quitButton, symbol: closeSymbol, label: text.Quit, choose: quit},
 			},
-			{{id: helpButton, label: fixed(text.Help), choose: a.openHelp}, {id: quitButton, label: fixed(text.Quit), choose: quit}},
 		},
 	}
+}
+
+// activeCard is the target of the active instance in the menu.
+const activeCard = "active"
+
+// drawActive shows which instance the game uses, with its icon.
+func (a *App) drawActive(palette theme.Palette, width int) (widget.Block, bool) {
+	at := slices.IndexFunc(a.data.instances, func(listed listedInstance) bool { return listed.Active })
+	icon, fits := a.icons.largest(image.Pt(width/3, width/3))
+	if at < 0 || !fits {
+		return widget.Block{}, false
+	}
+	active, muted := a.data.instances[at], lipgloss.NewStyle().Foreground(palette.Muted)
+	const gap = 2
+	words := lipgloss.NewStyle().Width(width - icon.X - gap)
+	text := a.options.Messages.Interface
+	card := widget.Row(gap, a.icons.draw(palette, portraitOf(active.Instance), icon), widget.Text(strings.Join([]string{
+		"",
+		words.Bold(true).Render(string(active.Name)),
+		muted.Render(targetOf(active.Instance)),
+		muted.Render(fmt.Sprintf("%s: %d", text.ModsLabel, active.contents.Mods)),
+		words.Render(a.summaryOf(palette, activateSymbol+" "+text.Active)),
+	}, "\n")))
+	card.Targets = []widget.Target{{ID: activeCard, Area: image.Rect(0, 0, width, icon.Y)}}
+	return card, true
 }
 
 // openWindow makes the window grow from the button that opens it.
@@ -155,13 +247,18 @@ func (a *App) openInstance(name instance.Name) tea.Cmd {
 	return a.openWindow(instanceWindow).effect
 }
 
-func (a *App) openBrowser(target instance.Name) tea.Cmd {
-	return tea.Batch(a.openWindow(browserWindow).effect, a.browser.open(target))
+func (a *App) openBrowser(wanted browseRequested) tea.Cmd {
+	return tea.Batch(a.openWindow(browserWindow).effect, a.browser.open(wanted))
 }
 
 // summary tells what the game is using, so that it is known without opening a
 // window.
 func (a *App) summary(palette theme.Palette) string {
+	return a.summaryOf(palette, a.options.Messages.Interface.Playing(string(a.data.status.Active)))
+}
+
+// summaryOf uses the words for an active instance only when everything is right.
+func (a *App) summaryOf(palette theme.Palette, playing string) string {
 	text, active := a.options.Messages.Interface, string(a.data.status.Active)
 	if a.data.statusProblem != nil || !a.data.status.IsConsistent() {
 		return lipgloss.NewStyle().Foreground(palette.Alert).Render(text.Attention(cmp.Or(active, "elo")))
@@ -169,14 +266,15 @@ func (a *App) summary(palette theme.Palette) string {
 	if active == "" {
 		return lipgloss.NewStyle().Foreground(palette.Muted).Render(text.Idle)
 	}
-	return lipgloss.NewStyle().Foreground(palette.Accent).Render(text.Playing(active))
+	return lipgloss.NewStyle().Foreground(palette.Accent).Render(playing)
 }
 
 func quit() response { return response{effect: tea.Quit} }
 
 func (a *App) useNextTheme() response {
-	a.look.useNextTheme()
-	return response{}
+	chosen := a.preferences
+	chosen.Theme = strings.ToLower(theme.After(chosen.Theme).Name)
+	return prefer(chosen)
 }
 
 func (a *App) openHelp() response {
@@ -187,6 +285,10 @@ func (a *App) openHelp() response {
 func (a *App) Init() tea.Cmd { return a.load() }
 
 func (a *App) Update(message tea.Msg) (tea.Model, tea.Cmd) {
+	if moved, isMotion := message.(tea.MouseMotionMsg); isMotion && a.ignores(image.Pt(moved.X, moved.Y)) {
+		return a, nil
+	}
+	a.isStale = true
 	next := a.handle(message)
 	return a, tea.Batch(next, a.animate())
 }
@@ -207,11 +309,11 @@ func (a *App) handle(message tea.Msg) tea.Cmd {
 			return a.click(image.Pt(message.X, message.Y))
 		}
 	case tea.MouseMotionMsg:
-		a.desktop.Drag(image.Pt(message.X, message.Y))
+		return a.moveMouse(image.Pt(message.X, message.Y))
 	case tea.MouseReleaseMsg:
-		a.desktop.Drop()
+		a.releaseMouse()
 	case tea.MouseWheelMsg:
-		return a.scroll(message.Button, image.Pt(message.X, message.Y))
+		return a.turnWheel(message.Button, image.Pt(message.X, message.Y))
 	case frame:
 		a.step(message)
 	case spinner.TickMsg:
@@ -238,7 +340,9 @@ func (a *App) receive(message tea.Msg) tea.Cmd {
 	case instanceChosen:
 		return a.openInstance(message.name)
 	case browseRequested:
-		return a.openBrowser(message.target)
+		return a.openBrowser(message)
+	case preferred:
+		return a.prefer(message.chosen)
 	case found:
 		if problem := a.browser.receive(message); problem != "" {
 			a.notify(&widget.Toast{Title: "elo", Heading: text.Problem, Message: problem})

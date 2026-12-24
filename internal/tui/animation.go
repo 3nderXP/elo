@@ -54,7 +54,7 @@ func (a *App) notify(toast *widget.Toast) {
 
 func (a *App) move(moved *motion.Area, from, to image.Rectangle) {
 	moved.JumpTo(to)
-	if a.options.Animated {
+	if a.isAnimated() {
 		moved.JumpTo(from)
 		moved.MoveTo(to)
 	}

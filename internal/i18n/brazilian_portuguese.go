@@ -194,10 +194,10 @@ modificado nunca é tocado.`,
 		Active:        "ativa",
 		None:          "Nenhuma instância encontrada.",
 		Created: func(name string) string {
-			return "Instância criada: " + name
+			return "Instância '" + name + "' criada."
 		},
 		Removed: func(name string) string {
-			return "Instância removida: " + name
+			return "Instância '" + name + "' removida."
 		},
 		ConfirmRemoval: func(name string) string {
 			return fmt.Sprintf("Remover a instância '%s' para sempre?", name)
@@ -208,10 +208,10 @@ modificado nunca é tocado.`,
 			return "Instância ativa: " + name
 		},
 		ConfirmActivation: func(name string) string {
-			return fmt.Sprintf("Ativar a instância '%s'? As pastas reais serão guardadas em um backup.", name)
+			return fmt.Sprintf("Ativar '%s'? Seus arquivos atuais do Minecraft ficam guardados e voltam quando você desativar.", name)
 		},
 		ConfirmSwitch: func(previous, name string) string {
-			return fmt.Sprintf("Trocar a instância ativa de '%s' para '%s'?", previous, name)
+			return fmt.Sprintf("Trocar de '%s' para '%s'?", previous, name)
 		},
 		ConfirmReplacement: func(name string, paths []string) string {
 			return fmt.Sprintf("Ativar '%s' no modo replace apaga para sempre:\n  %s\nContinuar?", name, strings.Join(paths, "\n  "))
@@ -221,9 +221,9 @@ modificado nunca é tocado.`,
 			return "O Elo não consegue vincular estes caminhos da instância, então o jogo não vai usá-los:\n  " + strings.Join(paths, "\n  ")
 		},
 
-		Reset:          "Instância desativada; pastas originais devolvidas.",
-		NothingToReset: "Nada a desfazer: o Elo não está gerenciando nenhuma instância.",
-		ConfirmReset:   "Parar de gerenciar esta instância e devolver as pastas originais?",
+		Reset:          "Instância desativada. Seus arquivos voltaram para o Minecraft.",
+		NothingToReset: "Nenhuma instância está ativa.",
+		ConfirmReset:   "Desativar a instância e trazer seus arquivos de volta para o Minecraft?",
 		ResetCancelled: "Operação cancelada.",
 	},
 	Addons: AddonMessages{
@@ -257,7 +257,7 @@ modificado nunca é tocado.`,
 			return fmt.Sprintf("Plano de instalação de %s em %s:", addon, instance)
 		},
 		ConfirmInstall: func(addon, instance string) string {
-			return fmt.Sprintf("Instalar '%s' e as dependências obrigatórias em '%s'?", addon, instance)
+			return fmt.Sprintf("Instalar '%s' e tudo de que ele precisa em '%s'?", addon, instance)
 		},
 		InstallCancelled: "Instalação cancelada.",
 		Downloading: func(name string, number, total, _ int) string {
@@ -275,7 +275,7 @@ modificado nunca é tocado.`,
 		},
 		AdoptionCancelled: "Adoção cancelada.",
 		Adopted: func(file string) string {
-			return "Adotado: " + file
+			return "Agora o Elo cuida de " + file
 		},
 
 		Dependents: func(name string) string {
@@ -287,16 +287,16 @@ modificado nunca é tocado.`,
 		},
 		RemovalCancelled: "Remoção cancelada.",
 		Removed: func(name string) string {
-			return "Removido: " + name
+			return name + " foi removido."
 		},
 		OrphansKept: "As dependências foram mantidas; use --remove-orphans para remover as que nada mais usa.",
-		NoOrphans:   "Nenhuma dependência órfã encontrada.",
-		Orphans:     "Dependências órfãs:",
+		NoOrphans:   "Está tudo em uso. Não há nada para remover.",
+		Orphans:     "Addons que ninguém usa mais:",
 		ConfirmOrphans: func(count int) string {
-			return fmt.Sprintf("Remover as dependências órfãs? Total: %d.", count)
+			return fmt.Sprintf("Remover os addons que ninguém usa mais? Total: %d.", count)
 		},
 		OrphansRemoved: func(count int) string {
-			return fmt.Sprintf("Dependências órfãs removidas: %d", count)
+			return fmt.Sprintf("Addons sem uso removidos: %d", count)
 		},
 		CleanupCancelled: "As dependências foram mantidas.",
 		KeptOrphan: func(reason string) string {
@@ -325,13 +325,13 @@ modificado nunca é tocado.`,
 			return "Baixando modpack: " + name
 		},
 		Confirm: func(instance string) string {
-			return fmt.Sprintf("Instalar este modpack na instância '%s'?", instance)
+			return fmt.Sprintf("Instalar em '%s'?", instance)
 		},
 		Progress: func(name string, number, total, percent int) string {
 			return fmt.Sprintf("Progresso do modpack: %d/%d (%d%%): %s", number, total, percent, name)
 		},
 		NotEmpty: func(instance string) string {
-			return fmt.Sprintf("A instância '%s' não está vazia. Um modpack pode conflitar com o que ela tem; o recomendado é usar uma instância vazia.", instance)
+			return fmt.Sprintf("'%s' já tem coisas dentro, e o modpack pode não combinar com elas. O melhor é usar uma instância vazia.", instance)
 		},
 		Extras: func(paths []string) string {
 			return "Ele também traz: " + strings.Join(paths, ", ") + ".\nOs seus ficam guardados e voltam quando você sair da instância."
@@ -341,13 +341,13 @@ modificado nunca é tocado.`,
 		},
 		ServerFilesIgnored: "Os arquivos do modpack para servidores foram ignorados.",
 		Installed: func(instance string) string {
-			return "Modpack instalado na instância: " + instance
+			return "Modpack instalado em '" + instance + "'."
 		},
 		ActivateAgain: func(instance string) string {
-			return fmt.Sprintf("O modpack trouxe arquivos novos. Para usá-los, ative a instância de novo: elo instances activate %s", instance)
+			return fmt.Sprintf("O modpack trouxe arquivos novos. Ative '%s' de novo para o jogo usá-los.", instance)
 		},
 		LoaderNotInstalled: func(loader, minecraft string) string {
-			return fmt.Sprintf("O Elo não instala o loader. No seu launcher, escolha %s para o Minecraft %s.", loader, minecraft)
+			return fmt.Sprintf("Falta só o loader: no seu launcher, use %s com o Minecraft %s.", loader, minecraft)
 		},
 	},
 	Migration: MigrationMessages{
@@ -425,45 +425,47 @@ modificado nunca é tocado.`,
 	Interface: InterfaceMessages{
 		Instances: "Instâncias",
 		Addons:    "Addons",
-		Status:    "Estado",
-		Theme:     "Tema",
+		Settings:  "Configurações",
 		Help:      "Ajuda",
 		Quit:      "Sair",
 
-		HomeHints:   "↑↓ escolher · enter abrir · i dica · ? ajuda · q sair",
-		WindowHints: "setas escolher · enter confirmar · esc fechar · i dica",
-		AreaHints:   "tab próxima área · enter confirmar · esc fechar · i dica",
-		DialogHints: "tab próximo · enter confirmar · esc cancelar",
+		HomeHints:      "↑↓ escolhe · enter abre · i explica · q sai",
+		InstancesHints: "enter abre · a ativa · n nova · i explica",
+		WindowHints:    "enter confirma · esc fecha · i explica",
+		AreaHints:      "tab muda de área · enter confirma · esc fecha · i explica",
+		DialogHints:    "tab avança · enter confirma · esc cancela",
 
 		Idle: "Nenhuma instância ativa",
 		Playing: func(name string) string {
 			return "● " + name + " está ativa"
 		},
 		Attention: func(name string) string {
-			return "▲ " + name + ": algo está errado, veja Estado"
+			return "▲ Problema em " + name + ": veja Configurações"
 		},
 
-		Working:     "Trabalhando… mantenha esta janela aberta.",
+		Working:     "Trabalhando… não feche o Elo.",
 		Downloading: "Baixando",
 		Cancelled:   "Cancelado",
-		HelpText: `Cada instância tem seus próprios mods e mundos.
+		HelpText: `Cada instância tem seus mods, configurações e mundos.
 Ative uma e abra o Minecraft no launcher de sempre.
-Desative para ter seus arquivos originais de volta.
+Desative para ter seus arquivos de volta.
 
-tab próxima área ou janela · shift+tab volta
-i dica · esc fechar · t tema
-- minimizar · + maximizar · n nova instância
+Teclado
+tab e shift+tab mudam de área ou de janela
+i explica o que está escolhido · esc fecha · t tema
+- minimiza · + maximiza
 shift+setas movem · ctrl+setas redimensionam
 
-Com o mouse, arraste a barra de título para mover
-a janela e as bordas para redimensionar.`,
+Mouse
+Arraste a barra de título, as bordas e a rolagem.
+Clique duas vezes para abrir um item.`,
 		Done:    "Pronto!",
-		Problem: "Algo deu errado",
+		Problem: "Não deu certo",
 
 		Activate:       "Ativar",
-		Create:         "Nova",
+		Create:         "Nova instância",
 		Open:           "Abrir",
-		Import:         "Importar",
+		Import:         "Importar arquivo",
 		RemoveInstance: "Remover instância",
 		Deactivate:     "Desativar",
 		Remove:         "Remover",
@@ -471,121 +473,151 @@ a janela e as bordas para redimensionar.`,
 		Accept:         "OK",
 		Save:           "Salvar",
 
-		RestoreOriginals: "Devolver arquivos originais",
+		RestoreOriginals: "Devolver meus arquivos",
 		Activated: func(name string) string {
-			return name + " está ativa. Abra o Minecraft no launcher de sempre."
+			return name + " está ativa. Agora é só abrir o Minecraft no seu launcher."
 		},
 
 		Active:             "Ativa",
 		Inactive:           "Inativa",
 		SituationLabel:     "Situação",
 		VersionLabel:       "Minecraft",
-		LoaderLabel:        "Loader de mods",
+		LoaderLabel:        "Loader",
 		ModsLabel:          "Mods",
 		ResourcePacksLabel: "Resource packs",
 		ShadersLabel:       "Shaders",
 		WorldsLabel:        "Mundos",
 
 		NewInstance:   "Nova instância",
-		NameField:     "Nome (letras sem acento, números, _ e -)",
-		VersionField:  "Versão do Minecraft (opcional)",
-		LoaderField:   "Loader de mods (←→ para trocar)",
+		NameField:     "Nome",
+		VersionField:  "Versão do Minecraft",
+		LoaderField:   "Loader de mods",
 		SetupTitle:    "Boas-vindas ao Elo",
-		SetupText:     "Onde fica a pasta do seu Minecraft? Nada muda nela até você ativar uma instância.",
+		SetupText:     "Onde fica o seu Minecraft? Nada muda lá até você ativar uma instância.",
 		MinecraftPath: "Pasta .minecraft",
 
-		EmptyLibrary: "Nenhuma instância ainda. Escolha Nova para criar a primeira.",
+		Library:      func(count int) string { return fmt.Sprintf("Suas instâncias (%d)", count) },
+		FindModpack:  "Buscar modpack",
+		EmptyLibrary: "Você ainda não tem instâncias.\n\nCrie uma vazia, busque um modpack pronto ou importe um arquivo .mrpack.",
 		ConfirmRemoval: func(name string) string {
-			return fmt.Sprintf("Remover a instância '%s' para sempre?\nOs mods, as configurações e os mundos dela serão apagados.", name)
+			return fmt.Sprintf("Remover a instância '%s' para sempre?\n\nOs mods, as configurações e os mundos dela serão apagados.", name)
 		},
 		ConfirmRemovalInUse: func(name string) string {
-			return fmt.Sprintf("A instância '%s' está em uso. Desativar, devolver seus arquivos originais e removê-la para sempre?\nOs mods, as configurações e os mundos dela serão apagados.", name)
+			return fmt.Sprintf("A instância '%s' está em uso.\n\nDesativar, trazer seus arquivos de volta e remover para sempre? Os mods, as configurações e os mundos dela serão apagados.", name)
 		},
 	},
 	Tips: TipMessages{
-		Instances:      "Cada instância guarda seus mods, configurações e mundos separados das outras. Aqui você cria, abre e ativa.",
-		Addons:         "Busque mods, resource packs, shaders e modpacks e instale em uma instância.",
-		Status:         "Mostra se cada pasta do .minecraft vem da instância ativa ou é a sua original.",
-		Theme:          "Troca as cores e a paisagem.",
-		Activate:       "O jogo passa a usar as pastas desta instância. Suas pastas originais vão para um backup e voltam quando você desativar. Depois, abra o Minecraft no launcher de sempre.",
-		Deactivate:     "Devolve suas pastas originais ao .minecraft. A instância continua com tudo o que tem.",
-		Open:           "Mostra os dados, os addons e tudo o que dá para fazer com a instância.",
-		Create:         "Cria uma instância vazia. A versão do Minecraft e o loader dizem ao Elo quais addons são compatíveis.",
-		Import:         "Cria uma instância a partir de um arquivo .mrpack, o formato dos modpacks do Modrinth. Para buscar um modpack, use Addons.",
-		RemoveInstance: "Apaga a instância com seus mods, configurações e mundos. Não dá para desfazer. O Elo pergunta antes.",
-		AddAddons:      "Abre a busca só com o que é compatível com esta instância.",
-		AddModpackFile: "Põe o conteúdo de um arquivo .mrpack nesta instância. A versão e o loader precisam ser os mesmos.",
-		ChangeVersion:  "Troca a versão do Minecraft da instância e pode atualizar os addons junto. O Elo não instala o Minecraft: escolha a mesma versão no seu launcher.",
-		CleanUp:        "Alguns mods trazem outros de que precisam. Isto remove os que nenhum addon usa mais. O que você mesmo adicionou fica.",
-		AddonStates:    "Gerenciado: instalado pelo Elo, que sabe a versão e do que ele precisa.\n\nExterno: adicionado à mão. Gerenciar deixa o Elo cuidar do arquivo, sem mover.\n\nModificado: o arquivo mudou depois de instalado.\n\nAusente: o arquivo sumiu, mas dá para baixar de novo.",
-		Search:         "Digite um nome e aperte enter. Vazio, mostra os mais populares.",
-		Kind:           "Mods mudam o jogo e precisam de um loader. Resource packs mudam texturas e sons. Shaders mudam luz e sombras. Modpacks trazem vários mods já configurados.",
-		Target:         "Escolha a instância que vai receber o addon. A busca mostra só o que funciona com a versão e o loader dela.",
-		Install:        "Baixa o addon e o que ele precisa para funcionar. O Elo mostra a lista antes de começar.",
+		Instances:      "Cada instância tem seus próprios mods, configurações e mundos, sem misturar com as outras.",
+		Addons:         "Mods, resource packs, shaders e modpacks inteiros, direto do Modrinth.",
+		Settings:       "Tema, idioma, a pasta do seu jogo e se está tudo no lugar.",
+		Activate:       "O Minecraft passa a usar os mods, mundos e configurações desta instância. Os seus ficam guardados e voltam quando você desativar.\n\nDepois é só abrir o jogo no launcher de sempre.",
+		Deactivate:     "Seus arquivos voltam para o Minecraft. A instância continua com tudo o que tem.",
+		Open:           "Mostra os addons e tudo o que dá para fazer com esta instância.",
+		Create:         "Começa vazia. Com a versão e o loader, o Elo mostra só os addons que funcionam nela.",
+		Import:         "Usa um arquivo .mrpack do seu computador, o formato dos modpacks do Modrinth.",
+		FindModpack:    "Abre a busca de modpacks prontos: mods, configurações e versão já escolhidos.",
+		RemoveInstance: "Apaga a instância com mods, configurações e mundos. Não tem volta, então o Elo pergunta antes.",
+		AddAddons:      "Abre a busca só com o que funciona nesta instância.",
+		AddModpackFile: "Junta o que há em um arquivo .mrpack a esta instância. Os dois precisam ter a mesma versão e o mesmo loader.",
+		ChangeVersion:  "Leva a instância para outra versão do Minecraft e, se você quiser, atualiza os addons junto.\n\nO Elo não instala o Minecraft: escolha a mesma versão no seu launcher.",
+		CleanUp:        "Alguns mods trazem outros de que precisam. Isto remove os que ninguém usa mais. O que você instalou fica.",
+		AddonStates:    "Gerenciado: instalado pelo Elo, que sabe a versão e do que ele precisa.\n\nExterno: você colocou o arquivo ali. Escolha Gerenciar e o Elo cuida dele, sem tirar do lugar.\n\nModificado: o arquivo mudou depois de instalado.\n\nAusente: o arquivo sumiu, mas dá para baixar de novo.",
+		Search:         "Digite um nome e aperte enter. Sem nada digitado, aparecem os mais populares.",
+		Kind:           "Mods mudam o jogo e precisam de um loader.\n\nResource packs mudam texturas e sons.\n\nShaders mudam luz e sombras.\n\nModpacks trazem tudo junto, já configurado.",
+		Target:         "A instância que vai receber o addon. A busca mostra só o que funciona nela.",
+		Install:        "Baixa o addon com tudo de que ele precisa. O Elo mostra a lista antes de começar.",
 		NewInstance:    "Cria uma instância só para este modpack, com a versão e o loader certos.",
-		AddHere:        "Põe o modpack na instância escolhida, junto com o que já existe nela.",
-		StatusTable:    "Link: a instância de onde a pasta vem.\n\nOriginal: o que aconteceu com a pasta que você tinha antes.\n\nEstado: se está tudo como o Elo deixou.",
-		Version:        "A mesma versão que você escolhe no launcher, como 1.21.1.",
-		Loader:         "O programa que faz os mods funcionarem. O Elo não instala ele. Sem mods, escolha vanilla.",
+		AddHere:        "Junta o modpack à instância escolhida, com o que ela já tem.",
+		StatusTable:    "Link: a instância de onde a pasta vem.\n\nOriginal: o que aconteceu com a pasta que você tinha.\n\nEstado: se ela está como o Elo deixou.",
+		Name:           "Letras sem acento, números, _ e -.",
+		Version:        "A mesma que você escolhe no launcher, como 1.21.1.",
+		Loader:         "É o que faz os mods funcionarem. O Elo não instala: faça isso no seu launcher. Para jogar sem mods, use vanilla.",
 		PackFile:       "Dá para arrastar o arquivo até o terminal.",
-		Platform:       "O mod que mostra shaders. O Iris é para Fabric, Quilt e NeoForge. O OptiFine é uma alternativa mais antiga.",
-		Policy:         "Addons feitos para uma versão muitas vezes não abrem em outra.",
-		MinecraftPath:  "A pasta onde o seu launcher guarda o jogo.",
+		Platform:       "O mod que mostra os shaders. O Iris funciona com Fabric, Quilt e NeoForge. O OptiFine é uma opção mais antiga.",
+		Policy:         "Addons feitos para uma versão quase nunca funcionam em outra.",
+		MinecraftPath:  "Onde o seu launcher guarda o jogo.",
+	},
+	Settings: SettingsMessages{
+		Appearance: "Aparência",
+		Minecraft:  "Minecraft",
+		About:      "Sobre",
+
+		Theme:             "Tema",
+		ThemePurpose:      "Cores e paisagem",
+		Language:          "Idioma",
+		LanguagePurpose:   "Vale aqui e nos comandos",
+		SystemLanguage:    "Igual ao sistema",
+		Animations:        "Animações",
+		AnimationsPurpose: "Janelas que crescem e deslizam",
+		Icons:             "Ícones",
+		IconsPurpose:      "Imagens dos addons e das instâncias",
+		On:                "Ligado",
+		Off:               "Desligado",
+
+		ChangeDirectory:  "Trocar pasta",
+		DirectoryField:   "Pasta .minecraft",
+		DirectoryChanged: func(path string) string { return "Agora o Elo usa " + path },
+
+		VersionLabel: "Versão",
+		DataLabel:    "Seus dados",
+		ProjectLabel: "Projeto",
+		AboutText:    "O Elo não é um launcher. Ele cuida dos mods, mundos e configurações, e você joga no launcher que já usa.",
 	},
 	Workshop: WorkshopMessages{
 		About:    "Instância",
-		Actions:  "O que fazer",
+		Actions:  "Ações",
 		Selected: "Detalhes",
 		Addons:   func(count int) string { return fmt.Sprintf("Addons (%d)", count) },
-		NoAddons: "Nenhum addon ainda.",
+		NoAddons: "Nada por aqui ainda. Escolha Adicionar addons para começar.",
 
 		AddAddons:      "Adicionar addons",
-		AddModpackFile: "Adicionar .mrpack",
-		ChangeVersion:  "Trocar versão",
+		AddModpackFile: "Usar arquivo .mrpack",
+		ChangeVersion:  "Mudar versão",
 		CleanUp:        "Remover addons sem uso",
 		Adopt:          "Gerenciar",
 		DownloadAgain:  "Baixar de novo",
 		Continue:       "Continuar",
 
 		FileLabel:   "Arquivo",
-		SourceLabel: "Origem",
-		ReasonLabel: "Motivo",
-		AddedByHand: "Adicionado à mão. O Elo não o gerencia.",
-		ChosenByYou: "Você adicionou.",
-		NotNeeded:   "Dependência que nenhum addon usa mais.",
+		AddedByHand: "Você colocou este arquivo. O Elo ainda não cuida dele.",
+		ChosenByYou: "Você instalou.",
+		NotNeeded:   "Veio com outro addon e ninguém usa mais.",
 		NeededBy:    func(names string) string { return "Usado por " + names },
 
-		ConfirmAdoption: "Deixar o Elo gerenciar este arquivo? Ele continua onde está.",
-		ModifiedWarning: "Este arquivo foi modificado. O Elo não consegue recuperar suas mudanças.",
+		ConfirmAdoption: "Deixar o Elo cuidar deste arquivo? Ele continua no mesmo lugar.",
+		ModifiedWarning: "Este arquivo mudou depois de instalado. O Elo não consegue recuperar as mudanças.",
 		OnlyCopyWarning: "O Elo não consegue baixar este arquivo de novo.",
 
 		PathField:        "Caminho do arquivo .mrpack",
 		NewVersionField:  "Nova versão do Minecraft",
-		PolicyField:      "Addons (←→ para trocar)",
-		MigrateAddons:    "Atualizar os compatíveis",
+		PolicyField:      "E os addons?",
+		MigrateAddons:    "Atualizar os que funcionam",
 		MigrateAndRemove: "Atualizar e remover os outros",
 		KeepAddons:       "Deixar como estão",
 	},
 	Browser: BrowserMessages{
 		Search:        "Buscar",
 		Kind:          "Tipo",
-		Target:        "Compatível com",
-		PlatformField: "Mod de shaders (←→ para trocar)",
+		Target:        "Instalar em",
+		PlatformField: "Mod de shaders",
 
 		Mods:          "Mods",
 		ResourcePacks: "Resource packs",
 		Shaders:       "Shaders",
 		Modpacks:      "Modpacks",
-		AnyVersion:    "Qualquer versão",
+		Mod:           "Mod",
+		ResourcePack:  "Resource pack",
+		Shader:        "Shader",
+		AnyVersion:    "Escolher…",
 
 		Results:      func(shown, total int) string { return fmt.Sprintf("Resultados (%d de %d)", shown, total) },
 		Searching:    "Buscando…",
 		Downloads:    func(count string) string { return count + " downloads" },
-		ChooseTarget: "Para instalar, escolha uma instância em Compatível com.",
+		ChooseTarget: "Para instalar, escolha uma instância em \"Instalar em\", ali em cima.",
 
 		Install:        "Instalar",
-		NewInstance:    "Nova instância",
-		AddHere:        "Pôr na instância",
+		NewInstance:    "Criar instância",
+		AddHere:        "Juntar à instância",
 		ConfirmInstall: func(instance string) string { return "Instalar em " + instance + "?" },
 		Installed:      func(name, instance string) string { return name + " foi instalado em " + instance + "." },
 	},
@@ -678,12 +710,13 @@ a janela e as bordas para redimensionar.`,
 		LinksUnsupported: func(directory, cause string) string {
 			return fmt.Sprintf("Não é possível criar links em %s, então nada foi alterado. %s", directory, cause)
 		},
-		Busy:         "Outro comando do Elo está em execução. Espere ele terminar e tente de novo.",
-		PartialReset: "Restauração incompleta: todo o resto foi devolvido. Resolva os problemas acima e execute 'elo instances reset' de novo.",
+		StillManaging: "Desative a instância antes, para seus arquivos voltarem para a pasta certa.",
+		Busy:          "Outro comando do Elo está em execução. Espere ele terminar e tente de novo.",
+		PartialReset:  "Restauração incompleta: todo o resto foi devolvido. Resolva os problemas acima e execute 'elo instances reset' de novo.",
 		Incomplete: func(cause string) string {
 			return cause + "\nA operação parou no meio, mas nenhum backup foi descartado. Execute o mesmo comando de novo para continuar, ou 'elo instances reset' para voltar atrás."
 		},
-		Inconsistent: "Alguns links não batem com os registros do Elo. Veja a coluna ESTADO.",
+		Inconsistent: "Algo mudou fora do Elo. A coluna ESTADO mostra onde.",
 
 		InvalidAddonType: "Tipo inválido: use mod, modpack, resourcepack ou shader.",
 		InvalidPlatform:  "--platform deve ser iris ou optifine.",

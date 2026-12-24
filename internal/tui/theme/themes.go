@@ -1,10 +1,29 @@
 package theme
 
-import "charm.land/lipgloss/v2"
+import (
+	"slices"
+	"strings"
+
+	"charm.land/lipgloss/v2"
+)
 
 // All lists the themes in the order they are offered. The first is the default.
 func All() []Theme {
 	return []Theme{Overworld, Nether, End}
+}
+
+// Named ignores letter case, and returns the default for an unknown name.
+func Named(name string) Theme {
+	themes := All()
+	at := slices.IndexFunc(themes, func(offered Theme) bool { return strings.EqualFold(offered.Name, name) })
+	return themes[max(0, at)]
+}
+
+// After returns the theme that follows another, to try all of them.
+func After(name string) Theme {
+	themes, current := All(), Named(name).Name
+	at := slices.IndexFunc(themes, func(offered Theme) bool { return offered.Name == current })
+	return themes[(at+1)%len(themes)]
 }
 
 // People recognize the window controls by color, so every theme shares them.

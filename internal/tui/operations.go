@@ -2,6 +2,8 @@ package tui
 
 import (
 	"errors"
+	"sync"
+	"sync/atomic"
 
 	tea "charm.land/bubbletea/v2"
 
@@ -30,9 +32,10 @@ type Core struct {
 // operations are commands of Bubble Tea: they run outside the main loop, so the
 // screen never freezes, and answer with one of the messages below.
 type operations struct {
-	core Core
-	text i18n.Messages
-	work *work
+	core  Core
+	text  i18n.Messages
+	work  *work
+	saves *saves
 }
 
 type (
@@ -125,6 +128,40 @@ func (o operations) initialize(minecraftPath string) tea.Cmd {
 			return failed{problem: err}
 		}
 		return finished{notice: o.text.Setup.Initialized(path)}
+	}
+}
+
+func (o operations) changeMinecraft(path string) tea.Cmd {
+	return func() tea.Msg {
+		changed, err := o.core.Links.ChangeMinecraft(path)
+		if err != nil {
+			return failed{problem: err}
+		}
+		return finished{notice: o.text.Settings.DirectoryChanged(changed)}
+	}
+}
+
+// saves keeps quick changes in order: only the last one has to reach the disk.
+type saves struct {
+	mutex sync.Mutex
+	last  atomic.Int64
+}
+
+// savePreferences says nothing when it works, because the change is already visible.
+// During the first setup there is nowhere to save them.
+func (o operations) savePreferences(chosen settings.Preferences) tea.Cmd {
+	number := o.saves.last.Add(1)
+	return func() tea.Msg {
+		o.saves.mutex.Lock()
+		defer o.saves.mutex.Unlock()
+		if number != o.saves.last.Load() {
+			return nil
+		}
+		err := o.core.Links.SavePreferences(chosen)
+		if _, isEarly := errors.AsType[settings.NotInitializedError](err); err == nil || isEarly {
+			return nil
+		}
+		return failed{problem: err}
 	}
 }
 

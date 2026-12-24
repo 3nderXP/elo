@@ -6,7 +6,7 @@ small operating system over it.
 ```text
 internal/tui           the application: windows, forms, questions, and input
 internal/tui/theme     colors, by purpose
-internal/tui/widget    window, button, list, table, dialog, form, toast, taskbar, progress
+internal/tui/widget    window, button, tabs, list, table, cards, grid, options, dialog, form
 internal/tui/scene     the landscape
 internal/tui/desktop   position, size, focus, and controls of the windows
 internal/tui/motion    animation of areas of the screen
@@ -24,12 +24,18 @@ the Minecraft directory.
 The goal is to feel like a native program, and to guide the future GUI.
 
 - **Home** is the title screen: the main menu, alone, and which instance the game is
-  using. It is part of the background and has no window controls.
+  using, with its icon. It is part of the background and has no window controls.
+- **Instances** is the library: what adds instances is above, the instances are tiles,
+  and the selected one is beside them with what can be done to it. `enter` opens it.
+- **Addons** has a tab for each kind, the search, and the instance that receives them.
+- **Settings** has everything that applies to all of Elo: appearance, the Minecraft
+  directory with the state of its links, and what Elo is. A choice applies at once.
 - **Windows** are popups that the menu opens. They have minimize, maximize, and close,
   move by the title bar, resize by any edge, and maximize with a double click.
   Dialogs and notices have only close.
 - A window grows from the button that opened it and returns to it when closed, so it
-  is clear where it came from. `ELO_MOTION=off` turns every animation off.
+  is clear where it came from. The settings turn every animation off, and
+  `ELO_MOTION=off` does it for one run.
 - Windows to work in, such as an instance or the search, cover almost the whole screen
   with a clear margin, and are divided into areas with titles. The area with the focus
   has another color and `▸`. A window below 70 columns shows one area at a time.
@@ -45,7 +51,16 @@ The goal is to feel like a native program, and to guide the future GUI.
 - Buttons have a row above and below the label. They are lower only where space is short.
 - Addons and instances have icons, drawn with block characters by `picture`. The list
   appears at once with default icons, and the real ones replace them as they arrive.
-  Without colors, with `ELO_ICONS=off`, or where few would fit, it is a list of names.
+  Without colors, with the icons off (in the settings or by `ELO_ICONS=off`), or where
+  few would fit, it is a list of names.
+- An icon has the largest size of `iconSizes` that fits: the subject of a window has a
+  large one, and an item of a list a smaller one. Icons MUST be recognizable, so a list
+  shows fewer rows instead of tiny icons.
+- Buttons and actions have a symbol from `symbols.go` before the label. Where the labels
+  do not fit, only the symbols stay. The same action has the same symbol everywhere, and
+  a symbol takes one column, so emojis are not allowed.
+- What is under the mouse is brighter. The wheel scrolls what is under the mouse without
+  changing the selection, and the scroll bar can be dragged.
 - A problem and the button that solves it are in the same place.
 - After an action, a notice tells the result and what to do next.
 
@@ -58,11 +73,17 @@ The goal is to feel like a native program, and to guide the future GUI.
 | `esc` | close or cancel |
 | `-` `+` `x` | minimize, maximize, close |
 | `shift` + arrows, `ctrl` + arrows | move and resize the window |
-| `n` `o` `delete` | new, open, and remove, in the lists |
+| `n` `o` `a` `delete` | new, open, activate or deactivate, and remove, in the lists |
 | `t` `?` `q` | theme, help, quit |
 
 ## Application
 
+- `App.furnish` makes every panel in the current language. When the language changes, it
+  makes them again and the open windows stay.
+- `operations.savePreferences` writes in order, so an older choice never replaces a newer
+  one.
+- The program draws only when something changed. Mouse movements over the same target are
+  ignored.
 - Only the files that end with `operations.go` call the core. Each operation is a Bubble
   Tea command, so it runs outside the main loop, and answers with a message:
   `asked` waits for the user, `finished` and `failed` tell the result.

@@ -17,6 +17,7 @@ import (
 	"github.com/3nderXP/elo/internal/modpack"
 	"github.com/3nderXP/elo/internal/modrinth"
 	"github.com/3nderXP/elo/internal/platform"
+	"github.com/3nderXP/elo/internal/settings"
 	"github.com/3nderXP/elo/internal/storage"
 	"github.com/3nderXP/elo/internal/tui"
 )
@@ -30,7 +31,8 @@ func main() {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
-	messages := i18n.MessagesIn(i18n.Detect(os.Getenv))
+	preferences := settings.PreferencesIn(home)
+	messages := i18n.MessagesIn(i18n.Choose(os.Getenv, preferences.Language))
 	client := modrinth.NewClient(version, cmp.Or(os.Getenv("ELO_MODRINTH_API"), modrinth.Address))
 	library := instance.NewLibrary(home, time.Now)
 	providers := addon.Providers{modrinth.Name: client}
@@ -57,18 +59,29 @@ func main() {
 			Stderr:       os.Stderr,
 			ShowsScreens: term.IsTerminal(int(os.Stdout.Fd())),
 		},
-		OpenInterface: newInterface(core, messages).Run,
+		OpenInterface: newInterface(core, messages, preferences).Run,
 	}
 	os.Exit(app.Run(os.Args[1:]))
 }
 
-func newInterface(core tui.Core, messages i18n.Messages) *tui.App {
+func newInterface(core tui.Core, messages i18n.Messages, preferences settings.Preferences) *tui.App {
 	return tui.New(tui.Options{
 		Version:            version,
 		Messages:           messages,
+		MessagesIn:         messagesIn,
 		Core:               core,
 		SuggestedMinecraft: platform.DefaultMinecraftDirectory(),
-		Animated:           os.Getenv("ELO_MOTION") != "off",
-		Icons:              os.Getenv("ELO_ICONS") != "off",
+		Preferences:        preferences,
+		WithoutMotion:      os.Getenv("ELO_MOTION") == "off",
+		WithoutIcons:       os.Getenv("ELO_ICONS") == "off",
 	})
+}
+
+// messagesIn follows a choice of the user even where ELO_LANG is set, or the choice would
+// seem to do nothing.
+func messagesIn(language string) i18n.Messages {
+	if language == "" {
+		return i18n.MessagesIn(i18n.Detect(os.Getenv))
+	}
+	return i18n.MessagesIn(i18n.Language(language))
 }

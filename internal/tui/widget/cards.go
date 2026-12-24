@@ -13,46 +13,43 @@ import (
 // Card is an item with a picture beside a title and a text, which wraps. The detail is
 // aligned to the right of the title.
 type Card struct {
-	Picture string
+	Picture func() string // called only for what is visible
 	Title   string
 	Detail  string
 	Text    string
 }
 
-// Cards lets the user choose one card. All of them have the same height.
+// Cards lets the user choose one card. All of them have the height of their pictures.
 type Cards struct {
-	ID     string
-	Items  []Card
-	Height int
-	Cursor Cursor
+	ID      string
+	Items   []Card
+	Picture image.Point
+	// Gap has the empty lines between cards.
+	Gap    int
+	Cursor *Cursor
 }
 
-func (c Cards) VisibleRows(height int) int { return height / c.Height }
+func (c Cards) height() int { return c.Picture.Y + c.Gap }
+
+func (c Cards) VisibleRows(height int) int { return (height + c.Gap) / c.height() }
 
 func (c Cards) Draw(palette theme.Palette, size image.Point, focused bool) Block {
-	visible := c.VisibleRows(size.Y)
-	overflows := len(c.Items) > visible
+	c.Cursor.fit(len(c.Items), c.VisibleRows(size.Y))
+	size.Y = min(size.Y, c.VisibleRows(size.Y)*c.height())
 	width := size.X
-	if overflows {
+	if c.Cursor.overflows() {
 		width--
 	}
-	first := max(0, min(c.Cursor.first, len(c.Items)-visible))
-	last := min(first+visible, len(c.Items))
-
 	var block Block
 	var lines []string
-	for i := first; i < last; i++ {
+	for i := c.Cursor.first; i < c.Cursor.End(); i++ {
 		top := len(lines)
 		lines = append(lines, c.drawCard(palette, c.Items[i], width, i == c.Cursor.position, focused)...)
 		block.Targets = append(block.Targets, Target{ID: c.ID, Index: i, Area: image.Rect(0, top, width, len(lines))})
+		lines = append(lines, make([]string, c.Gap)...)
 	}
-	if overflows {
-		for i := range lines {
-			lines[i] += scrollMark(palette, i, first*c.Height, visible*c.Height, len(c.Items)*c.Height)
-		}
-	}
-	block.Text = strings.Join(lines, "\n")
-	return block
+	block.Text = strings.Join(lines[:min(len(lines), size.Y)], "\n")
+	return c.Cursor.drawBar(palette, block, size)
 }
 
 func (c Cards) drawCard(palette theme.Palette, card Card, width int, selected, focused bool) []string {
@@ -66,14 +63,14 @@ func (c Cards) drawCard(palette theme.Palette, card Card, width int, selected, f
 		line = lipgloss.NewStyle().Foreground(palette.Ink).Background(palette.Selection)
 		title = line.Bold(true)
 	}
-	picture := strings.Split(card.Picture, "\n")
-	space := max(0, width-lipgloss.Width(marker)-lipgloss.Width(card.Picture)-1)
+	picture := strings.Split(card.Picture(), "\n")
+	space := max(0, width-lipgloss.Width(marker)-c.Picture.X-1)
 	inner := max(0, space-2)
 	name := fit(card.Title, max(0, inner-lipgloss.Width(card.Detail)-1))
 
-	lines := shorten(card.Text, inner, c.Height-1)
+	lines := shorten(card.Text, inner, c.Picture.Y-1)
 
-	drawn := make([]string, c.Height)
+	drawn := make([]string, c.Picture.Y)
 	for i := range drawn {
 		text := line.Render(" " + fit(lineAt(lines, i-1), inner) + " ")
 		if i == 0 {

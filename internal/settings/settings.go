@@ -55,6 +55,16 @@ func SetPreferredProvider(home storage.Home, name string) error {
 	return change(home, keyPreferredProvider, name)
 }
 
+// SetMinecraftDirectory changes the directory that Elo manages, and returns its real
+// path. The caller must have the lock and know that nothing is managed in the old one.
+func SetMinecraftDirectory(home storage.Home, path string) (string, error) {
+	path, err := usableDirectory(home, path)
+	if err != nil {
+		return "", err
+	}
+	return path, change(home, keyMinecraftPath, path)
+}
+
 func change(home storage.Home, key, value string) error {
 	current, err := Load(home)
 	if err != nil {
@@ -88,15 +98,12 @@ func (s Settings) ManagedFolders() []string {
 // Initialize prepares Elo to manage an existing Minecraft directory and returns
 // the directory's real path.
 func Initialize(home storage.Home, minecraftPath string) (string, error) {
-	minecraftPath, err := realDirectory(minecraftPath)
+	minecraftPath, err := usableDirectory(home, minecraftPath)
 	if err != nil {
 		return "", err
 	}
 	if _, err := os.Stat(home.ConfigFile()); err == nil {
 		return "", AlreadyInitializedError{Home: home}
-	}
-	if storage.Overlap(minecraftPath, string(home)) {
-		return "", storage.OverlapError{Path: minecraftPath, Other: string(home)}
 	}
 	config, err := initialConfig(minecraftPath)
 	if err != nil {
@@ -107,6 +114,18 @@ func Initialize(home storage.Home, minecraftPath string) (string, error) {
 	}
 	// Written last: Elo counts as initialized once this file exists.
 	return minecraftPath, config.Write(home.ConfigFile())
+}
+
+// usableDirectory refuses a directory that shares files with Elo's own.
+func usableDirectory(home storage.Home, path string) (string, error) {
+	path, err := realDirectory(path)
+	if err != nil {
+		return "", err
+	}
+	if storage.Overlap(path, string(home)) {
+		return "", storage.OverlapError{Path: path, Other: string(home)}
+	}
+	return path, nil
 }
 
 func realDirectory(path string) (string, error) {

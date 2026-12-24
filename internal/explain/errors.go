@@ -84,6 +84,7 @@ func explanations(text i18n.ErrorMessages) []Explanation {
 		When(func(e link.InterruptedMoveError) string { return text.InterruptedMove(e.Path, e.Aside) }),
 		When(func(e link.LinksUnsupportedError) string { return text.LinksUnsupported(e.Directory, e.Cause.Error()) }),
 		When(func(link.BusyError) string { return text.Busy }),
+		When(func(link.StillManagingError) string { return text.StillManaging }),
 		When(func(link.PartialResetError) string { return text.PartialReset }),
 
 		When(func(addon.InvalidTypeError) string { return text.InvalidAddonType }),

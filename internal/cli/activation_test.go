@@ -96,7 +96,7 @@ func TestStatus(t *testing.T) {
 	if got.code != exitFailure || !strings.Contains(got.stdout, "mods             alpha                guardado     link ausente\n") {
 		t.Errorf("got %+v, want a missing link", got)
 	}
-	if want := "erro: Alguns links não batem com os registros do Elo. Veja a coluna ESTADO.\n"; got.stderr != want {
+	if want := "erro: Algo mudou fora do Elo. A coluna ESTADO mostra onde.\n"; got.stderr != want {
 		t.Errorf("stderr = %q, want %q", got.stderr, want)
 	}
 }

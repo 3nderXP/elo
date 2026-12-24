@@ -68,8 +68,7 @@ func (b Block) targetsInside(size, offset image.Point) []Target {
 	for _, target := range b.Targets {
 		target.Area = target.Area.Intersect(image.Rectangle{Max: size})
 		if !target.Area.Empty() {
-			target.Area = target.Area.Add(offset)
-			visible = append(visible, target)
+			visible = append(visible, target.MovedBy(offset))
 		}
 	}
 	return visible

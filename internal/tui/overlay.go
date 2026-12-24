@@ -31,6 +31,7 @@ type response struct {
 // question is a dialog that runs an operation when it is accepted.
 type question struct {
 	dialog  widget.Dialog
+	scroll  widget.Scroll
 	accept  tea.Cmd
 	dismiss tea.Cmd
 }
@@ -46,7 +47,7 @@ func newQuestion(ask asked, cancel string) *question {
 		dialog: widget.Dialog{
 			Title:   ask.title,
 			Message: ask.question,
-			Buttons: []widget.Button{{ID: acceptButton, Label: ask.accept}, {ID: cancelButton, Label: cancel}},
+			Buttons: []widget.Button{{ID: acceptButton, Symbol: acceptSymbol, Label: ask.accept}, {ID: cancelButton, Label: cancel}},
 			Focused: focused,
 		},
 	}
@@ -62,7 +63,7 @@ func newNotice(title, message, close string) *question {
 }
 
 func (q *question) draw(palette theme.Palette, size image.Point) widget.Block {
-	q.dialog.Scroll = min(q.dialog.Scroll, q.dialog.MaxScroll(size))
+	q.dialog.Scroll = &q.scroll
 	return q.dialog.Draw(palette, size)
 }
 
@@ -81,9 +82,9 @@ func (q *question) press(key string) response {
 	case "enter":
 		return q.choose(q.dialog.Buttons[q.dialog.Focused].ID)
 	case "up":
-		q.dialog.Scroll = max(0, q.dialog.Scroll-1)
+		q.scroll.By(-1)
 	case "down":
-		q.dialog.Scroll++
+		q.scroll.By(1)
 	case "left", "right", "tab", "shift+tab":
 		q.dialog.Focused = len(q.dialog.Buttons) - 1 - q.dialog.Focused
 	}

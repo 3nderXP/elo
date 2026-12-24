@@ -26,10 +26,12 @@ func ShapeFor(height int) Shape {
 	return Tall
 }
 
-func (s Shape) height() int { return map[Shape]int{Tall: 3, Flat: 2}[s] }
+func (s Shape) Height() int { return map[Shape]int{Tall: 3, Flat: 2}[s] }
 
 type Button struct {
-	ID      string
+	ID string
+	// Symbol is drawn before the label, or alone.
+	Symbol  string
 	Label   string
 	Focused bool
 	Shape   Shape
@@ -40,7 +42,7 @@ type Button struct {
 // Draw marks the focus with arrows too, because the terminal may have no colors.
 func (b Button) Draw(palette theme.Palette) Block {
 	color, face := palette.Stone, lipgloss.NewStyle().Foreground(palette.Text).Background(palette.Stone)
-	name := lipgloss.PlaceHorizontal(b.Width-4, lipgloss.Center, b.Label)
+	name := lipgloss.PlaceHorizontal(b.Width-4, lipgloss.Center, strings.TrimSpace(b.Symbol+" "+b.Label))
 	label := "  " + name + "  "
 	if b.Focused {
 		color, face = palette.Accent, lipgloss.NewStyle().Foreground(palette.Ink).Background(palette.Accent).Bold(true)
@@ -56,7 +58,7 @@ func (b Button) Draw(palette theme.Palette) Block {
 	lines = append(lines, shadow.Render(strings.Repeat("▀", width)))
 	return Block{
 		Text:    strings.Join(lines, "\n"),
-		Targets: []Target{{ID: b.ID, Area: image.Rect(0, 0, width, b.Shape.height())}},
+		Targets: []Target{{ID: b.ID, Area: image.Rect(0, 0, width, b.Shape.Height())}},
 	}
 }
 
@@ -68,4 +70,14 @@ func Buttons(palette theme.Palette, shape Shape, focused int, buttons ...Button)
 		blocks[i] = button.Draw(palette)
 	}
 	return Row(2, blocks...)
+}
+
+// Column draws buttons of the same width, one below the other.
+func Column(palette theme.Palette, shape Shape, width, focused int, buttons ...Button) Block {
+	blocks := make([]Block, len(buttons))
+	for i, button := range buttons {
+		button.Focused, button.Shape, button.Width = i == focused, shape, width
+		blocks[i] = button.Draw(palette)
+	}
+	return Stack(blocks...)
 }

@@ -3,7 +3,9 @@
 package gallery
 
 import (
+	"fmt"
 	"image"
+	"strconv"
 	"strings"
 	"time"
 
@@ -14,6 +16,7 @@ import (
 	"github.com/3nderXP/elo/assets/branding"
 	"github.com/3nderXP/elo/internal/tui/desktop"
 	"github.com/3nderXP/elo/internal/tui/motion"
+	"github.com/3nderXP/elo/internal/tui/picture"
 	"github.com/3nderXP/elo/internal/tui/scene"
 	"github.com/3nderXP/elo/internal/tui/theme"
 	"github.com/3nderXP/elo/internal/tui/widget"
@@ -23,6 +26,7 @@ const (
 	menuWindow     = "menu"
 	tableWindow    = "table"
 	controlsWindow = "controls"
+	optionsWindow  = "options"
 
 	menuList      = "menu-list"
 	instanceTable = "instance-table"
@@ -45,6 +49,8 @@ type Gallery struct {
 
 	menu     widget.List
 	table    widget.Table
+	tiles    widget.Cursor
+	options  widget.Cursor
 	button   int
 	progress int
 
@@ -66,13 +72,14 @@ func New() *Gallery {
 	g.desktop = desktop.New(true,
 		&desktop.Window{ID: tableWindow, Title: "instances", Content: g.drawTable},
 		&desktop.Window{ID: controlsWindow, Title: "controls", Content: g.drawControls},
+		&desktop.Window{ID: optionsWindow, Title: "tabs, options, and tiles", Content: g.drawOptions},
 		&desktop.Window{ID: menuWindow, Title: "elo", Content: g.drawMenu},
 	)
 	return g
 }
 
 func (g *Gallery) openWindows() {
-	for _, window := range []string{tableWindow, controlsWindow, menuWindow} {
+	for _, window := range []string{optionsWindow, tableWindow, controlsWindow, menuWindow} {
 		g.desktop.Open(window, image.Rectangle{})
 	}
 }
@@ -117,6 +124,7 @@ func (g *Gallery) resize(size image.Point) {
 	g.desktop.Place(menuWindow, image.Rect(2, 1, 44, 20))
 	g.desktop.Place(tableWindow, image.Rect(size.X-62, 2, size.X-2, 13))
 	g.desktop.Place(controlsWindow, image.Rect(size.X-62, 14, size.X-14, 24))
+	g.desktop.Place(optionsWindow, image.Rect(2, 21, 60, 46))
 	g.openWindows()
 	g.drawLandscape()
 }
@@ -180,9 +188,12 @@ func (g *Gallery) advance() {
 func (g *Gallery) move(delta int) {
 	switch g.desktop.Focused() {
 	case menuWindow:
-		g.menu.Cursor.MoveBy(delta, len(g.menu.Items), g.menuHeight())
+		g.menu.Cursor.MoveBy(delta, len(g.menu.Items))
 	case tableWindow:
-		g.table.Cursor.MoveBy(delta, len(g.table.Rows), g.tableHeight())
+		g.table.Cursor.MoveBy(delta, len(g.table.Rows))
+	case optionsWindow:
+		g.options.MoveBy(delta, len(sampleOptions))
+		g.tiles.MoveBy(delta, sampleTiles)
 	}
 }
 
@@ -211,9 +222,9 @@ func (g *Gallery) click(point image.Point) {
 	}
 	switch target.ID {
 	case menuList:
-		g.menu.Cursor.MoveTo(target.Index, len(g.menu.Items), g.menuHeight())
+		g.menu.Cursor.MoveTo(target.Index, len(g.menu.Items))
 	case instanceTable:
-		g.table.Cursor.MoveTo(target.Index, len(g.table.Rows), g.tableHeight())
+		g.table.Cursor.MoveTo(target.Index, len(g.table.Rows))
 	default:
 		g.clickButton(target.ID)
 	}
@@ -261,7 +272,7 @@ func (g *Gallery) draw() string {
 	}
 	hints := widget.Text(g.drawHints())
 	screen = append(screen, placed(hints, areaOf(hints, image.Pt(0, g.size.Y-1))))
-	return widget.Compose(g.size, g.landscape, screen...)
+	return widget.Compose(g.size, g.landscape, image.Rectangle{}, screen...)
 }
 
 func placed(block widget.Block, area image.Rectangle) widget.Placed {
@@ -328,5 +339,25 @@ func (g *Gallery) drawControls(palette theme.Palette, size image.Point, _ bool) 
 		widget.Buttons(palette, widget.Tall, g.button, sampleButtons...),
 		widget.Text(""),
 		progress.Draw(palette, size.X),
+	)
+}
+
+func (g *Gallery) drawOptions(palette theme.Palette, size image.Point, focused bool) widget.Block {
+	const optionsHeight = 6
+	options := widget.Options{Items: sampleOptions, Cursor: &g.options}
+	grid := widget.Grid{Picture: image.Pt(12, 6), Cursor: &g.tiles}
+	for i := range sampleTiles {
+		grid.Items = append(grid.Items, widget.Tile{
+			Title: fmt.Sprintf("Instance %d", i+1), Detail: "1.21.1 · fabric",
+			Picture: func() string {
+				return picture.Draw(picture.ForInstance(strconv.Itoa(i)), grid.Picture, palette.Panel)
+			},
+		})
+	}
+	return widget.Stack(
+		sampleTabs.Draw(palette, size.X, focused),
+		widget.Text(""),
+		options.Draw(palette, image.Pt(size.X, optionsHeight), focused),
+		grid.Draw(palette, image.Pt(size.X, max(0, size.Y-widget.TabsHeight-optionsHeight-1)), focused),
 	)
 }

@@ -163,27 +163,27 @@ func (u *user) requireHides(text string) {
 func (u *user) openInstance() {
 	u.Helper()
 	u.press("enter", "o")
-	u.requireSees("What to do", "Addons (")
+	u.requireSees("Actions", "Addons (")
 }
 
 func TestInstanceWindowShowsItsAreas(t *testing.T) {
 	u := newUserWith(t, "pack")
 	u.openInstance()
-	u.requireSees("┌─ Instance", "Mod loader", "fabric", "▸ What to do", "No addons yet.", "Details")
+	u.requireSees("┌─ Instance", "Mod loader", "fabric", "▸ Actions", "Nothing here yet.", "Details")
 	u.press("tab")
 	u.requireSees("▸ Addons (0)")
 	u.press("esc")
-	u.requireHides("What to do")
+	u.requireHides("Actions")
 }
 
 func TestInstallWithDependenciesAndRemoveThem(t *testing.T) {
 	u := newUserWith(t, "pack")
 	u.openInstance()
 	u.press("down", "enter")
-	u.requireSees("Compatible with", "◂ pack ▸", "SODIUM", "1.2M")
+	u.requireSees("Install in", "◂ pack ▸", "SODIUM", "1.2M")
 	u.write("sodium")
 	u.press("enter")
-	u.requireSees("Results (1 of 1)", "All about sodium", "▸ Install ◂")
+	u.requireSees("Results (1 of 1)", "All about sodium", "↓ Install")
 	u.press("enter")
 	u.requireSees("Install in pack?", "SODIUM 1.0 · download", "API 1.0 · download")
 	u.press("enter")
@@ -192,9 +192,9 @@ func TestInstallWithDependenciesAndRemoveThem(t *testing.T) {
 	u.requireFile("pack", "mods/api.jar", true)
 
 	u.press("esc")
-	u.requireSees("Addons (2)", "SODIUM", "You added it.")
+	u.requireSees("Addons (2)", "SODIUM", "You installed it.")
 	u.press("tab", "down")
-	u.requireSees("Needed by SODIUM")
+	u.requireSees("Used by SODIUM")
 	u.press("up", "delete")
 	u.requireSees("▸ Cancel ◂")
 	u.press("left", "enter")
@@ -214,13 +214,13 @@ func TestSearchFieldTakesTheShortcuts(t *testing.T) {
 	}
 	u.requireSees("quit-x?")
 	u.press("esc")
-	u.requireHides("Compatible with")
+	u.requireHides("Install in")
 }
 
 func TestShaderAsksForItsMod(t *testing.T) {
 	u := newUserWith(t, "pack")
 	u.openInstance()
-	u.press("down", "enter", "tab", "right", "right", "down")
+	u.press("down", "enter", "shift+tab", "right", "right", "down")
 	u.requireSees("BLISS")
 	u.press("enter")
 	u.requireSees("Shader mod", "◂ Iris ▸")
@@ -235,7 +235,7 @@ func TestResultsLoadWhileScrolling(t *testing.T) {
 	for i := range 45 {
 		u.shop.publish(addon.ResourcePack, fmt.Sprintf("textures%02d", i), fmt.Sprintf("textures%02d.zip", i))
 	}
-	u.press("down", "enter", "tab", "right", "down")
+	u.press("down", "enter", "shift+tab", "right", "down")
 	u.requireSees("Results (20 of 45)", "To install it, choose an instance")
 	u.press("pgdown", "pgdown")
 	u.requireSees("Results (40 of 45)")
@@ -249,8 +249,8 @@ func TestResultsLoadWhileScrolling(t *testing.T) {
 func TestImportModpackFromTheSearch(t *testing.T) {
 	u := newUserWith(t)
 	u.shop.publishPack(t, "a.jar", "b.jar")
-	u.press("down", "enter", "tab", "left", "down")
-	u.requireSees("ADVENTURE", "▸ New instance ◂")
+	u.press("down", "enter", "shift+tab", "left", "down")
+	u.requireSees("ADVENTURE", "+ Create instance")
 	u.press("enter", "enter", "enter")
 	u.requireSees("Adventure (2.0)", "Minecraft 1.20.1 (forge)", "Files to download: 2")
 	u.press("enter")
@@ -262,7 +262,7 @@ func TestImportModpackFromTheSearch(t *testing.T) {
 func TestRefusedModpackLeavesNothing(t *testing.T) {
 	u := newUserWith(t)
 	u.shop.publishPack(t, "a.jar")
-	u.press("down", "enter", "tab", "left", "down", "enter", "enter", "enter")
+	u.press("down", "enter", "shift+tab", "left", "down", "enter", "enter", "enter")
 	u.requireSees("Files to download: 1")
 	u.press("esc")
 	u.requireNoLeftovers()
@@ -284,7 +284,8 @@ func TestImportModpackFile(t *testing.T) {
 	if err := os.WriteFile(path, []byte(u.shop.contents["adventure.mrpack"]), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	u.press("enter", "right", "enter")
+	u.press("enter")
+	u.clickOn("↓ Import file")
 	u.write("mine")
 	u.press("tab")
 	u.send(tea.PasteMsg{Content: "'" + path + "'"})
@@ -318,11 +319,11 @@ func TestManageAFileAddedByHand(t *testing.T) {
 		t.Fatal(err)
 	}
 	u.openInstance()
-	u.requireSees("mine.jar", "external", "Added by hand")
+	u.requireSees("mine.jar", "external", "You put this file here.")
 	u.press("tab", "enter")
-	u.requireSees("Let Elo manage this file?")
+	u.requireSees("Let Elo take care of this file?")
 	u.press("enter")
-	u.requireSees("managed", "You added it.")
+	u.requireSees("managed", "You installed it.")
 }
 
 func TestChangeVersionFromTheInstance(t *testing.T) {
@@ -332,7 +333,7 @@ func TestChangeVersionFromTheInstance(t *testing.T) {
 	u.requireSees("New Minecraft version")
 	u.write("9")
 	u.press("tab", "tab", "enter")
-	u.requireSees("1.21.1 -> 1.21.19", "No addons yet.")
+	u.requireSees("1.21.1 -> 1.21.19", "Nothing here yet.")
 	u.press("enter")
 	if found, err := u.core.Library.Find("pack"); err != nil || found.MinecraftVersion != "1.21.19" {
 		t.Errorf("instance is %+v, %v", found, err)
@@ -345,7 +346,7 @@ func TestWindowOfARemovedInstanceCloses(t *testing.T) {
 	u.openInstance()
 	u.clickOn("Remove instance")
 	u.press("left", "enter")
-	u.requireHides("What to do")
+	u.requireHides("Actions")
 	if instances, err := u.core.Library.List(); err != nil || len(instances) != 0 {
 		t.Errorf("instances are %v, %v", instances, err)
 	}
@@ -354,9 +355,9 @@ func TestWindowOfARemovedInstanceCloses(t *testing.T) {
 func TestDoubleClickOpensTheInstance(t *testing.T) {
 	u := newUserWith(t, "pack")
 	u.press("enter")
-	u.clickOn("▸   pack")
-	u.clickOn("▸   pack")
-	u.requireSees("What to do")
+	u.clickOn("▸ pack")
+	u.clickOn("▸ pack")
+	u.requireSees("Actions")
 }
 
 func TestSmallTerminalShowsOneAreaAtATime(t *testing.T) {
@@ -366,11 +367,11 @@ func TestSmallTerminalShowsOneAreaAtATime(t *testing.T) {
 	u.requireHides("Addons (")
 	u.press("tab")
 	u.requireSees("Addons (0)")
-	u.requireHides("What to do")
+	u.requireHides("Actions")
 }
 
 func (u *user) openInstanceInSmallTerminal() {
 	u.Helper()
 	u.press("enter", "o")
-	u.requireSees("What to do")
+	u.requireSees("Actions")
 }

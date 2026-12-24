@@ -70,6 +70,15 @@ func rowsOf(key string) (rows int, vertical bool) {
 	return rows, vertical
 }
 
+// actionButtons are side by side, or one below the other where that is too wide.
+func actionButtons(palette theme.Palette, shape widget.Shape, width, focused int, buttons ...widget.Button) widget.Block {
+	row := widget.Buttons(palette, shape, focused, buttons...)
+	if lipgloss.Width(row.Text) <= width {
+		return row
+	}
+	return widget.Column(palette, shape, width, focused, buttons...)
+}
+
 // aboveButtons puts the content at the top and the buttons at the bottom.
 func aboveButtons(content, buttons widget.Block, height int) widget.Block {
 	above := max(1, height-lipgloss.Height(buttons.Text))

@@ -18,7 +18,8 @@ const (
 
 type homeButton struct {
 	id     string
-	label  func() string
+	symbol string
+	label  string
 	tip    string
 	choose func() response
 }
@@ -29,24 +30,38 @@ type home struct {
 	title   string
 	tagline string
 	summary func(theme.Palette) string
-	rows    [][]homeButton
-	row     int
-	column  int
+	// card shows the active instance, where there is space for it.
+	card   func(palette theme.Palette, width int) (widget.Block, bool)
+	rows   [][]homeButton
+	row    int
+	column int
 }
 
 func (h *home) draw(palette theme.Palette, screen image.Point, focused bool) (widget.Block, image.Rectangle) {
-	logo := h.drawLogo(palette)
-	block := h.drawWindow(palette, screen, widget.Tall, focused, logo)
-	if lipgloss.Height(block.Text) > screen.Y {
-		block = h.drawWindow(palette, screen, widget.Flat, focused, logo)
-	}
-	if lipgloss.Height(block.Text) > screen.Y {
-		block = h.drawWindow(palette, screen, widget.Flat, focused)
-	}
+	block := h.fit(palette, screen, focused)
 	size := sizeOf(block)
 	corner := screen.Sub(size).Div(2)
 	corner.Y = max(0, corner.Y)
 	return block, image.Rectangle{Min: corner, Max: corner.Add(size)}
+}
+
+// fit gives up the card, then tall buttons, and then the logo.
+func (h *home) fit(palette theme.Palette, screen image.Point, focused bool) widget.Block {
+	logo := h.drawLogo(palette)
+	summary := widget.Centered(h.width(), widget.Text(h.summary(palette)))
+	if card, found := h.card(palette, h.width()); found {
+		block := h.drawWindow(palette, screen, widget.Tall, focused, card, widget.Text(""), logo)
+		if lipgloss.Height(block.Text) <= screen.Y {
+			return block
+		}
+	}
+	for _, shape := range []widget.Shape{widget.Tall, widget.Flat} {
+		block := h.drawWindow(palette, screen, shape, focused, summary, logo)
+		if lipgloss.Height(block.Text) <= screen.Y {
+			return block
+		}
+	}
+	return h.drawWindow(palette, screen, widget.Flat, focused, summary)
 }
 
 func (h *home) drawLogo(palette theme.Palette) widget.Block {
@@ -58,12 +73,12 @@ func (h *home) width() int {
 	return widget.Window{Size: image.Pt(homeWidth, 0)}.ContentSize().X
 }
 
-func (h *home) drawWindow(palette theme.Palette, screen image.Point, shape widget.Shape, focused bool, heading ...widget.Block) widget.Block {
+func (h *home) drawWindow(palette theme.Palette, screen image.Point, shape widget.Shape, focused bool, active widget.Block, heading ...widget.Block) widget.Block {
 	tagline := lipgloss.NewStyle().Foreground(palette.Structure).Render(h.tagline)
 	content := widget.Stack(append(heading,
 		widget.Centered(h.width(), widget.Text(tagline)),
 		widget.Text(""),
-		widget.Centered(h.width(), widget.Text(h.summary(palette))),
+		active,
 		widget.Text(""),
 		h.drawButtons(palette, shape, focused),
 	)...)
@@ -86,7 +101,8 @@ func (h *home) drawButtons(palette theme.Palette, shape widget.Shape, focused bo
 			buttons[j] = widget.Button{
 				ID:      button.id,
 				Shape:   shape,
-				Label:   button.label(),
+				Symbol:  button.symbol,
+				Label:   button.label,
 				Focused: focused && i == h.row && j == h.column,
 				Width:   (h.width() - buttonGap*(len(row)-1)) / len(row),
 			}.Draw(palette)
@@ -114,7 +130,7 @@ func (h *home) press(key string) response {
 
 func (h *home) tip() tip {
 	focused := h.rows[h.row][h.column]
-	return tip{title: focused.label(), text: focused.tip}
+	return tip{title: focused.label, text: focused.tip}
 }
 
 // step goes through every button in reading order.

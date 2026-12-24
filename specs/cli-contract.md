@@ -89,8 +89,10 @@ authorizes non-interactive execution. Flat instance and addon commands do not
 exist; unknown legacy forms return exit code `2` without compatibility aliases.
 
 In the Go version, `elo` without arguments opens the interface described in
-[tui.md](tui.md) and needs no Gum. It covers instances and status for now.
-`ELO_MOTION=off` turns its animations off, and `ELO_ICONS=off` its icons.
+[tui.md](tui.md) and needs no Gum. It covers instances, addons, modpacks, and
+status.
+Its settings have the language, which the commands use too, the theme, the animations,
+and the icons. `ELO_LANG`, `ELO_MOTION=off`, and `ELO_ICONS=off` win for one run.
 
 In the Go version, activation in replace mode asks once and lists every path it will
 permanently delete, and warns about paths of the instance that it cannot link.

@@ -17,6 +17,8 @@ const (
 	ownLink
 	foreignLink
 	realFiles
+	// The game saves some files by replacing them, which turns a link into a file.
+	rewrittenFile
 )
 
 // location is everything known about a managed path: what is on the disk and
@@ -39,6 +41,14 @@ type location struct {
 // isFree tells whether nothing of the user is in the way.
 func (l location) isFree() bool {
 	return l.occupant == nothing || l.occupant == ownLink
+}
+
+// withoutLink is the same place after unlinkSteps.
+func (l location) withoutLink() location {
+	if l.occupant == rewrittenFile {
+		l.occupant = nothing
+	}
+	return l
 }
 
 func (w workspace) inspect(path Path) (location, error) {
@@ -76,11 +86,28 @@ func (w workspace) inspectPlace(at location) (location, error) {
 	if isLink {
 		return w.inspectLink(at, target), nil
 	}
-	found, err := exists(at.place)
-	if found {
-		at.occupant = realFiles
+	info, err := os.Lstat(at.place)
+	if errors.Is(err, fs.ErrNotExist) {
+		return at, nil
 	}
-	return at, err
+	if err != nil {
+		return location{}, err
+	}
+	at.occupant = realFiles
+	if info.Mode().IsRegular() && w.linksFile(at) {
+		at.occupant = rewrittenFile
+	}
+	return at, nil
+}
+
+// linksFile tells whether the instance that the path was linked to has a file there, or
+// nothing, because collecting a rewritten file was interrupted.
+func (w workspace) linksFile(at location) bool {
+	if at.instance == "" {
+		return false
+	}
+	info, err := os.Lstat(w.source(at.instance, at.path))
+	return errors.Is(err, fs.ErrNotExist) || err == nil && info.Mode().IsRegular()
 }
 
 func (w workspace) inspectLink(at location, target string) location {

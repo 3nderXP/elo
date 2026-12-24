@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"os"
+	"slices"
 	"strings"
 	"testing"
 
@@ -25,11 +26,15 @@ func TestImportCreatesACompleteInstance(t *testing.T) {
 	),
 		entry{"client-overrides/config/video.txt", "client"},
 		entry{"overrides/config/video.txt", "base"},
-		entry{"overrides/options.txt", "ignored"},
+		entry{"overrides/options.txt", "options"},
+		entry{"overrides/kubejs/data/tags/a,b.json", "a"},
+		entry{"overrides/kubejs/startup_scripts/main.js", "script"},
+		entry{"overrides/versions/1.21.1/game.jar", "ignored"},
+		entry{"overrides/instance.conf", "ignored"},
 		entry{"server-overrides/config/server.txt", "server"},
 	)
 	pack := w.open(path)
-	if pack.OptionalFiles() != 1 || !pack.HasServerFiles || !pack.HasExtraFiles() || len(pack.Ignored) != 1 {
+	if pack.OptionalFiles() != 1 || !pack.HasServerFiles || !slices.Equal(pack.Ignored, []string{"versions", "instance.conf"}) {
 		t.Errorf("pack is %+v", pack)
 	}
 	if err := w.importPack(path); err != nil {
@@ -40,7 +45,9 @@ func TestImportCreatesACompleteInstance(t *testing.T) {
 	w.requireContent("data/tags.json", "tags")
 	w.requireContent("config/video.txt", "client")
 	w.requireAbsent("mods/server.jar")
-	w.requireAbsent("options.txt")
+	w.requireContent("options.txt", "options")
+	w.requireContent("kubejs/startup_scripts/main.js", "script")
+	w.requireAbsent("versions")
 	w.requireAbsent("config/server.txt")
 	w.requireNoLeftovers()
 
@@ -48,8 +55,9 @@ func TestImportCreatesACompleteInstance(t *testing.T) {
 	if err != nil || created.MinecraftVersion != "1.21.1" || created.Loader != "fabric" {
 		t.Errorf("instance is %+v, %v", created, err)
 	}
-	if extra, err := w.library.ManagedPaths(adventure); err != nil || len(extra) != 1 || extra[0] != "data/tags.json" {
-		t.Errorf("extra paths are %q, %v", extra, err)
+	want := []string{"data", "options.txt", "kubejs"}
+	if extras, err := w.library.ManagedPaths(adventure); err != nil || !slices.Equal(extras, want) {
+		t.Errorf("extra paths are %q, %v", extras, err)
 	}
 	installed, err := w.addons.List(adventure)
 	if err != nil || len(installed) != 2 {

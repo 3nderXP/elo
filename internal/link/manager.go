@@ -101,7 +101,8 @@ func (m Manager) PlanActivation(name instance.Name, mode Mode) (Activation, erro
 		if err != nil {
 			return nil, err
 		}
-		if !provided || slices.ContainsFunc(selected.paths, at.path.isInside) {
+		isWaiting := at.occupant == rewrittenFile && at.instance == name
+		if !provided && !isWaiting || slices.ContainsFunc(selected.paths, at.path.isInside) {
 			return releaseSteps(at)
 		}
 		steps, err := linkSteps(at, name, mode)

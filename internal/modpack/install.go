@@ -110,7 +110,7 @@ func (i Installation) imported() instance.Imported {
 		Version:       i.Pack.Version,
 		Source:        i.Pack.source.provider,
 		SourceVersion: i.Pack.source.release,
-		ExtraPaths:    i.Pack.extraPaths(),
+		ExtraPaths:    i.Pack.Extras(),
 	}
 }
 

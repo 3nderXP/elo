@@ -65,9 +65,22 @@ func (w workspace) checkOverlap(at location, name instance.Name) error {
 	return nil
 }
 
+// settleCollection comes first: while a path is recorded as linked, a file on its way out
+// of .minecraft goes to the instance, and not to the backups.
+func (w workspace) settleCollection(path Path) error {
+	name, err := w.records.instanceAt(path)
+	if err != nil || name == "" {
+		return err
+	}
+	return w.files.SettleMove(w.place(path), w.source(name, path))
+}
+
 func (w workspace) settle(path Path) error {
 	blocked, err := w.blockedParent(path)
 	if err != nil || blocked != "" {
+		return err
+	}
+	if err := w.settleCollection(path); err != nil {
 		return err
 	}
 	if err := w.files.SettleMove(w.place(path), w.backup(path)); err != nil {

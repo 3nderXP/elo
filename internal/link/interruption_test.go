@@ -86,6 +86,10 @@ func eachInterruption(t *testing.T, prepare func(*world), operate func(*world) e
 func TestInterruptedOperationsCanBeRepeatedOrReset(t *testing.T) {
 	nothingBefore := func(*world) {}
 	alphaBefore := func(w *world) { w.must(w.activate("alpha", link.Backup)) }
+	savedByTheGame := func(w *world) {
+		alphaBefore(w)
+		w.rewriteOptions()
+	}
 	activate := func(name instance.Name) func(*world) error {
 		return func(w *world) error { return w.activate(name, link.Backup) }
 	}
@@ -97,7 +101,15 @@ func TestInterruptedOperationsCanBeRepeatedOrReset(t *testing.T) {
 	}{
 		"first activation": {nothingBefore, activate("alpha"), func(w *world) { w.requireActive("alpha") }},
 		"switch":           {alphaBefore, activate("beta"), func(w *world) { w.requireActive("beta") }},
-		"reset":            {alphaBefore, (*world).reset, (*world).requireOriginal},
+		"switch after playing": {savedByTheGame, activate("beta"), func(w *world) {
+			w.requireActive("beta")
+			w.requireCollectedOptions()
+		}},
+		"reset after playing": {savedByTheGame, (*world).reset, func(w *world) {
+			w.requireOriginal()
+			w.requireCollectedOptions()
+		}},
+		"reset": {alphaBefore, (*world).reset, (*world).requireOriginal},
 	}
 	for name, operation := range operations {
 		t.Run(name+", repeated", func(t *testing.T) {

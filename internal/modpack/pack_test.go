@@ -41,7 +41,7 @@ func TestRepeatedPathsAreRefused(t *testing.T) {
 }
 
 func TestPathsThatTheGameDoesNotUseAreRefused(t *testing.T) {
-	for _, path := range []string{"mods", "launcher/start.sh", "data/a,b.json"} {
+	for _, path := range []string{"mods", "launcher/start.sh", "Versions/game.jar", "a,b/data.json"} {
 		file := packed(path, "content", trusted+"/file")
 		requireError[modpack.UnsupportedPathError](t, openError(t, archive(t, validIndex(file))))
 	}

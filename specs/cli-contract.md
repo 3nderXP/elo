@@ -180,8 +180,8 @@ one new client instance atomically. It validates every archive and index path,
 allows HTTPS downloads only from Modrinth's documented host set, verifies
 declared sizes and SHA-512 hashes, skips client-unsupported files and server
 overrides, and applies `overrides` followed by `client-overrides`. Paths outside
-Elo-managed folders in the index are refused; such override files are reported
-and ignored because Elo cannot activate them. Optional client files are
+Elo-managed folders in the index are refused; the Bash version reports and ignores
+such override files, and the Go version installs them (see below). Optional client files are
 included. Existing instances and files are never overwritten. Loader metadata
 is recorded, but the loader itself is not installed.
 
@@ -210,10 +210,12 @@ If the addon or its dependents change after the question, nothing is removed.
 
 In the Go version, `instances import` also accepts a project, which it downloads, and
 `--provider`, which is refused with a local file. A path is recognized by the `.mrpack`
-extension or by a separator. Files of a modpack are downloaded six at a time, and only
-the index may use `data`, `defaultconfigs`, `kubejs`, `scripts`, `options.txt`,
-`servers.dat`, and `icon.png`; overrides there are still ignored. An active instance
-that receives such files must be activated again, and Elo says so.
+extension or by a separator. Files of a modpack are downloaded six at a time, and a
+modpack may bring any file or folder, such as `kubejs` or `options.txt`. What belongs to
+the launcher (`versions`, `libraries`, `assets`, `logs`, and others in
+`internal/modpack/index.go`) is refused in the index, and left out of the overrides with a
+message. An active instance that receives such files must be activated again, and Elo says
+so.
 
 `instances version` gives each addon one of these states: `update`, `restore`, `keep`,
 `unavailable`, `blocked`, `unmanaged`, `modified`, `collision`, or `external`. An addon

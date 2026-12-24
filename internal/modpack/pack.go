@@ -6,6 +6,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/3nderXP/elo/internal/addon"
@@ -22,7 +23,7 @@ type Pack struct {
 	Target  instance.Target
 	// Files has only what the game needs, and not what is for servers.
 	Files []File
-	// Ignored has the overrides that Elo cannot link to the game.
+	// Ignored has the files and folders that belong to the launcher, and not to a modpack.
 	Ignored []string
 	// HasServerFiles tells that the archive also has files for servers.
 	HasServerFiles bool
@@ -178,8 +179,8 @@ func (p *Pack) addOverrides(entries []*zip.File) error {
 }
 
 func (p *Pack) addOverride(found override) {
-	if !isStandard(found.path) {
-		p.Ignored = append(p.Ignored, found.path)
+	if !isManaged(found.path) {
+		p.Ignored = appendMissing(p.Ignored, rootOf(found.path))
 		return
 	}
 	p.overrides = append(p.overrides, found)
@@ -207,18 +208,24 @@ func (p Pack) paths() []string {
 	return paths
 }
 
-// extraPaths returns the paths outside the folders that every instance links.
-func (p Pack) extraPaths() []string {
-	var extra []string
+// Extras returns the files and folders outside the ones that every instance links. A
+// folder is linked as a whole, so what a mod writes in it stays in the instance.
+func (p Pack) Extras() []string {
+	var extras []string
 	for _, path := range p.paths() {
 		if !isStandard(path) {
-			extra = append(extra, path)
+			extras = appendMissing(extras, rootOf(path))
 		}
 	}
-	return extra
+	return extras
 }
 
-func (p Pack) HasExtraFiles() bool { return len(p.extraPaths()) > 0 }
+func appendMissing(texts []string, text string) []string {
+	if slices.Contains(texts, text) {
+		return texts
+	}
+	return append(texts, text)
+}
 
 func (p Pack) extractOverrides(directory string) error {
 	archive, err := zip.OpenReader(p.path)

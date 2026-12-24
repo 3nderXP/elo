@@ -43,5 +43,6 @@ func State(state link.State, text i18n.StateMessages) string {
 		link.ExternalLink:     text.ExternalLink,
 		link.RealDirectory:    text.RealDirectory,
 		link.Unmanaged:        text.Unmanaged,
+		link.Rewritten:        text.Rewritten,
 	}[state]
 }

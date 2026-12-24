@@ -41,4 +41,6 @@ cache passes 64 MiB. The directory can be deleted at any time.
 
 Each instance may store comma-separated `MANAGED_PATHS` for exact root files or
 trees supplied by a modpack. These paths are linked, backed up and restored like
-the standard managed folders.
+the standard managed folders. The Go version records the outermost folder, such as
+`kubejs`, so what a mod writes in it stays in the instance. `<file>.previous` is the
+version that the game replaced; see "Files that the game replaces" in `specs/linking.md`.

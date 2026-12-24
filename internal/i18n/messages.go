@@ -198,6 +198,7 @@ type ModpackMessages struct {
 	Confirm            func(instance string) string
 	Progress           ProgressText
 	NotEmpty           func(instance string) string
+	Extras             func(paths []string) string
 	Ignored            func(paths []string) string
 	ServerFilesIgnored string
 	ActivateAgain      func(instance string) string
@@ -262,6 +263,7 @@ type StateMessages struct {
 	ExternalLink     string
 	RealDirectory    string
 	Unmanaged        string
+	Rewritten        string
 }
 
 // InterfaceMessages has the text that only the interactive interface shows.

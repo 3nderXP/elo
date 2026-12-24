@@ -375,7 +375,7 @@ func TestResetReleasesWhatItCanAndReportsTheRest(t *testing.T) {
 	backup := filepath.Join(w.home.BackupsDirectory(), "mods.bak")
 	w.must(os.Rename(backup, backup+"-lost"))
 	w.must(os.Remove(w.inMinecraft("options.txt")))
-	writeFile(t, w.inMinecraft("options.txt"), "written by the game")
+	writeFile(t, w.inMinecraft("options.txt/new"), "not a file anymore")
 	w.appendTo(w.home.StateFile(), "ORIGINAL_data=lost")
 
 	for range 2 {
@@ -386,13 +386,13 @@ func TestResetReleasesWhatItCanAndReportsTheRest(t *testing.T) {
 		if got := readFile(t, w.inMinecraft("saves/World/level.dat")); got != "original world" {
 			t.Errorf("the world has %q", got)
 		}
-		if got := readFile(t, w.inMinecraft("options.txt")); got != "written by the game" {
+		if got := readFile(t, w.inMinecraft("options.txt/new")); got != "not a file anymore" {
 			t.Errorf("options.txt has %q", got)
 		}
 	}
 
 	w.must(os.Rename(backup+"-lost", backup))
-	w.must(os.Remove(w.inMinecraft("options.txt")))
+	w.must(os.RemoveAll(w.inMinecraft("options.txt")))
 	state := readFile(t, w.home.StateFile())
 	writeFile(t, w.home.StateFile(), strings.Replace(state, "ORIGINAL_data=lost\n", "", 1))
 	w.must(w.reset())

@@ -59,8 +59,15 @@ var (
 
 	// standardFolders are linked in every instance.
 	standardFolders = []string{"mods", "resourcepacks", "shaderpacks", "config", "saves"}
-	// extraRoots are linked one file at a time, only in the instances that have them.
-	extraRoots = []string{"data", "defaultconfigs", "kubejs", "scripts", "options.txt", "servers.dat", "icon.png"}
+	// foreignRoots belong to launchers or to Elo, or have what the game writes for every
+	// instance. Linking one of them could break the launcher.
+	foreignRoots = []string{
+		"assets", "bin", "libraries", "natives", "runtime", "versions",
+		"crash-reports", "downloads", "logs", "screenshots", "server-resource-packs",
+		"usercache.json", "usernamecache.json",
+		"instance.conf", "addons.conf",
+	}
+	foreignPrefixes = []string{"launcher", ".elo"}
 )
 
 func parseIndex(content io.Reader, trusts func(address string) bool) (index, error) {
@@ -138,8 +145,16 @@ func isStandard(path string) bool {
 	return slices.Contains(standardFolders, rootOf(path)) && strings.Contains(path, "/")
 }
 
-// isManaged tells whether the game can use a file. The list of extra paths of an
-// instance separates them with commas.
+// isManaged tells whether an instance can have a file.
 func isManaged(path string) bool {
-	return isStandard(path) || (slices.Contains(extraRoots, rootOf(path)) && !strings.ContainsAny(path, ",="))
+	return isStandard(path) || isExtra(rootOf(path))
+}
+
+// isExtra ignores letter case, as many disks do. The list of extra paths of an instance
+// separates them with commas.
+func isExtra(root string) bool {
+	folded := strings.ToLower(root)
+	isForeign := slices.Contains(foreignRoots, folded) ||
+		slices.ContainsFunc(foreignPrefixes, func(prefix string) bool { return strings.HasPrefix(folded, prefix) })
+	return !isForeign && !slices.Contains(standardFolders, folded) && !strings.ContainsAny(root, ",=")
 }

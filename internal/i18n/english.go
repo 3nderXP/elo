@@ -530,8 +530,8 @@ changes. A modified file is never touched.`,
 
 		HomeHints:      "↑↓ choose · enter open · q quit",
 		InstancesHints: "enter open · a activate · n new",
-		WindowHints:    "enter confirm · esc close",
-		AreaHints:      "tab next area · enter confirm · esc close",
+		WindowHints:    "enter confirm · esc back",
+		AreaHints:      "tab next area · enter confirm · esc back",
 		DialogHints:    "tab next · enter confirm · esc cancel",
 		TipHint:        " · i explain",
 
@@ -559,8 +559,8 @@ Activate one and open Minecraft in your usual launcher.
 Deactivate it to get your own files back.
 
 Keyboard
-tab and shift+tab change the area or window
-esc closes · t theme
+tab and shift+tab change the area
+esc goes back · x closes · t theme
 i explains what is selected, when the title bar has an "i"
 - minimizes · + maximizes
 shift+arrows move · ctrl+arrows resize

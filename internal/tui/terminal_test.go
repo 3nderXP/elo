@@ -15,7 +15,7 @@ func TestActiveInstanceOpensWithTheKeyboard(t *testing.T) {
 			u.press("enter", "a", "enter", "esc", "up")
 			u.requireSees(focusMark)
 			u.press("enter")
-			if focused := u.app.desktop.Focused(); focused != instanceWindow || u.app.opened != "pack" {
+			if focused := u.page(); focused != instancePage || u.app.opened != "pack" {
 				t.Errorf("%q has the focus, with %q", focused, u.app.opened)
 			}
 		})
@@ -27,7 +27,7 @@ func TestFocusLeavesAnInstanceThatIsNoLongerActive(t *testing.T) {
 	u.press("enter", "a", "enter", "esc", "up")
 	u.app.show(loaded{})
 	u.press("enter")
-	if focused := u.app.desktop.Focused(); focused != instancesWindow {
+	if focused := u.page(); focused != instancesPage {
 		t.Errorf("%q has the focus", focused)
 	}
 }

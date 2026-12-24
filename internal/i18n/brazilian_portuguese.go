@@ -531,8 +531,8 @@ modificado nunca é tocado.`,
 
 		HomeHints:      "↑↓ escolhe · enter abre · q sai",
 		InstancesHints: "enter abre · a ativa · n nova",
-		WindowHints:    "enter confirma · esc fecha",
-		AreaHints:      "tab muda de área · enter confirma · esc fecha",
+		WindowHints:    "enter confirma · esc volta",
+		AreaHints:      "tab muda de área · enter confirma · esc volta",
 		DialogHints:    "tab avança · enter confirma · esc cancela",
 		TipHint:        " · i explica",
 
@@ -560,8 +560,8 @@ Ative uma e abra o Minecraft no launcher de sempre.
 Desative para ter seus arquivos de volta.
 
 Teclado
-tab e shift+tab mudam de área ou de janela
-esc fecha · t tema
+tab e shift+tab mudam de área
+esc volta · x fecha · t tema
 i explica o que está escolhido, quando há um "i" na barra de título
 - minimiza · + maximiza
 shift+setas movem · ctrl+setas redimensionam

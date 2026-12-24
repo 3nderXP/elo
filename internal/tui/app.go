@@ -52,14 +52,16 @@ type App struct {
 	look        look
 	home        *home
 	desktop     *desktop.Desktop
-	panels      map[string]panel
+	panels      map[string]panel // by page
+	trail       trail
+	sidebar     sidebar
 	browser     *browserPanel
 	opening     *instancePanel
 	settings    *settingsPanel
 	data        loaded
 	loads       int            // only the answer of the last one counts
 	created     instance.Name  // selected when the next answer arrives
-	opened      instance.Name  // shown in the window of an instance
+	opened      instance.Name  // shown in the page of an instance
 	newer       update.Version // waits to be installed
 	// guide opens after the first answer.
 	guide pendingGuide
@@ -90,13 +92,9 @@ func New(options Options) *App {
 		look: newLook(theme.Named(options.Preferences.Theme)), spinner: spinner.New(spinner.WithSpinner(spinner.MiniDot)),
 	}
 	a.icons = newIcons(run, a.showsIcons())
-	arranged := make([]*desktop.Window, len(windows))
-	for i, window := range windows {
-		arranged[i] = &desktop.Window{ID: window, HasTip: func() bool { return a.panels[window].tip().exists() }, Content: func(palette theme.Palette, size image.Point, focused bool) widget.Block {
-			return drawWithMargin(a.panels[window], palette, size, focused)
-		}}
-	}
-	a.desktop = desktop.New(a.isAnimated(), arranged...)
+	a.desktop = desktop.New(a.isAnimated(), &desktop.Window{
+		ID: programWindow, Content: a.drawWindow, HasTip: func() bool { return a.focusedTip().exists() },
+	})
 	if options.AsksPreferences {
 		a.guide = preferencesGuide
 	}
@@ -126,19 +124,10 @@ func (a *App) openGuide(leave tea.Cmd) {
 	a.open(newGuide(a.options.Messages, a.run, choices, leave))
 }
 
-// drawWithMargin separates the content from the title bar where there is space for it.
-func drawWithMargin(content panel, palette theme.Palette, size image.Point, focused bool) widget.Block {
-	const enough, margin = 20, 1
-	if size.Y < enough {
-		return content.draw(palette, size, focused)
-	}
-	return widget.Stack(widget.Text(""), content.draw(palette, size.Sub(image.Pt(0, margin)), focused))
-}
-
 func (a *App) isAnimated() bool { return a.preferences.Animated && !a.options.WithoutMotion }
 func (a *App) showsIcons() bool { return a.preferences.Icons && !a.options.WithoutIcons }
 
-// furnish makes the menu and the content of the windows in the current language.
+// furnish makes the menu and the pages in the current language.
 func (a *App) furnish() {
 	text := a.options.Messages
 	a.home = a.newHome()
@@ -146,14 +135,12 @@ func (a *App) furnish() {
 	a.opening = newInstancePanel(text, a.run, a.icons)
 	a.settings = newSettingsPanel(text, a.run, a.options.Version, func() update.Version { return a.newer }, func() settings.Preferences { return a.preferences })
 	a.panels = map[string]panel{
-		instancesWindow: newInstancesPanel(text, a.run, a.icons),
-		instanceWindow:  a.opening,
-		browserWindow:   a.browser,
-		settingsWindow:  a.settings,
+		instancesPage: newInstancesPanel(text, a.run, a.icons),
+		instancePage:  a.opening,
+		browserPage:   a.browser,
+		settingsPage:  a.settings,
 	}
-	for _, window := range windows {
-		a.desktop.Rename(window, a.titleOf(window))
-	}
+	a.nameWindow()
 }
 
 // prefer applies choices at once and then saves them.
@@ -173,7 +160,7 @@ func (a *App) preview(chosen settings.Preferences) tea.Cmd {
 	return a.translate(chosen.Language)
 }
 
-// translate keeps the open windows, and searches again because the results were in the
+// translate keeps the open page, and searches again because the results were in the
 // panel that it replaces.
 func (a *App) translate(language string) tea.Cmd {
 	a.options.Messages = a.options.MessagesIn(language)
@@ -184,20 +171,10 @@ func (a *App) translate(language string) tea.Cmd {
 	if open, isGuide := a.overlay.(*guide); isGuide {
 		open.translate(a.options.Messages)
 	}
-	if !a.desktop.IsRunning(browserWindow) {
+	if !slices.Contains(a.trail, browserPage) {
 		return nil
 	}
 	return a.browser.open(browseRequested{target: target})
-}
-
-func (a *App) titleOf(window string) string {
-	text := a.options.Messages.Interface
-	return map[string]string{
-		instancesWindow: text.Instances,
-		instanceWindow:  string(a.opened),
-		browserWindow:   text.Addons,
-		settingsWindow:  text.Settings,
-	}[window]
 }
 
 // Run shows the interface until the user leaves, or closes the terminal.
@@ -232,8 +209,7 @@ func (a *App) homeTitle() string {
 func (a *App) newHome() *home {
 	const helpButton, quitButton = "help", "quit"
 	text := a.options.Messages.Interface
-	open := func(window string) func() response { return func() response { return a.openWindow(window) } }
-	search := func() response { return response{effect: browse(browseRequested{target: a.data.status.Active})} }
+	open := func(page string) func() response { return func() response { return a.openSection(page) } }
 	return &home{
 		title:   a.homeTitle(),
 		tagline: a.options.Messages.Commands.Root.Summary,
@@ -243,11 +219,14 @@ func (a *App) newHome() *home {
 			_, found := a.activeInstance()
 			return found
 		},
-		openActive: func() response { return response{effect: a.openInstance(a.data.status.Active)} },
+		openActive: func() response {
+			a.trail = nil
+			return response{effect: a.openInstance(a.data.status.Active)}
+		},
 		rows: [][]homeButton{
-			{{id: instancesWindow, symbol: instancesSymbol, label: text.Instances, choose: open(instancesWindow)}},
-			{{id: browserWindow, symbol: addonsSymbol, label: text.Addons, choose: search}},
-			{{id: settingsWindow, symbol: settingsSymbol, label: text.Settings, choose: open(settingsWindow)}},
+			{{id: instancesPage, symbol: instancesSymbol, label: text.Instances, choose: open(instancesPage)}},
+			{{id: browserPage, symbol: addonsSymbol, label: text.Addons, choose: open(browserPage)}},
+			{{id: settingsPage, symbol: settingsSymbol, label: text.Settings, choose: open(settingsPage)}},
 			{
 				{id: helpButton, symbol: helpSymbol, label: text.Help, choose: a.openHelp},
 				{id: quitButton, symbol: closeSymbol, label: text.Quit, choose: quit},
@@ -290,23 +269,6 @@ func (a *App) drawActive(palette theme.Palette, width int, focused bool) (widget
 	return card, true
 }
 
-// openWindow makes the window grow from the button that opens it.
-func (a *App) openWindow(window string) response { return a.openFrom(window, window) }
-
-// openFrom makes the window grow from a target of the menu. Another source is a small
-// area, never the whole menu, or the menu would seem to become the window.
-func (a *App) openFrom(source, window string) response {
-	origin := centered(a.desktopSize(), image.Pt(homeWidth, widget.Tall.Height()))
-	block, area := a.drawHome()
-	for _, target := range block.Targets {
-		if target.ID == source {
-			origin = target.Area.Add(area.Min)
-		}
-	}
-	a.desktop.Open(window, origin)
-	return response{effect: a.load()}
-}
-
 func (a *App) load() tea.Cmd {
 	a.loads++
 	return a.run.load(a.loads, a.opened, a.created)
@@ -317,15 +279,14 @@ func (a *App) openInstance(name instance.Name) tea.Cmd {
 		a.opening.clear()
 	}
 	a.opened = name
-	a.desktop.Rename(instanceWindow, string(name))
 	if name == a.data.status.Active {
-		return a.openFrom(activeCard, instanceWindow).effect
+		return a.openFrom(activeCard, instancePage).effect
 	}
-	return a.openWindow(instanceWindow).effect
+	return a.openPage(instancePage).effect
 }
 
 func (a *App) openBrowser(wanted browseRequested) tea.Cmd {
-	return tea.Batch(a.openWindow(browserWindow).effect, a.browser.open(wanted))
+	return tea.Batch(a.openPage(browserPage).effect, a.browser.open(wanted))
 }
 
 // summary tells what the game is using, so that it is known without opening a
@@ -492,7 +453,7 @@ func (a *App) show(data loaded) {
 	a.home.focus(a.home.row, a.home.column)
 	if a.opened != "" && data.opened.Name == "" && data.libraryProblem == nil {
 		a.opened = ""
-		a.desktop.Dismiss(instanceWindow)
+		a.forget(instancePage)
 	}
 }
 

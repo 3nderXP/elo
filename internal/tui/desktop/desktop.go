@@ -168,22 +168,6 @@ func (d *Desktop) FocusNext() {
 	}
 }
 
-// FocusPrevious undoes FocusNext.
-func (d *Desktop) FocusPrevious() {
-	window := d.top()
-	if window == nil {
-		return
-	}
-	i := slices.Index(d.windows, window)
-	d.windows = slices.Insert(slices.Delete(d.windows, i, i+1), 0, window)
-	for _, previous := range slices.Backward(d.windows) {
-		if previous.state != closed {
-			d.show(previous)
-			return
-		}
-	}
-}
-
 // IsEmpty tells whether no window is open or minimized.
 func (d *Desktop) IsEmpty() bool {
 	return !slices.ContainsFunc(d.windows, func(window *Window) bool { return window.state != closed })

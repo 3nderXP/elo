@@ -46,55 +46,45 @@ func (a *App) pressWhileWorking(key string) {
 	}
 }
 
-// moveFocus goes to the next area of the window, or the previous one, and past the last to
-// another window. Alone, a window starts again, and the menu goes through its buttons.
+// moveFocus goes through the areas of the page and then the sidebar. In the menu, it goes
+// through the buttons.
 func (a *App) moveFocus(delta int) {
 	if a.desktop.IsEmpty() {
 		a.home.step(delta)
 		return
 	}
-	if current, isDivided := a.focusedAreas(); isDivided {
-		if focused, total := current.areas(); focused+delta >= 0 && focused+delta < total {
-			current.focus(focused + delta)
-			return
-		}
-	}
-	a.focusWindow(delta)
-	next, isDivided := a.focusedAreas()
-	if !isDivided {
+	if a.desktop.Focused() == "" {
+		a.desktop.FocusNext()
 		return
 	}
-	if _, total := next.areas(); delta < 0 {
-		next.focus(total - 1)
-		return
+	position, areas := 0, 1
+	page, isDivided := a.panels[a.trail.current()].(divided)
+	if isDivided {
+		position, areas = page.areas()
 	}
-	next.focus(0)
-}
-
-func (a *App) focusWindow(delta int) {
-	if delta < 0 {
-		a.desktop.FocusPrevious()
-		return
+	if a.sidebar.focused {
+		position = areas
 	}
-	a.desktop.FocusNext()
-}
-
-func (a *App) focusedAreas() (divided, bool) {
-	focused, isDivided := a.panels[a.desktop.Focused()].(divided)
-	return focused, isDivided
+	stops := areas + 1
+	next := (position + delta + stops) % stops
+	a.sidebar = sidebar{focused: next == areas, row: a.trail.section()}
+	if isDivided && !a.sidebar.focused {
+		page.focus(next)
+	}
 }
 
 func (a *App) openTip() response { return a.focusedTip().open(a.options.Messages) }
 
 func (a *App) focusedTip() tip {
-	if focused, open := a.panels[a.desktop.Focused()]; open {
-		return focused.tip()
+	if page, open := a.focusedPage(); open {
+		return page.tip()
 	}
 	return tip{}
 }
 
 func (a *App) typing() (typist, bool) {
-	focused, canType := a.panels[a.desktop.Focused()].(typist)
+	page, _ := a.focusedPage()
+	focused, canType := page.(typist)
 	return focused, canType && focused.isTyping()
 }
 
@@ -117,7 +107,7 @@ func (a *App) shortcuts() map[string]func() response {
 		"i":         a.openTip,
 		"tab":       arrange(func() { a.moveFocus(1) }),
 		"shift+tab": arrange(func() { a.moveFocus(-1) }),
-		"esc":       arrange(a.desktop.Close),
+		"esc":       arrange(a.goBack),
 		"x":         arrange(a.desktop.Close),
 		"-":         arrange(a.desktop.Minimize),
 		"+":         arrange(a.desktop.Maximize),
@@ -128,8 +118,11 @@ func (a *App) shortcuts() map[string]func() response {
 }
 
 func (a *App) pressInFocused(key string) tea.Cmd {
-	if focused, open := a.panels[a.desktop.Focused()]; open {
-		return a.follow(focused.press(key))
+	if page, open := a.focusedPage(); open {
+		return a.follow(page.press(key))
+	}
+	if a.sidebar.focused {
+		return a.follow(a.pressInSidebar(key))
 	}
 	return a.follow(a.home.press(key))
 }

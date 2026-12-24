@@ -125,7 +125,7 @@ func TestLongListOfCardsScrolls(t *testing.T) {
 	for name := range strings.SplitSeq("abcdefghij", "") {
 		u.shop.publish(addon.Mod, "mod-"+name, name+".jar")
 	}
-	u.press("down", "enter", "tab", "tab", "tab")
+	u.press("down", "enter", "tab", "tab")
 	for range len(u.shop.projects) - 1 {
 		u.press("down")
 	}
@@ -177,7 +177,7 @@ func TestUserChoosesTheIconOfAnInstance(t *testing.T) {
 func BenchmarkDrawIcons(b *testing.B) {
 	app := New(Options{Messages: i18n.MessagesIn(i18n.English), Preferences: settings.Preferences{Icons: true}})
 	app.resize(image.Pt(160, 45))
-	app.openWindow(browserWindow)
+	app.openPage(browserPage)
 	for i := range 40 {
 		app.browser.results = append(app.browser.results, addon.Result{Key: addon.Key("modrinth:" + strconv.Itoa(i)), Description: strings.Repeat("words ", 30)})
 	}

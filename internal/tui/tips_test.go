@@ -8,13 +8,16 @@ import (
 	tea "charm.land/bubbletea/v2"
 )
 
-// focus tells the window and its area.
+// focus tells the page and its area, which is -1 in the sidebar.
 func (u *user) focus() [2]any {
 	area := 0
-	if focused, isDivided := u.app.focusedAreas(); isDivided {
-		area, _ = focused.areas()
+	if page, isDivided := u.app.panels[u.page()].(divided); isDivided {
+		area, _ = page.areas()
 	}
-	return [2]any{u.app.desktop.Focused(), area}
+	if u.app.sidebar.focused {
+		area = -1
+	}
+	return [2]any{u.page(), area}
 }
 
 func TestShiftTabUndoesTab(t *testing.T) {
@@ -26,7 +29,7 @@ func TestShiftTabUndoesTab(t *testing.T) {
 		visited = append(visited, u.focus())
 		u.press("tab")
 	}
-	if visited[0] != visited[9] {
+	if visited[0] != visited[5] || visited[3] != [2]any{browserPage, -1} {
 		t.Errorf("tab does not go around: %v", visited)
 	}
 	for i := len(visited) - 1; i >= 0; i-- {

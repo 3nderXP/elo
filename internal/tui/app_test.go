@@ -120,6 +120,14 @@ func (u *user) press(keys ...string) {
 	}
 }
 
+// page returns the visible page, or "" in the menu.
+func (u *user) page() string {
+	if u.app.desktop.Focused() == "" {
+		return ""
+	}
+	return u.app.trail.current()
+}
+
 func (u *user) write(text string) { u.press(strings.Split(text, "")...) }
 
 func (u *user) screen() string { return ansi.Strip(u.app.draw()) }
@@ -313,7 +321,7 @@ func TestKeysWaitForTheOperation(t *testing.T) {
 	pending := u.app.press(tea.KeyPressMsg{Code: 'a', Text: "a"})
 	u.requireSees("Working")
 	u.press("q", "esc", "x")
-	if u.left || u.app.desktop.Focused() != instancesWindow {
+	if u.left || u.page() != instancesPage {
 		t.Error("a key was accepted during an operation")
 	}
 	u.do(pending)
@@ -322,14 +330,14 @@ func TestKeysWaitForTheOperation(t *testing.T) {
 
 func TestOnlyTheMenuIsOpenAtFirst(t *testing.T) {
 	u := newUserWith(t, "first")
-	if focused := u.app.desktop.Focused(); focused != "" {
+	if focused := u.page(); focused != "" {
 		t.Errorf("%q is open", focused)
 	}
 	u.requireSees("No active instance", "Instances", "Settings", "Quit")
 	u.press("enter")
 	u.requireSees("first", "Mod loader", "Worlds")
 	u.press("esc")
-	if u.app.desktop.Focused() != "" {
+	if u.page() != "" {
 		t.Error("esc did not close the window")
 	}
 }
@@ -337,15 +345,15 @@ func TestOnlyTheMenuIsOpenAtFirst(t *testing.T) {
 func TestTaskbarMinimizesAndRestores(t *testing.T) {
 	u := newUserWith(t, "first")
 	u.press("enter", "-", "enter")
-	if focused := u.app.desktop.Focused(); focused != instancesWindow {
+	if focused := u.page(); focused != instancesPage {
 		t.Errorf("focused = %q: the menu did not open the minimized window", focused)
 	}
 	u.clickOn("◆ Instances ")
-	if u.app.desktop.Focused() != "" || !u.app.desktop.IsRunning(instancesWindow) {
+	if u.page() != "" || !u.app.desktop.IsRunning(programWindow) {
 		t.Error("the taskbar did not minimize the window")
 	}
 	u.clickOn("◇ Instances ")
-	if u.app.desktop.Focused() != instancesWindow {
+	if u.page() != instancesPage {
 		t.Error("the taskbar did not restore the window")
 	}
 }
@@ -407,7 +415,7 @@ func TestReadProblemIsNotAnEmptyLibrary(t *testing.T) {
 	if strings.Contains(u.screen(), "no instances yet") {
 		t.Error("a read problem looks like an empty library")
 	}
-	if u.app.panels[instancesWindow].(*instancesPanel).problem == "" {
+	if u.app.panels[instancesPage].(*instancesPanel).problem == "" {
 		t.Error("the problem is not shown")
 	}
 }
@@ -517,7 +525,7 @@ func TestHintsFitInASmallTerminal(t *testing.T) {
 func BenchmarkDraw(b *testing.B) {
 	app := New(Options{Messages: i18n.MessagesIn(i18n.English)})
 	app.resize(image.Pt(160, 45))
-	app.openWindow(instancesWindow)
+	app.openPage(instancesPage)
 	for b.Loop() {
 		app.draw()
 	}

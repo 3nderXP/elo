@@ -147,9 +147,13 @@ func removeAll(paths []string) error {
 // preserveGum keeps the command that old versions of the installer shared with other
 // programs. It is a link to a file that is about to be deleted.
 func (i Installation) preserveGum(commandFolder string) error {
+	tools, err := filepath.EvalSymlinks(i.tools())
+	if err != nil {
+		return nil
+	}
 	command := filepath.Join(commandFolder, "gum")
 	target, err := filepath.EvalSymlinks(command)
-	if err != nil || !strings.HasPrefix(target, filepath.Join(i.tools(), "gum-")) {
+	if err != nil || !strings.HasPrefix(target, filepath.Join(tools, "gum-")) {
 		return nil
 	}
 	copied := filepath.Join(commandFolder, ".elo-gum-preserved")

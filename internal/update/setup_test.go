@@ -109,17 +109,27 @@ func TestSetupKeepsTheTwoLastReleases(t *testing.T) {
 	}
 }
 
-func TestSharedGumSurvivesAFailedCopy(t *testing.T) {
-	where := newPlace(t)
-	where.setUp(t)
-	gum := filepath.Join(where.request.Root, "tools", "gum-0.17.0", "gum")
-	occupied := filepath.Join(where.request.CommandFolder, ".elo-gum-preserved")
+// shareGum leaves what old versions of the installer did: a command for every program that
+// is a link to the private copy.
+func (p *place) shareGum(t *testing.T) (gum, command string) {
+	t.Helper()
+	gum = filepath.Join(p.request.Root, "tools", "gum-0.17.0", "gum")
+	command = filepath.Join(p.request.CommandFolder, "gum")
 	if err := errors.Join(
 		os.MkdirAll(filepath.Dir(gum), 0o755),
 		os.WriteFile(gum, []byte("gum"), 0o600),
-		os.Symlink(gum, filepath.Join(where.request.CommandFolder, "gum")),
-		os.WriteFile(occupied, nil, 0o600),
+		os.Symlink(gum, command),
 	); err != nil {
+		t.Fatal(err)
+	}
+	return gum, command
+}
+
+func TestSharedGumSurvivesAFailedCopy(t *testing.T) {
+	where := newPlace(t)
+	where.setUp(t)
+	gum, command := where.shareGum(t)
+	if err := os.WriteFile(filepath.Join(filepath.Dir(command), ".elo-gum-preserved"), nil, 0o600); err != nil {
 		t.Fatal(err)
 	}
 	if installed := where.setUp(t); installed.ShortcutProblem == nil || !exists(gum) {
@@ -127,6 +137,21 @@ func TestSharedGumSurvivesAFailedCopy(t *testing.T) {
 	}
 	if installed := where.setUp(t); installed.ShortcutProblem != nil || exists(gum) {
 		t.Errorf("problem %v, Gum exists: %t", installed.ShortcutProblem, exists(gum))
+	}
+}
+
+func TestSharedGumIsRecognizedBehindALink(t *testing.T) {
+	where := newPlace(t)
+	linked := where.request.Root + "-linked"
+	if err := os.Symlink(where.request.Root, linked); err != nil {
+		t.Skip("cannot make links:", err)
+	}
+	where.request.Root = linked
+	where.setUp(t)
+	_, command := where.shareGum(t)
+	where.setUp(t)
+	if content, err := os.ReadFile(command); err != nil || string(content) != "gum" {
+		t.Errorf("the shared command has %q: %v", content, err)
 	}
 }
 

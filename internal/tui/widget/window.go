@@ -20,10 +20,9 @@ const (
 )
 
 const (
-	frameWidth  = 1
-	frameTop    = 2
-	frameBottom = 1
-	padding     = 1
+	frameWidth = 1
+	frameTop   = 2
+	padding    = 1
 
 	controlWidth = 3
 )
@@ -48,7 +47,9 @@ const (
 
 // WindowSize returns the size a window needs around its content.
 func WindowSize(content image.Point) image.Point {
-	return content.Add(image.Pt(2*(frameWidth+padding), frameTop+frameBottom))
+	size := content.Add(image.Pt(2*(frameWidth+padding), frameTop))
+	size.Y += bottomOf(size.Y + cornerHeight)
+	return size
 }
 
 // drawAround draws a fixed window as tall as its content, which learns the width
@@ -63,31 +64,19 @@ func drawAround(palette theme.Palette, title string, width int, draw func(width 
 
 // ContentSize returns the space inside the window.
 func (w Window) ContentSize() image.Point {
-	size := w.Size.Sub(WindowSize(image.Point{}))
+	size := w.Size.Sub(image.Pt(2*(frameWidth+padding), frameTop+bottomOf(w.Size.Y)))
 	return image.Pt(max(0, size.X), max(0, size.Y))
 }
 
 func (w Window) Draw(palette theme.Palette, content Block) Block {
-	bar := w.drawBar(palette)
-	return Stack(w.drawEdge(palette, "▛▀▜"), bar, w.drawBody(palette, content), w.drawEdge(palette, "▙▄▟"))
+	frame := frame{palette: palette, focused: w.Focused, width: w.Size.X, height: w.Size.Y}
+	return Stack(frame.top(), w.drawBar(palette, frame), w.drawBody(palette, frame, content), frame.bottom())
 }
 
-func (w Window) drawEdge(palette theme.Palette, corners string) Block {
-	edge := []rune(corners)
-	text := string(edge[0]) + strings.Repeat(string(edge[1]), max(0, w.Size.X-2)) + string(edge[2])
-	return Text(w.frameStyle(palette).Render(text))
-}
-
-func (w Window) frameStyle(palette theme.Palette) lipgloss.Style {
-	if w.Focused {
-		return lipgloss.NewStyle().Foreground(palette.StoneLit).Background(palette.Stone)
-	}
-	return lipgloss.NewStyle().Foreground(palette.StoneDark).Background(palette.Stone)
-}
-
-func (w Window) drawBar(palette theme.Palette) Block {
+func (w Window) drawBar(palette theme.Palette, frame frame) Block {
 	controls := w.drawControls(palette)
-	titleWidth := w.Size.X - 2*frameWidth - lipgloss.Width(controls.Text) - padding
+	left, right := frame.besideTitle()
+	titleWidth := w.Size.X - lipgloss.Width(left.Text) - lipgloss.Width(right.Text) - lipgloss.Width(controls.Text) - padding
 	title := " ◇ " + w.Title
 	style := lipgloss.NewStyle().Foreground(palette.Text).Background(palette.Stone)
 	if w.Focused {
@@ -95,14 +84,14 @@ func (w Window) drawBar(palette theme.Palette) Block {
 		style = style.Bold(true)
 	}
 	return Row(0,
-		Text(w.frameStyle(palette).Render("▌")),
+		left,
 		Block{
 			Text:    style.Render(fit(title, titleWidth)),
 			Targets: []Target{{ID: TitleBar, Area: image.Rect(0, 0, titleWidth, 1)}},
 		},
 		controls,
 		Text(style.Render(strings.Repeat(" ", padding))),
-		Text(w.frameStyle(palette).Render("▐")),
+		right,
 	)
 }
 
@@ -132,18 +121,17 @@ func (w Window) drawControls(palette theme.Palette) Block {
 	)
 }
 
-func (w Window) drawBody(palette theme.Palette, content Block) Block {
+func (w Window) drawBody(palette theme.Palette, frame frame, content Block) Block {
 	size := w.ContentSize()
 	inside := image.Pt(max(0, w.Size.X-2*frameWidth), size.Y)
 	padded := indent(content.Text, padding)
-	side := strings.TrimSuffix(strings.Repeat("▌\n", size.Y), "\n")
-	otherSide := strings.ReplaceAll(side, "▌", "▐")
+	left, right := frame.sides(size.Y)
 	return Row(0,
-		Text(w.frameStyle(palette).Render(side)),
+		left,
 		Block{
 			Text:    paint(padded, inside, palette.Text, palette.Panel),
 			Targets: content.targetsMovedBy(image.Pt(padding, 0)),
 		},
-		Text(w.frameStyle(palette).Render(otherSide)),
+		right,
 	)
 }

@@ -48,10 +48,10 @@ func TestWindowKeepsItsSize(t *testing.T) {
 func TestWindowControlsAreOnTheRight(t *testing.T) {
 	window := Window{Title: "elo", Size: image.Pt(30, 6)}.Draw(palette, Text(""))
 	bar := strings.Split(plain(window), "\n")[1]
-	if !strings.HasSuffix(bar, " -  +  x  ▐") {
+	if !strings.HasSuffix(bar, " -  +  x  ▀▀▀▀") {
 		t.Errorf("title bar = %q", bar)
 	}
-	for x, want := range map[int]string{3: TitleBar, 20: MinimizeButton, 23: MaximizeButton, 26: CloseButton} {
+	for x, want := range map[int]string{6: TitleBar, 17: MinimizeButton, 20: MaximizeButton, 23: CloseButton} {
 		if target, _ := window.TargetAt(image.Pt(x, 1)); target.ID != want {
 			t.Errorf("target at %d = %q, want %q", x, target.ID, want)
 		}

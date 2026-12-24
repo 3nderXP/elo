@@ -19,6 +19,14 @@ installed program.
 `elo` without arguments opens the application in a terminal. The first run opens the setup
 guide.
 
+## Frame of the windows
+
+`internal/tui/widget/frame.go` draws it after `assets/branding/banner-frame.png`: thin stone
+with a dark outline, held by corners of wood. The corners are larger than the stone and
+carved, with light from above and from the left, which gives depth. Windows with fewer
+than 32 rows have thinner stone below, and very narrow ones have no corners. Each theme
+has its own wood.
+
 ## Any terminal
 
 - Everything works with the keyboard alone. The focus has a symbol besides its color, for

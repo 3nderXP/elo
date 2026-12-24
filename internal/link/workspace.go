@@ -12,6 +12,7 @@ import (
 type workspace struct {
 	home      storage.Home
 	minecraft string
+	active    instance.Name
 	files     Files
 	records   *records
 }

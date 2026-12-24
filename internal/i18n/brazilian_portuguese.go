@@ -523,6 +523,7 @@ modificado nunca é tocado.`,
 			RealDirectory:    "pasta real",
 			Unmanaged:        "não gerenciado",
 			Rewritten:        "salvo pelo jogo",
+			Shared:           "compartilhado até a próxima troca",
 		},
 	},
 	Interface: InterfaceMessages{

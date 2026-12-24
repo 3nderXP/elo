@@ -155,13 +155,17 @@ Every instance is a directory with its own files:
 ├── resourcepacks/
 ├── shaderpacks/
 ├── config/
-└── saves/
+├── saves/
+├── options.txt
+└── servers.dat
 ```
 
-When an instance is active, Elo uses symbolic links to show these folders inside
-`.minecraft`. By default, the folders that were there are backed up first. Switching
-instances changes the links, and deactivating removes them and restores the original
-folders.
+Settings, keys, and the server list belong to each instance: a new one starts with a copy
+of the ones in use.
+
+When an instance is active, Elo uses symbolic links to show these files inside
+`.minecraft`. By default, what was there is backed up first. Switching instances changes the
+links, and deactivating removes them and restores the originals.
 
 ## Command reference
 

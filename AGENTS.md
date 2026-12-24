@@ -106,7 +106,7 @@ git diff --check
 ~/.elo/
 ├── config.conf          # MINECRAFT_PATH, ACTIVE_INSTANCE, etc.
 ├── state.conf           # LINKED_*, ORIGINAL_*
-├── instances/<name>/    # mods, resourcepacks, shaderpacks, config, saves, instance.conf, addons.conf
+├── instances/<name>/    # mods, resourcepacks, shaderpacks, config, saves, options.txt, servers.dat, instance.conf, addons.conf
 ├── cache/addons/        # integrity (not blobs)
 └── backups/original/    # at-most-once, never overwritten
 ```

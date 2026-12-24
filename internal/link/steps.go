@@ -11,7 +11,9 @@ import (
 type step int
 
 const (
-	removeLink step = iota
+	copyToActive step = iota
+	copyToSelected
+	removeLink
 	keepPrevious
 	collectFile
 	forgetLink
@@ -145,12 +147,16 @@ func restoreBackupSteps(at location) ([]step, error) {
 // run executes a step. The name is the instance that recordLink and createLink use.
 func (w workspace) run(next step, at location, name instance.Name) error {
 	switch next {
+	case copyToActive:
+		return w.files.Copy(at.place, w.source(w.active, at.path))
+	case copyToSelected:
+		return w.files.Copy(at.place, w.source(name, at.path))
 	case removeLink:
 		return w.files.Unlink(at.place)
 	case keepPrevious:
 		return w.keepPrevious(w.source(at.instance, at.path))
 	case collectFile:
-		return w.move(at.place, w.source(at.instance, at.path))
+		return w.collect(at)
 	case forgetLink:
 		return w.records.forgetInstance(at.path)
 	case recordAbsent:
@@ -182,10 +188,10 @@ func (w workspace) keepPrevious(path string) error {
 	if err != nil || !found {
 		return err
 	}
-	if err := w.files.Delete(path + previousSuffix); err != nil {
+	if err := w.files.Delete(path + instance.PreviousSuffix); err != nil {
 		return err
 	}
-	return w.files.Move(path, path+previousSuffix)
+	return w.files.Move(path, path+instance.PreviousSuffix)
 }
 
 func (w workspace) link(at location, name instance.Name) error {

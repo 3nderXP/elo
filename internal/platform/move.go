@@ -65,6 +65,23 @@ func moveByCopying(source, destination string) error {
 	return discard(aside)
 }
 
+// Copy gives the copy its name only when it is complete. It never overwrites, and copies
+// what a link leads to.
+func (Files) Copy(source, destination string) error {
+	real, err := filepath.EvalSymlinks(source)
+	if err != nil {
+		return err
+	}
+	copied := beside(destination, copyPrefix)
+	if err := makeCopy(real, copied); err != nil {
+		return errors.Join(err, os.RemoveAll(copied))
+	}
+	if err := publish(copied, destination); err != nil {
+		return errors.Join(err, os.RemoveAll(copied))
+	}
+	return nil
+}
+
 // SettleMove finishes or undoes a move between disks that was interrupted, and
 // deletes what it left behind.
 func (Files) SettleMove(source, destination string) error {

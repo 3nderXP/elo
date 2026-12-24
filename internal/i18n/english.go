@@ -522,6 +522,7 @@ changes. A modified file is never touched.`,
 			RealDirectory:    "real directory",
 			Unmanaged:        "unmanaged",
 			Rewritten:        "saved by the game",
+			Shared:           "shared until the next switch",
 		},
 	},
 	Interface: InterfaceMessages{

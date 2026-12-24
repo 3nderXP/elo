@@ -19,6 +19,8 @@ const (
 	RealDirectory
 	// Rewritten files return to the instance the next time that Elo changes the links.
 	Rewritten
+	// Shared game files are not of any instance until Elo changes the links.
+	Shared
 )
 
 type Status struct {
@@ -54,17 +56,20 @@ func (m Manager) Status() (Status, error) {
 	if err != nil {
 		return Status{}, err
 	}
-	status := Status{Minecraft: current.workspace.minecraft, Active: current.active}
+	status := Status{Minecraft: current.workspace.minecraft, Active: current.workspace.active}
 	for _, path := range selected.paths {
 		at, err := current.workspace.inspect(path)
 		if err != nil {
 			return Status{}, err
 		}
+		if at.isAbsentGameFile() {
+			continue
+		}
 		status.Paths = append(status.Paths, PathStatus{
 			Path:     path,
 			Instance: at.instance,
 			Original: at.original,
-			State:    at.state(current.active),
+			State:    at.state(current.workspace.active),
 		})
 	}
 	return status, nil
@@ -93,6 +98,9 @@ func (l location) state(active instance.Name) State {
 }
 
 func (l location) unmanagedState() State {
+	if l.isGameFile() && l.occupant == realFiles {
+		return Shared
+	}
 	switch l.occupant {
 	case foreignLink:
 		return ExternalLink

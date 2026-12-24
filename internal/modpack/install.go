@@ -60,6 +60,9 @@ func (i Installation) checkFree() error {
 	directory := i.manager.home.InstanceDirectory(string(i.Name))
 	var taken []string
 	for _, path := range i.Pack.paths() {
+		if instance.IsGameFile(path) {
+			continue
+		}
 		_, err := os.Lstat(filepath.Join(directory, filepath.FromSlash(path)))
 		if err == nil {
 			taken = append(taken, path)
@@ -132,6 +135,10 @@ func (i Installation) publishInto(staging string) error {
 	if err != nil {
 		return err
 	}
+	bringBack, err := i.settleGameFiles(staging, directory, current.IsEmpty)
+	if err != nil {
+		return errors.Join(err, bringBack())
+	}
 	moved, err := i.moveFiles(staging, directory)
 	if err == nil {
 		err = addon.Register(directory, i.Pack.records(i.manager.host))
@@ -140,7 +147,7 @@ func (i Installation) publishInto(staging string) error {
 		err = i.manager.library.AddModpack(i.Name, i.imported(), current.IsEmpty)
 	}
 	if err != nil {
-		return errors.Join(err, removeAll(moved), restore())
+		return errors.Join(err, removeAll(moved), bringBack(), restore())
 	}
 	return nil
 }

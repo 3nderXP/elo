@@ -30,9 +30,9 @@ func TestActivateSwitchAndReset(t *testing.T) {
 
 	w.must(w.activate("beta", link.Backup))
 	w.requireActive("beta")
-	// beta has no options.txt, so the one of the user comes back.
-	if got := readFile(t, w.inMinecraft("options.txt")); got != "original options" {
-		t.Errorf("options.txt = %q, want the original", got)
+	// beta has no options.txt, so it starts with the one in use.
+	if got := readFile(t, w.inMinecraft("options.txt")); got != "alpha options" {
+		t.Errorf("options.txt = %q, want a copy of the one in use", got)
 	}
 
 	w.must(w.reset())
@@ -53,7 +53,7 @@ func TestReplaceDeletesOnlyWhatItAnnounces(t *testing.T) {
 	w := newWorld(t)
 	activation, err := w.manager().PlanActivation("beta", link.Replace)
 	w.must(err)
-	want := []string{w.inMinecraft("mods"), w.inMinecraft("saves")}
+	want := []string{w.inMinecraft("mods"), w.inMinecraft("saves"), w.inMinecraft("options.txt")}
 	if got := activation.Deletes(); !slices.Equal(got, want) {
 		t.Errorf("announced %v, want %v", got, want)
 	}
@@ -61,6 +61,7 @@ func TestReplaceDeletesOnlyWhatItAnnounces(t *testing.T) {
 	w.must(w.reset())
 	delete(w.original, filepath.Join("mods", "original.jar"))
 	delete(w.original, filepath.Join("saves", "World", "level.dat"))
+	delete(w.original, "options.txt")
 	w.requireOriginal()
 }
 

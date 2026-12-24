@@ -320,6 +320,7 @@ type StateMessages struct {
 	RealDirectory    string
 	Unmanaged        string
 	Rewritten        string
+	Shared           string
 }
 
 // TipMessages explain what is not clear by its name alone.

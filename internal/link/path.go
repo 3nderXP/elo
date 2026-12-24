@@ -6,10 +6,7 @@ import (
 	"strings"
 )
 
-const (
-	backupSuffix   = ".bak"
-	previousSuffix = ".previous"
-)
+const backupSuffix = ".bak"
 
 // Path is a managed file or directory, relative to .minecraft, with slashes on
 // every system.

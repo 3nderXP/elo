@@ -30,10 +30,12 @@ type Core struct {
 type operations struct {
 	core Core
 	text i18n.Messages
+	work *work
 }
 
 type (
 	loaded struct {
+		request        int
 		instances      []listedInstance
 		libraryProblem error
 		status         link.Status
@@ -68,17 +70,20 @@ type (
 		notice  string
 		created instance.Name
 	}
-	failed struct{ problem error }
+	failed struct {
+		problem error
+		advice  string
+	}
 )
 
 // load reads everything that the windows show, with the addons of one instance.
-func (o operations) load(opened, selected instance.Name) tea.Cmd {
+func (o operations) load(request int, opened, selected instance.Name) tea.Cmd {
 	return func() tea.Msg {
 		instances, err := o.core.Library.List()
 		if _, missing := errors.AsType[settings.NotInitializedError](err); missing {
 			return setupNeeded{}
 		}
-		data := loaded{libraryProblem: err, selected: selected}
+		data := loaded{request: request, libraryProblem: err, selected: selected}
 		for _, found := range instances {
 			listed := listedInstance{Instance: found, contents: o.core.Library.Contents(found.Name)}
 			data.instances = append(data.instances, listed)

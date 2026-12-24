@@ -18,8 +18,9 @@ type lastClick struct {
 }
 
 func (a *App) press(key tea.KeyPressMsg) tea.Cmd {
+	// Always available. What is running is cancelled, and deletes its unfinished files.
 	if key.String() == "ctrl+c" {
-		return a.leave()
+		return tea.Quit
 	}
 	if a.working {
 		a.pressWhileWorking(key.String())
@@ -38,23 +39,9 @@ func (a *App) press(key tea.KeyPressMsg) tea.Cmd {
 	return a.pressInFocused(key.String())
 }
 
-// leave is always available. Work that can be cancelled ends first, so it deletes its
-// unfinished files; the rest can be interrupted and continued. Asking again does not wait.
-func (a *App) leave() tea.Cmd {
-	if a.progress != nil && !a.leaving {
-		a.leaving = true
-		a.progress.cancel()
-		return nil
-	}
-	if open, isQuestion := a.overlay.(*question); isQuestion && open.dismiss != nil {
-		return tea.Sequence(open.dismiss, tea.Quit)
-	}
-	return tea.Quit
-}
-
 func (a *App) pressWhileWorking(key string) {
-	if a.progress != nil && (key == "esc" || key == "enter") {
-		a.progress.cancel()
+	if key == "esc" || (key == "enter" && a.progress != nil) {
+		a.run.work.cancel()
 	}
 }
 
@@ -120,7 +107,8 @@ func (a *App) passToOverlay(message tea.Msg) tea.Cmd {
 	return nil
 }
 
-func (a *App) scroll(button tea.MouseButton) tea.Cmd {
+// scroll moves the rows under the mouse, even when another area has the focus.
+func (a *App) scroll(button tea.MouseButton, point image.Point) tea.Cmd {
 	keys := map[tea.MouseButton]string{tea.MouseWheelUp: "up", tea.MouseWheelDown: "down"}
 	key, vertical := keys[button]
 	if !vertical || a.working {
@@ -131,6 +119,10 @@ func (a *App) scroll(button tea.MouseButton) tea.Cmd {
 	}
 	if a.overlay != nil {
 		return nil
+	}
+	focused, isDivided := a.panels[a.desktop.Focused()].(divided)
+	if target, hit := a.desktop.Find(a.look.palette(), areaTarget, point); hit && isDivided {
+		focused.focus(target.Index)
 	}
 	return a.pressInFocused(key)
 }
@@ -178,7 +170,7 @@ func (a *App) clickWhileWorking(point image.Point) {
 	}
 	block, area := a.drawProgress()
 	if target, hit := block.TargetAt(point.Sub(area.Min)); hit && target.ID != widget.TitleBar {
-		a.progress.cancel()
+		a.run.work.cancel()
 	}
 }
 

@@ -522,6 +522,7 @@ a janela e as bordas para redimensionar.`,
 
 		ConfirmAdoption: "Deixar o Elo gerenciar este arquivo? Ele continua onde está.",
 		ModifiedWarning: "Este arquivo foi modificado. O Elo não consegue recuperar suas mudanças.",
+		OnlyCopyWarning: "O Elo não consegue baixar este arquivo de novo.",
 
 		PathField:        "Caminho do arquivo .mrpack",
 		NewVersionField:  "Nova versão do Minecraft",

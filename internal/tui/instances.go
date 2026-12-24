@@ -198,6 +198,7 @@ func (p *instancesPanel) doubleClick(target widget.Target) response {
 	if target.ID != instanceList {
 		return response{}
 	}
+	p.cursor.MoveTo(target.Index, len(p.instances), len(p.instances))
 	return p.choose(openButton)
 }
 

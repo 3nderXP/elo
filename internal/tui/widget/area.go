@@ -11,6 +11,9 @@ import (
 
 // Area is a part of a window with its own title. Its size includes the border.
 type Area struct {
+	// ID and Index identify the whole area to the mouse, below its content.
+	ID      string
+	Index   int
 	Title   string
 	Size    image.Point
 	Focused bool
@@ -51,10 +54,11 @@ func (a Area) Draw(palette theme.Palette, content Block) Block {
 		}
 		lines[i] = border.Render("│") + " " + fit(line, size.X) + " " + border.Render("│")
 	}
-	return Block{
-		Text:    strings.Join(append(append([]string{above}, lines...), below), "\n"),
-		Targets: content.targetsInside(size, image.Pt(areaSides/2, 1)),
+	targets := content.targetsInside(size, image.Pt(areaSides/2, 1))
+	if a.ID != "" {
+		targets = append([]Target{{ID: a.ID, Index: a.Index, Area: image.Rectangle{Max: a.Size}}}, targets...)
 	}
+	return Block{Text: strings.Join(append(append([]string{above}, lines...), below), "\n"), Targets: targets}
 }
 
 // targetsInside leaves out what was cut, so nothing invisible reacts to the mouse.

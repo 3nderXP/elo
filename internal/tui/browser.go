@@ -57,6 +57,7 @@ type browserPanel struct {
 	area      int
 
 	requested addon.Search
+	requests  int // only the answer of the last one counts
 	loading   bool
 	problem   string
 	results   []addon.Result
@@ -89,6 +90,7 @@ func (p *browserPanel) show(data loaded) {
 		p.target.options = append(p.target.options, string(name))
 	}
 	p.chooseTarget(chosen)
+	p.focusButton(p.button)
 }
 
 func (p *browserPanel) targetName() instance.Name {
@@ -121,22 +123,28 @@ func (p *browserPanel) search() tea.Cmd {
 }
 
 func (p *browserPanel) request(search addon.Search) tea.Cmd {
+	p.requests++
 	p.requested, p.loading = search, true
-	return p.run.search(search)
+	return p.run.search(p.requests, search)
 }
 
-// receive ignores the answer of an older search.
-func (p *browserPanel) receive(answer found) {
-	if answer.search != p.requested {
-		return
+// receive returns a problem that would hide results if it were shown in their place.
+func (p *browserPanel) receive(answer found) (problem string) {
+	if answer.request != p.requests {
+		return ""
 	}
-	p.loading = false
-	if answer.problem != nil {
-		p.problem = explain.Error(answer.problem, p.text)
-		return
+	p.loading, p.problem = false, ""
+	if answer.problem == nil {
+		p.results = append(p.results, answer.page.Results...)
+		p.total = answer.page.Total
+		return ""
 	}
-	p.results = append(p.results, answer.page.Results...)
-	p.total = answer.page.Total
+	problem = explain.Error(answer.problem, p.text)
+	if len(p.results) > 0 {
+		return problem
+	}
+	p.problem = problem
+	return ""
 }
 
 func (p *browserPanel) nextPage() tea.Cmd {
@@ -221,7 +229,10 @@ func (p *browserPanel) drawFilter(palette theme.Palette, index int, filter field
 
 func (p *browserPanel) drawResults(palette theme.Palette, size image.Point, focused, withButtons bool) widget.Block {
 	focused = focused && p.area == resultsArea
-	area := widget.Area{Title: p.text.Browser.Results(len(p.results), p.total), Size: size, Focused: focused}
+	area := widget.Area{
+		ID: areaTarget, Index: resultsArea,
+		Title: p.text.Browser.Results(len(p.results), p.total), Size: size, Focused: focused,
+	}
 	space := area.ContentSize()
 	if notice, style := p.notice(palette); notice != "" {
 		return area.Draw(palette, widget.Text(style.Width(space.X).Render(notice)))
@@ -347,6 +358,9 @@ func (p *browserPanel) click(target widget.Target) response {
 			return response{effect: p.change("right")}
 		}
 		return response{}
+	case areaTarget:
+		p.focus(target.Index)
+		return response{}
 	case resultList:
 		p.focus(resultsArea)
 		p.cursor.MoveTo(target.Index, len(p.results), len(p.results))
@@ -357,10 +371,14 @@ func (p *browserPanel) click(target widget.Target) response {
 
 // doubleClick on a result does what its first button does.
 func (p *browserPanel) doubleClick(target widget.Target) response {
-	if buttons := p.buttons(); target.ID == resultList && len(buttons) > 0 {
+	if target.ID != resultList {
+		return response{}
+	}
+	selection := p.click(target)
+	if buttons := p.buttons(); len(buttons) > 0 {
 		return p.choose(buttons[0].ID)
 	}
-	return response{}
+	return selection
 }
 
 func (p *browserPanel) choose(button string) response {
@@ -374,7 +392,7 @@ func (p *browserPanel) choose(button string) response {
 	case importButton:
 		return response{overlay: newImportForm(p.text, p.run, selected)}
 	case addModpackButton:
-		return response{operation: p.run.addPack(p.targetName(), packSource{project: selected.ID})}
+		return response{operation: p.run.addPack(p.targetName(), packSource{project: selected.ID, name: selected.Name})}
 	}
 	return response{}
 }

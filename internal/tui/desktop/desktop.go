@@ -238,6 +238,16 @@ func (d *Desktop) Click(palette theme.Palette, point image.Point, double bool) (
 	return widget.Target{}, false
 }
 
+// Find returns a target of the focused window at a point, even one below others.
+func (d *Desktop) Find(palette theme.Palette, id string, point image.Point) (widget.Target, bool) {
+	window := d.find(d.Focused())
+	if window == nil {
+		return widget.Target{}, false
+	}
+	block, area := d.draw(palette, window, false)
+	return block.Find(id, point.Sub(area.Min))
+}
+
 func (d *Desktop) control(target string) (handled bool) {
 	actions := map[string]func(){
 		widget.MinimizeButton: d.Minimize,

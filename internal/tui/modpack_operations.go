@@ -19,19 +19,40 @@ import (
 type packSource struct {
 	file    string
 	project string
+	name    string // of the project
 }
 
-func (o operations) openPack(source packSource, target instance.Name) (pack modpack.Pack, discard func(), err error) {
+type packOpening struct {
+	source packSource
+	target instance.Name
+	plan   func(modpack.Pack) (modpack.Installation, error)
+}
+
+// openPack downloads the modpack if needed, and asks whether to install it.
+func (o operations) openPack(ctx context.Context, opening packOpening, report func(addon.Progress)) tea.Msg {
+	pack, discard, err := o.readPack(ctx, opening, report)
+	o.work.discard = discard
+	if err != nil {
+		discard()
+		return failed{problem: err}
+	}
+	planned, err := opening.plan(pack)
+	return o.askToInstall(planned, discard, err)
+}
+
+func (o operations) readPack(ctx context.Context, opening packOpening, report func(addon.Progress)) (pack modpack.Pack, discard func(), err error) {
+	source := opening.source
 	if source.file != "" {
 		pack, err = o.core.Modpacks.Open(source.file)
 		return pack, func() {}, err
 	}
-	return o.core.Modpacks.Fetch(context.Background(), modpack.Order{Modpack: source.project, Instance: target})
+	report(addon.Progress{Name: source.name, Total: 1})
+	return o.core.Modpacks.Fetch(ctx, modpack.Order{Modpack: source.project, Instance: opening.target})
 }
 
 // importPack creates an instance from a modpack.
 func (o operations) importPack(nameText string, source packSource) tea.Cmd {
-	return func() tea.Msg {
+	return o.work.watch(func(ctx context.Context, report func(addon.Progress)) tea.Msg {
 		name, err := instance.ParseName(nameText)
 		if err != nil {
 			return failed{problem: err}
@@ -40,27 +61,19 @@ func (o operations) importPack(nameText string, source packSource) tea.Cmd {
 		if err := o.core.Library.CheckAvailable(name); err != nil {
 			return failed{problem: err}
 		}
-		pack, discard, err := o.openPack(source, "")
-		if err != nil {
-			discard()
-			return failed{problem: err}
-		}
-		planned, err := o.core.Modpacks.PlanImport(name, pack)
-		return o.askToInstall(planned, discard, err)
-	}
+		plan := func(pack modpack.Pack) (modpack.Installation, error) { return o.core.Modpacks.PlanImport(name, pack) }
+		return o.openPack(ctx, packOpening{source: source, plan: plan}, report)
+	})
 }
 
 // addPack installs a modpack in an existing instance.
 func (o operations) addPack(name instance.Name, source packSource) tea.Cmd {
-	return func() tea.Msg {
-		pack, discard, err := o.openPack(source, name)
-		if err != nil {
-			discard()
-			return failed{problem: err}
+	return o.work.watch(func(ctx context.Context, report func(addon.Progress)) tea.Msg {
+		plan := func(pack modpack.Pack) (modpack.Installation, error) {
+			return o.core.Modpacks.PlanInstallation(name, pack)
 		}
-		planned, err := o.core.Modpacks.PlanInstallation(name, pack)
-		return o.askToInstall(planned, discard, err)
-	}
+		return o.openPack(ctx, packOpening{source: source, target: name, plan: plan}, report)
+	})
 }
 
 func (o operations) askToInstall(planned modpack.Installation, discard func(), err error) tea.Msg {
@@ -73,7 +86,7 @@ func (o operations) askToInstall(planned modpack.Installation, discard func(), e
 		question: o.describePack(planned),
 		accept:   o.text.Browser.Install,
 		dismiss:  func() tea.Msg { discard(); return nil },
-		apply: watch(func(ctx context.Context, report func(addon.Progress)) tea.Msg {
+		apply: o.work.watch(func(ctx context.Context, report func(addon.Progress)) tea.Msg {
 			defer discard()
 			if err := planned.Apply(ctx, report); err != nil {
 				return failed{problem: err}
@@ -124,7 +137,7 @@ const (
 
 func (o operations) changeVersion(name instance.Name, version instance.MinecraftVersion, policy addonPolicy) tea.Cmd {
 	return func() tea.Msg {
-		planned, err := o.core.Addons.PlanMigration(context.Background(), name, version)
+		planned, err := o.core.Addons.PlanMigration(o.work.context, name, version)
 		if err != nil {
 			return failed{problem: err}
 		}
@@ -141,7 +154,7 @@ func (o operations) changeVersion(name instance.Name, version instance.Minecraft
 				text.OnlyVersionChanged(string(version))),
 		}
 		if policy != keepAddons {
-			question.question = o.describeMigration(planned) + "\n\n" + question.question
+			question.question = strings.Join([]string{o.describeMigration(planned), question.question, o.confirmMigration(planned, policy)}, "\n\n")
 			question.destructive = policy == migrateAndRemove
 			question.apply = o.migrate(planned, policy == migrateAndRemove)
 		}
@@ -149,9 +162,20 @@ func (o operations) changeVersion(name instance.Name, version instance.Minecraft
 	}
 }
 
+func (o operations) confirmMigration(planned addon.Migration, policy addonPolicy) string {
+	text, name, version := o.text.Migration, string(planned.Instance), string(planned.To)
+	if policy == migrateAndRemove && slices.ContainsFunc(planned.Changes, addon.Change.IsIncompatible) {
+		return text.ConfirmMigrationAndRemoval(name, version)
+	}
+	return text.ConfirmMigration(name, version)
+}
+
 func (o operations) migrate(planned addon.Migration, removeIncompatible bool) tea.Cmd {
-	return watch(func(ctx context.Context, report func(addon.Progress)) tea.Msg {
+	return o.work.watch(func(ctx context.Context, report func(addon.Progress)) tea.Msg {
 		backup, err := planned.Apply(ctx, removeIncompatible, report)
+		if err != nil && backup != "" {
+			return failed{problem: err, advice: o.text.Errors.MigrationFailed(backup)}
+		}
 		if err != nil {
 			return failed{problem: err}
 		}

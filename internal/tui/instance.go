@@ -67,9 +67,19 @@ func (p *instancePanel) show(data loaded) {
 	if data.opened.Name != p.opened.Name {
 		p.area, p.actions, p.addons, p.button = actionsArea, widget.Cursor{}, widget.Cursor{}, 0
 	}
+	selected, _ := p.selected()
 	p.opened = data.opened
+	row := slices.IndexFunc(p.opened.addons, func(found addon.Installed) bool { return found.File == selected.File })
+	if row >= 0 {
+		p.addons.MoveTo(row, len(p.opened.addons), len(p.opened.addons))
+	}
 	p.moveAddons(0)
 }
+
+// clear makes sure that nothing acts on the last instance while another loads.
+func (p *instancePanel) clear() { p.opened = openedInstance{} }
+
+func (p *instancePanel) focus(area int) { p.area = area }
 
 // advance moves the focus to the next area, and tells whether there was one.
 func (p *instancePanel) advance() bool {
@@ -79,6 +89,9 @@ func (p *instancePanel) advance() bool {
 
 func (p *instancePanel) actionsOfInstance() []action {
 	text, name := p.text, p.opened.Name
+	if name == "" {
+		return nil
+	}
 	operation := func(work tea.Cmd) func() response {
 		return func() response { return response{operation: work} }
 	}
@@ -171,7 +184,7 @@ func (p *instancePanel) drawFacts(palette theme.Palette, size image.Point) widge
 
 func (p *instancePanel) drawActions(palette theme.Palette, size image.Point, focused bool) widget.Block {
 	focused = focused && p.area == actionsArea
-	area := widget.Area{Title: p.text.Workshop.Actions, Size: size, Focused: focused}
+	area := widget.Area{ID: areaTarget, Index: actionsArea, Title: p.text.Workshop.Actions, Size: size, Focused: focused}
 	actions := p.actionsOfInstance()
 	list := widget.List{ID: actionList}
 	for _, action := range actions {
@@ -185,7 +198,7 @@ func (p *instancePanel) drawActions(palette theme.Palette, size image.Point, foc
 func (p *instancePanel) drawAddons(palette theme.Palette, size image.Point, focused bool) widget.Block {
 	focused = focused && p.area == addonsArea
 	title := p.text.Workshop.Addons(len(p.opened.addons))
-	area := widget.Area{Title: title, Size: size, Focused: focused}
+	area := widget.Area{ID: areaTarget, Index: addonsArea, Title: title, Size: size, Focused: focused}
 	space := area.ContentSize()
 	if p.opened.problem != nil {
 		problem := explain.Error(p.opened.problem, p.text)
@@ -252,8 +265,8 @@ func (p *instancePanel) press(key string) response {
 		if vertical {
 			p.actions.MoveBy(rows, len(p.actionsOfInstance()), len(p.actionsOfInstance()))
 		}
-		if key == "enter" {
-			return p.actionsOfInstance()[p.actions.Position()].choose()
+		if actions := p.actionsOfInstance(); key == "enter" && len(actions) > 0 {
+			return actions[p.actions.Position()].choose()
 		}
 		return response{}
 	}
@@ -290,6 +303,9 @@ func (p *instancePanel) focusButton(position int) {
 
 func (p *instancePanel) click(target widget.Target) response {
 	switch target.ID {
+	case areaTarget:
+		p.focus(target.Index)
+		return response{}
 	case actionList:
 		p.area = actionsArea
 		p.actions.MoveTo(target.Index, len(p.actionsOfInstance()), len(p.actionsOfInstance()))

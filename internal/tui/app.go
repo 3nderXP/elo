@@ -7,7 +7,10 @@ import (
 	"context"
 	"errors"
 	"image"
+	"os/signal"
+	"slices"
 	"strings"
+	"syscall"
 
 	"charm.land/bubbles/v2/spinner"
 	tea "charm.land/bubbletea/v2"
@@ -40,7 +43,10 @@ type App struct {
 	desktop *desktop.Desktop
 	panels  map[string]panel
 	browser *browserPanel
+	opening *instancePanel
 	data    loaded
+	loads   int           // only the answer of the last one counts
+	created instance.Name // selected when the next answer arrives
 	opened  instance.Name // shown in the window of an instance
 
 	overlay       overlay
@@ -51,19 +57,19 @@ type App struct {
 	spinner   spinner.Model
 	working   bool
 	progress  *progressed // of the operation that is running, if it tells
-	leaving   bool        // after the operation that is running
 	animating bool
 	lastClick lastClick
 }
 
 func New(options Options) *App {
-	run := operations{core: options.Core, text: options.Messages}
+	run := operations{core: options.Core, text: options.Messages, work: newWork()}
 	a := &App{options: options, run: run, look: newLook(), spinner: spinner.New(spinner.WithSpinner(spinner.MiniDot))}
 	a.home = a.newHome()
 	a.browser = newBrowserPanel(options.Messages, run)
+	a.opening = newInstancePanel(options.Messages, run)
 	a.panels = map[string]panel{
 		instancesWindow: newInstancesPanel(options.Messages, run),
-		instanceWindow:  newInstancePanel(options.Messages, run),
+		instanceWindow:  a.opening,
 		browserWindow:   a.browser,
 		statusWindow:    newStatusPanel(options.Messages, run),
 	}
@@ -85,9 +91,15 @@ func (a *App) titleOf(window string) string {
 	}[window]
 }
 
-// Run shows the interface until the user leaves.
+// Run shows the interface until the user leaves, or closes the terminal.
 func (a *App) Run() error {
-	_, err := tea.NewProgram(a).Run()
+	program := tea.NewProgram(a)
+	hungUp, stop := signal.NotifyContext(context.Background(), syscall.SIGHUP)
+	defer stop()
+	forget := context.AfterFunc(hungUp, program.Quit)
+	defer forget()
+	_, err := program.Run()
+	a.run.work.end()
 	return err
 }
 
@@ -125,9 +137,15 @@ func (a *App) openWindow(window string) response {
 	return response{effect: a.load()}
 }
 
-func (a *App) load() tea.Cmd { return a.run.load(a.opened, "") }
+func (a *App) load() tea.Cmd {
+	a.loads++
+	return a.run.load(a.loads, a.opened, a.created)
+}
 
 func (a *App) openInstance(name instance.Name) tea.Cmd {
+	if name != a.opened {
+		a.opening.clear()
+	}
 	a.opened = name
 	a.desktop.Rename(instanceWindow, string(name))
 	return a.openWindow(instanceWindow).effect
@@ -188,7 +206,7 @@ func (a *App) handle(message tea.Msg) tea.Cmd {
 	case tea.MouseReleaseMsg:
 		a.desktop.Drop()
 	case tea.MouseWheelMsg:
-		return a.scroll(message.Button)
+		return a.scroll(message.Button, image.Pt(message.X, message.Y))
 	case frame:
 		a.step(message)
 	case spinner.TickMsg:
@@ -204,13 +222,17 @@ func (a *App) receive(message tea.Msg) tea.Cmd {
 	text := a.options.Messages.Interface
 	switch message := message.(type) {
 	case loaded:
-		a.show(message)
+		if message.request == a.loads {
+			a.show(message)
+		}
 	case instanceChosen:
 		return a.openInstance(message.name)
 	case browseRequested:
 		return a.openBrowser(message.target)
 	case found:
-		a.browser.receive(message)
+		if problem := a.browser.receive(message); problem != "" {
+			a.notify(&widget.Toast{Title: "elo", Heading: text.Problem, Message: problem})
+		}
 	case progressed:
 		a.progress = &message
 		return message.next
@@ -222,17 +244,14 @@ func (a *App) receive(message tea.Msg) tea.Cmd {
 		// What comes before a question may have changed something.
 		return a.load()
 	case finished:
-		if a.stopWorking(); a.leaving {
-			return tea.Quit
-		}
+		a.stopWorking()
 		a.overlay = nil
 		a.notify(&widget.Toast{Title: "elo", Heading: text.Done, Message: message.notice})
-		return a.run.load(a.opened, message.created)
+		a.created = message.created
+		return a.load()
 	case failed:
-		if a.stopWorking(); a.leaving {
-			return tea.Quit
-		}
-		a.showProblem(message.problem)
+		a.stopWorking()
+		a.showProblem(message)
 		return a.reload()
 	default:
 		return a.passToOverlay(message)
@@ -241,7 +260,7 @@ func (a *App) receive(message tea.Msg) tea.Cmd {
 }
 
 func (a *App) show(data loaded) {
-	a.data = data
+	a.data, a.created = data, ""
 	for _, panel := range a.panels {
 		panel.show(data)
 	}
@@ -253,15 +272,20 @@ func (a *App) show(data loaded) {
 
 func (a *App) stopWorking() { a.working, a.progress = false, nil }
 
-func (a *App) showProblem(err error) {
-	if errors.Is(err, context.Canceled) {
+func (a *App) showProblem(failure failed) {
+	separated := explain.Separate(failure.problem)
+	isMore := func(problem error) bool { return !errors.Is(problem, context.Canceled) }
+	if !slices.ContainsFunc(separated, isMore) {
 		text := a.options.Messages
 		a.notify(&widget.Toast{Title: "elo", Heading: text.Interface.Cancelled, Message: text.Errors.Interrupted})
 		return
 	}
 	var problems []string
-	for _, problem := range explain.Separate(err) {
+	for _, problem := range separated {
 		problems = append(problems, explain.Error(problem, a.options.Messages))
+	}
+	if failure.advice != "" {
+		problems = append(problems, failure.advice)
 	}
 	explained := strings.Join(problems, "\n\n")
 	if open, isForm := a.overlay.(*form); isForm {
@@ -296,5 +320,5 @@ func (a *App) follow(answer response) tea.Cmd {
 		return answer.effect
 	}
 	a.working = true
-	return tea.Batch(answer.operation, answer.effect, a.spinner.Tick)
+	return tea.Batch(a.run.work.begin(answer.operation), answer.effect, a.spinner.Tick)
 }

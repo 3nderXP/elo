@@ -521,6 +521,7 @@ and its edges to resize it.`,
 
 		ConfirmAdoption: "Let Elo manage this file? It stays where it is.",
 		ModifiedWarning: "This file was modified. Elo cannot get your changes back.",
+		OnlyCopyWarning: "Elo cannot download this file again.",
 
 		PathField:        "Path of the .mrpack file",
 		NewVersionField:  "New Minecraft version",

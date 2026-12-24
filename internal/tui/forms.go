@@ -85,7 +85,7 @@ func typedPath(text string) string {
 
 func newImportForm(text i18n.Messages, run operations, chosen addon.Result) *form {
 	return newForm(chosen.Name, text.Workshop.Continue, text.Interface.Cancel, func(values []string) tea.Cmd {
-		return run.importPack(strings.TrimSpace(values[0]), packSource{project: chosen.ID})
+		return run.importPack(strings.TrimSpace(values[0]), packSource{project: chosen.ID, name: chosen.Name})
 	}, newTextField(text.Interface.NameField, chosen.Slug))
 }
 

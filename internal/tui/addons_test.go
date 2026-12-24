@@ -30,6 +30,10 @@ type shop struct {
 	searches []addon.Query
 	// isSlow makes downloads wait until they are cancelled.
 	isSlow bool
+	// isOutdated means that nothing works with the version of an instance.
+	isOutdated bool
+	// problem is what searches answer, if any.
+	problem error
 }
 
 func newShop() *shop {
@@ -94,6 +98,9 @@ func (s *shop) publishPack(t *testing.T, files ...string) {
 
 func (s *shop) Search(_ context.Context, query addon.Query) (addon.Page, error) {
 	s.searches = append(s.searches, query)
+	if s.problem != nil {
+		return addon.Page{}, s.problem
+	}
 	var matches []addon.Result
 	for _, result := range s.projects {
 		if result.Type == query.Type && strings.Contains(result.ID, query.Text) {
@@ -113,6 +120,9 @@ func (s *shop) Project(_ context.Context, id string) (addon.Project, error) {
 }
 
 func (s *shop) CompatibleReleases(_ context.Context, project addon.Project, _ addon.Needs) ([]addon.Release, error) {
+	if s.isOutdated {
+		return nil, nil
+	}
 	return []addon.Release{s.releases[project.ID]}, nil
 }
 

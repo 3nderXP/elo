@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"cmp"
 	"context"
 	"slices"
 	"strings"
@@ -13,23 +14,23 @@ import (
 	"github.com/3nderXP/elo/internal/instance"
 )
 
-// found answers a search. The search tells which one, because a newer may be waiting.
+// found answers a search. The request tells which one, because a newer may be waiting.
 type found struct {
-	search  addon.Search
+	request int
 	page    addon.Page
 	problem error
 }
 
-func (o operations) search(search addon.Search) tea.Cmd {
+func (o operations) search(request int, search addon.Search) tea.Cmd {
 	return func() tea.Msg {
 		page, err := o.core.Addons.Search(context.Background(), search)
-		return found{search: search, page: page, problem: err}
+		return found{request: request, page: page, problem: err}
 	}
 }
 
 func (o operations) install(order addon.Order) tea.Cmd {
 	return func() tea.Msg {
-		planned, err := o.core.Addons.PlanInstallation(context.Background(), order)
+		planned, err := o.core.Addons.PlanInstallation(o.work.context, order)
 		if err != nil {
 			return failed{problem: err}
 		}
@@ -37,7 +38,7 @@ func (o operations) install(order addon.Order) tea.Cmd {
 			return failed{problem: addon.CollisionError{Files: collisions}}
 		}
 		name := planned.Steps[0].Name
-		apply := watch(func(ctx context.Context, report func(addon.Progress)) tea.Msg {
+		apply := o.work.watch(func(ctx context.Context, report func(addon.Progress)) tea.Msg {
 			if err := planned.Apply(ctx, report); err != nil {
 				return failed{problem: err}
 			}
@@ -95,8 +96,11 @@ func (o operations) planAddonRemoval(name instance.Name, chosen addon.Installed)
 
 func (o operations) removalQuestion(chosen addon.Installed, dependents []addon.Record) string {
 	question := o.text.Addons.ConfirmRemoval(chosen.Name)
-	if chosen.State == addon.Modified {
+	switch {
+	case chosen.State == addon.Modified:
 		question = o.text.Workshop.ModifiedWarning + "\n\n" + question
+	case chosen.State == addon.External, chosen.State == addon.Managed && chosen.Key.IsLocal():
+		question = o.text.Workshop.OnlyCopyWarning + "\n\n" + question
 	}
 	if len(dependents) == 0 {
 		return question
@@ -120,7 +124,7 @@ func (o operations) offerCleanup(name instance.Name, removal addon.Removal) tea.
 	if len(removal.Record.Dependencies) == 0 {
 		return removed
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), patienceAfterRemoval)
+	ctx, cancel := context.WithTimeout(o.work.context, patienceAfterRemoval)
 	defer cancel()
 	cleanup, err := o.planCleanup(ctx, name)
 	if err != nil || len(cleanup.Orphans) == 0 {
@@ -133,12 +137,12 @@ func (o operations) offerCleanup(name instance.Name, removal addon.Removal) tea.
 
 func (o operations) cleanUp(name instance.Name) tea.Cmd {
 	return func() tea.Msg {
-		cleanup, err := o.planCleanup(context.Background(), name)
+		cleanup, err := o.planCleanup(o.work.context, name)
 		if err != nil {
 			return failed{problem: err}
 		}
 		if len(cleanup.Orphans) == 0 {
-			return finished{notice: o.text.Addons.NoOrphans}
+			return finished{notice: cmp.Or(o.keptOrphans(cleanup), o.text.Addons.NoOrphans)}
 		}
 		return o.cleanupQuestion(cleanup)
 	}
@@ -151,10 +155,23 @@ func (o operations) planCleanup(ctx context.Context, name instance.Name) (addon.
 	return o.core.Addons.PlanCleanup(name)
 }
 
+// keptOrphans tells why some unused addons stay.
+func (o operations) keptOrphans(cleanup addon.Cleanup) string {
+	lines := make([]string, len(cleanup.Kept))
+	for i, reason := range cleanup.Kept {
+		lines[i] = o.text.Addons.KeptOrphan(explain.Error(reason, o.text))
+	}
+	return strings.Join(lines, "\n")
+}
+
 func (o operations) cleanupQuestion(cleanup addon.Cleanup) asked {
+	question := o.text.Addons.Orphans + "\n" + namesOf(cleanup.Orphans)
+	if kept := o.keptOrphans(cleanup); kept != "" {
+		question += "\n\n" + kept
+	}
 	return asked{
 		title:       o.text.Workshop.CleanUp,
-		question:    o.text.Addons.Orphans + "\n" + namesOf(cleanup.Orphans),
+		question:    question,
 		accept:      o.text.Interface.Remove,
 		destructive: true,
 		apply: func() tea.Msg {

@@ -22,7 +22,11 @@ type panel interface {
 // returns to the first and answers false.
 type divided interface {
 	advance() bool
+	focus(area int)
 }
+
+// areaTarget is the whole of an area, whose index tells which one.
+const areaTarget = "area"
 
 // typist is a panel that may have the focus on a text field.
 type typist interface {

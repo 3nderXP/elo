@@ -60,8 +60,11 @@ The goal is to feel like a native program, and to guide the future GUI.
   core. Each operation is a Bubble
   Tea command, so it runs outside the main loop, and answers with a message:
   `asked` waits for the user, `finished` and `failed` tell the result.
-- `watch` runs long work and delivers its progress one message at a time. Cancelling it
-  waits for the work to delete its unfinished files, even with `ctrl+c`.
+- `work` has the operation that is running. Its `watch` delivers the progress one
+  message at a time. However the program ends, `work.end` cancels the operation, waits
+  for it, and deletes unfinished files. Operations MUST use `work.context`.
+- Only the answer of the last load and of the last search counts, because a slow one
+  may arrive after a newer.
 - During an operation the interface ignores every other key and shows that it is
   working. Interrupting is safe because the core continues or undoes what
   was started.

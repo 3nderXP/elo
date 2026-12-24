@@ -290,6 +290,7 @@ type WorkshopMessages struct {
 
 	ConfirmAdoption string
 	ModifiedWarning string
+	OnlyCopyWarning string
 
 	PathField        string
 	NewVersionField  string

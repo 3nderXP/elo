@@ -40,6 +40,7 @@ type Page struct {
 
 type Result struct {
 	Project
+	Key         Key
 	Description string
 	Downloads   int
 }
@@ -49,6 +50,8 @@ type Project struct {
 	Slug string
 	Name string
 	Type Type
+	// IconAddress is empty when the project has no icon.
+	IconAddress string
 }
 
 type Release struct {

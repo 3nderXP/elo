@@ -50,6 +50,7 @@ var kinds = []addon.Type{addon.Mod, addon.ResourcePack, addon.Shader, addon.Modp
 type browserPanel struct {
 	text      i18n.Messages
 	run       operations
+	icons     *icons
 	query     *textField
 	kind      *choiceField
 	target    *choiceField // the first option is no instance
@@ -66,9 +67,10 @@ type browserPanel struct {
 	button    int
 }
 
-func newBrowserPanel(text i18n.Messages, run operations) *browserPanel {
+func newBrowserPanel(text i18n.Messages, run operations, icons *icons) *browserPanel {
 	labels := text.Browser
 	panel := &browserPanel{
+		icons:  icons,
 		text:   text,
 		run:    run,
 		query:  newTextField(description{name: labels.Search}, ""),
@@ -252,22 +254,42 @@ func (p *browserPanel) drawResults(palette theme.Palette, size image.Point, focu
 	if notice, style := p.notice(palette); notice != "" {
 		return area.Draw(palette, widget.Text(style.Width(space.X).Render(notice)))
 	}
-	list := widget.List{ID: resultList}
-	for _, result := range p.results {
-		list.Items = append(list.Items, widget.Item{Title: result.Name, Detail: compact(result.Downloads)})
-	}
 	buttons := widget.Text("")
 	if withButtons {
 		buttons = p.drawButtons(palette, widget.Flat, focused)
 		space.Y = max(0, space.Y-lipgloss.Height(buttons.Text)-1)
 	}
-	p.cursor.MoveTo(p.cursor.Position(), len(p.results), space.Y)
-	list.Cursor = p.cursor
-	content := list.Draw(palette, space, focused)
+	content := p.drawList(palette, space, focused)
 	if withButtons {
 		content = aboveButtons(content, buttons, area.ContentSize().Y)
 	}
 	return area.Draw(palette, content)
+}
+
+func (p *browserPanel) drawList(palette theme.Palette, size image.Point, focused bool) widget.Block {
+	if cards, icon, fits := p.icons.cards(resultList, size.Y, mediumIcon, smallIcon); fits {
+		return p.drawCards(palette, cards, icon, size, focused)
+	}
+	p.cursor.MoveTo(p.cursor.Position(), len(p.results), size.Y)
+	list := widget.List{ID: resultList, Cursor: p.cursor}
+	for _, result := range p.results {
+		list.Items = append(list.Items, widget.Item{Title: result.Name, Detail: compact(result.Downloads)})
+	}
+	return list.Draw(palette, size, focused)
+}
+
+func (p *browserPanel) drawCards(palette theme.Palette, cards widget.Cards, icon, size image.Point, focused bool) widget.Block {
+	p.cursor.MoveTo(p.cursor.Position(), len(p.results), cards.VisibleRows(size.Y))
+	cards.Cursor = p.cursor
+	for _, result := range p.results {
+		cards.Items = append(cards.Items, widget.Card{
+			Picture: p.icons.draw(palette, portrait{key: result.Key, kind: result.Type}, icon).Text,
+			Title:   result.Name,
+			Detail:  compact(result.Downloads),
+			Text:    result.Description,
+		})
+	}
+	return cards.Draw(palette, size, focused)
 }
 
 // notice explains why there are no results to show.
@@ -297,6 +319,9 @@ func (p *browserPanel) drawSelected(palette theme.Palette, size image.Point, foc
 		widget.Text(""),
 		widget.Text(lipgloss.NewStyle().Width(space.X).Render(selected.Description)),
 	)
+	if p.icons.areShown() && space.Y >= heightForIcon-filterHeight-largeIcon.Y {
+		content = widget.Stack(p.icons.draw(palette, portrait{key: selected.Key, kind: selected.Type}, largeIcon), widget.Text(""), content)
+	}
 	if len(p.buttons()) == 0 {
 		hint := lipgloss.NewStyle().Foreground(palette.Structure).Width(space.X).Render(p.text.Browser.ChooseTarget)
 		return area.Draw(palette, aboveButtons(content, widget.Text(hint), space.Y))

@@ -5,6 +5,7 @@ import (
 	"image"
 	"slices"
 	"strconv"
+	"strings"
 
 	"charm.land/lipgloss/v2"
 
@@ -36,14 +37,15 @@ const (
 type instancesPanel struct {
 	text      i18n.Messages
 	run       operations
+	icons     *icons
 	instances []listedInstance
 	problem   string
 	cursor    widget.Cursor
 	button    int
 }
 
-func newInstancesPanel(text i18n.Messages, run operations) *instancesPanel {
-	return &instancesPanel{text: text, run: run}
+func newInstancesPanel(text i18n.Messages, run operations, icons *icons) *instancesPanel {
+	return &instancesPanel{text: text, run: run, icons: icons}
 }
 
 func (p *instancesPanel) show(data loaded) {
@@ -131,6 +133,9 @@ func (p *instancesPanel) drawContent(palette theme.Palette, size image.Point, fo
 }
 
 func (p *instancesPanel) drawList(palette theme.Palette, size image.Point, focused bool) widget.Block {
+	if cards, icon, fits := p.icons.cards(instanceList, size.Y, mediumIcon, smallIcon); fits {
+		return p.drawCards(palette, cards, icon, size, focused)
+	}
 	// Only here is it known how many rows fit, so the scroll is settled here.
 	p.cursor.MoveTo(p.cursor.Position(), len(p.instances), size.Y)
 	list := widget.List{ID: instanceList, Cursor: p.cursor}
@@ -142,6 +147,23 @@ func (p *instancesPanel) drawList(palette theme.Palette, size image.Point, focus
 		list.Items = append(list.Items, widget.Item{Title: marker + string(listed.Name), Detail: string(listed.MinecraftVersion)})
 	}
 	return list.Draw(palette, size, focused)
+}
+
+func (p *instancesPanel) drawCards(palette theme.Palette, cards widget.Cards, icon, size image.Point, focused bool) widget.Block {
+	p.cursor.MoveTo(p.cursor.Position(), len(p.instances), cards.VisibleRows(size.Y))
+	cards.Cursor = p.cursor
+	for _, listed := range p.instances {
+		card := widget.Card{
+			Picture: p.icons.draw(palette, portraitOf(listed.Instance), icon).Text,
+			Title:   string(listed.Name),
+			Text:    strings.TrimSpace(string(listed.MinecraftVersion) + " " + string(listed.Loader)),
+		}
+		if listed.Active {
+			card.Detail = "●"
+		}
+		cards.Items = append(cards.Items, card)
+	}
+	return cards.Draw(palette, size, focused)
 }
 
 func (p *instancesPanel) drawDetails(palette theme.Palette, width int) widget.Block {
@@ -159,7 +181,11 @@ func (p *instancesPanel) drawDetails(palette theme.Palette, width int) widget.Bl
 		{Label: text.WorldsLabel, Value: strconv.Itoa(selected.contents.Worlds)},
 	}
 	name := lipgloss.NewStyle().Bold(true).MaxWidth(width).Render(string(selected.Name))
-	return widget.Stack(widget.Text(name), widget.Text(status), widget.Text(""), facts.Draw(palette, width))
+	heading := widget.Stack(widget.Text(name), widget.Text(status))
+	if p.icons.areShown() {
+		heading = widget.Row(2, p.icons.draw(palette, portraitOf(selected.Instance), mediumIcon), heading)
+	}
+	return widget.Stack(heading, widget.Text(""), facts.Draw(palette, width))
 }
 
 func (p *instancesPanel) press(key string) response {

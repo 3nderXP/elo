@@ -46,13 +46,14 @@ func (a Area) Draw(palette theme.Palette, content Block) Block {
 	below := border.Render("└" + strings.Repeat("─", max(0, a.Size.X-2)) + "┘")
 
 	source := strings.Split(content.Text, "\n")
+	side := border.Render("│")
 	lines := make([]string, size.Y)
 	for i := range lines {
 		line := ""
 		if i < len(source) {
 			line = source[i]
 		}
-		lines[i] = border.Render("│") + " " + fit(line, size.X) + " " + border.Render("│")
+		lines[i] = side + " " + fit(line, size.X) + " " + side
 	}
 	targets := content.targetsInside(size, image.Pt(areaSides/2, 1))
 	if a.ID != "" {

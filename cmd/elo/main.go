@@ -11,6 +11,7 @@ import (
 	"github.com/3nderXP/elo/internal/addon"
 	"github.com/3nderXP/elo/internal/cli"
 	"github.com/3nderXP/elo/internal/i18n"
+	"github.com/3nderXP/elo/internal/icon"
 	"github.com/3nderXP/elo/internal/instance"
 	"github.com/3nderXP/elo/internal/link"
 	"github.com/3nderXP/elo/internal/modpack"
@@ -40,6 +41,7 @@ func main() {
 		Links:    link.NewManager(home, library, platform.Files{}),
 		Addons:   addons,
 		Modpacks: modpack.NewManager(home, library, addons, client, platform.Files{}),
+		Icons:    icon.NewCache(home, icon.Catalogs{modrinth.Name: client}, time.Now),
 	}
 	app := cli.App{
 		Version:     version,
@@ -67,5 +69,6 @@ func newInterface(core tui.Core, messages i18n.Messages) *tui.App {
 		Core:               core,
 		SuggestedMinecraft: platform.DefaultMinecraftDirectory(),
 		Animated:           os.Getenv("ELO_MOTION") != "off",
+		Icons:              os.Getenv("ELO_ICONS") != "off",
 	})
 }

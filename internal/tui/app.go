@@ -33,6 +33,8 @@ type Options struct {
 	SuggestedMinecraft string
 	// Animated is false for people who prefer no motion, and in tests.
 	Animated bool
+	// Icons shows pictures of addons and instances where there are enough colors.
+	Icons bool
 }
 
 type App struct {
@@ -55,6 +57,7 @@ type App struct {
 	toastMotion   motion.Area
 
 	spinner   spinner.Model
+	icons     *icons
 	working   bool
 	progress  *progressed // of the operation that is running, if it tells
 	animating bool
@@ -64,11 +67,12 @@ type App struct {
 func New(options Options) *App {
 	run := operations{core: options.Core, text: options.Messages, work: newWork()}
 	a := &App{options: options, run: run, look: newLook(), spinner: spinner.New(spinner.WithSpinner(spinner.MiniDot))}
+	a.icons = newIcons(run, options.Icons)
 	a.home = a.newHome()
-	a.browser = newBrowserPanel(options.Messages, run)
-	a.opening = newInstancePanel(options.Messages, run)
+	a.browser = newBrowserPanel(options.Messages, run, a.icons)
+	a.opening = newInstancePanel(options.Messages, run, a.icons)
 	a.panels = map[string]panel{
-		instancesWindow: newInstancesPanel(options.Messages, run),
+		instancesWindow: newInstancesPanel(options.Messages, run, a.icons),
 		instanceWindow:  a.opening,
 		browserWindow:   a.browser,
 		statusWindow:    newStatusPanel(options.Messages, run),
@@ -193,6 +197,7 @@ func (a *App) handle(message tea.Msg) tea.Cmd {
 		a.resize(image.Pt(message.Width, message.Height))
 	case tea.ColorProfileMsg:
 		a.look.adaptTo(message.Profile)
+		a.icons.adaptTo(message.Profile)
 	case tea.FocusMsg:
 		return a.reload()
 	case tea.KeyPressMsg:
@@ -224,7 +229,12 @@ func (a *App) receive(message tea.Msg) tea.Cmd {
 	case loaded:
 		if message.request == a.loads {
 			a.show(message)
+			return a.icons.requestInstalled(message)
 		}
+	case iconArrived:
+		return a.icons.receive(message)
+	case iconsSettled:
+		a.icons.settle(message)
 	case instanceChosen:
 		return a.openInstance(message.name)
 	case browseRequested:
@@ -233,6 +243,7 @@ func (a *App) receive(message tea.Msg) tea.Cmd {
 		if problem := a.browser.receive(message); problem != "" {
 			a.notify(&widget.Toast{Title: "elo", Heading: text.Problem, Message: problem})
 		}
+		return a.icons.requestResults(message.page.Results)
 	case progressed:
 		a.progress = &message
 		return message.next
@@ -248,7 +259,7 @@ func (a *App) receive(message tea.Msg) tea.Cmd {
 		a.overlay = nil
 		a.notify(&widget.Toast{Title: "elo", Heading: text.Done, Message: message.notice})
 		a.created = message.created
-		return a.load()
+		return tea.Batch(a.load(), a.icons.requestKeys(message.installed))
 	case failed:
 		a.stopWorking()
 		a.showProblem(message)

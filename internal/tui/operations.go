@@ -8,6 +8,7 @@ import (
 	"github.com/3nderXP/elo/internal/addon"
 	"github.com/3nderXP/elo/internal/explain"
 	"github.com/3nderXP/elo/internal/i18n"
+	"github.com/3nderXP/elo/internal/icon"
 	"github.com/3nderXP/elo/internal/instance"
 	"github.com/3nderXP/elo/internal/link"
 	"github.com/3nderXP/elo/internal/modpack"
@@ -23,6 +24,7 @@ type Core struct {
 	Addons  addon.Manager
 	// Modpacks imports and installs modpacks.
 	Modpacks modpack.Manager
+	Icons    icon.Cache
 }
 
 // operations are commands of Bubble Tea: they run outside the main loop, so the
@@ -69,6 +71,8 @@ type (
 	finished struct {
 		notice  string
 		created instance.Name
+		// installed has the addons whose icons are worth keeping for later.
+		installed []addon.Key
 	}
 	failed struct {
 		problem error

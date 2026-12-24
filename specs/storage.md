@@ -6,6 +6,7 @@
 ├── state.conf
 ├── instances/<instance-name>/{instance.conf,addons.conf,mods,resourcepacks,shaderpacks,config,saves,<MANAGED_PATHS>}
 ├── cache/addons/<instance-name>/integrity.conf
+├── cache/icons/<addon-key-hash>
 └── backups/original/<folder>.bak
 ```
 
@@ -32,6 +33,11 @@ when its size or modification time changed. It is written only when it changes, 
 removed with the instance, and is never authoritative for destructive operations. The
 Bash version keeps its own `<addon-key-hash>.conf` files in the same directory; both
 can be deleted at any time.
+
+`cache/icons/` has the original image of each project, so that every interface can show
+it in its own way. An empty file means that the project has no icon. Icons older than
+30 days are downloaded again when they are needed, and the oldest are deleted when the
+cache passes 64 MiB. The directory can be deleted at any time.
 
 Each instance may store comma-separated `MANAGED_PATHS` for exact root files or
 trees supplied by a modpack. These paths are linked, backed up and restored like

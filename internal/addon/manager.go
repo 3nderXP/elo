@@ -103,7 +103,7 @@ func (m Manager) Search(ctx context.Context, search Search) (Page, error) {
 	if search.Limit < 1 || search.Limit > largestPage || search.Offset < 0 {
 		return Page{}, InvalidLimitError{}
 	}
-	_, provider, err := m.provider(search.Provider)
+	source, provider, err := m.provider(search.Provider)
 	if err != nil {
 		return Page{}, err
 	}
@@ -111,13 +111,17 @@ func (m Manager) Search(ctx context.Context, search Search) (Page, error) {
 	if err != nil {
 		return Page{}, err
 	}
-	return provider.Search(ctx, Query{
+	page, err := provider.Search(ctx, Query{
 		Text:   search.Text,
 		Type:   search.Type,
 		Needs:  needs,
 		Limit:  search.Limit,
 		Offset: search.Offset,
 	})
+	for i, result := range page.Results {
+		page.Results[i].Key = NewKey(source, result.ID)
+	}
+	return page, err
 }
 
 func (m Manager) searchNeeds(search Search) (Needs, error) {

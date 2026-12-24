@@ -90,7 +90,7 @@ exist; unknown legacy forms return exit code `2` without compatibility aliases.
 
 In the Go version, `elo` without arguments opens the interface described in
 [tui.md](tui.md) and needs no Gum. It covers instances and status for now.
-`ELO_MOTION=off` turns its animations off.
+`ELO_MOTION=off` turns its animations off, and `ELO_ICONS=off` its icons.
 
 In the Go version, activation in replace mode asks once and lists every path it will
 permanently delete, and warns about paths of the instance that it cannot link.

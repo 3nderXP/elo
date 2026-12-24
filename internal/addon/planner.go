@@ -83,14 +83,14 @@ func (p *planner) keep(ctx context.Context, record Record, isDependency bool) er
 }
 
 func (p *planner) addNeeded(ctx context.Context, key Key) error {
-	if p.visited[key] || key.provider() != p.source {
+	if p.visited[key] || key.Provider() != p.source {
 		return nil
 	}
 	if existing, managed := p.registered.find(key); managed && p.isPresent(existing) {
 		p.visited[key] = true
 		return p.keep(ctx, existing, true)
 	}
-	project, err := p.provider.Project(ctx, key.project())
+	project, err := p.provider.Project(ctx, key.Project())
 	if err != nil {
 		return err
 	}

@@ -17,6 +17,7 @@ import (
 
 	"github.com/3nderXP/elo/internal/addon"
 	"github.com/3nderXP/elo/internal/i18n"
+	"github.com/3nderXP/elo/internal/icon"
 	"github.com/3nderXP/elo/internal/instance"
 	"github.com/3nderXP/elo/internal/link"
 	"github.com/3nderXP/elo/internal/modpack"
@@ -46,6 +47,7 @@ func newUser(t *testing.T) *user {
 	core := Core{
 		Home: home, Library: library, Links: link.NewManager(home, library, platform.Files{}),
 		Addons: addons, Modpacks: modpack.NewManager(home, library, addons, shop, platform.Files{}),
+		Icons: icon.NewCache(home, icon.Catalogs{"modrinth": shop}, time.Now),
 	}
 	u := &user{T: t, core: core, shop: shop, minecraft: t.TempDir()}
 	u.app = New(Options{Version: "v1", Messages: i18n.MessagesIn(i18n.English), Core: core, SuggestedMinecraft: u.minecraft})

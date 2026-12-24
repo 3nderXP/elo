@@ -181,6 +181,18 @@ func (m Manager) PlanReset() (Reset, error) {
 }
 
 // IsNeeded tells whether Elo is managing anything.
+// GiveBack resets everything, if there is something to reset.
+func (m Manager) GiveBack() error {
+	reset, err := m.PlanReset()
+	if _, isNew := errors.AsType[settings.NotInitializedError](err); isNew {
+		return nil
+	}
+	if err != nil || !reset.IsNeeded() {
+		return err
+	}
+	return reset.Apply()
+}
+
 func (r Reset) IsNeeded() bool {
 	return r.active != "" || len(r.plan.changes) > 0
 }

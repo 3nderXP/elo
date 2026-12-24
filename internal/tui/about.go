@@ -8,26 +8,46 @@ import (
 	"github.com/3nderXP/elo/internal/i18n"
 	"github.com/3nderXP/elo/internal/tui/theme"
 	"github.com/3nderXP/elo/internal/tui/widget"
+	"github.com/3nderXP/elo/internal/update"
 )
 
 const (
-	helpButton     = "help"
-	projectAddress = "https://github.com/3nderXP/elo"
+	helpButton      = "help"
+	updateButton    = "update"
+	uninstallButton = "uninstall"
+	projectAddress  = "https://github.com/3nderXP/elo"
 )
 
 // aboutPage tells what Elo is and where its things are.
 type aboutPage struct {
-	text  i18n.Messages
-	facts widget.Facts
+	text    i18n.Messages
+	run     operations
+	version string
+	// newer returns a version that waits to be installed, or nothing.
+	newer  func() update.Version
+	facts  widget.Facts
+	button int
 }
 
-func newAboutPage(text i18n.Messages, run operations, version string) *aboutPage {
+func newAboutPage(text i18n.Messages, run operations, version string, newer func() update.Version) *aboutPage {
 	labels := text.Settings
-	return &aboutPage{text: text, facts: widget.Facts{
+	return &aboutPage{text: text, run: run, version: version, newer: newer, facts: widget.Facts{
 		{Label: labels.VersionLabel, Value: version},
 		{Label: labels.DataLabel, Value: string(run.core.Home)},
 		{Label: labels.ProjectLabel, Value: projectAddress},
 	}}
+}
+
+func (p *aboutPage) buttons() []widget.Button {
+	help := widget.Button{ID: helpButton, Symbol: helpSymbol, Label: p.text.Interface.Help}
+	if !p.run.core.Program.IsInstalled {
+		return []widget.Button{help}
+	}
+	update := widget.Button{ID: updateButton, Symbol: repeatSymbol, Label: p.text.Program.LookForUpdate}
+	if newer := p.newer(); newer != "" {
+		update.Label = p.text.Program.UpdateTo(string(newer))
+	}
+	return []widget.Button{update, help, {ID: uninstallButton, Symbol: closeSymbol, Label: p.text.Program.Uninstall}}
 }
 
 func (p *aboutPage) show(loaded) {}
@@ -39,27 +59,42 @@ func (p *aboutPage) tip() tip {
 func (p *aboutPage) draw(palette theme.Palette, size image.Point, focused bool) widget.Block {
 	focusedButton := -1
 	if focused {
-		focusedButton = 0
+		focusedButton = p.button
 	}
 	content := widget.Stack(
 		widget.Text(lipgloss.NewStyle().Width(size.X).Render(p.text.Settings.AboutText)),
 		widget.Text(""),
 		p.facts.Draw(palette, size.X),
 	)
-	help := widget.Button{ID: helpButton, Symbol: helpSymbol, Label: p.text.Interface.Help}
-	return aboveButtons(content, widget.Buttons(palette, widget.ShapeFor(size.Y), focusedButton, help), size.Y)
+	return aboveButtons(content, actionButtons(palette, widget.ShapeFor(size.Y), size.X, focusedButton, p.buttons()...), size.Y)
 }
 
 func (p *aboutPage) press(key string) response {
-	if key == "enter" {
-		return p.tip().open(p.text)
+	switch key {
+	case "left", "up":
+		p.focusButton(p.button - 1)
+	case "right", "down":
+		p.focusButton(p.button + 1)
+	case "enter":
+		return p.choose(p.buttons()[p.button].ID)
 	}
 	return response{}
 }
 
-func (p *aboutPage) click(target widget.Target) response {
-	if target.ID == helpButton {
+func (p *aboutPage) focusButton(position int) {
+	p.button = max(0, min(position, len(p.buttons())-1))
+}
+
+func (p *aboutPage) click(target widget.Target) response { return p.choose(target.ID) }
+
+func (p *aboutPage) choose(button string) response {
+	switch button {
+	case helpButton:
 		return p.tip().open(p.text)
+	case updateButton:
+		return response{operation: p.run.updateProgram(p.version)}
+	case uninstallButton:
+		return response{operation: p.run.uninstallProgram}
 	}
 	return response{}
 }

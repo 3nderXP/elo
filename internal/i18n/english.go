@@ -243,6 +243,18 @@ changes. A modified file is never touched.`,
 			return "Downloading Elo " + version + "..."
 		},
 
+		Update:        "Update",
+		LookForUpdate: "Look for updates",
+		RestartsAfter: "Your instances are not touched, and Elo opens again when it finishes.",
+		WhereToUpdate: "To install it, open Settings, About.",
+		Uninstall:     "Uninstall",
+		UpdateTo: func(version string) string {
+			return "Update to " + version
+		},
+		Available: func(version string) string {
+			return "Elo " + version + " is out"
+		},
+
 		NoDataFound: func(home string) string {
 			return "There is no Elo data in " + home + ", so nothing there will be deleted."
 		},

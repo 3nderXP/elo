@@ -112,13 +112,14 @@ and takes no options. Outside an installer-managed release the Bash version prin
 `unknown` and the Go version prints `development`.
 
 Opening the interactive interface (`elo` with no arguments) always checks for
-a newer stable release, caching the result for 24 hours. Its header renders
-the installed version (or `development` outside an installer-managed release)
+a newer stable release, caching the result for 24 hours. The Go version shows it in
+the title of the menu and offers it in Settings, About. The header of the
+Bash version renders the installed version (or `development` outside an installer-managed release)
 in its own small rounded-border badge above the main header box, top-left
 aligned, plus an update notice when a newer release exists. Direct CLI
 commands never perform this check implicitly.
 
-After a successful update from the interactive interface's System menu, Elo
+After a successful update from the interactive interface, Elo
 restarts itself in place (`exec`) using the original invocation, so the new
 release's code is active immediately without leaving the running session. A
 cancelled or failed update never restarts the process. Direct CLI

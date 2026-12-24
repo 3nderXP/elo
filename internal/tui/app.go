@@ -25,6 +25,7 @@ import (
 	"github.com/3nderXP/elo/internal/tui/motion"
 	"github.com/3nderXP/elo/internal/tui/theme"
 	"github.com/3nderXP/elo/internal/tui/widget"
+	"github.com/3nderXP/elo/internal/update"
 )
 
 type Options struct {
@@ -54,9 +55,12 @@ type App struct {
 	opening     *instancePanel
 	settings    *settingsPanel
 	data        loaded
-	loads       int           // only the answer of the last one counts
-	created     instance.Name // selected when the next answer arrives
-	opened      instance.Name // shown in the window of an instance
+	loads       int            // only the answer of the last one counts
+	created     instance.Name  // selected when the next answer arrives
+	opened      instance.Name  // shown in the window of an instance
+	newer       update.Version // waits to be installed
+	// leave runs after the interface closes, to start again or to say goodbye.
+	leave func() error
 
 	overlay       overlay
 	overlayMotion motion.Area
@@ -111,7 +115,7 @@ func (a *App) furnish() {
 	a.home = a.newHome()
 	a.browser = newBrowserPanel(text, a.run, a.icons)
 	a.opening = newInstancePanel(text, a.run, a.icons)
-	a.settings = newSettingsPanel(text, a.run, a.options.Version, func() settings.Preferences { return a.preferences })
+	a.settings = newSettingsPanel(text, a.run, a.options.Version, func() update.Version { return a.newer }, func() settings.Preferences { return a.preferences })
 	a.panels = map[string]panel{
 		instancesWindow: newInstancesPanel(text, a.run, a.icons),
 		instanceWindow:  a.opening,
@@ -170,7 +174,18 @@ func (a *App) Run() error {
 	defer forget()
 	_, err := program.Run()
 	a.run.work.end()
-	return err
+	if err != nil || a.leave == nil {
+		return err
+	}
+	return a.leave()
+}
+
+func (a *App) homeTitle() string {
+	title := "elo " + a.options.Version
+	if a.newer == "" {
+		return title
+	}
+	return title + " " + openSymbol + " " + string(a.newer)
 }
 
 func (a *App) newHome() *home {
@@ -179,7 +194,7 @@ func (a *App) newHome() *home {
 	open := func(window string) func() response { return func() response { return a.openWindow(window) } }
 	search := func() response { return response{effect: browse(browseRequested{target: a.data.status.Active})} }
 	return &home{
-		title:   "elo " + a.options.Version,
+		title:   a.homeTitle(),
 		tagline: a.options.Messages.Commands.Root.Summary,
 		summary: a.summary,
 		card:    a.drawActive,
@@ -282,7 +297,7 @@ func (a *App) openHelp() response {
 	return response{overlay: newNotice(text.Help, text.HelpText, text.Accept)}
 }
 
-func (a *App) Init() tea.Cmd { return a.load() }
+func (a *App) Init() tea.Cmd { return tea.Batch(a.load(), a.run.lookForNewer) }
 
 func (a *App) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 	if moved, isMotion := message.(tea.MouseMotionMsg); isMotion && a.ignores(image.Pt(moved.X, moved.Y)) {
@@ -360,6 +375,19 @@ func (a *App) receive(message tea.Msg) tea.Cmd {
 		a.open(newQuestion(message, text.Cancel))
 		// What comes before a question may have changed something.
 		return a.load()
+	case newerFound:
+		a.newer = message.version
+		a.home.title = a.homeTitle()
+		a.notify(&widget.Toast{Title: "elo", Heading: a.options.Messages.Program.Available(string(message.version)), Message: a.options.Messages.Program.WhereToUpdate})
+	case updated:
+		a.leave = a.options.Core.Program.Restart
+		return tea.Quit
+	case removed:
+		a.leave = func() error {
+			_, err := fmt.Println(message.farewell)
+			return err
+		}
+		return tea.Quit
 	case finished:
 		a.stopWorking()
 		a.overlay = nil

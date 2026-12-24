@@ -62,6 +62,7 @@ A new module needs a reason in the pull request. Accepted:
 | `golang.org/x/sync` | Several downloads at a time that stop when one fails |
 | `golang.org/x/image` | WebP, the format of most icons, and good scaling |
 | `golang.org/x/sys` | File locks on Windows |
+| `golang.org/x/mod` | Order of versions, with pre-releases |
 | `golang.org/x/term` | Tells whether a person can answer a question |
 | `charm.land/bubbletea/v2`, `lipgloss/v2` | Interactive interface |
 | `charm.land/bubbles/v2` | Text field, with editing keys and paste, and spinner |

@@ -13,6 +13,7 @@ import (
 	"path/filepath"
 	"slices"
 	"testing"
+	"time"
 
 	"github.com/3nderXP/elo/internal/update"
 )
@@ -204,5 +205,39 @@ func TestLocateRefusesOtherPrograms(t *testing.T) {
 	_, err := update.Locate(program)
 	if _, isOther := errors.AsType[update.NotInstalledError](err); !isOther {
 		t.Errorf("got %v", err)
+	}
+}
+
+type countingReleases struct {
+	published
+	asked int
+}
+
+func (r *countingReleases) Latest(ctx context.Context, repository string) (string, error) {
+	r.asked++
+	return r.published.Latest(ctx, repository)
+}
+
+func TestNewerAsksOnceADay(t *testing.T) {
+	releases := &countingReleases{}
+	updater := update.Updater{Installation: installed(t), Releases: releases}
+	now := time.Date(2026, 12, 24, 0, 0, 0, 0, time.UTC)
+	for _, moment := range []time.Time{now, now.Add(23 * time.Hour), now.Add(25 * time.Hour)} {
+		if newer, err := updater.Newer(t.Context(), moment); err != nil || newer != "v2.0.0" {
+			t.Errorf("got %q, %v", newer, err)
+		}
+	}
+	if releases.asked != 2 {
+		t.Errorf("asked %d times", releases.asked)
+	}
+}
+
+func TestIsNewerThan(t *testing.T) {
+	for current, expected := range map[string]bool{
+		"v0.6.3": true, "v0.7.0-rc.1": true, "development": true, "v0.7.0": false, "v0.8.0-rc.1": false,
+	} {
+		if update.Version("v0.7.0").IsNewerThan(current) != expected {
+			t.Errorf("v0.7.0 newer than %s: %t", current, !expected)
+		}
 	}
 }

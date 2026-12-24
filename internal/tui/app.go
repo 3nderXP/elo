@@ -78,6 +78,8 @@ type App struct {
 	working   bool
 	progress  *progressed // of the operation that is running, if it tells
 	animating bool
+	isWindy   bool // the next breeze is on its way
+	isAway    bool // the terminal does not have the focus
 	mouse     mouse
 	// reactive has what the last frame drew that answers to the mouse.
 	reactive []widget.Placed
@@ -336,9 +338,13 @@ func (a *App) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 	if a.isTooSmall() && isInput(message) {
 		return a, nil
 	}
+	if _, isBreeze := message.(breeze); isBreeze {
+		a.blow()
+		return a, a.waitForBreeze()
+	}
 	a.isStale = true
 	next := a.handle(message)
-	return a, tea.Batch(next, a.animate())
+	return a, tea.Batch(next, a.animate(), a.waitForBreeze())
 }
 
 func (a *App) handle(message tea.Msg) tea.Cmd {
@@ -348,7 +354,10 @@ func (a *App) handle(message tea.Msg) tea.Cmd {
 	case tea.ColorProfileMsg:
 		a.look.adaptTo(message.Profile)
 		a.icons.adaptTo(message.Profile)
+	case tea.BlurMsg:
+		a.isAway = true
 	case tea.FocusMsg:
+		a.isAway = false
 		return a.reload()
 	case tea.KeyPressMsg:
 		return a.press(message)

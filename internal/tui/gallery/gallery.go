@@ -132,8 +132,7 @@ func (g *Gallery) resize(size image.Point) {
 func (g *Gallery) drawLandscape() {
 	g.landscape = nil
 	if g.profile >= colorprofile.ANSI256 {
-		g.landscape = lipgloss.NewCanvas(g.size.X, g.size.Y)
-		g.landscape.Compose(lipgloss.NewLayer(scene.Draw(g.themes[g.theme].Scene, g.size)))
+		g.landscape = scene.Draw(g.themes[g.theme].Scene, g.size, 0)
 	}
 }
 

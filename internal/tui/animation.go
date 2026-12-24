@@ -23,6 +23,30 @@ func (a *App) animate() tea.Cmd {
 	return tea.Tick(motion.Frame, func(time.Time) tea.Msg { return frame{started: started} })
 }
 
+// breeze moves the clouds. They are slow, so the program rests between two of them.
+type breeze struct{}
+
+const breezePace = 600 * time.Millisecond
+
+// waitForBreeze stops while nobody looks at the terminal.
+func (a *App) waitForBreeze() tea.Cmd {
+	if a.isWindy || a.isAway || !a.isAnimated() || a.look.landscape == nil {
+		return nil
+	}
+	a.isWindy = true
+	return tea.Tick(breezePace, func(time.Time) tea.Msg { return breeze{} })
+}
+
+// blow draws again only if the sky is visible.
+func (a *App) blow() {
+	a.isWindy = false
+	if a.isAway || a.isTooSmall() || a.desktop.IsCovered() {
+		return
+	}
+	a.look.blow()
+	a.isStale = true
+}
+
 func (a *App) step(last frame) {
 	a.animating = false
 	for range motion.StepsIn(time.Since(last.started)) {

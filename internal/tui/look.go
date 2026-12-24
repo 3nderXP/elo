@@ -15,6 +15,7 @@ type look struct {
 	theme     theme.Theme
 	profile   colorprofile.Profile
 	size      image.Point
+	wind      int              // how far the clouds went
 	landscape *lipgloss.Canvas // nil when the terminal has too few colors
 }
 
@@ -42,11 +43,15 @@ func (l *look) use(chosen theme.Theme) {
 	l.drawLandscape()
 }
 
+func (l *look) blow() {
+	l.wind++
+	l.drawLandscape()
+}
+
 // The landscape is kept because drawing it is slow compared to the windows.
 func (l *look) drawLandscape() {
 	l.landscape = nil
 	if l.profile >= colorprofile.ANSI256 {
-		l.landscape = lipgloss.NewCanvas(l.size.X, l.size.Y)
-		l.landscape.Compose(lipgloss.NewLayer(scene.Draw(l.theme.Scene, l.size)))
+		l.landscape = scene.Draw(l.theme.Scene, l.size, l.wind)
 	}
 }

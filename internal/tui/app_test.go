@@ -80,7 +80,7 @@ func (u *user) do(command tea.Cmd) {
 		return
 	}
 	switch message := command().(type) {
-	case nil, spinner.TickMsg:
+	case nil, spinner.TickMsg, breeze:
 	case progressed:
 		_, next := u.app.Update(message)
 		if u.whileWorking != nil {
@@ -479,6 +479,40 @@ func TestAnimationsEnd(t *testing.T) {
 	}
 	if u.active() != "first" {
 		t.Errorf("active = %q", u.active())
+	}
+}
+
+func TestCloudsRestWhenNobodySeesThem(t *testing.T) {
+	u := newUserWith(t, "first")
+	blows := func() bool {
+		before := u.app.look.wind
+		u.app.Update(breeze{})
+		return u.app.look.wind != before
+	}
+	u.app.preferences.Animated = true
+	if !blows() {
+		t.Error("the clouds do not move")
+	}
+	u.app.Update(tea.BlurMsg{})
+	if blows() || u.app.waitForBreeze() != nil {
+		t.Error("the clouds move without the focus")
+	}
+	u.app.Update(tea.FocusMsg{})
+	u.press("enter", "+")
+	if blows() {
+		t.Error("the clouds move behind a window that hides them")
+	}
+	u.app.preferences.Animated = false
+	if u.app.isWindy = false; u.app.waitForBreeze() != nil {
+		t.Error("the clouds move without animations")
+	}
+}
+
+func BenchmarkBreeze(b *testing.B) {
+	app := New(Options{Messages: i18n.MessagesIn(i18n.English)})
+	app.resize(image.Pt(160, 45))
+	for b.Loop() {
+		app.look.blow()
 	}
 }
 

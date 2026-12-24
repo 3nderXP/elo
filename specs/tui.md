@@ -66,7 +66,8 @@ The goal is to feel like a native program, and to guide the future GUI.
 - **Dialogs** open over the window only for what interrupts: a question, a form, progress,
   or a problem. They have only close. Never open another window for a page.
 - The window grows from the button that opened it and returns to it when closed, so it
-  is clear where it came from. The settings turn every animation off, and
+  is clear where it came from. The clouds move slowly, and rest while the terminal does
+  not have the focus or a window hides them. The settings turn every animation off, and
   `ELO_MOTION=off` does it for one run.
 - The window covers almost the whole screen, and all of it below 100 columns. Pages are
   divided into areas with titles. The area with the focus has another color and `▸`. A

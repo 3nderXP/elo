@@ -173,6 +173,12 @@ func (d *Desktop) IsEmpty() bool {
 	return !slices.ContainsFunc(d.windows, func(window *Window) bool { return window.state != closed })
 }
 
+// IsCovered tells whether a window hides everything behind it.
+func (d *Desktop) IsCovered() bool {
+	window := d.top()
+	return window != nil && !window.motion.IsMoving() && d.fullArea(window) == image.Rectangle{Max: d.size}
+}
+
 func (d *Desktop) Minimize() {
 	window := d.top()
 	if window == nil {

@@ -37,6 +37,8 @@ type App struct {
 	Program     Program
 	// OpenInterface runs the interactive interface until the user leaves.
 	OpenInterface func() error
+	// OpenGuide does the same, starting with the questions of the first setup.
+	OpenGuide func() error
 }
 
 // Run executes one command and returns the process exit code.

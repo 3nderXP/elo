@@ -36,20 +36,6 @@ func newInstanceForm(messages i18n.Messages, run operations) *form {
 	return created
 }
 
-func newSetupForm(messages i18n.Messages, suggestedPath string, run operations) *form {
-	text := messages.Interface
-	created := &form{
-		title:        text.SetupTitle,
-		introduction: text.SetupText,
-		fields:       []field{newTextField(description{text.MinecraftPath, messages.Tips.MinecraftPath}, suggestedPath)},
-		buttons:      []widget.Button{{ID: acceptButton, Symbol: acceptSymbol, Label: text.Save}, {ID: cancelButton, Label: text.Quit}},
-		submit:       func(values []string) tea.Cmd { return run.initialize(strings.TrimSpace(values[0])) },
-		leave:        tea.Quit,
-	}
-	created.focus(0)
-	return created
-}
-
 func newFolderForm(text i18n.Messages, run operations, current string) *form {
 	return newForm(text.Settings.ChangeDirectory, text.Interface.Save, text.Interface.Cancel, func(values []string) tea.Cmd {
 		return run.changeMinecraft(typedPath(values[0]))

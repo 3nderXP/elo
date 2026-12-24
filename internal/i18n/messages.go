@@ -17,6 +17,7 @@ type Messages struct {
 	Workshop     WorkshopMessages
 	Tips         TipMessages
 	Settings     SettingsMessages
+	Guide        GuideMessages
 	Browser      BrowserMessages
 	Errors       ErrorMessages
 }
@@ -382,6 +383,21 @@ type SettingsMessages struct {
 	AboutText    string
 }
 
+// GuideMessages are the questions of the first start. The language and the theme use the
+// texts of the settings.
+type GuideMessages struct {
+	Title            string
+	Terminal         string
+	TerminalPurpose  string
+	Minecraft        string
+	MinecraftPurpose string
+	Next             string
+	Back             string
+	Skip             string
+	Finish           string
+	Saved            string
+}
+
 // WorkshopMessages are the texts of the window of an instance.
 type WorkshopMessages struct {
 	About    string
@@ -497,13 +513,10 @@ type InterfaceMessages struct {
 	ShadersLabel       string
 	WorldsLabel        string
 
-	NewInstance   string
-	NameField     string
-	VersionField  string
-	LoaderField   string
-	SetupTitle    string
-	SetupText     string
-	MinecraftPath string
+	NewInstance  string
+	NameField    string
+	VersionField string
+	LoaderField  string
 
 	Library             func(count int) string
 	FindModpack         string

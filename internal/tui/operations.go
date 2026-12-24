@@ -127,19 +127,6 @@ func attempt(work func() error, notice string) tea.Cmd {
 	}
 }
 
-func (o operations) initialize(minecraftPath string) tea.Cmd {
-	return func() tea.Msg {
-		path, err := settings.Initialize(o.core.Home, minecraftPath)
-		if _, done := errors.AsType[settings.AlreadyInitializedError](err); done {
-			return finished{notice: explain.Error(err, o.text)}
-		}
-		if err != nil {
-			return failed{problem: err}
-		}
-		return finished{notice: o.text.Setup.Initialized(path)}
-	}
-}
-
 func (o operations) changeMinecraft(path string) tea.Cmd {
 	return func() tea.Msg {
 		changed, err := o.core.Links.ChangeMinecraft(path)

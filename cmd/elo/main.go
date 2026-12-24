@@ -51,6 +51,7 @@ func main() {
 		Portraits: icon.NewPortraits(home, library, platform.Files{}),
 		Program:   newInstalledProgram(newProgram()),
 	}
+	interactive := newInterface(core, messages, preferences)
 	app := cli.App{
 		Version:     version,
 		Messages:    messages,
@@ -66,7 +67,8 @@ func main() {
 			ShowsScreens: term.IsTerminal(int(os.Stdout.Fd())),
 		},
 		Program:       newProgram(),
-		OpenInterface: newInterface(core, messages, preferences).Run,
+		OpenInterface: interactive.Run,
+		OpenGuide:     interactive.RunGuide,
 	}
 	os.Exit(app.Run(os.Args[1:]))
 }
@@ -118,6 +120,7 @@ func newInterface(core tui.Core, messages i18n.Messages, preferences settings.Pr
 		Preferences:        preferences,
 		WithoutMotion:      os.Getenv("ELO_MOTION") == "off",
 		WithoutIcons:       os.Getenv("ELO_ICONS") == "off",
+		AsksPreferences:    !settings.HasPreferences(core.Home),
 	})
 }
 

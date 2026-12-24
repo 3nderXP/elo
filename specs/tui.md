@@ -28,6 +28,8 @@ The goal is to feel like a native program, and to guide the future GUI.
 - **Instances** is the library: what adds instances is above, the instances are tiles,
   and the selected one is beside them with what can be done to it. `enter` opens it.
 - **Addons** has a tab for each kind, the search, and the instance that receives them.
+- **Setup guide** is a window with one question at a time. A choice shows at once, such as
+  a theme, but leaving the guide undoes it.
 - **Settings** has everything that applies to all of Elo: appearance, the Minecraft
   directory with the state of its links, and what Elo is. A choice applies at once. Its last page
   updates and uninstalls Elo, and a new version also shows in the title of the menu.

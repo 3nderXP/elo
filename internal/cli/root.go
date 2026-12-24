@@ -34,10 +34,14 @@ func (a App) newRootCommand() *cobra.Command {
 }
 
 func (a App) openInterface(*cobra.Command, []string) error {
-	if !a.Console.Input.IsTerminal() || !a.Console.ShowsScreens {
+	if !a.canOpenInterface() {
 		return terminalNeededError{}
 	}
 	return a.OpenInterface()
+}
+
+func (a App) canOpenInterface() bool {
+	return a.Console.Input.IsTerminal() && a.Console.ShowsScreens
 }
 
 func showHelp(cmd *cobra.Command, _ []string) error {

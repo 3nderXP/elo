@@ -28,6 +28,9 @@ func (a App) newInitCommand() *cobra.Command {
 }
 
 func (a App) initialize(minecraftPath string) error {
+	if minecraftPath == "" && a.canOpenInterface() {
+		return a.OpenGuide()
+	}
 	if minecraftPath == "" {
 		return missingFlagError{flag: "--" + minecraftPathFlag}
 	}

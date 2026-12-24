@@ -56,10 +56,27 @@ func Locate(executable string) (Installation, error) {
 	return found, nil
 }
 
-// Terminal is the last choice of the user for the shortcut.
-func (i Installation) Terminal() (Terminal, error) {
+// Shortcut is the last choice of the user.
+func (i Installation) Shortcut() (Shortcut, error) {
 	saved, err := i.readManifest()
-	return saved.shortcut.Terminal, err
+	return saved.shortcut, err
+}
+
+// ChangeTerminal makes the shortcut open another terminal. Without one there is no
+// shortcut.
+func (i Installation) ChangeTerminal(desktop Desktop, chosen Terminal) error {
+	saved, err := i.readManifest()
+	if err != nil {
+		return err
+	}
+	change := Setup{installer: Installer{Desktop: desktop}, installation: i, next: saved, previous: saved.shortcut}
+	if err := change.UseTerminal(chosen); err != nil {
+		return err
+	}
+	if err := change.next.write(i.manifestFile()); err != nil {
+		return err
+	}
+	return change.replaceShortcut(filepath.Join(saved.commandFolder, ProgramName))
 }
 
 const (

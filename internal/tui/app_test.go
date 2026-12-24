@@ -155,30 +155,6 @@ func (u *user) active() instance.Name {
 	return status.Active
 }
 
-func TestSetupComesFirst(t *testing.T) {
-	u := newUser(t)
-	u.do(u.app.Init())
-	u.requireSees("Welcome to Elo", u.minecraft[len(u.minecraft)-10:])
-	u.press("enter", "enter")
-	u.requireSees("Elo initialized", "No active instance")
-	u.press("enter")
-	u.requireSees("You have no instances yet.")
-}
-
-func TestSetupKeepsWhatWasTypedAfterAMistake(t *testing.T) {
-	u := newUser(t)
-	u.do(u.app.Init())
-	u.write("/missing")
-	u.press("enter", "enter")
-	u.requireSees("Welcome to Elo", "Directory not found", "/missing")
-	u.send(tea.FocusMsg{})
-	u.requireSees("/missing")
-	u.press("esc")
-	if !u.left {
-		t.Error("leaving the setup did not leave Elo")
-	}
-}
-
 func TestCreateInstance(t *testing.T) {
 	u := newUserWith(t)
 	u.press("enter", "enter")
@@ -476,16 +452,6 @@ func TestLongProblemsKeepTheButtonOnTheScreen(t *testing.T) {
 	u.requireSees("saves", "OK")
 }
 
-func TestSetupAcceptsWhatAnotherTerminalDid(t *testing.T) {
-	u := newUser(t)
-	u.do(u.app.Init())
-	if _, err := settings.Initialize(u.core.Home, u.minecraft); err != nil {
-		t.Fatal(err)
-	}
-	u.press("enter", "enter")
-	u.requireSees("already initialized", "No active instance")
-}
-
 func TestTypedTextStaysVisibleInANarrowTerminal(t *testing.T) {
 	u := newUserWith(t)
 	u.send(tea.WindowSizeMsg{Width: 40, Height: 24})
@@ -512,7 +478,7 @@ func TestStartsBeforeTheSizeIsKnown(t *testing.T) {
 	u.app = New(Options{Messages: i18n.MessagesIn(i18n.English), Core: u.core, Preferences: settings.Preferences{Animated: true}})
 	u.do(u.app.Init())
 	u.send(tea.WindowSizeMsg{Width: 120, Height: 32})
-	u.requireSees("Welcome to Elo")
+	u.requireSees("Setup guide")
 }
 
 func TestFillsAnyTerminal(t *testing.T) {

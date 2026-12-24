@@ -129,9 +129,15 @@ the new release.
 Two commands of the Go version are hidden from the help. `elo setup` installs the program
 that runs it, and is called by `install.sh` and `elo update`; its options are the ones of
 `install.sh`, except `--source`. `elo launch` opens Elo in the terminal of the shortcut.
-Without a terminal to answer, `setup` uses the one in use, or creates no shortcut when it
-finds none. A terminal that was already chosen is asked for again only with
-`--configure-shortcut`.
+`setup` asks nothing: the shortcut opens the terminal in use, or is not created when Elo
+finds none, and the setup guide lets the user change it. Only `--configure-shortcut` asks,
+in a terminal.
+
+The first time that the interactive interface of the Go version opens, a setup guide asks
+for the language, the theme, the terminal of the shortcut, and the Minecraft directory.
+Each question comes with a suggestion, and nothing is saved before the last one. Who
+already used Elo without preferences is asked only for the language and the theme.
+`elo init` without `--minecraft-path` opens the guide in a terminal, and fails elsewhere.
 
 `elo update` resolves GitHub's latest stable release by default. `--version`
 selects an exact SemVer release, including pre-releases; a missing leading `v`

@@ -3,6 +3,7 @@ package tui
 import (
 	"image"
 
+	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 
 	"github.com/3nderXP/elo/internal/i18n"
@@ -12,7 +13,7 @@ import (
 )
 
 const (
-	helpButton      = "help"
+	guideButton     = "guide"
 	updateButton    = "update"
 	uninstallButton = "uninstall"
 	projectAddress  = "https://github.com/3nderXP/elo"
@@ -39,15 +40,15 @@ func newAboutPage(text i18n.Messages, run operations, version string, newer func
 }
 
 func (p *aboutPage) buttons() []widget.Button {
-	help := widget.Button{ID: helpButton, Symbol: helpSymbol, Label: p.text.Interface.Help}
+	guide := widget.Button{ID: guideButton, Symbol: openSymbol, Label: p.text.Guide.Title}
 	if !p.run.core.Program.IsInstalled {
-		return []widget.Button{help}
+		return []widget.Button{guide}
 	}
 	update := widget.Button{ID: updateButton, Symbol: repeatSymbol, Label: p.text.Program.LookForUpdate}
 	if newer := p.newer(); newer != "" {
 		update.Label = p.text.Program.UpdateTo(string(newer))
 	}
-	return []widget.Button{update, help, {ID: uninstallButton, Symbol: closeSymbol, Label: p.text.Program.Uninstall}}
+	return []widget.Button{update, guide, {ID: uninstallButton, Symbol: closeSymbol, Label: p.text.Program.Uninstall}}
 }
 
 func (p *aboutPage) show(loaded) {}
@@ -89,8 +90,8 @@ func (p *aboutPage) click(target widget.Target) response { return p.choose(targe
 
 func (p *aboutPage) choose(button string) response {
 	switch button {
-	case helpButton:
-		return p.tip().open(p.text)
+	case guideButton:
+		return response{effect: func() tea.Msg { return guideRequested{} }}
 	case updateButton:
 		return response{operation: p.run.updateProgram(p.version)}
 	case uninstallButton:

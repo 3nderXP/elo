@@ -38,6 +38,13 @@ func PreferencesIn(home storage.Home) Preferences {
 	}
 }
 
+// HasPreferences tells whether they were ever chosen. The commands and the Bash version
+// do not ask for them.
+func HasPreferences(home storage.Home) bool {
+	current, _ := Load(home)
+	return current.document.Value(keyAnimations) != ""
+}
+
 // SetPreferences writes all of them at once. The caller must have the lock.
 func SetPreferences(home storage.Home, chosen Preferences) error {
 	current, err := Load(home)

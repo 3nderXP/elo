@@ -41,6 +41,8 @@ type Options struct {
 	// WithoutMotion and WithoutIcons win over the preferences, and are not saved.
 	WithoutMotion bool
 	WithoutIcons  bool
+	// AsksPreferences opens the guide for who never chose them.
+	AsksPreferences bool
 }
 
 type App struct {
@@ -59,6 +61,8 @@ type App struct {
 	created     instance.Name  // selected when the next answer arrives
 	opened      instance.Name  // shown in the window of an instance
 	newer       update.Version // waits to be installed
+	// guide opens after the first answer.
+	guide pendingGuide
 	// leave runs after the interface closes, to start again or to say goodbye.
 	leave func() error
 
@@ -93,8 +97,33 @@ func New(options Options) *App {
 		}}
 	}
 	a.desktop = desktop.New(a.isAnimated(), arranged...)
+	if options.AsksPreferences {
+		a.guide = preferencesGuide
+	}
 	a.furnish()
 	return a
+}
+
+// pendingGuide tells which questions wait for the interface to open.
+type pendingGuide int
+
+const (
+	noGuide pendingGuide = iota
+	preferencesGuide
+	completeGuide
+)
+
+// RunGuide starts with every question of the guide.
+func (a *App) RunGuide() error {
+	a.guide = completeGuide
+	return a.Run()
+}
+
+func (a *App) openGuide(leave tea.Cmd) {
+	choices := a.run.suggest(a.preferences, a.data.status.Minecraft, a.options.SuggestedMinecraft)
+	choices.onlyPreferences = a.guide == preferencesGuide && leave == nil
+	a.guide = noGuide
+	a.open(newGuide(a.options.Messages, a.run, choices, leave))
 }
 
 // drawWithMargin separates the content from the title bar where there is space for it.
@@ -129,16 +158,19 @@ func (a *App) furnish() {
 
 // prefer applies choices at once and then saves them.
 func (a *App) prefer(chosen settings.Preferences) tea.Cmd {
+	return tea.Batch(a.run.savePreferences(chosen), a.load(), a.preview(chosen))
+}
+
+func (a *App) preview(chosen settings.Preferences) tea.Cmd {
 	isTranslated := chosen.Language != a.preferences.Language
 	a.preferences = chosen
 	a.look.use(theme.Named(chosen.Theme))
 	a.icons.isOn = a.showsIcons()
 	a.desktop.Animate(a.isAnimated())
-	effects := []tea.Cmd{a.run.savePreferences(chosen), a.load()}
-	if isTranslated {
-		effects = append(effects, a.translate(chosen.Language))
+	if !isTranslated {
+		return nil
 	}
-	return tea.Batch(effects...)
+	return a.translate(chosen.Language)
 }
 
 // translate keeps the open windows, and searches again because the results were in the
@@ -149,6 +181,9 @@ func (a *App) translate(language string) tea.Cmd {
 	target := a.browser.targetName()
 	a.furnish()
 	a.show(a.data)
+	if open, isGuide := a.overlay.(*guide); isGuide {
+		open.translate(a.options.Messages)
+	}
 	if !a.desktop.IsRunning(browserWindow) {
 		return nil
 	}
@@ -346,6 +381,9 @@ func (a *App) receive(message tea.Msg) tea.Cmd {
 	case loaded:
 		if message.request == a.loads {
 			a.show(message)
+			if a.guide != noGuide && a.overlay == nil {
+				a.openGuide(nil)
+			}
 			return a.icons.requestInstalled(message)
 		}
 	case iconArrived:
@@ -369,7 +407,11 @@ func (a *App) receive(message tea.Msg) tea.Cmd {
 		a.progress = &message
 		return message.next
 	case setupNeeded:
-		a.open(newSetupForm(a.options.Messages, a.options.SuggestedMinecraft, a.run))
+		a.openGuide(tea.Quit)
+	case guideRequested:
+		a.openGuide(nil)
+	case previewed:
+		return a.preview(message.chosen)
 	case asked:
 		a.stopWorking()
 		a.open(newQuestion(message, text.Cancel))
@@ -433,8 +475,8 @@ func (a *App) showProblem(failure failed) {
 		problems = append(problems, failure.advice)
 	}
 	explained := strings.Join(problems, "\n\n")
-	if open, isForm := a.overlay.(*form); isForm {
-		open.problem = explained
+	if open, isAsking := a.overlay.(asking); isAsking {
+		open.hold(explained)
 		return
 	}
 	text := a.options.Messages.Interface
@@ -444,7 +486,7 @@ func (a *App) showProblem(failure failed) {
 // reload shows what changed outside of this window. A form is left alone, because
 // a missing setup would open it again and lose what was typed.
 func (a *App) reload() tea.Cmd {
-	if _, isForm := a.overlay.(*form); isForm || a.working {
+	if _, isAsking := a.overlay.(asking); isAsking || a.working {
 		return nil
 	}
 	return a.load()

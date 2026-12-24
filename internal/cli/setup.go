@@ -51,7 +51,7 @@ func (a App) setUp(request update.Request) error {
 		return err
 	}
 	if setup.NeedsTerminal {
-		if err := a.chooseTerminal(&setup); err != nil {
+		if err := a.chooseTerminal(&setup, request.AsksAgain); err != nil {
 			return err
 		}
 	}
@@ -77,10 +77,11 @@ func (a App) reportSetup(version string, installed update.Installed) {
 	}
 }
 
-// chooseTerminal takes the best guess when nobody can answer.
-func (a App) chooseTerminal(setup *update.Setup) error {
+// chooseTerminal takes the best guess, which the guide of the first start lets the user
+// change, unless the user came here to choose.
+func (a App) chooseTerminal(setup *update.Setup, asks bool) error {
 	terminals := setup.Terminals
-	if !a.Console.Input.IsTerminal() {
+	if !asks || !a.Console.Input.IsTerminal() {
 		if len(terminals) == 0 {
 			return setup.UseTerminal(update.Terminal{})
 		}

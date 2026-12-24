@@ -107,3 +107,5 @@ func (f *form) values() []string {
 	}
 	return values
 }
+
+func (f *form) hold(problem string) { f.problem = problem }

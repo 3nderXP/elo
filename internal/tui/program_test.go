@@ -58,12 +58,6 @@ func newInstalledUser(t *testing.T) (u *user, root string) {
 	return u, root
 }
 
-func (u *user) openAbout() {
-	u.Helper()
-	u.openSettings()
-	u.clickOn("? About")
-}
-
 func TestNewVersionIsAnnounced(t *testing.T) {
 	u, _ := newInstalledUser(t)
 	u.requireSees("elo v1 → v2.0.0", "Elo v2.0.0 is out")
@@ -82,6 +76,33 @@ func TestFailedUpdateIsExplained(t *testing.T) {
 		t.Error("the interface closed")
 	}
 }
+
+func TestGuideChangesTheShortcut(t *testing.T) {
+	u, root := newInstalledUser(t)
+	u.app.options.Core.Program.Desktop = fakeDesktop{}
+	u.app.run.core = u.app.options.Core
+	u.app.furnish()
+	u.openAbout()
+	u.clickOn("Setup guide")
+	u.press("enter", "enter")
+	u.requireSees("3/4", "Terminal of the shortcut", "Kitty", "No shortcut")
+	u.press("up", "enter", "enter")
+	content, err := os.ReadFile(filepath.Join(root, "install.conf"))
+	if err != nil || !strings.Contains(string(content), "TERMINAL_COMMAND=/usr/bin/kitty") {
+		t.Errorf("saved %s, %v", content, err)
+	}
+}
+
+type fakeDesktop struct{ update.Desktop }
+
+func (fakeDesktop) Terminals() []update.Terminal {
+	return []update.Terminal{{ID: "kitty", Label: "Kitty", Command: "/usr/bin/kitty", Mode: update.Direct}}
+}
+func (fakeDesktop) Place(terminal update.Terminal) (update.Shortcut, error) {
+	return update.Shortcut{IsEnabled: true, Terminal: terminal, Path: "menu"}, nil
+}
+func (fakeDesktop) Create(update.Shortcut, update.Installation, string) error { return nil }
+func (fakeDesktop) Remove(update.Shortcut) error                              { return nil }
 
 func TestRestartsAfterTheUpdate(t *testing.T) {
 	u, _ := newInstalledUser(t)
@@ -110,7 +131,7 @@ func TestUninstallGivesMinecraftBack(t *testing.T) {
 	}
 }
 
-func TestProgramOfADeveloperOnlyHasHelp(t *testing.T) {
+func TestProgramOfADeveloperCannotChangeItself(t *testing.T) {
 	u := newUserWith(t)
 	u.openAbout()
 	if strings.Contains(u.screen(), "Uninstall") {

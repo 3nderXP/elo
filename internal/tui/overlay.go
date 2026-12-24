@@ -21,6 +21,9 @@ type overlay interface {
 	click(target widget.Target) response
 }
 
+// asking is an overlay with answers of the user, which a problem must not throw away.
+type asking interface{ hold(problem string) }
+
 // response tells what the application does after some input.
 type response struct {
 	overlay   overlay // nil closes the one that is open

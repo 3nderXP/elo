@@ -17,6 +17,12 @@ func (u *user) openSettings() {
 	u.requireSees("Appearance", "Theme", "Language")
 }
 
+func (u *user) openAbout() {
+	u.Helper()
+	u.openSettings()
+	u.clickOn("? About")
+}
+
 func TestPreferencesApplyAtOnceAndAreSaved(t *testing.T) {
 	u := newUserWith(t, "first")
 	u.openSettings()

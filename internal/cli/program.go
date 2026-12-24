@@ -56,12 +56,12 @@ func (a App) launch() error {
 	if err != nil {
 		return err
 	}
-	terminal, err := installed.Terminal()
+	shortcut, err := installed.Shortcut()
 	if err != nil {
 		return err
 	}
-	if _, err := os.Stat(terminal.Command); err != nil {
-		return update.TerminalNotFoundError{Command: terminal.Command}
+	if _, err := os.Stat(shortcut.Terminal.Command); err != nil {
+		return update.TerminalNotFoundError{Command: shortcut.Terminal.Command}
 	}
-	return a.Program.OpenIn(terminal, installed.Program())
+	return a.Program.OpenIn(shortcut.Terminal, installed.Program())
 }

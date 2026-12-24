@@ -85,6 +85,18 @@ func TestNoArgumentsOpenTheInterfaceOnlyInATerminal(t *testing.T) {
 	}
 }
 
+func TestInitWithoutAPathOpensTheGuide(t *testing.T) {
+	opened := false
+	app := App{
+		Messages:  i18n.MessagesIn(i18n.English),
+		Console:   Console{Input: fakeInput{terminal: true}, Stdout: io.Discard, Stderr: io.Discard, ShowsScreens: true},
+		OpenGuide: func() error { opened = true; return nil },
+	}
+	if code := app.Run([]string{"init"}); code != exitOK || !opened {
+		t.Errorf("opened = %v, exit code = %d", opened, code)
+	}
+}
+
 func TestUnknownCommand(t *testing.T) {
 	for _, args := range [][]string{{"nope"}, {"help", "nope"}, {"help", "version", "nope"}} {
 		t.Run(strings.Join(args, " "), func(t *testing.T) {

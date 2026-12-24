@@ -23,6 +23,7 @@ import (
 	"github.com/3nderXP/elo/internal/settings"
 	"github.com/3nderXP/elo/internal/storage"
 	"github.com/3nderXP/elo/internal/tui"
+	"github.com/3nderXP/elo/internal/update"
 )
 
 // Set at build time with -ldflags "-X main.version=v1.2.3".
@@ -48,6 +49,7 @@ func main() {
 		Modpacks:  modpack.NewManager(home, library, addons, client, platform.Files{}),
 		Icons:     icon.NewCache(home, icon.Catalogs{modrinth.Name: client}, time.Now),
 		Portraits: icon.NewPortraits(home, library, platform.Files{}),
+		Program:   newInstalledProgram(newProgram()),
 	}
 	app := cli.App{
 		Version:     version,
@@ -80,6 +82,29 @@ func newProgram() cli.Program {
 		Runner:     platform.Programs{},
 		Desktop:    platform.NewDesktop(),
 		OpenIn:     platform.OpenIn,
+	}
+}
+
+func newInstalledProgram(program cli.Program) tui.Program {
+	executable, err := program.Executable()
+	if err != nil {
+		return tui.Program{}
+	}
+	installed, err := update.Locate(executable)
+	if err != nil {
+		return tui.Program{}
+	}
+	return tui.Program{
+		IsInstalled:  true,
+		Installation: installed,
+		Updater: update.Updater{
+			Installation: installed,
+			Releases:     program.Releases,
+			Runner:       platform.QuietPrograms{},
+			System:       program.System,
+		},
+		Desktop: program.Desktop,
+		Restart: func() error { return platform.Become(installed.Program()) },
 	}
 }
 

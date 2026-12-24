@@ -109,7 +109,7 @@ func (i Installation) remove() error {
 	if err != nil {
 		return err
 	}
-	owned := []string{i.current(), i.manifestFile(), filepath.Join(i.root, "update_notice.conf")}
+	owned := []string{i.current(), i.manifestFile(), i.noticeFile()}
 	for _, entry := range entries {
 		if path := filepath.Join(i.releases(), entry.Name()); isRelease(path) {
 			owned = append(owned, path)

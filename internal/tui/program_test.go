@@ -1,0 +1,119 @@
+//go:build unix
+
+package tui
+
+import (
+	"context"
+	"errors"
+	"io"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/3nderXP/elo/internal/platform"
+	"github.com/3nderXP/elo/internal/update"
+)
+
+// releases publishes v2.0.0, but its files cannot be downloaded.
+type releases struct{ update.Releases }
+
+func (releases) Latest(context.Context, string) (string, error) { return "v2.0.0", nil }
+func (releases) Download(context.Context, string, update.Version, string, io.Writer) error {
+	return update.ReleasesError{Cause: errors.New("offline")}
+}
+
+func newInstalledUser(t *testing.T) (u *user, root string) {
+	t.Helper()
+	root = t.TempDir()
+	release := filepath.Join(root, "releases", "20260101000000-1")
+	program, commands := filepath.Join(release, update.ProgramName), filepath.Join(root, "bin")
+	manifest := "REPOSITORY=3nderXP/elo\nBIN_DIR=" + commands + "\nCURRENT_VERSION=v1.0.0\n"
+	if err := errors.Join(
+		os.MkdirAll(release, 0o755),
+		os.MkdirAll(commands, 0o755),
+		os.WriteFile(program, nil, 0o755),
+		os.Symlink(update.ProgramName, filepath.Join(release, "elo.sh")),
+		os.WriteFile(filepath.Join(root, "install.conf"), []byte(manifest), 0o600),
+		os.Symlink(release, filepath.Join(root, "current")),
+		os.Symlink(filepath.Join(root, "current", update.ProgramName), filepath.Join(commands, update.ProgramName)),
+	); err != nil {
+		t.Fatal(err)
+	}
+	installed, err := update.Locate(program)
+	if err != nil {
+		t.Fatal(err)
+	}
+	u = newUserWith(t, "first")
+	u.app.options.Core.Program = Program{
+		IsInstalled:  true,
+		Installation: installed,
+		Updater:      update.Updater{Installation: installed, Releases: releases{}},
+		Desktop:      platform.NewDesktop(),
+		Restart:      func() error { return nil },
+	}
+	u.app.run.core = u.app.options.Core
+	u.app.furnish()
+	u.do(u.app.Init())
+	return u, root
+}
+
+func (u *user) openAbout() {
+	u.Helper()
+	u.openSettings()
+	u.clickOn("? About")
+}
+
+func TestNewVersionIsAnnounced(t *testing.T) {
+	u, _ := newInstalledUser(t)
+	u.requireSees("elo v1 → v2.0.0", "Elo v2.0.0 is out")
+	u.openAbout()
+	u.requireSees("Update to v2.0.0", "Uninstall")
+}
+
+func TestFailedUpdateIsExplained(t *testing.T) {
+	u, _ := newInstalledUser(t)
+	u.openAbout()
+	u.clickOn("Update to v2.0.0")
+	u.requireSees("Update Elo from v1 to v2.0.0?", "opens again")
+	u.press("enter")
+	u.requireSees("offline")
+	if u.left {
+		t.Error("the interface closed")
+	}
+}
+
+func TestRestartsAfterTheUpdate(t *testing.T) {
+	u, _ := newInstalledUser(t)
+	u.send(updated{})
+	if !u.left || u.app.leave == nil {
+		t.Errorf("left: %t", u.left)
+	}
+}
+
+func TestUninstallGivesMinecraftBack(t *testing.T) {
+	u, root := newInstalledUser(t)
+	u.do(u.app.run.activate("first"))
+	u.press("enter")
+	if u.active() != "first" {
+		t.Fatal("the instance is not active")
+	}
+	u.openAbout()
+	u.clickOn("Uninstall")
+	u.requireSees("Your instances stay in")
+	u.press("right", "enter")
+	if _, err := os.Lstat(filepath.Join(root, "current")); !errors.Is(err, os.ErrNotExist) || !u.left {
+		t.Errorf("not removed: %v, left: %t", err, u.left)
+	}
+	if active := u.active(); active != "" {
+		t.Errorf("%s is still active", active)
+	}
+}
+
+func TestProgramOfADeveloperOnlyHasHelp(t *testing.T) {
+	u := newUserWith(t)
+	u.openAbout()
+	if strings.Contains(u.screen(), "Uninstall") {
+		t.Error("it cannot uninstall itself")
+	}
+}

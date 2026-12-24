@@ -244,6 +244,18 @@ modificado nunca é tocado.`,
 			return "Baixando o Elo " + version + "..."
 		},
 
+		Update:        "Atualizar",
+		LookForUpdate: "Buscar atualização",
+		RestartsAfter: "Suas instâncias não mudam, e o Elo abre de novo quando terminar.",
+		WhereToUpdate: "Para instalar, abra Configurações, Sobre.",
+		Uninstall:     "Desinstalar",
+		UpdateTo: func(version string) string {
+			return "Atualizar para " + version
+		},
+		Available: func(version string) string {
+			return "Saiu o Elo " + version
+		},
+
 		NoDataFound: func(home string) string {
 			return "Não há dados do Elo em " + home + ", então nada será apagado lá."
 		},

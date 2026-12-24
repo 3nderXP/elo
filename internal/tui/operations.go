@@ -29,6 +29,7 @@ type Core struct {
 	Modpacks  modpack.Manager
 	Icons     icon.Cache
 	Portraits icon.Portraits
+	Program   Program
 }
 
 // operations are commands of Bubble Tea: they run outside the main loop, so the

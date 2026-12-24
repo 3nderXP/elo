@@ -29,7 +29,8 @@ The goal is to feel like a native program, and to guide the future GUI.
   and the selected one is beside them with what can be done to it. `enter` opens it.
 - **Addons** has a tab for each kind, the search, and the instance that receives them.
 - **Settings** has everything that applies to all of Elo: appearance, the Minecraft
-  directory with the state of its links, and what Elo is. A choice applies at once.
+  directory with the state of its links, and what Elo is. A choice applies at once. Its last page
+  updates and uninstalls Elo, and a new version also shows in the title of the menu.
 - **Windows** are popups that the menu opens. They have minimize, maximize, and close,
   move by the title bar, resize by any edge, and maximize with a double click.
   Dialogs and notices have only close.

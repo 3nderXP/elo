@@ -67,7 +67,7 @@ type Updater struct {
 // Update is a version that waits for the confirmation of the user.
 type Update struct {
 	Version Version
-	// IsInUse tells that there is nothing to do.
+	// IsInUse tells that nothing newer exists.
 	IsInUse bool
 
 	updater  Updater
@@ -91,7 +91,7 @@ func (u Updater) Plan(ctx context.Context, requested string) (Update, error) {
 	if err != nil {
 		return Update{}, err
 	}
-	return Update{Version: version, IsInUse: isLatest && string(version) == saved.version, updater: u, manifest: saved}, nil
+	return Update{Version: version, IsInUse: isLatest && !version.IsNewerThan(saved.version), updater: u, manifest: saved}, nil
 }
 
 // Apply downloads and checks the new version, which then installs itself. Until its last
@@ -121,7 +121,8 @@ func (p Update) applyIn(ctx context.Context, workplace string) error {
 		"--install-dir", p.updater.Installation.root,
 		"--bin-dir", p.manifest.commandFolder,
 	)
-	if err := p.updater.Runner.Run(ctx, command[0], arguments...); err != nil {
+	// Stopping it halfway could leave the installation incomplete.
+	if err := p.updater.Runner.Run(context.WithoutCancel(ctx), command[0], arguments...); err != nil {
 		return SetupFailedError{Cause: err}
 	}
 	return nil

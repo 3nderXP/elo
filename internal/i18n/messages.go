@@ -130,6 +130,14 @@ type ProgramMessages struct {
 	UpdateCancelled string
 	Downloading     func(version string) string
 
+	Update        string
+	LookForUpdate string
+	RestartsAfter string
+	WhereToUpdate string
+	Uninstall     string
+	UpdateTo      func(version string) string
+	Available     func(version string) string
+
 	NoDataFound        func(home string) string
 	ConfirmUninstall   func(home string) string
 	ConfirmPurge       func(home string) string

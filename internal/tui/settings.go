@@ -7,6 +7,7 @@ import (
 	"github.com/3nderXP/elo/internal/settings"
 	"github.com/3nderXP/elo/internal/tui/theme"
 	"github.com/3nderXP/elo/internal/tui/widget"
+	"github.com/3nderXP/elo/internal/update"
 )
 
 // Areas of the settings that take the focus.
@@ -29,12 +30,12 @@ type settingsPanel struct {
 	area   int
 }
 
-func newSettingsPanel(text i18n.Messages, run operations, version string, current func() settings.Preferences) *settingsPanel {
+func newSettingsPanel(text i18n.Messages, run operations, version string, newer func() update.Version, current func() settings.Preferences) *settingsPanel {
 	labels := text.Settings
 	return &settingsPanel{area: pageArea, pages: []page{
 		{widget.TabItem{Symbol: appearanceSymbol, Label: labels.Appearance}, newPreferencesPage(text, current)},
 		{widget.TabItem{Symbol: folderSymbol, Label: labels.Minecraft}, newStatusPage(text, run)},
-		{widget.TabItem{Symbol: helpSymbol, Label: labels.About}, newAboutPage(text, run, version)},
+		{widget.TabItem{Symbol: helpSymbol, Label: labels.About}, newAboutPage(text, run, version, newer)},
 	}}
 }
 

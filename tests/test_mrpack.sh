@@ -5,7 +5,9 @@ set -euo pipefail
 PROJECT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
 ELO="${ELO_TEST_EXECUTABLE:-$PROJECT_DIR/elo.sh}"
 export ELO_LANG=en
-TEST_ROOT="$(mktemp -d "${TMPDIR:-/tmp}/elo-mrpack-tests.XXXXXX")"
+TEMPORARY_ROOT="${TMPDIR:-/tmp}"
+# macOS ends TMPDIR with a slash, and Elo writes paths without repeated ones.
+TEST_ROOT="$(mktemp -d "${TEMPORARY_ROOT%/}/elo-mrpack-tests.XXXXXX")"
 trap 'rm -rf -- "$TEST_ROOT"' EXIT
 export ELO_HOME="$TEST_ROOT/elo-home"
 mkdir -p "$TEST_ROOT/minecraft" "$TEST_ROOT/downloads"

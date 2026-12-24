@@ -76,6 +76,13 @@ type (
 		destructive bool
 		apply       tea.Cmd
 		dismiss     tea.Cmd // runs when the user does not accept
+		another     alternative
+	}
+	// alternative is a riskier way to accept, which asks again. It has no label when there
+	// is none.
+	alternative struct {
+		label string
+		ask   tea.Cmd
 	}
 	finished struct {
 		notice  string
@@ -189,8 +196,28 @@ func (o operations) activate(name instance.Name) tea.Cmd {
 		if question == "" {
 			return apply()
 		}
-		return asked{title: string(name), question: question, accept: o.text.Interface.Activate, apply: apply}
+		return asked{
+			title: string(name), question: question, accept: o.text.Interface.Activate, apply: apply,
+			another: o.offerReplacement(name),
+		}
 	}
+}
+
+// offerReplacement is for who does not want the files that an activation would keep.
+func (o operations) offerReplacement(name instance.Name) alternative {
+	activation, err := o.core.Links.PlanActivation(name, link.Replace)
+	if err != nil || len(activation.Deletes()) == 0 {
+		return alternative{}
+	}
+	return alternative{label: o.text.Interface.DeleteMine, ask: func() tea.Msg {
+		return asked{
+			title:       string(name),
+			question:    o.text.Interface.ConfirmReplacement(string(name), activation.Deletes()),
+			accept:      o.text.Interface.DeleteMine,
+			destructive: true,
+			apply:       attempt(activation.Apply, o.text.Interface.Activated(string(name))),
+		}
+	}}
 }
 
 func (o operations) deactivate() tea.Msg {

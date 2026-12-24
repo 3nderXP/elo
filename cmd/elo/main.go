@@ -36,7 +36,7 @@ func main() {
 		os.Exit(1)
 	}
 	preferences := settings.PreferencesIn(home)
-	messages := i18n.MessagesIn(i18n.Choose(os.Getenv, preferences.Language))
+	messages := i18n.MessagesIn(i18n.Choose(os.Getenv, preferences.Language, platform.SystemLanguage()))
 	client := modrinth.NewClient(version, cmp.Or(os.Getenv("ELO_MODRINTH_API"), modrinth.Address))
 	library := instance.NewLibrary(home, time.Now)
 	providers := addon.Providers{modrinth.Name: client}
@@ -129,7 +129,7 @@ func newInterface(core tui.Core, messages i18n.Messages, preferences settings.Pr
 // seem to do nothing.
 func messagesIn(language string) i18n.Messages {
 	if language == "" {
-		return i18n.MessagesIn(i18n.Detect(os.Getenv))
+		return i18n.MessagesIn(i18n.Detect(os.Getenv, platform.SystemLanguage()))
 	}
 	return i18n.MessagesIn(i18n.Language(language))
 }

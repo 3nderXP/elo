@@ -10,8 +10,9 @@ import (
 )
 
 const (
-	acceptButton = "accept"
-	cancelButton = "cancel"
+	acceptButton  = "accept"
+	cancelButton  = "cancel"
+	anotherButton = "another"
 )
 
 // overlay is a window over the desktop that takes all the input while it is open.
@@ -36,21 +37,28 @@ type question struct {
 	dialog  widget.Dialog
 	scroll  widget.Scroll
 	accept  tea.Cmd
+	another tea.Cmd
 	dismiss tea.Cmd
 }
 
 func newQuestion(ask asked, cancel string) *question {
+	buttons := []widget.Button{{ID: acceptButton, Symbol: acceptSymbol, Label: ask.accept}}
+	if ask.another.label != "" {
+		buttons = append(buttons, widget.Button{ID: anotherButton, Label: ask.another.label})
+	}
+	buttons = append(buttons, widget.Button{ID: cancelButton, Label: cancel})
 	focused := 0
 	if ask.destructive {
-		focused = 1
+		focused = len(buttons) - 1
 	}
 	return &question{
 		accept:  ask.apply,
+		another: ask.another.ask,
 		dismiss: ask.dismiss,
 		dialog: widget.Dialog{
 			Title:   ask.title,
 			Message: ask.question,
-			Buttons: []widget.Button{{ID: acceptButton, Symbol: acceptSymbol, Label: ask.accept}, {ID: cancelButton, Label: cancel}},
+			Buttons: buttons,
 			Focused: focused,
 		},
 	}
@@ -88,8 +96,10 @@ func (q *question) press(key string) response {
 		q.scroll.By(-1)
 	case "down":
 		q.scroll.By(1)
-	case "left", "right", "tab", "shift+tab":
-		q.dialog.Focused = len(q.dialog.Buttons) - 1 - q.dialog.Focused
+	case "right", "tab":
+		q.dialog.Focused = (q.dialog.Focused + 1) % len(q.dialog.Buttons)
+	case "left", "shift+tab":
+		q.dialog.Focused = (q.dialog.Focused + len(q.dialog.Buttons) - 1) % len(q.dialog.Buttons)
 	}
 	return response{overlay: q}
 }
@@ -100,6 +110,8 @@ func (q *question) choose(id string) response {
 	switch id {
 	case acceptButton:
 		return response{operation: q.accept}
+	case anotherButton:
+		return response{operation: q.another}
 	case cancelButton, widget.CloseButton:
 		return response{effect: q.dismiss}
 	}

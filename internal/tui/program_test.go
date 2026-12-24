@@ -131,6 +131,29 @@ func TestUninstallGivesMinecraftBack(t *testing.T) {
 	}
 }
 
+func TestUninstallCanDeleteEverything(t *testing.T) {
+	u, root := newInstalledUser(t)
+	u.openAbout()
+	u.clickOn("Uninstall")
+	u.clickOn("Delete everything")
+	u.requireSees("worlds included?")
+	u.press("enter")
+	if u.left {
+		t.Fatal("Cancel must have the focus")
+	}
+	u.clickOn("Uninstall")
+	u.clickOn("Delete everything")
+	u.clickOn("Delete everything")
+	for _, path := range []string{filepath.Join(root, "current"), u.core.Home.InstancesDirectory()} {
+		if _, err := os.Lstat(path); !errors.Is(err, os.ErrNotExist) {
+			t.Errorf("%s is still there: %v", path, err)
+		}
+	}
+	if !u.left {
+		t.Error("Elo is still open")
+	}
+}
+
 func TestProgramOfADeveloperCannotChangeItself(t *testing.T) {
 	u := newUserWith(t)
 	u.openAbout()

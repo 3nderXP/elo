@@ -26,21 +26,21 @@ func (l Language) Name() string {
 // ELO_LANG comes first; the others follow the POSIX order of precedence.
 var languageVariables = []string{"ELO_LANG", "LC_ALL", "LC_MESSAGES", "LANG"}
 
-// Detect returns the language requested by the environment, or English when it
-// requests none or one that Elo does not support.
-func Detect(getenv func(string) string) Language {
+// Detect returns the language requested by the environment, or the one of the system when
+// it requests none. Any language that Elo does not support becomes English.
+func Detect(getenv func(string) string, system string) Language {
 	for _, variable := range languageVariables {
 		if locale := getenv(variable); locale != "" {
 			return parseLocale(locale)
 		}
 	}
-	return English
+	return parseLocale(system)
 }
 
 // Choose prefers the variable of Elo, then what the user saved, then the system.
-func Choose(getenv func(string) string, saved string) Language {
+func Choose(getenv func(string) string, saved, system string) Language {
 	if saved == "" || getenv(languageVariables[0]) != "" {
-		return Detect(getenv)
+		return Detect(getenv, system)
 	}
 	return parseLocale(saved)
 }

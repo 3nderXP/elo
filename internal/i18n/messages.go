@@ -131,13 +131,14 @@ type ProgramMessages struct {
 	UpdateCancelled string
 	Downloading     func(version string) string
 
-	Update        string
-	LookForUpdate string
-	RestartsAfter string
-	WhereToUpdate string
-	Uninstall     string
-	UpdateTo      func(version string) string
-	Available     func(version string) string
+	Update           string
+	LookForUpdate    string
+	RestartsAfter    string
+	WhereToUpdate    string
+	Uninstall        string
+	DeleteEverything string
+	UpdateTo         func(version string) string
+	Available        func(version string) string
 
 	NoDataFound        func(home string) string
 	ConfirmUninstall   func(home string) string
@@ -467,10 +468,13 @@ type InterfaceMessages struct {
 	// TipHint follows the others when what has the focus can be explained.
 	TipHint string
 
-	Idle      string
-	Playing   func(name string) string
-	Browse    string
-	Attention func(name string) string
+	Idle    string
+	Playing func(name string) string
+	// DeleteMine activates without keeping the files that are in the way.
+	DeleteMine         string
+	ConfirmReplacement func(name string, paths []string) string
+	Browse             string
+	Attention          func(name string) string
 
 	Working     string
 	Downloading string

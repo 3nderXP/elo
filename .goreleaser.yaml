@@ -34,3 +34,5 @@ release:
   use_existing_draft: true
   mode: keep-existing
   prerelease: auto
+  extra_files:
+    - glob: ./install.sh

@@ -25,18 +25,19 @@ internal/update    releases, self-update, self-uninstall
 internal/explain   errors and data of the core in the user's language, for cli and tui
 internal/i18n      every text shown to the user, in each language
 internal/modrinth  Modrinth API
+internal/github    published versions of Elo
+internal/web       downloads, shared by the two above
 internal/storage   Elo's files on disk: paths, parsing, atomic writes
 internal/platform  differences between Linux, macOS, and Windows
 ```
 
 A package is created together with its first real code, never empty.
-`internal/update` does not exist yet.
 
 ### Dependency direction
 
 ```text
 cmd/elo ──> interfaces (cli, tui) ──> core ──> storage
-   └──────> adapters (modrinth, platform) ──> core interfaces
+   └──────> adapters (modrinth, github, platform) ──> core interfaces
 ```
 
 - The core (`settings`, `instance`, `link`, `addon`, `modpack`, `icon`, `update`) MUST NOT import
@@ -72,10 +73,14 @@ A new module needs a reason in the pull request. Accepted:
 ```text
 ~/.local/share/elo/          the program
 ├── install.conf             installation choices, parsed as data
-├── current -> releases/v0.7.0
+├── current -> releases/<id>
 └── releases/
-    ├── v0.7.0/elo
-    └── v0.6.2/              previous version, kept for recovery
+    ├── <id>/                time and process number, as in 20261224120000-4242
+    │   ├── elo
+    │   ├── elo.sh -> elo    for commands and shortcuts of the Bash version
+    │   ├── lib/launcher.sh  for shortcuts of the Bash version
+    │   └── assets/branding/shortcut-icon.png
+    └── <id>/                previous version, kept for recovery
 ~/.local/bin/elo             link to current/elo
 
 ~/.elo/                      user data, described in storage.md
@@ -83,13 +88,28 @@ A new module needs a reason in the pull request. Accepted:
 
 The program and the user data never share a directory: updating or removing Elo
 cannot touch an instance. The active and the previous release are kept; older ones
-are removed. #47 defines the upgrade from the Bash layout, and #39 the Windows
-equivalents.
+are removed. #39 defines the Windows equivalents.
+
+### Installation and update
+
+`install.sh` only downloads the archive of a release, checks it against
+`checksums.txt`, and runs `elo setup` from it. Everything else is in Go:
+
+1. `elo setup` checks the paths, chooses the terminal of the shortcut, copies itself to
+   a new release directory, and switches `current`. A failure restores `install.conf` and
+   `current`, so the previous release stays in use.
+2. `elo update` downloads and checks the archive as the script does, and runs the
+   `setup` of the new version, which knows its own layout.
+3. A version from before the archives installs itself with its own `install.sh`. This is
+   how a user goes back to the Bash version.
+4. The updater of the Bash version downloads `install.sh` of the new version and calls it
+   with `--repo`, `--ref`, `--install-dir`, and `--bin-dir`. These options, the format of
+   `install.conf`, and the names of the releases MUST NOT change while people may still
+   update from v0.6.
 
 ## Bash program (frozen)
 
 ```text
-install.sh            install and activate releases
 elo.sh                bootstrap and command dispatch
 assets/branding/{elo.asc,shortcut-icon.png} installed terminal and shortcut branding
 lib/utils.sh          validation, messages, confirmation

@@ -5,6 +5,7 @@ import (
 	"io"
 	"os"
 	"slices"
+	"strconv"
 	"strings"
 
 	"golang.org/x/term"
@@ -44,6 +45,29 @@ func (c Console) ask(question string, messages i18n.ConfirmationMessages) (accep
 		return false, err
 	}
 	return slices.Contains(messages.Accepted, strings.ToLower(strings.TrimSpace(answer))), nil
+}
+
+// choose returns the position of one of the options. An empty answer is the first one.
+func (c Console) choose(question string, options []string, hint string) (int, error) {
+	fmt.Fprintln(c.Stderr, question)
+	for index, option := range options {
+		fmt.Fprintf(c.Stderr, "  %d) %s\n", index+1, option)
+	}
+	for {
+		answer, err := c.prompt(hint)
+		if err != nil || answer == "" {
+			return 0, err
+		}
+		if number, err := strconv.Atoi(answer); err == nil && number >= 1 && number <= len(options) {
+			return number - 1, nil
+		}
+	}
+}
+
+func (c Console) prompt(question string) (string, error) {
+	fmt.Fprint(c.Stderr, question, " ")
+	answer, err := readLine(c.Input)
+	return strings.TrimSpace(answer), err
 }
 
 // readLine does not read ahead, because the next line may answer another question.

@@ -13,6 +13,7 @@ import (
 	"github.com/3nderXP/elo/internal/modpack"
 	"github.com/3nderXP/elo/internal/settings"
 	"github.com/3nderXP/elo/internal/storage"
+	"github.com/3nderXP/elo/internal/update"
 )
 
 type Explanation func(error) (text string, matches bool)
@@ -54,6 +55,19 @@ func explanations(text i18n.ErrorMessages) []Explanation {
 	return []Explanation{
 		// Before the others, because it may be the cause of a ProviderError.
 		func(err error) (string, bool) { return text.Interrupted, errors.Is(err, context.Canceled) },
+
+		When(func(update.NotInstalledError) string { return text.NotInstalled }),
+		When(func(update.UnsupportedSystemError) string { return text.SystemUnsupported }),
+		When(func(e update.OccupiedPathError) string { return text.OccupiedPath(e.Path) }),
+		When(func(e update.TerminalNotFoundError) string { return text.TerminalNotFound(e.Command) }),
+		When(func(e update.InvalidVersionError) string { return text.InvalidVersion(e.Text) }),
+		When(func(e update.InvalidRepositoryError) string { return text.InvalidRepository(e.Text) }),
+		When(func(e update.ReleaseNotFoundError) string { return text.ReleaseNotFound(string(e.Version)) }),
+		When(func(e update.CorruptDownloadError) string { return text.CorruptRelease(e.File) }),
+		When(func(e update.ReleasesError) string { return text.ReleasesFailed(e.Cause.Error()) }),
+		When(func(e update.SetupFailedError) string { return text.UpdateFailed(e.Cause.Error()) }),
+		When(func(e update.UnsafeHomeError) string { return text.UnsafeHome(e.Path) }),
+		When(func(e update.DataInsideError) string { return text.DataInside(e.Path) }),
 
 		When(func(settings.NotInitializedError) string { return text.NotInitialized }),
 		When(func(e settings.AlreadyInitializedError) string { return text.AlreadyInitialized(string(e.Home)) }),

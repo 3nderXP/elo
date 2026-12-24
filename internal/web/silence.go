@@ -1,4 +1,4 @@
-package modrinth
+package web
 
 import (
 	"context"
@@ -39,23 +39,12 @@ func (w *silenceWatch) explain(err error) error {
 	return err
 }
 
-func (w *silenceWatch) Close() error {
+func (w *silenceWatch) stop() {
 	w.timer.Stop()
-	defer w.cancel(nil)
-	if w.body == nil {
-		return nil
-	}
+	w.cancel(nil)
+}
+
+func (w *silenceWatch) Close() error {
+	defer w.stop()
 	return w.body.Close()
-}
-
-// recordingWriter remembers its own failure, so a full disk is not blamed on Modrinth.
-type recordingWriter struct {
-	destination io.Writer
-	err         error
-}
-
-func (w *recordingWriter) Write(content []byte) (int, error) {
-	count, err := w.destination.Write(content)
-	w.err = err
-	return count, err
 }

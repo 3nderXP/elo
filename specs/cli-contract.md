@@ -125,6 +125,13 @@ cancelled or failed update never restarts the process. Direct CLI
 `elo update` never restarts the invoking shell; the next command already runs
 the new release.
 
+Two commands of the Go version are hidden from the help. `elo setup` installs the program
+that runs it, and is called by `install.sh` and `elo update`; its options are the ones of
+`install.sh`, except `--source`. `elo launch` opens Elo in the terminal of the shortcut.
+Without a terminal to answer, `setup` uses the one in use, or creates no shortcut when it
+finds none. A terminal that was already chosen is asked for again only with
+`--configure-shortcut`.
+
 `elo update` resolves GitHub's latest stable release by default. `--version`
 selects an exact SemVer release, including pre-releases; a missing leading `v`
 is added. Updates work only from installer-managed releases and activate the
@@ -258,7 +265,8 @@ managed, and requires confirmation. Symlinks and nested paths are refused.
 `elo uninstall` works only from an installer-managed active release. It first
 restores original Minecraft directories, removes only installer-owned command
 links and installation data, and preserves `ELO_HOME` by default. `--purge`
-also permanently removes `ELO_HOME`. Gum lives inside the private Elo tools
+also permanently removes `ELO_HOME`. The Go version deletes only what Elo creates, and
+warns about a directory that still has other files. Gum lives inside the private Elo tools
 directory and is not exposed as a global command. If self-uninstall finds a
 legacy global Gum symlink into that directory, it preserves a standalone copy
 so other consumers do not break.

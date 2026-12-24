@@ -10,6 +10,7 @@ import (
 
 	"github.com/3nderXP/elo/internal/addon"
 	"github.com/3nderXP/elo/internal/modpack"
+	"github.com/3nderXP/elo/internal/web"
 )
 
 type hit struct {
@@ -119,6 +120,6 @@ func printable(text string) string {
 }
 
 func isNotFound(err error) bool {
-	status, ok := errors.AsType[statusError](err)
-	return ok && status.code == http.StatusNotFound
+	status, ok := errors.AsType[web.StatusError](err)
+	return ok && status.Code == http.StatusNotFound
 }

@@ -26,6 +26,7 @@ func (h Home) ConfigFile() string         { return h.join("config.conf") }
 func (h Home) StateFile() string          { return h.join("state.conf") }
 func (h Home) LockFile() string           { return h.join("elo.lock") }
 func (h Home) InstancesDirectory() string { return h.join("instances") }
+func (h Home) CacheDirectory() string     { return h.join("cache") }
 func (h Home) IconsDirectory() string     { return h.join("cache", "icons") }
 func (h Home) BackupsDirectory() string   { return h.join("backups", "original") }
 

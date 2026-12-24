@@ -489,7 +489,7 @@ Use `elo instances reset` only after reviewing the diagnosis.
 
 ### Test a local checkout without publishing it
 
-From the repository root:
+This builds the Go version, so it needs [Go](https://go.dev/dl/). From the repository root:
 
 ```bash
 ./install.sh --source .

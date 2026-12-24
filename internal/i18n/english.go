@@ -359,6 +359,9 @@ changes. A modified file is never touched.`,
 			return fmt.Sprintf("Install '%s' and required dependencies into '%s'?", addon, instance)
 		},
 		InstallCancelled: "Installation cancelled.",
+		LacksLoader: func(instance string) string {
+			return "Instance '" + instance + "' is vanilla, so the game will not load mods. To use them, create an instance with the loader that they need."
+		},
 		Downloading: func(name string, number, total, _ int) string {
 			return fmt.Sprintf("Downloading %d of %d: %s", number, total, name)
 		},

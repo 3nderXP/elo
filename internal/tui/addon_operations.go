@@ -46,9 +46,13 @@ func (o operations) install(order addon.Order) tea.Cmd {
 			}
 			return finished{notice: o.text.Browser.Installed(name, string(order.Instance)), installed: keysOf(planned.Steps)}
 		})
+		question := o.text.Browser.ConfirmInstall(string(order.Instance)) + "\n\n" + o.describeSteps(planned.Steps)
+		if planned.LacksLoader() {
+			question += "\n\n▲ " + o.text.Addons.LacksLoader(string(order.Instance))
+		}
 		return asked{
 			title:    name,
-			question: o.text.Browser.ConfirmInstall(string(order.Instance)) + "\n\n" + o.describeSteps(planned.Steps),
+			question: question,
 			accept:   o.text.Browser.Install,
 			apply:    apply,
 		}

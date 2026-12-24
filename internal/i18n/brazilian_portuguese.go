@@ -360,6 +360,9 @@ modificado nunca é tocado.`,
 			return fmt.Sprintf("Instalar '%s' e tudo de que ele precisa em '%s'?", addon, instance)
 		},
 		InstallCancelled: "Instalação cancelada.",
+		LacksLoader: func(instance string) string {
+			return "A instância '" + instance + "' é vanilla, então o jogo não vai carregar mods. Para usar, crie uma instância com o loader que eles pedem."
+		},
 		Downloading: func(name string, number, total, _ int) string {
 			return fmt.Sprintf("Baixando %d de %d: %s", number, total, name)
 		},

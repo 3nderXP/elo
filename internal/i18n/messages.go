@@ -210,6 +210,7 @@ type AddonMessages struct {
 	Plan             func(addon, instance string) string
 	ConfirmInstall   func(addon, instance string) string
 	InstallCancelled string
+	LacksLoader      func(instance string) string
 	Downloading      ProgressText
 	Reused           func(file string) string
 	Installed        func(name, file string) string

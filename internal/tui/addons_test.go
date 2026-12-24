@@ -230,6 +230,21 @@ func TestInstalledShaderDoesNotAskForItsMod(t *testing.T) {
 	u.requireSees("The shader BLISS is already in pack")
 }
 
+func TestModInVanillaIsExplainedButAllowed(t *testing.T) {
+	u := newUserWith(t)
+	if err := u.core.Library.Create("plain", "1.21.1", instance.Vanilla); err != nil {
+		t.Fatal(err)
+	}
+	u.do(u.app.load())
+	u.openInstance()
+	u.press("down", "enter")
+	u.write("sodium")
+	u.press("enter", "enter")
+	u.requireSees("Install in plain?", "▲", "vanilla")
+	u.press("enter")
+	u.requireFile("plain", "mods/sodium.jar", true)
+}
+
 func TestSearchFieldTakesTheShortcuts(t *testing.T) {
 	u := newUserWith(t, "pack")
 	u.press("down", "enter")

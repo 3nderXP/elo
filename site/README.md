@@ -157,7 +157,7 @@ sky and grass through dirt and stone to deepslate.
   motion, and `prefers-reduced-motion` stops both. Animate `transform` with
   continuous easing, never `steps()` (the caret blink aside): the art is
   pixelated, the frame rate is not.
-- **Terminal colors** still come from `lib/interactive.sh`: `--grass`,
+- **Terminal colors** still come from `internal/tui/theme`: `--grass`,
   `--wood`, `--sky`, `--text`, `--alert`. The `-lit` variants and `--oak` are
   lighter versions for small text on wood.
 - **Sections:** each one has its own composition: a sideways tunnel (01), copy
@@ -185,31 +185,31 @@ verbatim.
 
 | Block | Source of truth |
 | --- | --- |
-| Main menu, `Instances` / `Addons` / `System` submenus | `lib/interactive.sh` |
-| `elo status` output and its columns | `elo_cmd_status` in `lib/link.sh` |
-| Managed folder names | `ELO_DEFAULT_MANAGED_FOLDERS` in `lib/config.sh` |
-| Link states and `ORIGINAL` values | `lib/link.sh` |
+| Menus and hints of the live terminal | the interface itself, with the words of `internal/i18n` |
+| `elo status` output and its columns | the output of the command, in each language |
+| Managed folder names | `specs/storage.md` |
+| Link states and `ORIGINAL` values | `internal/link`, with the words of `internal/i18n` |
 | Commands shown in the example | repository `README.md` |
 
-`printf '%-16s %-20s %-12s %s\n'` in `elo_cmd_status` fixes the column widths of
-the plain-text status table.
+Run the program to copy its output, with `ELO_LANG=en` and `ELO_LANG=pt`, and an
+`ELO_HOME` in a temporary directory. Only paths may change, to the ones of a fictional
+user.
 
 ### Claims to keep honest
 
 The site is not allowed to describe features the code does not have. These came
 up while writing the copy, and each one is a trap:
 
-- **Do not say "atomic switching" or "transactional".** `elo_activate_instance`
-  (`lib/link.sh:134-183`) links one folder at a time, and
-  `specs/limitations.md:3` states there is no lock and no transaction journal.
+- **Do not say "atomic switching" or "transactional".** Activation links one
+  folder at a time, and `specs/limitations.md` states there is no transaction journal.
   The site says "switching is a relink", which is what actually happens.
 - **Do not imply content-addressed storage, dedup, or hardlinks.** They do not
   exist. Each instance holds real copies; `~/.elo/cache/addons/` stores
   integrity results, not blobs.
 - **Do not promise loaders, Java, or Minecraft installs.** `loader` and
-  `version` are metadata strings (`lib/instance.sh:59-63`).
+  `version` are metadata strings.
 - **Do not promise a rollback command.** There is none
-  (`specs/limitations.md:4`).
+  (`specs/limitations.md`).
 - **Elo does not replace a launcher, and must not say it does.** It never
   touches profiles, Java, accounts or the game. It relinks five folders inside
   an existing `.minecraft`. The pitch is "keep your launcher", not "abandon
@@ -226,12 +226,10 @@ framing, and the one the code supports:
 - the two do not overlap, and Elo does not ask you to give up the launcher.
 
 The differentiators that are actually implemented and therefore safe to claim:
-SHA-512 verification of every managed file (`lib/provider.sh:166`), recursive
-dependency resolution (`:411`), collision detection that hard-blocks
-(`:517`), orphan dependency GC (`:1127`), adoption of external addons without
-moving them (`:1048`), validated `.mrpack` import with host allowlist and
-SHA-512 (`lib/mrpack.sh:41`), and `elo status` diagnostics across eight link
-states (`lib/link.sh:316`).
+SHA-512 verification of every managed file, recursive dependency resolution, collision
+detection that hard-blocks, removal of unused dependencies, and adoption of external
+addons without moving them (`internal/addon`); validated `.mrpack` import with SHA-512
+(`internal/modpack`); and `elo status` diagnostics of every link (`internal/link`).
 
 ## Languages
 
@@ -253,29 +251,29 @@ complete with JavaScript disabled. Translations are catalogs under
   both `index.html` and every catalog.
 - Catalogs are `.js`, not `.json`, so the page also works from `file://`, where
   `fetch` of a local JSON file is blocked by the origin rules.
-- `tui.subtitle` and `tui.active` are deliberately untranslated: they are
-  verbatim `lib/interactive.sh` output, and the CLI is English-only today.
-  Translate them only in the same change that localizes the CLI.
+- `tui.subtitle`, `tui.active`, `sa.fig.out`, and the texts in `terminal.js` are what
+  the program shows in that language. Copy them from it, never translate them here.
 
 Adding a language means adding `assets/i18n/<tag>.js` and the `[data-lang]`
 link. Nothing else needs to change.
 
 ## Interactive terminal
 
-The hero terminal is a live simulation, not a recording. `assets/js/terminal.js`
-holds the menu tree transcribed from `lib/interactive.sh`.
+The hero terminal is a live simulation, not a recording. `assets/js/terminal.js` has the
+menus of the program in each language. It is a sketch: the program has windows, a
+landscape, and the mouse, and only the menus that `OPENS` names exist here.
 
 It runs in two phases, and the order matters:
 
 1. `prompt` — the command line is empty and **the menu is hidden**. Typing fills
    the command; nothing is selectable.
 2. `menu` — only after the command is exactly `elo` and Enter is pressed. This
-   matches the real entry point, since bare `elo` is what opens the UI
-   (`elo.sh:85-88`).
+   matches the real entry point, since bare `elo` is what opens the UI. A command in
+   `COMMANDS`, such as `elo status`, shows its output instead.
 
-Autoplay runs once when the terminal scrolls into view, walks the tree, and
-hands over on any key press. The keys are real: printable characters type into
-the prompt, Backspace deletes, Enter opens the menu, and then `↑ ↓ ↵ esc`, `Home`
+Autoplay starts when the terminal scrolls into view, repeats, and hands over on any key
+press. The keys are real: printable characters type into
+the prompt, Backspace deletes, Enter opens the menu, and then `↑ ↓ ↵ esc q`, `Home`
 and `End` navigate it. Clicking an option works too.
 
 Accessibility: the screen is a focusable `role="listbox"`, each option is a

@@ -740,13 +740,9 @@ dd code {
 }
 
 .menu__item.is-selected::before {
-  content: "›";
+  content: "▸";
   position: absolute;
   left: 0.4em;
-}
-
-.menu__item.is-hit {
-  animation: hit 0.2s ease-out;
 }
 
 .term__out {
@@ -1810,12 +1806,6 @@ html.has-motion {
 @keyframes blink {
   50% {
     opacity: 0;
-  }
-}
-
-@keyframes hit {
-  0% {
-    filter: brightness(1.55);
   }
 }
 

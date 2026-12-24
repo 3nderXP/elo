@@ -470,6 +470,8 @@ type InterfaceMessages struct {
 
 	Idle    string
 	Playing func(name string) string
+	// TooSmall asks for a larger terminal, in columns and rows.
+	TooSmall func(neededWidth, neededHeight, width, height int) string
 	// DeleteMine activates without keeping the files that are in the way.
 	DeleteMine         string
 	ConfirmReplacement func(name string, paths []string) string
@@ -595,6 +597,8 @@ type ErrorMessages struct {
 	StillRequired        string
 	AddonOrFile          string
 	Interrupted          string
+	// Crashed follows the technical details that the interface prints.
+	Crashed string
 
 	FileNotFound           func(path string) string
 	NotAnImage             func(path string) string

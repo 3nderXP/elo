@@ -16,6 +16,16 @@ const (
 	buttonGap = 2
 )
 
+// activeCard is the target of the active instance in the menu, and activeRow is its place,
+// above the buttons.
+const (
+	activeCard = "active"
+	activeRow  = -1
+)
+
+// focusMark also shows the focus where there are no colors.
+const focusMark = "▸ "
+
 type homeButton struct {
 	id     string
 	symbol string
@@ -28,12 +38,14 @@ type homeButton struct {
 type home struct {
 	title   string
 	tagline string
-	summary func(theme.Palette) string
+	summary func(palette theme.Palette, focused bool) string
 	// card shows the active instance, where there is space for it.
-	card   func(palette theme.Palette, width int) (widget.Block, bool)
-	rows   [][]homeButton
-	row    int
-	column int
+	card       func(palette theme.Palette, width int, focused bool) (widget.Block, bool)
+	hasActive  func() bool
+	openActive func() response
+	rows       [][]homeButton
+	row        int
+	column     int
 }
 
 func (h *home) draw(palette theme.Palette, screen image.Point, focused bool) (widget.Block, image.Rectangle) {
@@ -47,8 +59,12 @@ func (h *home) draw(palette theme.Palette, screen image.Point, focused bool) (wi
 // fit gives up the card, then tall buttons, and then the logo.
 func (h *home) fit(palette theme.Palette, screen image.Point, focused bool) widget.Block {
 	logo := h.drawLogo(palette)
-	summary := widget.Centered(h.width(), widget.Text(h.summary(palette)))
-	if card, found := h.card(palette, h.width()); found {
+	isActiveFocused := focused && h.row == activeRow
+	summary := widget.Centered(h.width(), widget.Text(h.summary(palette, isActiveFocused)))
+	if h.hasActive() {
+		summary.Targets = []widget.Target{{ID: activeCard, Area: image.Rect(0, 0, h.width(), 1)}}
+	}
+	if card, found := h.card(palette, h.width(), isActiveFocused); found {
 		block := h.drawWindow(palette, screen, widget.Tall, focused, card, widget.Text(""), logo)
 		if lipgloss.Height(block.Text) <= screen.Y {
 			return block
@@ -121,15 +137,25 @@ func (h *home) press(key string) response {
 	case "right":
 		h.focus(h.row, h.column+1)
 	case "enter":
-		return h.rows[h.row][h.column].choose()
+		return h.choose()
 	}
 	return response{}
 }
 
-// step goes through every button in reading order.
+func (h *home) choose() response {
+	if h.row == activeRow {
+		return h.openActive()
+	}
+	return h.rows[h.row][h.column].choose()
+}
+
+// step goes through the active instance and every button in reading order.
 func (h *home) step(delta int) {
 	var places []image.Point
 	focused := 0
+	if h.hasActive() {
+		places = append(places, image.Pt(0, activeRow))
+	}
 	for i, row := range h.rows {
 		for j := range row {
 			if i == h.row && j == h.column {
@@ -143,11 +169,23 @@ func (h *home) step(delta int) {
 }
 
 func (h *home) focus(row, column int) {
-	h.row = max(0, min(row, len(h.rows)-1))
+	first := 0
+	if h.hasActive() {
+		first = activeRow
+	}
+	h.row = max(first, min(row, len(h.rows)-1))
+	if h.row == activeRow {
+		h.column = 0
+		return
+	}
 	h.column = max(0, min(column, len(h.rows[h.row])-1))
 }
 
 func (h *home) click(target widget.Target) response {
+	if target.ID == activeCard {
+		h.focus(activeRow, 0)
+		return h.choose()
+	}
 	for i, row := range h.rows {
 		for j, button := range row {
 			if button.id == target.ID {

@@ -542,6 +542,9 @@ modificado nunca é tocado.`,
 			return fmt.Sprintf("Estes arquivos seus serão apagados para sempre, e desativar não traz de volta:\n\n%s\n\nAtivar '%s' mesmo assim?", strings.Join(paths, "\n"), name)
 		},
 		Browse: "Procurar…",
+		TooSmall: func(neededWidth, neededHeight, width, height int) string {
+			return fmt.Sprintf("Aumente o terminal.\nO Elo precisa de %d×%d, e este tem %d×%d.", neededWidth, neededHeight, width, height)
+		},
 		Playing: func(name string) string {
 			return "● " + name + " está ativa"
 		},
@@ -907,6 +910,7 @@ Clique duas vezes para abrir um item.`,
 		},
 		StillRequired: "Outros addons precisam dele. Use --force para remover mesmo assim.",
 		AddonOrFile:   "Informe <id-or-slug> ou --file, e não os dois.",
+		Crashed:       "A interface parou por causa de um defeito do Elo. Nada continua rodando. Conte pra gente, com o texto acima: https://github.com/3nderXP/elo/issues",
 		Interrupted:   "Interrompido. Nada foi alterado.",
 
 		FileNotFound: func(path string) string {

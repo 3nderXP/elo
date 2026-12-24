@@ -39,6 +39,7 @@ the Bash version from the tag `v0.6.3`, which must exist in the clone:
 
 `tests/fake_modrinth.py` is a local server that stands in for Modrinth, through
 `ELO_MODRINTH_API`. A fake `curl` serves the releases to `install.sh`.
+`tests/in_terminal.py` runs a command in a terminal of its own.
 
 Failures at each step of an installation are tested in `internal/update`, and shortcuts of
 each system in `internal/platform`.

@@ -455,7 +455,7 @@ func TestLongProblemsKeepTheButtonOnTheScreen(t *testing.T) {
 
 func TestTypedTextStaysVisibleInANarrowTerminal(t *testing.T) {
 	u := newUserWith(t)
-	u.send(tea.WindowSizeMsg{Width: 40, Height: 24})
+	u.send(tea.WindowSizeMsg{Width: 48, Height: 24})
 	u.press("enter", "enter")
 	u.write(strings.Repeat("a", 60) + "END")
 	u.requireSees("END")
@@ -483,7 +483,7 @@ func TestStartsBeforeTheSizeIsKnown(t *testing.T) {
 }
 
 func TestFillsAnyTerminal(t *testing.T) {
-	sizes := []tea.WindowSizeMsg{{Width: 200, Height: 60}, {Width: 104, Height: 29}, {Width: 80, Height: 24}, {Width: 20, Height: 5}, {Width: 1, Height: 1}}
+	sizes := []tea.WindowSizeMsg{{Width: 200, Height: 60}, {Width: 104, Height: 29}, {Width: 80, Height: 24}, {Width: 48, Height: 16}, {Width: 20, Height: 5}, {Width: 1, Height: 1}}
 	for _, size := range sizes {
 		for _, profile := range []colorprofile.Profile{colorprofile.TrueColor, colorprofile.ANSI, colorprofile.ASCII} {
 			t.Run(fmt.Sprintf("%dx%d %s", size.Width, size.Height, profile), func(t *testing.T) {

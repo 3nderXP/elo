@@ -80,6 +80,7 @@ The installer:
 - downloads Elo for your system and refuses a file that does not match its checksum;
 - installs it under `~/.local/share/elo`, with the `elo` command in `~/.local/bin`;
 - creates a shortcut in the menu of the system, which opens the terminal in use;
+- opens the setup guide the first time;
 - never uses `sudo`, and does not touch `.minecraft`.
 
 Use `--terminal <command>` to choose the terminal of the shortcut, or `--no-shortcut`:
@@ -107,7 +108,7 @@ longer needs `jq`, `unzip`, or Gum, and removes its private copy of Gum in a lat
 elo
 ```
 
-The first time, a guide asks for the language, the theme, the terminal of the shortcut, and
+The first time, if the installer did not do it already, a guide asks for the language, the theme, the terminal of the shortcut, and
 where your Minecraft is. Every question has a suggestion, so you can press Enter until the
 end. Nothing is saved before the last step.
 

@@ -1,0 +1,37 @@
+"""Runs a command in a terminal of its own, and leaves once a text appears.
+
+Usage: in_terminal.py <text> <command> [arguments...]
+"""
+
+import fcntl
+import os
+import pty
+import struct
+import sys
+import termios
+import time
+
+TIME_LIMIT = 60
+CTRL_C = b"\x03"
+
+expected, command = sys.argv[1].encode(), sys.argv[2:]
+process, terminal = pty.fork()
+if process == 0:
+    os.environ.update(TERM="xterm-256color", ELO_MOTION="off")
+    os.execvp(command[0], command)
+
+fcntl.ioctl(terminal, termios.TIOCSWINSZ, struct.pack("HHHH", 40, 120, 0, 0))
+shown, found, started = b"", False, time.monotonic()
+while time.monotonic() - started < TIME_LIMIT:
+    try:
+        shown += os.read(terminal, 65536)
+    except OSError:
+        break
+    if not found and expected in shown:
+        found = True
+        os.write(terminal, CTRL_C)
+
+if not found:
+    sys.stderr.buffer.write(shown[-2000:])
+    sys.exit("the text did not appear")
+sys.exit(os.waitstatus_to_exitcode(os.waitpid(process, 0)[1]))

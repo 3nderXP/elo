@@ -49,7 +49,7 @@ func (a App) importInstance(ctx context.Context, nameText, requested, provider s
 		return err
 	}
 	order := modpack.Order{Modpack: requested, Provider: provider}
-	return a.withPack(ctx, order, func(pack modpack.Pack) error {
+	return a.withPack(ctx, order, func(ctx context.Context, pack modpack.Pack) error {
 		installation, err := a.modpacks().PlanImport(name, pack)
 		if err != nil {
 			return err
@@ -64,7 +64,9 @@ func isModpackFile(text string) bool {
 }
 
 // withPack opens a file, or downloads the modpack and discards it at the end.
-func (a App) withPack(ctx context.Context, order modpack.Order, use func(modpack.Pack) error) error {
+func (a App) withPack(ctx context.Context, order modpack.Order, use func(context.Context, modpack.Pack) error) error {
+	ctx, stop := stopWhenAsked(ctx)
+	defer stop()
 	isFile := isModpackFile(order.Modpack)
 	if isFile && order.Provider != "" {
 		return providerNotAllowedError{}
@@ -74,7 +76,7 @@ func (a App) withPack(ctx context.Context, order modpack.Order, use func(modpack
 		if err != nil {
 			return err
 		}
-		return use(pack)
+		return use(ctx, pack)
 	}
 	a.inform(a.Messages.Modpacks.Fetching(order.Modpack))
 	pack, discard, err := a.modpacks().Fetch(ctx, order)
@@ -82,7 +84,7 @@ func (a App) withPack(ctx context.Context, order modpack.Order, use func(modpack
 	if err != nil {
 		return err
 	}
-	return use(pack)
+	return use(ctx, pack)
 }
 
 // addModpack installs a modpack in an existing instance.
@@ -91,7 +93,7 @@ func (a App) addModpack(ctx context.Context, name instance.Name, requested strin
 		return addon.PlatformNotAllowedError{}
 	}
 	order := modpack.Order{Modpack: requested, Provider: options.provider, Instance: name}
-	return a.withPack(ctx, order, func(pack modpack.Pack) error {
+	return a.withPack(ctx, order, func(ctx context.Context, pack modpack.Pack) error {
 		installation, err := a.modpacks().PlanInstallation(name, pack)
 		if !installation.IsEmpty {
 			a.warnNotEmpty(name, err)
@@ -116,12 +118,13 @@ func (a App) installPack(ctx context.Context, installation modpack.Installation,
 		return nil
 	}
 	messages := a.Messages.Modpacks
-	if err := a.confirm(messages.Confirm(string(installation.Name)), options.assumeYes, a.Messages.Addons.InstallCancelled); err != nil {
+	err := unlessStopped(ctx, func() error {
+		return a.confirm(messages.Confirm(string(installation.Name)), options.assumeYes, a.Messages.Addons.InstallCancelled)
+	})
+	if err != nil {
 		return err
 	}
-	ctx, stop := stopWhenAsked(ctx)
-	defer stop()
-	err := installation.Apply(ctx, a.progressReporter(messages.Progress))
+	err = installation.Apply(ctx, a.progressReporter(messages.Progress))
 	a.endProgress()
 	if err != nil {
 		return err

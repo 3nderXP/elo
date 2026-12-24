@@ -4,6 +4,7 @@ import (
 	"maps"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/3nderXP/elo/internal/modpack"
@@ -31,6 +32,8 @@ func TestUnsafePathsAreRefused(t *testing.T) {
 func TestRepeatedPathsAreRefused(t *testing.T) {
 	repeated := entry{"overrides/config/a.txt", "content"}
 	requireError[modpack.UnsafePathError](t, openError(t, archive(t, validIndex(), repeated, repeated)))
+
+	requireError[modpack.UnsafePathError](t, openError(t, archive(t, validIndex(), repeated, entry{"overrides/config/A.txt", "content"})))
 
 	file := packed("config/a.txt", "content", trusted+"/a.txt")
 	requireError[modpack.CollisionError](t, openError(t, archive(t, validIndex(file, file))))
@@ -81,4 +84,19 @@ func TestOtherFilesAreNotModpacks(t *testing.T) {
 		requireError[modpack.InvalidArchiveError](t, openError(t, path))
 	}
 	requireError[modpack.InvalidArchiveError](t, openError(t, filepath.Join(directory, "missing.mrpack")))
+}
+
+func TestDamagedOverrideIsRefused(t *testing.T) {
+	path := archive(t, validIndex(), entry{"overrides/config/a.txt", strings.Repeat("content", 100)})
+	content, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// The first entry starts after its header and its name.
+	const header = 30
+	content[header+len("overrides/config/a.txt")+4] ^= 0xff
+	if err := os.WriteFile(path, content, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	requireError[modpack.InvalidArchiveError](t, openError(t, path))
 }

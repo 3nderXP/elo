@@ -522,7 +522,8 @@ and its edges to resize it.`,
 		DirectoryNotFound: func(path string) string {
 			return "Directory not found: " + path
 		},
-		InvalidInstanceName: "Invalid instance name: use only letters, numbers, '_' and '-'.",
+		InvalidMinecraftVersion: "Invalid Minecraft version. Use one such as 1.21.4.",
+		InvalidInstanceName:     "Invalid instance name: use only letters, numbers, '_' and '-'.",
 		InstanceExists: func(name string) string {
 			return fmt.Sprintf("Instance '%s' already exists.", name)
 		},

@@ -1,7 +1,10 @@
 package modpack_test
 
 import (
+	"context"
+	"errors"
 	"os"
+	"strings"
 	"testing"
 
 	"github.com/3nderXP/elo/internal/addon"
@@ -149,4 +152,66 @@ func TestInstanceWithContentMustBeForTheSameGame(t *testing.T) {
 	w.write("mods/mine.jar", "mine")
 	_, err := w.manager.PlanInstallation(adventure, w.open(archive(t, validIndex())))
 	requireError[modpack.IncompatibleError](t, err)
+}
+
+func TestCancelledImportCreatesNothing(t *testing.T) {
+	w := newWorld(t, host{trusted + "/a.jar": "a"})
+	pack := w.open(archive(t, validIndex(packed("mods/a.jar", "a", trusted+"/a.jar"))))
+	planned, err := w.manager.PlanImport(adventure, pack)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	if err := planned.Apply(ctx, ignoreProgress); !errors.Is(err, context.Canceled) {
+		t.Errorf("error is %v", err)
+	}
+	w.requireAbsent("")
+	w.requireNoLeftovers()
+}
+
+func TestProjectComesFromTheAddressThatWorked(t *testing.T) {
+	w := newWorld(t, host{trusted + "/a.jar": "a"})
+	path := archive(t, validIndex(packed("mods/a.jar", "a", trusted+"/project/missing", trusted+"/a.jar")))
+	if err := w.importPack(path); err != nil {
+		t.Fatal(err)
+	}
+	installed, err := w.addons.List(adventure)
+	if err != nil || len(installed) != 1 || !strings.HasPrefix(string(installed[0].Key), "local:") {
+		t.Errorf("addons are %+v, %v", installed, err)
+	}
+}
+
+func TestFileInThePlaceOfAFolderIsACollision(t *testing.T) {
+	w := newWorld(t, host{})
+	w.create("1.21.1", "fabric")
+	w.write("config/video", "mine")
+	pack := w.open(archive(t, validIndex(), entry{"overrides/config/video/a.txt", "a"}))
+	planned, err := w.manager.PlanInstallation(adventure, pack)
+	if err == nil {
+		err = planned.Apply(t.Context(), ignoreProgress)
+	}
+	if err == nil {
+		t.Error("the installation should fail")
+	}
+	w.requireContent("config/video", "mine")
+}
+
+func TestFailureLeavesNoFolders(t *testing.T) {
+	w := newWorld(t, host{trusted + "/b.zip": "b"})
+	w.create("1.21.1", "fabric")
+	if err := os.Remove(w.path("shaderpacks")); err != nil {
+		t.Fatal(err)
+	}
+	pack := w.open(archive(t, validIndex(packed("shaderpacks/b.zip", "b", trusted+"/b.zip")),
+		entry{"overrides/config/deep/er/a.txt", "a"}))
+	planned, err := w.manager.PlanInstallation(adventure, pack)
+	if err != nil {
+		t.Fatal(err)
+	}
+	w.write("shaderpacks", "a file")
+	if err := planned.Apply(t.Context(), ignoreProgress); err == nil {
+		t.Fatal("the installation should fail")
+	}
+	w.requireAbsent("config/deep")
 }

@@ -15,7 +15,7 @@ const fileHost = "cdn.modrinth.com"
 // https://support.modrinth.com/en/articles/8802351-modrinth-modpack-format-mrpack
 var trustedHosts = []string{fileHost, "github.com", "raw.githubusercontent.com", "gitlab.com"}
 
-var filePath = regexp.MustCompile("^/data/([^/,=]+)/versions/([^/,=]+)/")
+var filePath = regexp.MustCompile("^/data/([A-Za-z0-9_-]+)/versions/([A-Za-z0-9_-]+)/")
 
 // Trusts also accepts the address of the API when it is not the official one.
 func (c Client) Trusts(address string) bool {

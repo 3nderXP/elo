@@ -87,17 +87,40 @@ func open(path string, host Host) (Pack, error) {
 	pack := parsed.pack()
 	pack.path = path
 	pack.source = source{provider: localSource}
-	return pack, pack.addOverrides(archive.File)
+	if err := pack.addOverrides(archive.File); err != nil {
+		return Pack{}, err
+	}
+	if err := pack.checkOverrides(archive); err != nil {
+		return Pack{}, InvalidArchiveError{Path: path}
+	}
+	return pack, nil
 }
 
+// checkOverrides reads everything, because a zip reveals damage only when it is read.
+func (p Pack) checkOverrides(archive *zip.ReadCloser) error {
+	for _, override := range p.overrides {
+		content, err := archive.Open(override.entry)
+		if err != nil {
+			return err
+		}
+		_, err = io.Copy(io.Discard, content)
+		content.Close()
+		if err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// checkEntries ignores letter case when it compares names, as many disks do.
 func checkEntries(entries []*zip.File) error {
 	seen := map[string]bool{}
 	for _, entry := range entries {
 		name := strings.TrimSuffix(entry.Name, "/")
-		if !isSafe(name) || seen[name] {
+		if !isSafe(name) || seen[strings.ToLower(name)] {
 			return UnsafePathError{Path: entry.Name}
 		}
-		seen[name] = true
+		seen[strings.ToLower(name)] = true
 	}
 	return nil
 }
@@ -131,10 +154,10 @@ func (i index) pack() Pack {
 func (p *Pack) addOverrides(entries []*zip.File) error {
 	indexed := map[string]bool{}
 	for _, file := range p.Files {
-		if indexed[file.Path] {
+		if indexed[strings.ToLower(file.Path)] {
 			return CollisionError{Paths: []string{file.Path}}
 		}
-		indexed[file.Path] = true
+		indexed[strings.ToLower(file.Path)] = true
 	}
 	for _, folder := range overrideFolders {
 		for _, entry := range entries {
@@ -142,7 +165,7 @@ func (p *Pack) addOverrides(entries []*zip.File) error {
 			if !found || entry.FileInfo().IsDir() {
 				continue
 			}
-			if indexed[path] {
+			if indexed[strings.ToLower(path)] {
 				return CollisionError{Paths: []string{path}}
 			}
 			p.addOverride(override{entry: entry.Name, path: path})

@@ -1,6 +1,7 @@
 package addon
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"os"
@@ -15,6 +16,9 @@ const migrationsDirectory = ".elo-migrations"
 
 // ChangeVersion changes only what the instance says about itself.
 func (m Manager) ChangeVersion(name instance.Name, version instance.MinecraftVersion) error {
+	if err := version.Check(); err != nil {
+		return err
+	}
 	return m.exclusively(func() error {
 		if _, err := m.library.Find(name); err != nil {
 			return err
@@ -54,10 +58,10 @@ func (g Migration) replacements() []Change {
 
 func (g Migration) download(ctx context.Context, staging string, report func(Progress)) error {
 	replacements := g.replacements()
-	group, ctx := errgroup.WithContext(ctx)
+	group, running := errgroup.WithContext(ctx)
 	group.SetLimit(simultaneousRequests)
 	for done, change := range replacements {
-		if ctx.Err() != nil {
+		if running.Err() != nil {
 			break
 		}
 		report(Progress{Name: change.Target.Name, Done: done, Total: len(replacements)})
@@ -66,10 +70,10 @@ func (g Migration) download(ctx context.Context, staging string, report func(Pro
 			if err != nil {
 				return err
 			}
-			return fetch(ctx, provider, change.Target.Name, change.remote, stagedFile(staging, change.Target.Key))
+			return fetch(running, provider, change.Target.Name, change.remote, stagedFile(staging, change.Target.Key))
 		})
 	}
-	return group.Wait()
+	return cmp.Or(group.Wait(), ctx.Err())
 }
 
 func (g Migration) publish(staging string, removeIncompatible bool) (backup string, err error) {
@@ -78,7 +82,11 @@ func (g Migration) publish(staging string, removeIncompatible bool) (backup stri
 		return "", err
 	}
 	directory := g.manager.directory(g.Instance)
-	if err := g.checkUnchanged(registered, directory); err != nil {
+	if err := g.checkUnchanged(registered, directory, removeIncompatible); err != nil {
+		return "", err
+	}
+	restore, err := g.manager.Snapshot(g.Instance)
+	if err != nil {
 		return "", err
 	}
 	if backup, err = g.startBackup(directory); err != nil {
@@ -86,7 +94,7 @@ func (g Migration) publish(staging string, removeIncompatible bool) (backup stri
 	}
 	exchange := exchange{files: g.manager.files, directory: directory, staging: staging, backup: backup}
 	if err := g.migrateAll(&exchange, &registered, removeIncompatible); err != nil {
-		return backup, errors.Join(err, exchange.undo(), copyIfExists(filepath.Join(backup, registryFile), directory))
+		return backup, errors.Join(err, exchange.undo(), restore())
 	}
 	return backup, nil
 }
@@ -104,7 +112,7 @@ func (g Migration) migrateAll(exchange *exchange, registered *registry, removeIn
 	return g.manager.library.SetVersion(g.Instance, g.To)
 }
 
-func (g Migration) checkUnchanged(registered registry, directory string) error {
+func (g Migration) checkUnchanged(registered registry, directory string, removeIncompatible bool) error {
 	for _, change := range g.Changes {
 		if change.Fate == Foreign {
 			continue
@@ -113,16 +121,28 @@ func (g Migration) checkUnchanged(registered registry, directory string) error {
 		if !found || record.File != change.Current.File || record.SHA512 != change.Current.SHA512 {
 			return ChangedError{File: change.Current.File}
 		}
-		if !change.isReplaced() {
+		if !change.isReplaced() && !(removeIncompatible && change.IsIncompatible()) {
 			continue
 		}
-		state, err := physicalState(record, directory)
-		if err != nil {
+		if err := change.checkFile(directory); err != nil {
 			return err
 		}
-		if state == Modified || (state == Missing) != (change.Fate == Restore) {
-			return ChangedError{File: change.Current.File}
-		}
+	}
+	return nil
+}
+
+// checkFile keeps what the user changed after the analysis.
+func (c Change) checkFile(directory string) error {
+	state, err := physicalState(c.Current, directory)
+	if err != nil {
+		return err
+	}
+	placed, err := c.isPlaced(directory)
+	if err != nil || placed {
+		return err
+	}
+	if state == Modified || (c.isReplaced() && (state == Missing) != (c.Fate == Restore)) {
+		return ChangedError{File: c.Current.File}
 	}
 	return nil
 }

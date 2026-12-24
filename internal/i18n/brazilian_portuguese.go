@@ -523,7 +523,8 @@ a janela e as bordas para redimensionar.`,
 		DirectoryNotFound: func(path string) string {
 			return "Pasta não encontrada: " + path
 		},
-		InvalidInstanceName: "Nome de instância inválido: use apenas letras sem acento, números, '_' e '-'.",
+		InvalidMinecraftVersion: "Versão do Minecraft inválida. Use uma como 1.21.4.",
+		InvalidInstanceName:     "Nome de instância inválido: use apenas letras sem acento, números, '_' e '-'.",
 		InstanceExists: func(name string) string {
 			return fmt.Sprintf("A instância '%s' já existe.", name)
 		},

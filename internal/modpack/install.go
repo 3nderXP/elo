@@ -6,6 +6,8 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
+	"syscall"
 
 	"github.com/3nderXP/elo/internal/addon"
 	"github.com/3nderXP/elo/internal/instance"
@@ -63,6 +65,11 @@ func (i Installation) checkFree() error {
 			taken = append(taken, path)
 			continue
 		}
+		// A file may be where the modpack needs a folder.
+		if errors.Is(err, syscall.ENOTDIR) {
+			taken = append(taken, path)
+			continue
+		}
 		if !errors.Is(err, fs.ErrNotExist) {
 			return err
 		}
@@ -81,7 +88,7 @@ func (i Installation) Apply(ctx context.Context, report func(addon.Progress)) er
 	}
 	defer os.RemoveAll(staging)
 
-	if err := i.download(ctx, staging, report); err != nil {
+	if i.Pack, err = i.download(ctx, staging, report); err != nil {
 		return err
 	}
 	if err := i.Pack.extractOverrides(staging); err != nil {
@@ -120,19 +127,27 @@ func (i Installation) publishInto(staging string) error {
 		return err
 	}
 	directory := i.manager.home.InstanceDirectory(string(i.Name))
+	restore, err := i.manager.addons.Snapshot(i.Name)
+	if err != nil {
+		return err
+	}
 	moved, err := i.moveFiles(staging, directory)
 	if err == nil {
 		err = addon.Register(directory, i.Pack.records(i.manager.host))
 	}
-	if err != nil {
-		return errors.Join(err, removeAll(moved))
+	if err == nil {
+		err = i.manager.library.AddModpack(i.Name, i.imported(), current.IsEmpty)
 	}
-	return i.manager.library.AddModpack(i.Name, i.imported(), current.IsEmpty)
+	if err != nil {
+		return errors.Join(err, removeAll(moved), restore())
+	}
+	return nil
 }
 
-func (i Installation) moveFiles(staging, directory string) (moved []string, err error) {
+// moveFiles returns the files and folders that it created, the outer ones first.
+func (i Installation) moveFiles(staging, directory string) (created []string, err error) {
 	err = filepath.WalkDir(staging, func(path string, entry fs.DirEntry, err error) error {
-		if err != nil || entry.IsDir() {
+		if err != nil || path == staging {
 			return err
 		}
 		relative, err := filepath.Rel(staging, path)
@@ -140,21 +155,28 @@ func (i Installation) moveFiles(staging, directory string) (moved []string, err 
 			return err
 		}
 		destination := filepath.Join(directory, relative)
-		if err := os.MkdirAll(filepath.Dir(destination), 0o755); err != nil {
+		if err := i.create(path, destination, entry); err != nil {
+			if entry.IsDir() && errors.Is(err, fs.ErrExist) {
+				return nil
+			}
 			return err
 		}
-		if err := i.manager.files.Move(path, destination); err != nil {
-			return err
-		}
-		moved = append(moved, destination)
+		created = append(created, destination)
 		return nil
 	})
-	return moved, err
+	return created, err
 }
 
-func removeAll(paths []string) error {
+func (i Installation) create(source, destination string, entry fs.DirEntry) error {
+	if entry.IsDir() {
+		return os.Mkdir(destination, 0o755)
+	}
+	return i.manager.files.Move(source, destination)
+}
+
+func removeAll(created []string) error {
 	var problems error
-	for _, path := range paths {
+	for _, path := range slices.Backward(created) {
 		problems = errors.Join(problems, os.Remove(path))
 	}
 	return problems

@@ -4,6 +4,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"unicode"
 )
 
 // Target is the game that the content of an instance was made for.
@@ -33,6 +34,14 @@ const (
 	// Different is for versions without an order, such as snapshots.
 	Different Relation = "change"
 )
+
+// Check refuses what cannot be a version. Snapshots have names of any kind.
+func (v MinecraftVersion) Check() error {
+	if v == "" || strings.ContainsFunc(string(v), unicode.IsSpace) || strings.ContainsFunc(string(v), unicode.IsControl) {
+		return InvalidVersionError{}
+	}
+	return nil
+}
 
 func (v MinecraftVersion) RelationTo(next MinecraftVersion) Relation {
 	if v == next {

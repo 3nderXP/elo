@@ -179,7 +179,11 @@ func (c Client) CompatibleReleases(ctx context.Context, project addon.Project, n
 	if needs.Loader != "" {
 		parameters.Set("loaders", list([]string{needs.Loader}))
 	}
-	return c.readReleases(ctx, "/project/"+url.PathEscape(project.ID)+"/version", parameters)
+	releases, err := c.readReleases(ctx, "/project/"+url.PathEscape(project.ID)+"/version", parameters)
+	if isNotFound(err) {
+		return nil, addon.ProjectNotFoundError{Text: project.ID}
+	}
+	return releases, err
 }
 
 func (c Client) Releases(ctx context.Context, ids []string) ([]addon.Release, error) {

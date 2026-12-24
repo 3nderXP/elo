@@ -66,6 +66,9 @@ type Migration struct {
 const simultaneousRequests = 6
 
 func (m Manager) PlanMigration(ctx context.Context, name instance.Name, version instance.MinecraftVersion) (Migration, error) {
+	if err := version.Check(); err != nil {
+		return Migration{}, err
+	}
 	target, err := m.library.Find(name)
 	if err != nil {
 		return Migration{}, err
@@ -79,10 +82,11 @@ func (m Manager) PlanMigration(ctx context.Context, name instance.Name, version 
 		return Migration{}, err
 	}
 	target.MinecraftVersion = version
-	advisor := advisor{manager: m, needs: needsOf(target), directory: m.directory(name)}
+	advisor := advisor{manager: m, needs: needsOf(target), directory: m.directory(name), registered: registered}
 	if planned.Changes, err = advisor.changes(ctx, registered.records); err != nil {
 		return Migration{}, err
 	}
+	refuseRepeatedFiles(planned.Changes)
 	block(planned.Changes)
 	external, err := externalFiles(registered, m.directory(name))
 	for _, installed := range external {
@@ -93,9 +97,10 @@ func (m Manager) PlanMigration(ctx context.Context, name instance.Name, version 
 
 // advisor finds out what a new version means for each addon.
 type advisor struct {
-	manager   Manager
-	needs     Needs
-	directory string
+	manager    Manager
+	needs      Needs
+	directory  string
+	registered registry
 }
 
 func (a advisor) changes(ctx context.Context, records []Record) ([]Change, error) {
@@ -124,10 +129,25 @@ func (a advisor) change(ctx context.Context, record Record) (Change, error) {
 	if _, unknown := errors.AsType[UnknownProviderError](err); unknown {
 		err = nil
 	}
-	if state == Modified {
-		change.Fate = Changed
+	if err != nil || state != Modified {
+		return change, err
+	}
+	change.Fate = Changed
+	placed, err := change.isPlaced(a.directory)
+	if placed {
+		change.Fate = Update
 	}
 	return change, err
+}
+
+// isPlaced tells that an interrupted migration already put the new file in the place of
+// the old one, without recording it.
+func (c Change) isPlaced(directory string) (bool, error) {
+	if c.Target.File != c.Current.File {
+		return false, nil
+	}
+	state, err := physicalState(c.Target, directory)
+	return state == Managed, err
 }
 
 // physicalState reads the file, because the answer decides what will be replaced.
@@ -152,12 +172,7 @@ func physicalState(record Record, directory string) (State, error) {
 
 func (a advisor) compatible(ctx context.Context, provider Provider, record Record, state State) (Change, error) {
 	change := Change{Current: record, Fate: Unavailable}
-	project := Project{ID: record.Key.project(), Slug: record.Slug, Name: record.Name, Type: record.File.Type}
-	platform, err := shaderPlatform(ctx, provider, record)
-	if err != nil {
-		return change, err
-	}
-	releases, err := provider.CompatibleReleases(ctx, project, needsFor(project.Type, a.needs, platform))
+	project, releases, err := a.newest(ctx, provider, record)
 	if _, missing := errors.AsType[ProjectNotFoundError](err); missing || (err == nil && len(releases) == 0) {
 		return change, nil
 	}
@@ -174,6 +189,22 @@ func (a advisor) compatible(ctx context.Context, provider Provider, record Recor
 	return change, err
 }
 
+func (a advisor) newest(ctx context.Context, provider Provider, record Record) (Project, []Release, error) {
+	project := Project{ID: record.Key.project(), Slug: record.Slug, Name: record.Name, Type: record.File.Type}
+	platform, err := shaderPlatform(ctx, provider, record)
+	if err != nil {
+		return project, nil, err
+	}
+	releases, err := provider.CompatibleReleases(ctx, project, needsFor(project.Type, a.needs, platform))
+	// Files of modpacks are named after the old file, which will not exist anymore.
+	if err != nil || len(releases) == 0 || record.Name != record.File.Name {
+		return project, releases, err
+	}
+	described, err := provider.Project(ctx, project.ID)
+	project.Name, project.Slug = described.Name, described.Slug
+	return project, releases, err
+}
+
 func (a advisor) fate(change Change, state State) (Fate, error) {
 	if state == Managed && change.Target.ReleaseID == change.Current.ReleaseID {
 		return Unchanged, nil
@@ -181,8 +212,9 @@ func (a advisor) fate(change Change, state State) (Fate, error) {
 	if state != Missing && change.Target.File == change.Current.File {
 		return Update, nil
 	}
+	owner, managed := a.registered.findByFile(change.Target.File)
 	free, err := isFreeFor(change.Target, a.directory)
-	if err != nil || !free {
+	if err != nil || !free || (managed && owner.Key != change.Current.Key) {
 		return Occupied, err
 	}
 	if state == Missing {
@@ -213,6 +245,20 @@ func shaderPlatform(ctx context.Context, provider Provider, record Record) (Plat
 		}
 	}
 	return "", nil
+}
+
+// refuseRepeatedFiles keeps only the first of two new releases with the same file name.
+func refuseRepeatedFiles(changes []Change) {
+	taken := map[File]bool{}
+	for i, change := range changes {
+		if !change.isReplaced() {
+			continue
+		}
+		if taken[change.Target.File] {
+			changes[i].Fate = Occupied
+		}
+		taken[change.Target.File] = true
+	}
 }
 
 // block marks the addons that need one that will not work, and then the ones that need

@@ -135,6 +135,8 @@ class Handler(BaseHTTPRequestHandler):
             case ["project", "pack01", "version"]:
                 return [modpack_release(address)]
             case ["project", identifier, "version"]:
+                if project(identifier) is None:
+                    return None
                 return compatible(address, identifier, json.loads(values.get("game_versions", "[]")))
             case ["version", release_id]:
                 return release(address, release_id)

@@ -1,12 +1,14 @@
 package modpack
 
 import (
+	"cmp"
 	"context"
 	"crypto/sha512"
 	"errors"
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 
 	"golang.org/x/sync/errgroup"
 
@@ -16,50 +18,60 @@ import (
 // Modpacks have hundreds of small files, which one at a time take minutes.
 const simultaneousDownloads = 6
 
-func (i Installation) download(ctx context.Context, directory string, report func(addon.Progress)) error {
-	group, ctx := errgroup.WithContext(ctx)
+// download returns the modpack with only the addresses that were used, because they tell
+// the project of each file.
+func (i Installation) download(ctx context.Context, directory string, report func(addon.Progress)) (Pack, error) {
+	files := slices.Clone(i.Pack.Files)
+	group, running := errgroup.WithContext(ctx)
 	group.SetLimit(simultaneousDownloads)
-	for done, file := range i.Pack.Files {
-		if ctx.Err() != nil {
+	for done, file := range files {
+		if running.Err() != nil {
 			break
 		}
-		report(addon.Progress{Name: file.Path, Done: done, Total: len(i.Pack.Files)})
-		group.Go(func() error { return i.downloadFile(ctx, file, directory) })
+		report(addon.Progress{Name: file.Path, Done: done, Total: len(files)})
+		group.Go(func() error {
+			address, err := i.downloadFile(running, file, directory)
+			files[done].addresses = []string{address}
+			return err
+		})
 	}
-	return group.Wait()
+	downloaded := i.Pack
+	downloaded.Files = files
+	return downloaded, cmp.Or(group.Wait(), ctx.Err())
 }
 
-func (i Installation) downloadFile(ctx context.Context, file File, directory string) error {
+func (i Installation) downloadFile(ctx context.Context, file File, directory string) (address string, err error) {
 	path := filepath.Join(directory, filepath.FromSlash(file.Path))
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
-		return err
+		return "", err
 	}
 	destination, err := os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o644)
 	if err != nil {
-		return err
+		return "", err
 	}
-	return errors.Join(i.tryAddresses(ctx, file, destination), destination.Close())
+	address, err = i.tryAddresses(ctx, file, destination)
+	return address, errors.Join(err, destination.Close())
 }
 
 // tryAddresses uses the first address with the right content.
-func (i Installation) tryAddresses(ctx context.Context, file File, destination *os.File) error {
+func (i Installation) tryAddresses(ctx context.Context, file File, destination *os.File) (address string, err error) {
 	for _, address := range file.addresses {
 		if err := restart(destination); err != nil {
-			return err
+			return "", err
 		}
 		content := &checkedContent{destination: destination, hash: sha512.New(), left: file.size}
 		err := i.manager.host.Download(ctx, address, content)
 		if ctx.Err() != nil {
-			return ctx.Err()
+			return "", ctx.Err()
 		}
 		if err == nil && content.matches(file) {
-			return nil
+			return address, nil
 		}
 		if isLocal(err) {
-			return err
+			return "", err
 		}
 	}
-	return CorruptFileError{Path: file.Path}
+	return "", CorruptFileError{Path: file.Path}
 }
 
 // isLocal finds problems that another address does not solve, such as a full disk.

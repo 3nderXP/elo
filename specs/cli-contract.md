@@ -220,7 +220,8 @@ that receives such files must be activated again, and Elo says so.
 is blocked when one that it needs will not work. `--remove-incompatible` requires
 `--migrate` and moves the unavailable, blocked, and unmanaged ones to the backup, never
 the modified ones. If anything fails, every file, the registry, and the version go back
-to what they were.
+to what they were. Repeating a migration that was killed continues it. A modpack with
+two paths that differ only in letter case is refused, because many disks cannot have both.
 
 `addons remove --remove-orphans` computes reachability from every remaining
 direct addon using persisted required-dependency edges. Only unreachable dependency

@@ -1,6 +1,7 @@
 package addon_test
 
 import (
+	"context"
 	"errors"
 	"os"
 	"path/filepath"
@@ -236,4 +237,77 @@ func TestVersionCanChangeAlone(t *testing.T) {
 	w.requireVersion(newVersion)
 	requireFile(t, w.path("mods/sodium.jar"), "sodium.jar")
 	w.requireAbsent(".elo-migrations")
+}
+
+func TestDeletedProjectDoesNotBlockTheOthers(t *testing.T) {
+	w := newWorld(t)
+	w.publishBoth()
+	w.install("sodium")
+	w.catalog.deleted = "sodium"
+	w.requireFates("API update", "SODIUM unavailable")
+}
+
+func TestIdenticalFileOfAnotherAddonIsACollision(t *testing.T) {
+	w := newWorld(t)
+	w.publishBoth()
+	w.install("api")
+	w.write("mods/api-new.jar", "api-new.jar")
+	w.adopt("mods/api-new.jar")
+	w.requireFates("API collision", "api-new.jar unmanaged")
+}
+
+func TestTwoAddonsNeverGetTheSameFile(t *testing.T) {
+	w := newWorld(t)
+	for _, id := range []string{"first", "second"} {
+		w.catalog.publishFor(oldVersion, addon.Mod, id, id+".jar")
+		w.catalog.publishFor(newVersion, addon.Mod, id, "same.jar")
+		w.install(id)
+	}
+	w.requireFates("FIRST update", "SECOND collision")
+}
+
+func TestAddonChangedDuringTheQuestionIsNotRemoved(t *testing.T) {
+	w := newWorld(t)
+	w.catalog.publishFor(oldVersion, addon.Mod, "old", "old.jar")
+	w.install("old")
+	planned := w.planMigration()
+	w.write("mods/old.jar", "changed by the user")
+	_, err := planned.Apply(t.Context(), true, ignoreProgress)
+	requireError[addon.ChangedError](t, err)
+	requireFile(t, w.path("mods/old.jar"), "changed by the user")
+}
+
+func TestInterruptedMigrationCanBeRepeated(t *testing.T) {
+	w := newWorld(t)
+	w.catalog.publishFor(oldVersion, addon.Mod, "api", "api.jar")
+	w.install("api")
+	w.catalog.publishFor(newVersion, addon.Mod, "api", "api.jar")
+	w.catalog.changeContent("api-"+newVersion, "new content")
+	w.write("mods/api.jar", "new content")
+	w.requireFates("API update")
+	w.migrate(false)
+	w.requireStates("API managed")
+	requireFile(t, w.path("mods/api.jar"), "new content")
+}
+
+func TestCancelledMigrationChangesNothing(t *testing.T) {
+	w := newWorld(t)
+	w.publishBoth()
+	w.install("sodium")
+	planned := w.planMigration()
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	if _, err := planned.Apply(ctx, false, ignoreProgress); !errors.Is(err, context.Canceled) {
+		t.Errorf("error is %v", err)
+	}
+	w.requireUnchanged()
+}
+
+func TestVersionMustLookLikeOne(t *testing.T) {
+	w := newWorld(t)
+	for _, version := range []instance.MinecraftVersion{"", "1.21 beta", "1\t2"} {
+		_, err := w.manager.PlanMigration(t.Context(), pack, version)
+		requireError[instance.InvalidVersionError](t, err)
+		requireError[instance.InvalidVersionError](t, w.manager.ChangeVersion(pack, version))
+	}
 }

@@ -63,6 +63,7 @@ func explanations(text i18n.ErrorMessages) []Explanation {
 		When(func(e storage.OverlapError) string { return text.Overlap(e.Path, e.Other) }),
 
 		When(func(instance.InvalidNameError) string { return text.InvalidInstanceName }),
+		When(func(instance.InvalidVersionError) string { return text.InvalidMinecraftVersion }),
 		When(func(e instance.AlreadyExistsError) string { return text.InstanceExists(string(e.Name)) }),
 		When(func(e instance.NotFoundError) string { return text.InstanceNotFound(string(e.Name)) }),
 		When(func(e instance.ActiveError) string { return text.InstanceActive(string(e.Name)) }),

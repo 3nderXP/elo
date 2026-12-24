@@ -316,23 +316,24 @@ type InterfaceMessages struct {
 }
 
 type ErrorMessages struct {
-	UnknownCommand      func(name string) string
-	UnexpectedArgument  func(argument string) string
-	MissingArgument     func(argument string) string
-	UnknownFlag         func(flag string) string
-	InvalidFlagSyntax   func(flag string) string
-	InvalidFlagValue    func(flag, value string) string
-	MissingFlagValue    func(flag string) string
-	MissingFlag         func(flag string) string
-	NewlineInValue      string
-	TerminalNeeded      string
-	NotInitialized      string
-	AlreadyInitialized  func(home string) string
-	DirectoryNotFound   func(path string) string
-	InvalidInstanceName string
-	InstanceExists      func(name string) string
-	InstanceNotFound    func(name string) string
-	InstanceActive      func(name string) string
+	UnknownCommand          func(name string) string
+	UnexpectedArgument      func(argument string) string
+	MissingArgument         func(argument string) string
+	UnknownFlag             func(flag string) string
+	InvalidFlagSyntax       func(flag string) string
+	InvalidFlagValue        func(flag, value string) string
+	MissingFlagValue        func(flag string) string
+	MissingFlag             func(flag string) string
+	NewlineInValue          string
+	TerminalNeeded          string
+	NotInitialized          string
+	AlreadyInitialized      func(home string) string
+	DirectoryNotFound       func(path string) string
+	InvalidInstanceName     string
+	InvalidMinecraftVersion string
+	InstanceExists          func(name string) string
+	InstanceNotFound        func(name string) string
+	InstanceActive          func(name string) string
 
 	NoMinecraftPath    func(file string) string
 	InvalidManagedPath func(path string) string

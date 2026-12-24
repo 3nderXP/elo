@@ -138,6 +138,11 @@ func (m Manager) searchNeeds(search Search) (Needs, error) {
 	return needs, nil
 }
 
+// Snapshot remembers the registry of an instance. The caller must have the lock.
+func (m Manager) Snapshot(name instance.Name) (restore func() error, err error) {
+	return storage.Snapshot(filepath.Join(m.directory(name), registryFile))
+}
+
 func needsOf(target instance.Instance) Needs {
 	var needs Needs
 	if target.MinecraftVersion != instance.UnknownVersion {

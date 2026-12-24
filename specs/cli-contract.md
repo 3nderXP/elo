@@ -9,6 +9,7 @@ elo instances activate <name> [--mode backup|replace] [--yes]
 elo instances reset [--yes]
 elo instances list
 elo instances remove <name> [--reset] [--yes]
+elo instances icon <name> <image>|--remove
 elo addons provider [show|list|set <provider> [--yes]]
 elo addons search <query> [--type <type>] [--instance <name>] [--provider <provider>] [--limit <number>]
 elo addons install <instance> <id-or-slug|file.mrpack> [--provider <provider>] [--platform iris|optifine] [--dry-run] [--yes]
@@ -93,6 +94,11 @@ In the Go version, `elo` without arguments opens the interface described in
 status.
 Its settings have the language, which the commands use too, the theme, the animations,
 and the icons. `ELO_LANG`, `ELO_MOTION=off`, and `ELO_ICONS=off` win for one run.
+
+`instances icon` exists only in the Go version. It copies an image into the instance,
+reduced to at most 512 pixels, and never changes the original. PNG, JPEG, WebP, and GIF
+are accepted, up to 32 MiB and 4096 pixels on each side. A refused image keeps the
+previous icon, and `--remove` goes back to the default one.
 
 In the Go version, activation in replace mode asks once and lists every path it will
 permanently delete, and warns about paths of the instance that it cannot link.

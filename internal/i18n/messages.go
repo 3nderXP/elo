@@ -29,6 +29,7 @@ type CommandMessages struct {
 	CreateInstance   CommandHelp
 	ListInstances    CommandHelp
 	RemoveInstance   CommandHelp
+	InstanceIcon     CommandHelp
 	ActivateInstance CommandHelp
 	ResetInstances   CommandHelp
 	Status           CommandHelp
@@ -80,6 +81,7 @@ type FlagMessages struct {
 	DryRun             string
 	File               string
 	RemoveOrphans      string
+	RemoveIcon         string
 	Force              string
 	Migrate            string
 	RemoveIncompatible string
@@ -110,6 +112,8 @@ type InstanceMessages struct {
 	None             string
 	Created          func(name string) string
 	Removed          func(name string) string
+	IconChosen       func(name string) string
+	IconRemoved      func(name string) string
 	ConfirmRemoval   func(name string) string
 	RemovalCancelled string
 
@@ -283,6 +287,8 @@ type TipMessages struct {
 	AddModpackFile string
 	ChangeVersion  string
 	CleanUp        string
+	ChangeIcon     string
+	ImageFile      string
 	AddonStates    string
 	Search         string
 	Kind           string
@@ -340,6 +346,10 @@ type WorkshopMessages struct {
 	AddModpackFile string
 	ChangeVersion  string
 	CleanUp        string
+	ChangeIcon     string
+	AnotherImage   string
+	DefaultIcon    string
+	ImageField     string
 	Adopt          string
 	DownloadAgain  string
 	Continue       string
@@ -518,6 +528,9 @@ type ErrorMessages struct {
 	AddonOrFile          string
 	Interrupted          string
 
+	FileNotFound           func(path string) string
+	NotAnImage             func(path string) string
+	ImageTooLarge          func(path string, side int) string
 	InvalidModpack         func(path string) string
 	InvalidModpackIndex    string
 	UnsafeModpackPath      func(path string) string

@@ -65,7 +65,7 @@ var (
 		"assets", "bin", "libraries", "natives", "runtime", "versions",
 		"crash-reports", "downloads", "logs", "screenshots", "server-resource-packs",
 		"usercache.json", "usernamecache.json",
-		"instance.conf", "addons.conf",
+		"instance.conf", "addons.conf", "icon.png",
 	}
 	foreignPrefixes = []string{"launcher", ".elo"}
 )

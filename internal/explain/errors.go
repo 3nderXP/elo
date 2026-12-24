@@ -7,6 +7,7 @@ import (
 
 	"github.com/3nderXP/elo/internal/addon"
 	"github.com/3nderXP/elo/internal/i18n"
+	"github.com/3nderXP/elo/internal/icon"
 	"github.com/3nderXP/elo/internal/instance"
 	"github.com/3nderXP/elo/internal/link"
 	"github.com/3nderXP/elo/internal/modpack"
@@ -106,6 +107,10 @@ func explanations(text i18n.ErrorMessages) []Explanation {
 		When(func(e addon.AlreadyManagedError) string { return text.AlreadyManaged(e.File.String()) }),
 		When(func(e addon.ModifiedError) string { return text.AddonModified(e.File.String()) }),
 		When(func(e addon.InvalidRegistryError) string { return text.InvalidRegistryEntry(string(e.Key)) }),
+
+		When(func(e icon.FileNotFoundError) string { return text.FileNotFound(e.Path) }),
+		When(func(e icon.NotAnImageError) string { return text.NotAnImage(e.Path) }),
+		When(func(e icon.TooLargeError) string { return text.ImageTooLarge(e.Path, e.Side) }),
 
 		When(func(e modpack.InvalidArchiveError) string { return text.InvalidModpack(e.Path) }),
 		When(func(modpack.InvalidIndexError) string { return text.InvalidModpackIndex }),

@@ -33,6 +33,11 @@ func (h Home) InstanceDirectory(name string) string {
 	return filepath.Join(h.InstancesDirectory(), name)
 }
 
+// InstanceIcon is the image that the user chose for an instance.
+func (h Home) InstanceIcon(name string) string {
+	return filepath.Join(h.InstanceDirectory(name), "icon.png")
+}
+
 func (h Home) AddonCacheDirectory(instance string) string {
 	return h.join("cache", "addons", instance)
 }

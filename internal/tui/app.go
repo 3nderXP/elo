@@ -335,6 +335,8 @@ func (a *App) receive(message tea.Msg) tea.Cmd {
 		}
 	case iconArrived:
 		return a.icons.receive(message)
+	case portraitRead:
+		a.icons.receiveChosen(message)
 	case iconsSettled:
 		a.icons.settle(message)
 	case instanceChosen:

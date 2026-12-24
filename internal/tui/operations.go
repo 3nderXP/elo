@@ -4,6 +4,7 @@ import (
 	"errors"
 	"sync"
 	"sync/atomic"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
 
@@ -25,8 +26,9 @@ type Core struct {
 	Links   link.Manager
 	Addons  addon.Manager
 	// Modpacks imports and installs modpacks.
-	Modpacks modpack.Manager
-	Icons    icon.Cache
+	Modpacks  modpack.Manager
+	Icons     icon.Cache
+	Portraits icon.Portraits
 }
 
 // operations are commands of Bubble Tea: they run outside the main loop, so the
@@ -54,6 +56,8 @@ type (
 	listedInstance struct {
 		instance.Instance
 		contents instance.Contents
+		// iconChosenAt is zero without an image of the user.
+		iconChosenAt time.Time
 	}
 	openedInstance struct {
 		listedInstance
@@ -92,7 +96,11 @@ func (o operations) load(request int, opened, selected instance.Name) tea.Cmd {
 		}
 		data := loaded{request: request, libraryProblem: err, selected: selected}
 		for _, found := range instances {
-			listed := listedInstance{Instance: found, contents: o.core.Library.Contents(found.Name)}
+			listed := listedInstance{
+				Instance:     found,
+				contents:     o.core.Library.Contents(found.Name),
+				iconChosenAt: o.core.Portraits.ChosenAt(found.Name),
+			}
 			data.instances = append(data.instances, listed)
 			if found.Name == opened {
 				data.opened = o.inspect(listed)

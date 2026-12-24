@@ -23,4 +23,5 @@ const (
 	blockSymbol      = "▣"
 	resourceSymbol   = "▧"
 	shaderSymbol     = "☼"
+	pictureSymbol    = "◩"
 )

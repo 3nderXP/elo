@@ -53,6 +53,8 @@ The goal is to feel like a native program, and to guide the future GUI.
   appears at once with default icons, and the real ones replace them as they arrive.
   Without colors, with the icons off (in the settings or by `ELO_ICONS=off`), or where
   few would fit, it is a list of names.
+- The icon of an instance is the image that the user chose, then the one of its modpack,
+  and then a block that differs between instances.
 - An icon has the largest size of `iconSizes` that fits: the subject of a window has a
   large one, and an item of a list a smaller one. Icons MUST be recognizable, so a list
   shows fewer rows instead of tiny icons.

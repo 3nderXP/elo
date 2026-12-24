@@ -28,15 +28,20 @@ shown, found, started = b"", False, time.monotonic()
 while time.monotonic() - started < TIME_LIMIT:
     if not select.select([terminal], [], [], PAUSE)[0]:
         continue
+    # A terminal without programs is an error on Linux, and has nothing to read on macOS.
     try:
-        shown += os.read(terminal, 65536)
+        output = os.read(terminal, 65536)
     except OSError:
         break
+    if not output:
+        break
+    shown += output
     if not found and expected in shown:
         found = True
         os.write(terminal, CTRL_C)
 
 else:
+    os.system("ps -axo pid,ppid,stat,wchan,command | grep -E 'elo|bash' >&2")
     os.kill(process, signal.SIGKILL)
     sys.stderr.buffer.write(shown[-2000:])
     sys.exit("the command ignored Ctrl+C" if found else "the text did not appear")

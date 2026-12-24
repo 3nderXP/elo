@@ -4,12 +4,15 @@ import (
 	"cmp"
 	"fmt"
 	"os"
+	"runtime"
 	"time"
 
 	"golang.org/x/term"
 
+	"github.com/3nderXP/elo/assets/branding"
 	"github.com/3nderXP/elo/internal/addon"
 	"github.com/3nderXP/elo/internal/cli"
+	"github.com/3nderXP/elo/internal/github"
 	"github.com/3nderXP/elo/internal/i18n"
 	"github.com/3nderXP/elo/internal/icon"
 	"github.com/3nderXP/elo/internal/instance"
@@ -60,9 +63,24 @@ func main() {
 			Stderr:       os.Stderr,
 			ShowsScreens: term.IsTerminal(int(os.Stdout.Fd())),
 		},
+		Program:       newProgram(),
 		OpenInterface: newInterface(core, messages, preferences).Run,
 	}
 	os.Exit(app.Run(os.Args[1:]))
+}
+
+func newProgram() cli.Program {
+	return cli.Program{
+		Executable: os.Executable,
+		Icon:       branding.ShortcutIcon,
+		System:     runtime.GOOS + "_" + runtime.GOARCH,
+		CanInstall: platform.CanInstall,
+		SearchPath: os.Getenv("PATH"),
+		Releases:   github.NewReleases(version, cmp.Or(os.Getenv("ELO_GITHUB"), github.Address)),
+		Runner:     platform.Programs{},
+		Desktop:    platform.NewDesktop(),
+		OpenIn:     platform.OpenIn,
+	}
 }
 
 func newInterface(core tui.Core, messages i18n.Messages, preferences settings.Preferences) *tui.App {

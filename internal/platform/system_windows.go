@@ -2,6 +2,7 @@ package platform
 
 import (
 	"os"
+	"os/exec"
 
 	"golang.org/x/sys/windows"
 )
@@ -20,4 +21,14 @@ func lockFile(file *os.File) error {
 // syncDirectory does nothing: Windows cannot sync a directory.
 func syncDirectory(string) error {
 	return nil
+}
+
+// CanInstall tells whether Elo knows how to install itself here.
+const CanInstall = false
+
+// Become runs another program and ends with it, because Windows cannot replace a process.
+func Become(program string, arguments ...string) error {
+	command := exec.Command(program, arguments...)
+	command.Stdin, command.Stdout, command.Stderr = os.Stdin, os.Stdout, os.Stderr
+	return command.Run()
 }

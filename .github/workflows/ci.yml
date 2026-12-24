@@ -64,6 +64,9 @@ jobs:
         run: |
           ./tests/test_provider.sh
           ./tests/test_mrpack.sh
+      - name: Installer
+        if: runner.os != 'Windows'
+        run: ./tests/test_install.sh
 
   bash:
     name: Bash
@@ -76,6 +79,8 @@ jobs:
       - name: Tests
         run: |
           for suite in tests/*.sh; do
+            # It tests the Go program, in the other job.
+            [[ "$suite" != tests/test_install.sh ]] || continue
             echo "::group::$suite"
             "$suite"
             echo "::endgroup::"

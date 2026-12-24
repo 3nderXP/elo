@@ -41,6 +41,24 @@ O Elo registra a versão e o loader, mas não os instala.`,
 			Summary: "Lista as instâncias",
 			Details: "Lista as instâncias com versão, loader e qual está ativa.",
 		},
+		Update: CommandHelp{
+			Summary: "Atualiza o Elo",
+			Details: `Instala a versão estável mais nova, ou a de --version. Se algo falhar, a versão atual
+continua em uso.`,
+		},
+		Uninstall: CommandHelp{
+			Summary: "Remove o Elo do computador",
+			Details: `Devolve as pastas originais do Minecraft e remove o programa. Suas instâncias ficam,
+a menos que você use --purge.`,
+		},
+		Setup: CommandHelp{
+			Summary: "Instala este programa",
+			Details: `Instala este programa. Quem usa é o instalador e a atualização.`,
+		},
+		Launch: CommandHelp{
+			Summary: "Abre o Elo no terminal escolhido",
+			Details: `Abre o Elo no terminal escolhido na instalação. Quem usa é o atalho.`,
+		},
 		InstanceIcon: CommandHelp{
 			Summary: "Escolhe a imagem de uma instância",
 			Details: `Usa uma imagem do computador como ícone de uma instância. O Elo guarda uma cópia, então
@@ -174,6 +192,15 @@ modificado nunca é tocado.`,
 		Force:              "Remover mesmo que outros addons precisem dele",
 		Migrate:            "Trocar os addons pelos da nova versão",
 		RemoveIncompatible: "Com --migrate, mover também os addons incompatíveis para o backup",
+		ReleaseVersion:     "`versão` exata, como v0.7.0",
+		Purge:              "Apagar também todas as instâncias, para sempre",
+		InstallFolder:      "`pasta` onde o Elo é instalado",
+		CommandFolder:      "`pasta` do comando elo",
+		Repository:         "`repositório` do GitHub com as versões",
+		InstalledVersion:   "`versão` que está sendo instalada",
+		Terminal:           "`comando` do terminal que o atalho abre",
+		ConfigureShortcut:  "Escolher de novo o terminal do atalho",
+		NoShortcut:         "Não criar atalho",
 	},
 	Prefixes: PrefixMessages{
 		Info:    "info:",
@@ -185,6 +212,54 @@ modificado nunca é tocado.`,
 		Accepted: []string{"s", "sim", "y", "yes"},
 		NeedsYes: func(question string) string {
 			return question + " Use --yes para executar sem interação."
+		},
+	},
+	Program: ProgramMessages{
+		ChooseTerminal:  "Qual terminal o atalho do Elo deve abrir?",
+		ChoiceHint:      "Número (Enter para 1):",
+		OtherTerminal:   "Outro",
+		TerminalCommand: "Comando do terminal:",
+		WithoutShortcut: "Sem atalho",
+		Installed: func(version, command string) string {
+			return "Elo " + version + " instalado. Para abrir: " + command
+		},
+		ShortcutCreated: func(path string) string {
+			return "Atalho criado: " + path
+		},
+		ShortcutFailed: func(cause string) string {
+			return "O Elo funciona, mas não deu para terminar o atalho: " + cause
+		},
+		NotInSearchPath: func(folder string) string {
+			return folder + " não está no seu PATH. Adicione para usar o comando elo em qualquer pasta."
+		},
+
+		UpToDate: func(version string) string {
+			return "O Elo " + version + " já é a versão mais nova."
+		},
+		ConfirmUpdate: func(current, version string) string {
+			return "Atualizar o Elo de " + current + " para " + version + "?"
+		},
+		UpdateCancelled: "Atualização cancelada.",
+		Downloading: func(version string) string {
+			return "Baixando o Elo " + version + "..."
+		},
+
+		NoDataFound: func(home string) string {
+			return "Não há dados do Elo em " + home + ", então nada será apagado lá."
+		},
+		ConfirmUninstall: func(home string) string {
+			return "Desinstalar o Elo? Suas instâncias continuam em " + home + "."
+		},
+		ConfirmPurge: func(home string) string {
+			return "Desinstalar o Elo e apagar para sempre todas as instâncias em " + home + ", inclusive os mundos?"
+		},
+		UninstallCancelled: "Desinstalação cancelada.",
+		Uninstalled: func(home string) string {
+			return "O Elo foi desinstalado. Suas instâncias continuam em " + home + "."
+		},
+		Purged: "O Elo e os dados dele foram removidos.",
+		LeftBehind: func(folder string) string {
+			return folder + " foi mantida porque tem arquivos que o Elo não criou."
 		},
 	},
 	Setup: SetupMessages{
@@ -640,6 +715,39 @@ Clique duas vezes para abrir um item.`,
 		Installed:      func(name, instance string) string { return name + " foi instalado em " + instance + "." },
 	},
 	Errors: ErrorMessages{
+		NotInstalled:      "Este Elo não veio do instalador, então não consegue se atualizar nem se desinstalar.",
+		SystemUnsupported: "O instalador ainda não funciona neste sistema.",
+		OccupiedPath: func(path string) string {
+			return "O Elo não criou isto, então não vai substituir: " + path
+		},
+		TerminalNotFound: func(command string) string {
+			return "Terminal não encontrado: " + command + ". Para escolher outro, rode o instalador de novo com --configure-shortcut."
+		},
+		InvalidVersion: func(text string) string {
+			return "Versão inválida: " + text + ". Use uma versão como v0.7.0."
+		},
+		InvalidRepository: func(text string) string {
+			return "Repositório inválido: " + text + ". Use o formato dono/nome."
+		},
+		ReleaseNotFound: func(version string) string {
+			return "A versão " + version + " não existe."
+		},
+		CorruptRelease: func(file string) string {
+			return "O download foi recusado porque não é igual ao que foi publicado: " + file
+		},
+		ReleasesFailed: func(cause string) string {
+			return "Não foi possível acessar as versões do Elo: " + cause
+		},
+		UpdateFailed: func(cause string) string {
+			return "A atualização não terminou, e a versão anterior continua em uso: " + cause
+		},
+		UnsafeHome: func(path string) string {
+			return "O Elo não vai apagar esta pasta, porque ela tem mais do que os dados dele: " + path
+		},
+		DataInside: func(path string) string {
+			return "Suas instâncias estão dentro da pasta de instalação e seriam apagadas junto: " + path + ". Mova-as antes, ou use --purge."
+		},
+
 		UnknownCommand: func(name string) string {
 			return "Comando desconhecido: " + name
 		},

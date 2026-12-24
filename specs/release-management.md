@@ -197,7 +197,8 @@ instead of publishing a version the CLI did not earn.
 ### Release files
 
 [GoReleaser](https://goreleaser.com) builds them from `.goreleaser.yaml`. The names of
-the archives have no version, because the installer builds them. Test a change without
+the archives have no version, because the installer builds them. `install.sh` goes along,
+because the site and the README download it from the newest release. Test a change without
 a tag:
 
 ```bash

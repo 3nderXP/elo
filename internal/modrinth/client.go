@@ -5,22 +5,20 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"io"
 	"net/http"
 	"net/url"
 	"slices"
 	"strconv"
-	"time"
 
 	"github.com/3nderXP/elo/internal/addon"
+	"github.com/3nderXP/elo/internal/web"
 )
 
 const (
 	Name    = "modrinth"
 	Address = "https://api.modrinth.com/v2"
 
-	patience         = 30 * time.Second
 	largestAnswer    = 32 << 20
 	releasesByAnswer = 100
 	projectsByAnswer = 100
@@ -28,45 +26,19 @@ const (
 
 // Client implements addon.Provider.
 type Client struct {
-	address   string
-	userAgent string
-	http      *http.Client
-	// patience is how long the provider may stay silent.
-	patience time.Duration
+	address string
+	web     web.Client
 }
 
 // NewClient identifies Elo to Modrinth, which requires it. Tests use another address.
 func NewClient(version, address string) Client {
 	return Client{
-		address:   address,
-		userAgent: "3nderXP/elo/" + version + " (https://github.com/3nderXP/elo)",
-		http:      &http.Client{CheckRedirect: refuseWeakerRedirect},
-		patience:  patience,
+		address: address,
+		web: web.Client{
+			UserAgent: "3nderXP/elo/" + version + " (https://github.com/3nderXP/elo)",
+			Patience:  web.Patience,
+		},
 	}
-}
-
-type statusError struct {
-	code int
-}
-
-func (e statusError) Error() string {
-	return fmt.Sprintf("HTTP %d %s", e.code, http.StatusText(e.code))
-}
-
-type insecureAddressError struct {
-	address string
-}
-
-func (e insecureAddressError) Error() string { return "insecure address: " + e.address }
-
-func refuseWeakerRedirect(request *http.Request, previous []*http.Request) error {
-	if previous[0].URL.Scheme == "https" && request.URL.Scheme != "https" {
-		return insecureAddressError{address: request.URL.String()}
-	}
-	if len(previous) >= 10 {
-		return http.ErrUseLastResponse
-	}
-	return nil
 }
 
 // open waits and asks again when Modrinth wants fewer requests.
@@ -85,25 +57,17 @@ func (c Client) open(ctx context.Context, address string) (io.ReadCloser, error)
 }
 
 func (c Client) request(ctx context.Context, address string) (io.ReadCloser, error) {
-	watched, watch := watchSilence(ctx, c.patience)
-	request, err := http.NewRequestWithContext(watched, http.MethodGet, address, nil)
+	response, err := c.web.Get(ctx, address)
 	if err != nil {
-		return nil, errors.Join(err, watch.Close())
+		return nil, err
 	}
-	request.Header.Set("User-Agent", c.userAgent)
-	response, err := c.http.Do(request)
-	if err != nil {
-		err = watch.explain(err)
-		return nil, errors.Join(err, watch.Close())
-	}
-	watch.body = response.Body
 	if response.StatusCode == http.StatusTooManyRequests {
-		return nil, errors.Join(rateLimitError{reset: resetOf(response.Header)}, watch.Close())
+		return nil, errors.Join(rateLimitError{reset: resetOf(response.Header)}, response.Body.Close())
 	}
 	if response.StatusCode != http.StatusOK {
-		return nil, errors.Join(statusError{code: response.StatusCode}, watch.Close())
+		return nil, errors.Join(web.StatusError{Code: response.StatusCode}, response.Body.Close())
 	}
-	return watch, nil
+	return response.Body, nil
 }
 
 func (c Client) read(ctx context.Context, endpoint string, parameters url.Values, answer any) error {
@@ -229,19 +193,18 @@ func (c Client) readReleases(ctx context.Context, endpoint string, parameters ur
 // Download refuses an address with less protection than the API itself.
 func (c Client) Download(ctx context.Context, address string, destination io.Writer) error {
 	if schemeOf(address) != schemeOf(c.address) {
-		return failure(insecureAddressError{address: address})
+		return failure(web.InsecureAddressError{Address: address})
 	}
 	body, err := c.open(ctx, address)
 	if err != nil {
 		return failure(err)
 	}
 	defer body.Close()
-	output := &recordingWriter{destination: destination}
-	_, err = io.Copy(output, body)
-	if err == nil || output.err != nil {
-		return output.err
+	connection, output := web.Copy(destination, body)
+	if connection != nil {
+		return failure(connection)
 	}
-	return failure(err)
+	return output
 }
 
 func schemeOf(address string) string {

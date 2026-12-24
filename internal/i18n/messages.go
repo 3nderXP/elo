@@ -6,6 +6,7 @@ type Messages struct {
 	Flags        FlagMessages
 	Prefixes     PrefixMessages
 	Confirmation ConfirmationMessages
+	Program      ProgramMessages
 	Setup        SetupMessages
 	Instances    InstanceMessages
 	Addons       AddonMessages
@@ -45,6 +46,10 @@ type CommandMessages struct {
 	SetProvider      CommandHelp
 	ImportInstance   CommandHelp
 	ChangeVersion    CommandHelp
+	Update           CommandHelp
+	Uninstall        CommandHelp
+	Setup            CommandHelp
+	Launch           CommandHelp
 }
 
 // CommandHelp has the line shown in lists of commands and the full explanation.
@@ -85,6 +90,15 @@ type FlagMessages struct {
 	Force              string
 	Migrate            string
 	RemoveIncompatible string
+	ReleaseVersion     string
+	Purge              string
+	InstallFolder      string
+	CommandFolder      string
+	Repository         string
+	InstalledVersion   string
+	Terminal           string
+	ConfigureShortcut  string
+	NoShortcut         string
 }
 
 type PrefixMessages struct {
@@ -97,6 +111,32 @@ type ConfirmationMessages struct {
 	Hint     string
 	Accepted []string
 	NeedsYes func(question string) string
+}
+
+// ProgramMessages are about Elo itself: how it is installed, updated, and removed.
+type ProgramMessages struct {
+	ChooseTerminal  string
+	ChoiceHint      string
+	OtherTerminal   string
+	TerminalCommand string
+	WithoutShortcut string
+	Installed       func(version, command string) string
+	ShortcutCreated func(path string) string
+	ShortcutFailed  func(cause string) string
+	NotInSearchPath func(folder string) string
+
+	UpToDate        func(version string) string
+	ConfirmUpdate   func(current, version string) string
+	UpdateCancelled string
+	Downloading     func(version string) string
+
+	NoDataFound        func(home string) string
+	ConfirmUninstall   func(home string) string
+	ConfirmPurge       func(home string) string
+	UninstallCancelled string
+	Uninstalled        func(home string) string
+	Purged             string
+	LeftBehind         func(folder string) string
 }
 
 type SetupMessages struct {
@@ -465,6 +505,19 @@ type InterfaceMessages struct {
 }
 
 type ErrorMessages struct {
+	NotInstalled      string
+	SystemUnsupported string
+	OccupiedPath      func(path string) string
+	TerminalNotFound  func(command string) string
+	InvalidVersion    func(text string) string
+	InvalidRepository func(text string) string
+	ReleaseNotFound   func(version string) string
+	CorruptRelease    func(file string) string
+	ReleasesFailed    func(cause string) string
+	UpdateFailed      func(cause string) string
+	UnsafeHome        func(path string) string
+	DataInside        func(path string) string
+
 	UnknownCommand          func(name string) string
 	UnexpectedArgument      func(argument string) string
 	MissingArgument         func(argument string) string

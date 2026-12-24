@@ -5,6 +5,8 @@ import (
 	"net/http"
 	"strconv"
 	"time"
+
+	"github.com/3nderXP/elo/internal/web"
 )
 
 const (
@@ -18,7 +20,9 @@ type rateLimitError struct {
 	reset time.Duration
 }
 
-func (rateLimitError) Error() string { return statusError{code: http.StatusTooManyRequests}.Error() }
+func (rateLimitError) Error() string {
+	return web.StatusError{Code: http.StatusTooManyRequests}.Error()
+}
 
 func resetOf(header http.Header) time.Duration {
 	seconds, err := strconv.Atoi(header.Get("X-Ratelimit-Reset"))

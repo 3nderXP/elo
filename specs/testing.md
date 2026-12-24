@@ -43,18 +43,18 @@ The port must add Go tests for these, because the shared tests do not cover them
 
 - `instances version --remove-incompatible`, done in `internal/addon/migrate_test.go`;
 - the interactive interface, tested only through Bash functions. Instances, setup,
-  and status are done, in `internal/tui/app_test.go`;
-- `update` and `uninstall`, tested only through the Bash installer.
+  and status are done, in `internal/tui/app_test.go`.
+
+`tests/test_install.sh` tests the Go program together with `install.sh`: first
+installation, choices of the shortcut, update from a Bash installation with an active
+instance, old shortcuts, corrupt downloads, foreign files, older versions, and removal. It
+builds the program, and a fake `curl` serves the releases. Failures at each step are in
+`internal/update`, and shortcuts of each system in `internal/platform`.
 
 ## Bash
 
 `tests/test_elo.sh` covers instance management, backups, replace mode, external
 symlinks, active-instance removal, paths with spaces, help, and confirmations.
-`tests/test_install.sh` covers isolated installation, latest-stable updates,
-exact pre-release updates, and two-release retention with a local fake GitHub
-transport. It also verifies private Gum installation, legacy global-Gum
-preservation, Linux and macOS graphical-shortcut creation, detected-terminal
-persistence, launcher delegation, shortcut cleanup, and self-uninstallation.
 
 `tests/test_provider.sh` covers provider search, dependency planning and
 installation, registry scanning, adoption, and safe addon removal using an

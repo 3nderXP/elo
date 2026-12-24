@@ -41,6 +41,24 @@ Elo records the version and the loader, but does not install them.`,
 			Summary: "List existing instances",
 			Details: "List every instance with its version, loader, and active status.",
 		},
+		Update: CommandHelp{
+			Summary: "Update Elo",
+			Details: `Installs the newest stable version, or the one in --version. If something fails, the
+current version stays in use.`,
+		},
+		Uninstall: CommandHelp{
+			Summary: "Remove Elo from the computer",
+			Details: `Puts the original Minecraft folders back and removes the program. Your instances stay,
+unless you use --purge.`,
+		},
+		Setup: CommandHelp{
+			Summary: "Install this program",
+			Details: `Installs this program. The installer and the updater run it.`,
+		},
+		Launch: CommandHelp{
+			Summary: "Open Elo in the chosen terminal",
+			Details: `Opens Elo in the terminal chosen during the installation. The shortcut runs it.`,
+		},
 		InstanceIcon: CommandHelp{
 			Summary: "Choose the image of an instance",
 			Details: `Use an image from the computer as the icon of an instance. Elo keeps a copy, so the
@@ -173,6 +191,15 @@ changes. A modified file is never touched.`,
 		Force:              "Remove it even though other addons require it",
 		Migrate:            "Replace the addons by the ones for the new version",
 		RemoveIncompatible: "With --migrate, also move incompatible addons to the backup",
+		ReleaseVersion:     "exact `version`, such as v0.7.0",
+		Purge:              "Also delete every instance, forever",
+		InstallFolder:      "`folder` where Elo is installed",
+		CommandFolder:      "`folder` of the elo command",
+		Repository:         "GitHub `repository` with the releases",
+		InstalledVersion:   "`version` being installed",
+		Terminal:           "`command` of the terminal that the shortcut opens",
+		ConfigureShortcut:  "Choose the terminal of the shortcut again",
+		NoShortcut:         "Do not create a shortcut",
 	},
 	Prefixes: PrefixMessages{
 		Info:    "info:",
@@ -184,6 +211,54 @@ changes. A modified file is never touched.`,
 		Accepted: []string{"y", "yes"},
 		NeedsYes: func(question string) string {
 			return question + " Use --yes for non-interactive execution."
+		},
+	},
+	Program: ProgramMessages{
+		ChooseTerminal:  "Which terminal should the Elo shortcut open?",
+		ChoiceHint:      "Number (Enter for 1):",
+		OtherTerminal:   "Another one",
+		TerminalCommand: "Command of the terminal:",
+		WithoutShortcut: "No shortcut",
+		Installed: func(version, command string) string {
+			return "Elo " + version + " is installed. Run it with: " + command
+		},
+		ShortcutCreated: func(path string) string {
+			return "Shortcut created: " + path
+		},
+		ShortcutFailed: func(cause string) string {
+			return "Elo works, but the shortcut could not be finished: " + cause
+		},
+		NotInSearchPath: func(folder string) string {
+			return folder + " is not in your PATH. Add it to run elo from any folder."
+		},
+
+		UpToDate: func(version string) string {
+			return "Elo " + version + " is already the newest version."
+		},
+		ConfirmUpdate: func(current, version string) string {
+			return "Update Elo from " + current + " to " + version + "?"
+		},
+		UpdateCancelled: "Update cancelled.",
+		Downloading: func(version string) string {
+			return "Downloading Elo " + version + "..."
+		},
+
+		NoDataFound: func(home string) string {
+			return "There is no Elo data in " + home + ", so nothing there will be deleted."
+		},
+		ConfirmUninstall: func(home string) string {
+			return "Uninstall Elo? Your instances stay in " + home + "."
+		},
+		ConfirmPurge: func(home string) string {
+			return "Uninstall Elo and delete every instance in " + home + " forever, worlds included?"
+		},
+		UninstallCancelled: "Uninstall cancelled.",
+		Uninstalled: func(home string) string {
+			return "Elo was uninstalled. Your instances are still in " + home + "."
+		},
+		Purged: "Elo and its data were removed.",
+		LeftBehind: func(folder string) string {
+			return folder + " was kept because it has files that Elo did not create."
 		},
 	},
 	Setup: SetupMessages{
@@ -639,6 +714,39 @@ Double click opens an item.`,
 		Installed:      func(name, instance string) string { return name + " is installed in " + instance + "." },
 	},
 	Errors: ErrorMessages{
+		NotInstalled:      "This Elo did not come from the installer, so it cannot update or uninstall itself.",
+		SystemUnsupported: "The installer does not support this system yet.",
+		OccupiedPath: func(path string) string {
+			return "Elo did not create this, so it will not replace it: " + path
+		},
+		TerminalNotFound: func(command string) string {
+			return "Terminal not found: " + command + ". To choose another one, run the installer again with --configure-shortcut."
+		},
+		InvalidVersion: func(text string) string {
+			return "Invalid version: " + text + ". Use a version such as v0.7.0."
+		},
+		InvalidRepository: func(text string) string {
+			return "Invalid repository: " + text + ". Use the form owner/name."
+		},
+		ReleaseNotFound: func(version string) string {
+			return "Version " + version + " does not exist."
+		},
+		CorruptRelease: func(file string) string {
+			return "The download was refused because it does not match what was published: " + file
+		},
+		ReleasesFailed: func(cause string) string {
+			return "Could not reach the Elo releases: " + cause
+		},
+		UpdateFailed: func(cause string) string {
+			return "The update did not finish, and the previous version is still in use: " + cause
+		},
+		UnsafeHome: func(path string) string {
+			return "Elo will not delete this folder, because it holds more than its data: " + path
+		},
+		DataInside: func(path string) string {
+			return "Your instances are inside the installation folder and would be deleted with it: " + path + ". Move them first, or use --purge."
+		},
+
 		UnknownCommand: func(name string) string {
 			return "Unknown command: " + name
 		},

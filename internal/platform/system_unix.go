@@ -31,3 +31,11 @@ func syncDirectory(path string) error {
 	}
 	return errors.Join(err, directory.Close())
 }
+
+// CanInstall tells whether Elo knows how to install itself here.
+const CanInstall = true
+
+// Become puts another program in the place of this one.
+func Become(program string, arguments ...string) error {
+	return syscall.Exec(program, append([]string{program}, arguments...), os.Environ())
+}

@@ -72,6 +72,7 @@ Also: [NO_COLOR](https://no-color.org/).
 
 - GitHub Actions: [checkout](https://raw.githubusercontent.com/actions/checkout/main/README.md),
   [setup-go](https://raw.githubusercontent.com/actions/setup-go/main/README.md)
-- GoReleaser, planned in #46: [index for LLMs](https://goreleaser.com/llms.txt)
+- GoReleaser: [index for LLMs](https://goreleaser.com/llms.txt),
+  [action](https://raw.githubusercontent.com/goreleaser/goreleaser-action/master/README.md)
 - [Conventional Commits](https://raw.githubusercontent.com/conventional-commits/conventionalcommits.org/master/content/v1.0.0/index.md)
 - [Semantic Versioning](https://raw.githubusercontent.com/semver/semver/master/semver.md)

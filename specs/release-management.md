@@ -131,10 +131,18 @@ an older release — the version shown to users and the version recorded in
 3. Open `develop → main`.
 4. Run all required checks.
 5. Use a normal merge commit.
-6. Open **Releases → Draft a new release**.
-7. Use the version for both tag and title, e.g. `v0.1.0`.
-8. Create the tag against the exact release commit on `main`.
-9. Publish English release notes.
+6. Create the tag, e.g. `v0.7.0`, against the exact release commit on `main`:
+
+   ```bash
+   gh api repos/3nderXP/elo/git/refs -f ref=refs/tags/v0.7.0 -f sha=<commit>
+   ```
+
+7. Wait for the `Release files` workflow. It leaves a draft release with one archive
+   for each system and architecture and their `checksums.txt`.
+8. In the draft, use the version as the title, write English release notes, and
+   publish. Tags such as `v0.7.0-rc.1` are already marked as pre-release.
+
+A draft is invisible to `elo update`, so nobody receives a release without its files.
 
 Do not create tags locally or tag commits before the release PR is merged.
 Published tags are immutable; corrections require a new version.
@@ -185,6 +193,19 @@ Before tagging, confirm the release is a CLI release: if the diff against the
 previous tag is limited to `site/`, `assets/branding/`, `scripts/inject-*.py`,
 `AGENTS.md` and documentation, close the release draft and delete the tag
 instead of publishing a version the CLI did not earn.
+
+### Release files
+
+[GoReleaser](https://goreleaser.com) builds them from `.goreleaser.yaml`. The names of
+the archives have no version, because the installer builds them. Test a change without
+a tag:
+
+```bash
+goreleaser release --clean --snapshot
+./scripts/check-release-files.sh
+```
+
+Pull requests that touch this configuration run the same two commands.
 
 ## Reproducible installation
 

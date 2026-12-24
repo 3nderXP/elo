@@ -109,6 +109,27 @@ func TestSetupKeepsTheTwoLastReleases(t *testing.T) {
 	}
 }
 
+func TestSharedGumSurvivesAFailedCopy(t *testing.T) {
+	where := newPlace(t)
+	where.setUp(t)
+	gum := filepath.Join(where.request.Root, "tools", "gum-0.17.0", "gum")
+	occupied := filepath.Join(where.request.CommandFolder, ".elo-gum-preserved")
+	if err := errors.Join(
+		os.MkdirAll(filepath.Dir(gum), 0o755),
+		os.WriteFile(gum, []byte("gum"), 0o600),
+		os.Symlink(gum, filepath.Join(where.request.CommandFolder, "gum")),
+		os.WriteFile(occupied, nil, 0o600),
+	); err != nil {
+		t.Fatal(err)
+	}
+	if installed := where.setUp(t); installed.ShortcutProblem == nil || !exists(gum) {
+		t.Errorf("problem %v, Gum exists: %t", installed.ShortcutProblem, exists(gum))
+	}
+	if installed := where.setUp(t); installed.ShortcutProblem != nil || exists(gum) {
+		t.Errorf("problem %v, Gum exists: %t", installed.ShortcutProblem, exists(gum))
+	}
+}
+
 func TestSetupRemembersTheTerminal(t *testing.T) {
 	where := newPlace(t)
 	where.setUp(t)

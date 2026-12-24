@@ -33,9 +33,9 @@ Imported direct addon files are added to
 `cache/addons/<instance>/integrity.conf` has one line for each managed addon:
 `<addon-key>=<size>:<modification-time>:<SHA-512>`. A list hashes a file again only
 when its size or modification time changed. It is written only when it changes, is
-removed with the instance, and is never authoritative for destructive operations. The
-Bash version keeps its own `<addon-key-hash>.conf` files in the same directory; both
-can be deleted at any time.
+removed with the instance, and is never authoritative for destructive operations. Files
+named `<addon-key-hash>.conf` in the same directory come from versions before v0.7.0. All
+of them can be deleted at any time.
 
 `instances/<name>/icon.png` is the image that the user chose for the instance, at most
 512 pixels wide and tall, so that a graphical interface can show it sharp. It wins over
@@ -48,6 +48,6 @@ cache passes 64 MiB. The directory can be deleted at any time.
 
 Each instance may store comma-separated `MANAGED_PATHS` for exact root files or
 trees supplied by a modpack. These paths are linked, backed up and restored like
-the standard managed folders. The Go version records the outermost folder, such as
+the standard managed folders. Elo records the outermost folder, such as
 `kubejs`, so what a mod writes in it stays in the instance. `<file>.previous` is the
 version that the game replaced; see "Files that the game replaces" in `specs/linking.md`.

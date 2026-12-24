@@ -26,58 +26,12 @@ elo -v
 elo help [command] [subcommand]
 ```
 
-`elo` without arguments opens the Gum-powered interactive interface when stdin
-and stdout are terminals. The installer supplies Gum in user space when it is
-not already available. Supplying a command keeps the direct CLI contract and
-remains suitable for automation.
-
-The interactive interface groups the same operations under Instances, Addons,
-and System menus. It MUST expose every command and meaningful option in the CLI
-contract, including addon search filters, shader platform selection, dry-run
-installation, external-file adoption, both addon removal forms, orphan cleanup,
-provider management,
-activation mode, exact-version updates, purge selection, and command-specific
-help. Interactive state changes delegate to the existing command handlers so
-their validation and confirmation semantics remain authoritative.
-
-Interactive instance, search-result, installed-addon, and provider lists use a
-standard page size of 10 items. Navigation offers `Previous` and `Next` only
-when those pages exist, `First` and `Last` for direct boundary jumps, plus
-`Back` on every page. Gum initializes the cursor on the last navigation action
-when that action remains available. Direct CLI output is not paginated and
-remains suitable for pipes and automation.
-
-Interactive lists, link status, and addon installation plans use static
-`gum table` rendering with one shared rounded layout and a muted
-Minecraft-inspired palette: grass green for focus and
-actions, sky blue for structure, and wood brown for selection and context.
-Other Gum controls use the same palette. Addon adoption and exact-file removal
-use `gum file`, rooted in the selected instance's valid addon directory; the
-command handlers still enforce path and file-safety rules. Modpack selection
-uses `gum file` rooted at `$HOME`, allowing navigation through the user's file
-tree before selecting a `.mrpack`. Its header shows `↑↓` navigate, `→` enter
-folder, `←` parent folder, `Enter` select, and `Esc` cancel; picker uses a
-automatic scrollable viewport and includes hidden entries.
-Every interactive screen renders the installed ASCII logo in wood brown inside
-the shared rounded grass-green border and dark theme background. The header has
-one blank row above and below the artwork and at least six blank columns on each
-side. Its minimum terminal width is calculated from the current artwork width,
-both horizontal padding areas, and the border. Narrower terminals use the
-compact textual header to prevent horizontal clipping. The renderer passes the
-logo to Gum as one argument so structural leading and trailing spaces are
-preserved.
-
-Before the first interactive page is shown, Gum displays a loading spinner.
-Search, instance, and provider lists build a fresh session snapshot and derive
-the current and adjacent pages from it by numeric index. Addon listing first
-builds a cheap inventory, validates only the current page, and prefetches the
-next page in a background worker while visited pages remain cached. If a page
-is requested before its worker finishes, the spinner remains visible until it
-is ready. Interactive provider search also loads pages lazily using provider
-offsets and total-hit metadata; its selected page size does not cap the total
-number of browsable results. A new list operation invalidates the prior cache,
-and leaving the interactive process stops workers and removes its temporary
-files.
+`elo` without arguments opens the interface described in [tui.md](tui.md) when stdin and
+stdout are terminals. Everything in this contract can be done there, except what only
+helps scripts or diagnosis: `--yes`, `--dry-run`, because every plan is shown before it is
+accepted, and `update --version`. A choice of provider appears when there is more than
+one. Replace mode and purge are the second answer of the questions to activate and to
+uninstall, and ask again. A command is never paginated, so it works in pipes.
 
 Output follows the user's [language](localization.md). In English, messages use
 the `info:`, `warning:`, and `error:` prefixes.
@@ -89,21 +43,15 @@ Exit codes: `0` success/consistent, `1` operational failure/inconsistency, and
 authorizes non-interactive execution. Flat instance and addon commands do not
 exist; unknown legacy forms return exit code `2` without compatibility aliases.
 
-In the Go version, `elo` without arguments opens the interface described in
-[tui.md](tui.md) and needs no Gum. Everything in this contract can be done there, except
-what only helps scripts or diagnosis: `--yes`, `--dry-run`, because every plan is shown
-before it is accepted, and `update --version`. A choice of provider appears when there is
-more than one. Replace mode and purge are the second answer of the questions to activate
-and to uninstall, and ask again.
-Its settings have the language, which the commands use too, the theme, the animations,
+The settings of the interface have the language, which the commands use too, the theme, the animations,
 and the icons. `ELO_LANG`, `ELO_MOTION=off`, and `ELO_ICONS=off` win for one run.
 
-`instances icon` exists only in the Go version. It copies an image into the instance,
+`instances icon` copies an image into the instance,
 reduced to at most 512 pixels, and never changes the original. PNG, JPEG, WebP, and GIF
 are accepted, up to 32 MiB and 4096 pixels on each side. A refused image keeps the
 previous icon, and `--remove` goes back to the default one.
 
-In the Go version, activation in replace mode asks once and lists every path it will
+Activation in replace mode asks once and lists every path it will
 permanently delete, and warns about paths of the instance that it cannot link.
 `status` also reports `instance mismatch` for links that are not recorded or belong
 to another instance, `missing link` for a backup that nothing replaces, and explains
@@ -111,16 +59,12 @@ an exit code of `1` on stderr. A reset that cannot release every path releases t
 others, explains each problem, keeps the instance active, and exits with `1`.
 
 `elo version` (aliases `--version` and `-v`) prints the installed Elo version
-and takes no options. Outside an installer-managed release the Bash version prints
-`unknown` and the Go version prints `development`.
+and takes no options. Outside an installed release it prints `development`.
 
 Opening the interactive interface (`elo` with no arguments) always checks for
-a newer stable release, caching the result for 24 hours. The Go version shows it in
-the title of the menu and offers it in Settings, About. The header of the
-Bash version renders the installed version (or `development` outside an installer-managed release)
-in its own small rounded-border badge above the main header box, top-left
-aligned, plus an update notice when a newer release exists. Direct CLI
-commands never perform this check implicitly.
+a newer stable release, caching the result for 24 hours. It shows in the title of the menu
+and is offered in Settings, About. Direct CLI commands never perform this check
+implicitly.
 
 After a successful update from the interactive interface, Elo
 restarts itself in place (`exec`) using the original invocation, so the new
@@ -129,14 +73,14 @@ cancelled or failed update never restarts the process. Direct CLI
 `elo update` never restarts the invoking shell; the next command already runs
 the new release.
 
-Two commands of the Go version are hidden from the help. `elo setup` installs the program
+Two commands are hidden from the help. `elo setup` installs the program
 that runs it, and is called by `install.sh` and `elo update`; its options are the ones of
 `install.sh`, except `--source`. `elo launch` opens Elo in the terminal of the shortcut.
 `setup` asks nothing: the shortcut opens the terminal in use, or is not created when Elo
 finds none, and the setup guide lets the user change it. Only `--configure-shortcut` asks,
 in a terminal.
 
-The first time that the interactive interface of the Go version opens, a setup guide asks
+The first time that the interactive interface opens, a setup guide asks
 for the language, the theme, the terminal of the shortcut, and the Minecraft directory.
 Each question comes with a suggestion, and nothing is saved before the last one. Who
 already used Elo without preferences is asked only for the language and the theme.
@@ -205,8 +149,7 @@ one new client instance atomically. It validates every archive and index path,
 allows HTTPS downloads only from Modrinth's documented host set, verifies
 declared sizes and SHA-512 hashes, skips client-unsupported files and server
 overrides, and applies `overrides` followed by `client-overrides`. Paths outside
-Elo-managed folders in the index are refused; the Bash version reports and ignores
-such override files, and the Go version installs them (see below). Optional client files are
+the instance are refused. Optional client files are
 included. Existing instances and files are never overwritten. Loader metadata
 is recorded, but the loader itself is not installed.
 
@@ -222,7 +165,7 @@ Modpack installation reports archive download, per-file progress, and override
 application stages. The plan labels indexed files as `Files to download` until
 their verified downloads complete.
 
-In the Go version, installing downloads and verifies every file before it changes the
+Installing downloads and verifies every file before it changes the
 instance, so a failure or an interruption leaves it as it was. A managed addon whose
 file is missing is downloaded again by `install`, and `remove` only takes it out of
 the registry. A download without a SHA-512 is refused. The question about dependents
@@ -233,7 +176,7 @@ modified are kept with everything they need, and missing ones only leave the reg
 If the addon or its dependents change after the question, nothing is removed.
 `ELO_MODRINTH_API` selects another address for the Modrinth API, for tests.
 
-In the Go version, `instances import` also accepts a project, which it downloads, and
+`instances import` also accepts a project, which it downloads, and
 `--provider`, which is refused with a local file. A path is recognized by the `.mrpack`
 extension or by a separator. Files of a modpack are downloaded six at a time, and a
 modpack may bring any file or folder, such as `kubejs` or `options.txt`. What belongs to
@@ -275,8 +218,8 @@ managed, and requires confirmation. Symlinks and nested paths are refused.
 `elo uninstall` works only from an installer-managed active release. It first
 restores original Minecraft directories, removes only installer-owned command
 links and installation data, and preserves `ELO_HOME` by default. `--purge`
-also permanently removes `ELO_HOME`. The Go version deletes only what Elo creates, and
-warns about a directory that still has other files. Gum lives inside the private Elo tools
-directory and is not exposed as a global command. If self-uninstall finds a
-legacy global Gum symlink into that directory, it preserves a standalone copy
-so other consumers do not break.
+also permanently removes `ELO_HOME`. It deletes only what Elo creates, and
+warns about a directory that still has other files. An installation that comes from the
+Bash version may have a private Gum, which leaves with the last release that uses it. If a
+global `gum` command is a link to it, Elo leaves a copy, so that other programs do not
+break.

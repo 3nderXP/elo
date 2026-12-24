@@ -1,6 +1,6 @@
 # Current limitations
 
-- No transaction journal; only the Go version has a lock between processes
+- No transaction journal
 - No user-facing rollback command
 - One configured `.minecraft` directory
 - Root instance files and pack-managed trees (`options.txt`, `servers.dat`,
@@ -21,6 +21,3 @@
 - Custom terminal executables must support direct, `--`, or `-e` program
   invocation
 - Human-oriented output only; no JSON
-- Shell-level integration and interactive delegation tests; no exhaustive
-  per-module unit suite
-- The Bash version is English-only

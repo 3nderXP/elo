@@ -99,7 +99,7 @@ A release versions the CLI, and the CLI is defined by `specs/cli-contract.md`:
 its commands, flags, output, exit codes and on-disk layout. The tag is the
 release. A merge is not.
 
-- A PR touching `elo.sh`, `lib/`, `install.sh`, `tests/`, or
+- A PR touching `cmd/`, `internal/`, `install.sh`, or
   `specs/cli-contract.md` changes the contract and therefore requires a SemVer
   release with a tag, as usual.
 - A PR touching only `site/`, `assets/branding/`, `scripts/inject-*.py`,
@@ -177,13 +177,9 @@ intentional.
 ## Release validation
 
 ```bash
-bash -n install.sh elo.sh lib/*.sh tests/*.sh
-./tests/test_elo.sh
-./tests/test_provider.sh
-./tests/test_addon_cache.sh
-./tests/test_mrpack.sh
-./tests/test_install.sh
-./tests/test_interactive.sh
+bash -n install.sh tests/*.sh
+go vet ./... && go test ./...
+for suite in tests/test_*.sh; do "$suite"; done
 ```
 
 Validate modified skills, review changes since the previous tag, verify English

@@ -1,9 +1,8 @@
 # Testing
 
-`.github/workflows/ci.yml` runs the Go checks on Linux and Windows and the Bash
-suites on Linux for every pull request. After a merge into `develop` or `main`,
-the Go checks also run on macOS; look at that result before a release. The frozen
-Bash version is not tested on macOS.
+`.github/workflows/ci.yml` runs the checks on Linux and Windows for every pull
+request, and the shell suites on Linux. After a merge into `develop` or `main`,
+the Go checks also run on macOS; look at that result before a release.
 
 ## Go
 
@@ -17,77 +16,32 @@ go test ./...
 
 Tests use `t.TempDir()`, never the network or real user data.
 
-## Shared tests
+## Shell suites
 
-`test_elo.sh`, `test_provider.sh`, and `test_mrpack.sh` use only commands and files,
-so they can test any Elo executable. They measure how much of the Go port is
-complete. `test_elo.sh` also accepts the names of the tests to run:
+They test the real executable from the outside, with commands and files:
+
+| Suite | What it covers |
+| --- | --- |
+| `test_elo.sh` | instances, activation, backups, replace mode, foreign links, paths with spaces, and confirmations |
+| `test_provider.sh` | search, installation with dependencies, adoption, removal, and version migration |
+| `test_mrpack.sh` | modpacks from a file and from the provider, and refused archives |
+| `test_install.sh` | `install.sh`: first installation, shortcuts, corrupt downloads, foreign files, removal, and the update from the last Bash version |
 
 ```bash
-go build -o elo ./cmd/elo
-ELO_TEST_EXECUTABLE="$PWD/elo" ./tests/test_elo.sh test_version_command
+bash -n install.sh tests/*.sh
+for suite in tests/test_*.sh; do "$suite"; done
 ```
 
-Without `ELO_TEST_EXECUTABLE` they test `elo.sh`. When a command is ported, add its
-tests to the "Shared tests already ported" step of `ci.yml`.
+The first three build the program, or test the one in `ELO_TEST_EXECUTABLE`. `test_elo.sh`
+and `test_provider.sh` also accept the names of the tests to run. `test_install.sh` takes
+the Bash version from the tag `v0.6.3`, which must exist in the clone:
+`git fetch origin tag v0.6.3`.
 
-`tests/fake_modrinth.py` is a local server that stands in for Modrinth. Any Elo
-executable uses it through `ELO_MODRINTH_API`. `test_provider.sh` starts it and also
-accepts the names of the tests to run. `test_mrpack.sh` uses it for the Go program, with
-the files of the test, and replaces `curl` for the Bash version, which accepts only the
-real addresses.
+`tests/fake_modrinth.py` is a local server that stands in for Modrinth, through
+`ELO_MODRINTH_API`. A fake `curl` serves the releases to `install.sh`.
 
-### Behavior without shared tests
+Failures at each step of an installation are tested in `internal/update`, and shortcuts of
+each system in `internal/platform`.
 
-The port must add Go tests for these, because the shared tests do not cover them:
-
-- `instances version --remove-incompatible`, done in `internal/addon/migrate_test.go`;
-- the interactive interface, tested only through Bash functions. Instances, setup,
-  and status are done, in `internal/tui/app_test.go`.
-
-`tests/test_install.sh` tests the Go program together with `install.sh`: first
-installation, choices of the shortcut, update from a Bash installation with an active
-instance, old shortcuts, corrupt downloads, foreign files, older versions, and removal. It
-builds the program, and a fake `curl` serves the releases. Failures at each step are in
-`internal/update`, and shortcuts of each system in `internal/platform`.
-
-## Bash
-
-`tests/test_elo.sh` covers instance management, backups, replace mode, external
-symlinks, active-instance removal, paths with spaces, help, and confirmations.
-
-`tests/test_provider.sh` covers provider search, dependency planning and
-installation, registry scanning, adoption, and safe addon removal using an
-offline fake Modrinth transport. It also verifies type-aware loader filtering and
-per-installation shader platform resolution.
-
-`tests/test_addon_cache.sh` calls Bash functions to verify partial final pages,
-integrity-cache reuse, directed rehashing after file changes, and cache removal
-with an instance.
-
-`tests/test_mrpack.sh` builds offline `.mrpack` fixtures and covers provider API
-resolution and archive download, direct local installation, empty-instance
-metadata adoption, non-empty-instance warnings, client file selection, optional
-files, layered overrides, registry metadata, path traversal rejection, hash
-failures, existing-instance protection, and atomic cleanup.
-
-`tests/test_interactive.sh` uses deterministic Gum-response stubs to verify
-that interactive menus expose the CLI operations and delegate their selected
-options to the existing command handlers. It also covers paginated list wiring,
-page boundaries, contextual Previous/Next navigation, adjacent-page snapshots,
-First/Last jumps, cursor memory, lazy provider and addon pages, background
-prefetch, cache invalidation, native table rendering, and native addon-file
-selection. It does not contact providers or access a real terminal.
-
-Tests must use temporary `ELO_HOME` and `.minecraft` roots, remain offline, and
+Tests must use temporary `ELO_HOME` and `.minecraft` directories, remain offline, and
 clean only their own temporary data.
-
-```bash
-bash -n install.sh elo.sh lib/*.sh tests/*.sh
-./tests/test_elo.sh
-./tests/test_provider.sh
-./tests/test_addon_cache.sh
-./tests/test_mrpack.sh
-./tests/test_install.sh
-./tests/test_interactive.sh
-```

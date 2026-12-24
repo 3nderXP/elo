@@ -32,7 +32,6 @@ major version checks that the links still describe it.
 | Harmonica | [README](https://raw.githubusercontent.com/charmbracelet/harmonica/master/README.md) | | [pkg.go.dev](https://pkg.go.dev/github.com/charmbracelet/harmonica) |
 | colorprofile | [README](https://raw.githubusercontent.com/charmbracelet/colorprofile/main/README.md) | | |
 | VHS (screenshots) | [README](https://raw.githubusercontent.com/charmbracelet/vhs/main/README.md) | | |
-| Gum (Bash version) | [README](https://raw.githubusercontent.com/charmbracelet/gum/main/README.md) | | |
 
 Elo uses version 2 of these modules. Most examples on the internet are for version
 1, which has other import paths and another `View`.

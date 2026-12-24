@@ -15,6 +15,8 @@ const (
 	// legacyProgramName is how the Bash version calls it. Its links and shortcuts may
 	// still exist.
 	legacyProgramName = "elo.sh"
+	// bashInterfaceFile exists only in releases of the Bash version.
+	bashInterfaceFile = "lib/interactive.sh"
 )
 
 var releaseName = regexp.MustCompile(`^[0-9]{14}-[0-9]+$`)
@@ -31,6 +33,12 @@ type Installation struct{ root string }
 func (i Installation) manifestFile() string { return filepath.Join(i.root, "install.conf") }
 func (i Installation) current() string      { return filepath.Join(i.root, "current") }
 func (i Installation) releases() string     { return filepath.Join(i.root, "releases") }
+func (i Installation) tools() string        { return filepath.Join(i.root, "tools") }
+
+// gum returns the private copies that the installer of the Bash version downloaded.
+func (i Installation) gum() ([]string, error) {
+	return filepath.Glob(filepath.Join(i.tools(), "gum-*"))
+}
 
 // Program is the path of the release in use, whichever it is.
 func (i Installation) Program() string { return filepath.Join(i.current(), ProgramName) }

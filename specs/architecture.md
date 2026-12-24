@@ -1,10 +1,5 @@
 # Architecture
 
-Elo is being rewritten from Bash to Go. Both live in this repository until
-v0.7.0. The Bash version is frozen: it receives only critical fixes.
-
-## Go program
-
 One executable contains the command line, the interactive interface, and every
 asset it needs. It requires no other program at run time.
 
@@ -33,7 +28,7 @@ internal/platform  differences between Linux, macOS, and Windows
 
 A package is created together with its first real code, never empty.
 
-### Dependency direction
+## Dependency direction
 
 ```text
 cmd/elo ──> interfaces (cli, tui) ──> core ──> storage
@@ -51,7 +46,7 @@ cmd/elo ──> interfaces (cli, tui) ──> core ──> storage
 - User-facing text belongs only in `internal/i18n`; see
   [localization](localization.md).
 
-### Dependencies
+## Dependencies
 
 A new module needs a reason in the pull request. Accepted:
 
@@ -69,7 +64,7 @@ A new module needs a reason in the pull request. Accepted:
 | `github.com/charmbracelet/harmonica` | Springs that move the windows |
 | `github.com/charmbracelet/colorprofile`, `x/ansi`, `ultraviolet` | What colors a terminal shows, cutting styled text, and placing it on the screen; already required by the two above |
 
-### Installed files
+## Installed files
 
 ```text
 ~/.local/share/elo/          the program
@@ -91,7 +86,7 @@ The program and the user data never share a directory: updating or removing Elo
 cannot touch an instance. The active and the previous release are kept; older ones
 are removed. #39 defines the Windows equivalents.
 
-### Installation and update
+## Installation and update
 
 `install.sh` only downloads the archive of a release, checks it against
 `checksums.txt`, and runs `elo setup` from it. Everything else is in Go:
@@ -107,48 +102,4 @@ are removed. #39 defines the Windows equivalents.
    with `--repo`, `--ref`, `--install-dir`, and `--bin-dir`. These options, the format of
    `install.conf`, and the names of the releases MUST NOT change while people may still
    update from v0.6.
-
-## Bash program (frozen)
-
-```text
-elo.sh                bootstrap and command dispatch
-assets/branding/{elo.asc,shortcut-icon.png} installed terminal and shortcut branding
-lib/utils.sh          validation, messages, confirmation
-lib/help.sh           help text
-lib/config.sh         configuration and state persistence
-lib/instance.sh       instance lifecycle
-lib/link.sh           symlinks, backup, activation, reset, status
-lib/update.sh         release selection and installer delegation
-lib/self.sh           installer-owned self-uninstallation
-lib/provider.sh       provider routing, addon registry, and lifecycle
-lib/provider_modrinth.sh Modrinth API requests and downloads
-lib/mrpack.sh         validated local Modrinth modpack instance imports
-lib/interactive.sh     Gum UI that delegates to existing command functions
-lib/launcher.sh        graphical shortcut terminal adapter
-```
-
-`elo.sh` contains no business logic. Functions use the `elo_` prefix; command
-handlers use `elo_cmd_`. Sensitive filesystem operations belong in `lib/link.sh`.
-`install.sh` must not initialize runtime data or touch
-`.minecraft`.
-
-The installer writes `install.conf` under its installation root with the
-repository, command directory, private Gum path, and graphical-shortcut
-terminal preference. Update, shortcut-launcher, and self-uninstall code parse
-this file as data. The update command delegates
-staged download, validation, and atomic activation to the target release's
-installer.
-
-On Linux and macOS, the installer owns terminal detection and Gum-powered
-shortcut setup. The launcher translates the stored preference into terminal-specific
-arguments; CLI runtime code has no terminal-emulator dependency. Desktop files,
-macOS application bundles, and Warp launch-configuration files carry explicit
-Elo ownership markers and are removed only while those markers remain intact.
-
-Provider modules implement `search`, paginated `search_page`, `project_type`,
-`resolve`, `get_dependencies`, and `download` functions. Modpack projects are
-routed through `lib/mrpack.sh` after provider resolution and archive download. Paginated search
-returns the provider's total hit count before its result rows. The provider
-manager owns CLI behavior, recursive dependency coordination, `addons.conf`,
-and derived addon integrity caches; provider-specific modules do not write
-runtime state.
+5. The private Gum of the Bash version is deleted with the last release that uses it.

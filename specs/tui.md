@@ -75,6 +75,8 @@ The goal is to feel like a native program, and to guide the future GUI.
 - A double click on a row opens it.
 - The search shows what is popular before anything is typed, and loads more results
   while the user scrolls.
+- The search marks what the chosen instance already has. Installing it again downloads
+  nothing, and the notice says so.
 - Long downloads show their progress and can be cancelled, which changes nothing.
 - The taskbar has the window and the keys that work at that moment.
 - A window shows a list and what the selected item has. Its buttons are only the

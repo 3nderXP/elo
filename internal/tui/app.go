@@ -440,7 +440,7 @@ func (a *App) receive(message tea.Msg) tea.Cmd {
 	case finished:
 		a.stopWorking()
 		a.overlay = nil
-		a.notify(&widget.Toast{Heading: text.Done, Message: message.notice})
+		a.notify(&widget.Toast{Heading: cmp.Or(message.heading, text.Done), Message: message.notice})
 		a.created = message.created
 		return tea.Batch(a.load(), a.icons.requestKeys(message.installed))
 	case failed:

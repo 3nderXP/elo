@@ -86,6 +86,12 @@ func (i Installation) Collisions() []File {
 	return files
 }
 
+// IsInPlace tells that the instance already has everything. Applying it still records that
+// the user asked for the addon.
+func (i Installation) IsInPlace() bool {
+	return !slices.ContainsFunc(i.Steps, func(step Step) bool { return step.Action != Keep })
+}
+
 // Progress tells which download is running, and how many are done.
 type Progress struct {
 	Name  string
@@ -200,7 +206,7 @@ func register(registered *registry, step Step) error {
 
 func actionFor(record Record, registered registry, directory string) (Action, error) {
 	existing, managed := registered.find(record.Key)
-	if managed && existing.File.isValid() && exists(existing.File.in(directory)) {
+	if managed && existing.isPresent(directory) {
 		return Keep, nil
 	}
 	// Another project has the same file, and others may need that one.

@@ -727,11 +727,15 @@ Clique duas vezes para abrir um item.`,
 		Downloads:    func(count string) string { return count + " downloads" },
 		ChooseTarget: "Para instalar, escolha uma instância em \"Instalar em\", ali em cima.",
 
-		Install:        "Instalar",
-		NewInstance:    "Criar instância",
-		AddHere:        "Juntar à instância",
-		ConfirmInstall: func(instance string) string { return "Instalar em " + instance + "?" },
-		Installed:      func(name, instance string) string { return name + " foi instalado em " + instance + "." },
+		Install:          "Instalar",
+		NewInstance:      "Criar instância",
+		AddHere:          "Juntar à instância",
+		ConfirmInstall:   func(instance string) string { return "Instalar em " + instance + "?" },
+		Installed:        func(name, instance string) string { return name + " foi instalado em " + instance + "." },
+		AlreadyInstalled: "Já instalado",
+		InPlace: func(kind, name, version, instance string) string {
+			return fmt.Sprintf("O %s %s já está em %s, na versão %s. Nada foi baixado.", strings.ToLower(kind), name, instance, version)
+		},
 	},
 	Errors: ErrorMessages{
 		NotInstalled:      "Este Elo não veio do instalador, então não consegue se atualizar nem se desinstalar.",

@@ -450,6 +450,9 @@ type BrowserMessages struct {
 	AddHere        string
 	ConfirmInstall func(instance string) string
 	Installed      func(name, instance string) string
+	// AlreadyInstalled marks what the instance has, and InPlace explains it.
+	AlreadyInstalled string
+	InPlace          func(kind, name, version, instance string) string
 }
 
 // InterfaceMessages has the text that only the interactive interface shows.

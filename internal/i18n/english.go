@@ -726,11 +726,15 @@ Double click opens an item.`,
 		Downloads:    func(count string) string { return count + " downloads" },
 		ChooseTarget: "To install it, choose an instance in \"Install in\", above.",
 
-		Install:        "Install",
-		NewInstance:    "Create instance",
-		AddHere:        "Add to instance",
-		ConfirmInstall: func(instance string) string { return "Install in " + instance + "?" },
-		Installed:      func(name, instance string) string { return name + " is installed in " + instance + "." },
+		Install:          "Install",
+		NewInstance:      "Create instance",
+		AddHere:          "Add to instance",
+		ConfirmInstall:   func(instance string) string { return "Install in " + instance + "?" },
+		Installed:        func(name, instance string) string { return name + " is installed in " + instance + "." },
+		AlreadyInstalled: "Already installed",
+		InPlace: func(kind, name, version, instance string) string {
+			return fmt.Sprintf("The %s %s is already in %s, with version %s. Nothing was downloaded.", strings.ToLower(kind), name, instance, version)
+		},
 	},
 	Errors: ErrorMessages{
 		NotInstalled:      "This Elo did not come from the installer, so it cannot update or uninstall itself.",

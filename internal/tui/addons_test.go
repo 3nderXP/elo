@@ -205,6 +205,31 @@ func TestInstallWithDependenciesAndRemoveThem(t *testing.T) {
 	u.requireSees("Addons (0)")
 }
 
+func TestInstalledAddonIsNotInstalledAgain(t *testing.T) {
+	u := newUserWith(t, "pack")
+	u.openInstance()
+	u.press("down", "enter")
+	u.write("sodium")
+	u.press("enter", "enter", "enter")
+	u.requireSees("SODIUM is installed in pack.", "✓ Already installed")
+	showedProgress := false
+	u.whileWorking = func() { showedProgress = true }
+	u.press("enter")
+	u.requireSees("The mod SODIUM is already in pack", "downloaded.")
+	if u.requireHides("Done!"); showedProgress {
+		t.Error("showed a download that does not exist")
+	}
+}
+
+func TestInstalledShaderDoesNotAskForItsMod(t *testing.T) {
+	u := newUserWith(t, "pack")
+	u.openInstance()
+	u.press("down", "enter", "shift+tab", "right", "right", "down", "enter", "tab", "enter", "enter")
+	u.requireFile("pack", "shaderpacks/bliss.zip", true)
+	u.press("enter")
+	u.requireSees("The shader BLISS is already in pack")
+}
+
 func TestSearchFieldTakesTheShortcuts(t *testing.T) {
 	u := newUserWith(t, "pack")
 	u.press("down", "enter")

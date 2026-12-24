@@ -6,12 +6,13 @@ elo/
 ├── cmd/elo-gallery/    preview of the interface, for developers
 ├── internal/           Go packages, listed in architecture.md
 ├── go.mod, go.sum
+├── .goreleaser.yaml    files of each release
 ├── install.sh          installer
 ├── elo.sh, lib/        Bash version, frozen until v0.7.0
 ├── tests/              Bash test suites
 ├── assets/branding/    brand artwork
 ├── site/               website
-├── scripts/            website build tools
+├── scripts/            website build tools and checks of release files
 ├── specs/              normative contracts
 ├── skills/             LLM knowledge
 ├── .github/workflows/  automation

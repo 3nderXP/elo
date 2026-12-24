@@ -6,12 +6,15 @@ Usage: in_terminal.py <text> <command> [arguments...]
 import fcntl
 import os
 import pty
+import select
+import signal
 import struct
 import sys
 import termios
 import time
 
 TIME_LIMIT = 60
+PAUSE = 0.5
 CTRL_C = b"\x03"
 
 expected, command = sys.argv[1].encode(), sys.argv[2:]
@@ -23,6 +26,8 @@ if process == 0:
 fcntl.ioctl(terminal, termios.TIOCSWINSZ, struct.pack("HHHH", 40, 120, 0, 0))
 shown, found, started = b"", False, time.monotonic()
 while time.monotonic() - started < TIME_LIMIT:
+    if not select.select([terminal], [], [], PAUSE)[0]:
+        continue
     try:
         shown += os.read(terminal, 65536)
     except OSError:
@@ -30,6 +35,11 @@ while time.monotonic() - started < TIME_LIMIT:
     if not found and expected in shown:
         found = True
         os.write(terminal, CTRL_C)
+
+else:
+    os.kill(process, signal.SIGKILL)
+    sys.stderr.buffer.write(shown[-2000:])
+    sys.exit("the command ignored Ctrl+C" if found else "the text did not appear")
 
 if not found:
     sys.stderr.buffer.write(shown[-2000:])

@@ -122,6 +122,7 @@ func newInterface(core tui.Core, messages i18n.Messages, preferences settings.Pr
 		WithoutMotion:      os.Getenv("ELO_MOTION") == "off",
 		WithoutIcons:       os.Getenv("ELO_ICONS") == "off",
 		AsksPreferences:    !settings.HasPreferences(core.Home),
+		OpenKeyboard:       platform.OpenKeyboard,
 	})
 }
 

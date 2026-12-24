@@ -1,6 +1,8 @@
 package widget
 
 import (
+	"strings"
+
 	"charm.land/lipgloss/v2"
 
 	"github.com/3nderXP/elo/internal/tui/theme"
@@ -25,7 +27,7 @@ func (t Toast) Draw(palette theme.Palette, width int) Block {
 		),
 		Text(lipgloss.NewStyle().Foreground(palette.Muted).Width(inside).Render(t.Message)),
 	)
-	content = Stack(Text(""), Row(margin, Text(""), content), Text(""))
+	content = Stack(Text(""), Row(0, Text(strings.Repeat(" ", margin)), content), Text(""))
 	frame := frame{palette: palette, material: Stone, focused: true, width: width}
 	return Stack(frame.top(), frame.body(content, lipgloss.Height(content.Text)), frame.bottom())
 }

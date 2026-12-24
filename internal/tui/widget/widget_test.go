@@ -93,6 +93,22 @@ func TestNoticesAndDialogsFillTheirWidth(t *testing.T) {
 	}
 }
 
+func TestNoticesHaveTheSameMarginOnEverySide(t *testing.T) {
+	const width = 30
+	lines := strings.Split(plain(Toast{Heading: "Done!", Message: strings.Repeat("x", 100)}.Draw(palette, width)), "\n")
+	last := len(lines) - 1
+	for _, y := range []int{1, last - 1} {
+		if strings.Trim(lines[y], "▐▌ ") != "" {
+			t.Errorf("row %d is not a margin: %q", y, lines[y])
+		}
+	}
+	text := strings.Trim(lines[3], "▐▌")
+	left := len(text) - len(strings.TrimLeft(text, " "))
+	if right := len(text) - len(strings.TrimRight(text, " ")); left != 2 || right != left {
+		t.Errorf("margins are %d and %d: %q", left, right, text)
+	}
+}
+
 func TestFocusIsVisibleWithoutColors(t *testing.T) {
 	idle := plain(Button{Label: "Play"}.Draw(palette))
 	focused := plain(Button{Label: "Play", Focused: true}.Draw(palette))

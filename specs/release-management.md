@@ -144,7 +144,10 @@ an older release — the version shown to users and the version recorded in
 
 A draft is invisible to `elo update`, so nobody receives a release without its files.
 
-Do not create tags locally or tag commits before the release PR is merged.
+A release candidate, such as `v0.7.0-rc.1`, is tagged on `develop` and skips steps 3 to 5, so
+that `main` and the site change only with a stable version. `elo update` offers it to nobody.
+
+Do not create tags locally. Do not tag a stable version before its release PR is merged.
 Published tags are immutable; corrections require a new version.
 
 ## Release steps after tagging

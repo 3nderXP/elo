@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"image"
+	"os"
 	"os/signal"
 	"slices"
 	"strings"
@@ -43,6 +44,8 @@ type Options struct {
 	WithoutIcons  bool
 	// AsksPreferences opens the guide for who never chose them.
 	AsksPreferences bool
+	// OpenKeyboard returns the terminal where the user types.
+	OpenKeyboard func() (*os.File, error)
 }
 
 type App struct {
@@ -181,12 +184,16 @@ func (a *App) translate(language string) tea.Cmd {
 
 // Run shows the interface until the user leaves, or closes the terminal.
 func (a *App) Run() error {
-	program := tea.NewProgram(a)
+	keyboard, err := a.options.OpenKeyboard()
+	if err != nil {
+		return err
+	}
+	program := tea.NewProgram(a, tea.WithInput(keyboard))
 	hungUp, stop := signal.NotifyContext(context.Background(), syscall.SIGHUP)
 	defer stop()
 	forget := context.AfterFunc(hungUp, program.Quit)
 	defer forget()
-	_, err := program.Run()
+	_, err = program.Run()
 	a.run.work.end()
 	if errors.Is(err, tea.ErrProgramPanic) {
 		return errors.New(a.options.Messages.Errors.Crashed)

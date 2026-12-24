@@ -505,7 +505,7 @@ func TestHintsFitInASmallTerminal(t *testing.T) {
 	for _, language := range []i18n.Language{i18n.English, i18n.BrazilianPortuguese} {
 		text := i18n.MessagesIn(language).Interface
 		tasks := lipgloss.Width("  ◇ " + text.Instances + "  ◇ " + text.Settings + "  ")
-		for _, hint := range []string{text.HomeHints, text.InstancesHints, text.WindowHints, text.DialogHints} {
+		for _, hint := range []string{text.HomeHints, text.InstancesHints + text.TipHint, text.WindowHints + text.TipHint, text.DialogHints} {
 			if width := tasks + lipgloss.Width(hint); width > 80 {
 				t.Errorf("%s: %q needs %d columns", language, hint, width)
 			}

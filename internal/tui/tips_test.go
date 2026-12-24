@@ -2,6 +2,7 @@ package tui
 
 import (
 	"image"
+	"strings"
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
@@ -50,14 +51,31 @@ func TestTabGoesThroughTheMenu(t *testing.T) {
 
 func TestTipsExplainTheFocus(t *testing.T) {
 	u := newUserWith(t, "pack")
-	u.press("i")
-	u.requireSees("Each instance keeps its own mods")
-	u.press("esc", "enter", "i")
+	u.press("enter", "tab", "i")
 	u.requireSees("Minecraft starts to use the mods")
-	u.press("esc", "o", "down", "i")
-	u.requireSees("Opens the search with only what")
-	u.press("esc", "tab", "i")
+	u.press("esc", "o", "tab", "i")
 	u.requireSees("Managed: installed by Elo")
+}
+
+func TestObviousThingsHaveNoTip(t *testing.T) {
+	appearance := func(u *user) { u.press("down", "down", "enter"); u.requireSees("Appearance", "Theme") }
+	search := func(u *user) { u.press("down", "enter", "tab"); u.requireSees("Install in") }
+	addAddons := func(u *user) { u.openInstance(); u.press("down") }
+	for name, reach := range map[string]func(*user){
+		"menu": func(*user) {}, "appearance": appearance, "search": search, "add addons": addAddons,
+	} {
+		t.Run(name, func(t *testing.T) {
+			u := newUserWith(t, "pack")
+			reach(u)
+			if strings.Contains(u.screen(), "i explain") || strings.Contains(u.screen(), " i  -  +  x ") {
+				t.Errorf("offers a tip:\n%s", u.screen())
+			}
+			u.press("i")
+			if u.app.overlay != nil {
+				t.Error("explains what is obvious")
+			}
+		})
+	}
 }
 
 func TestTipsWorkWithTheMouse(t *testing.T) {

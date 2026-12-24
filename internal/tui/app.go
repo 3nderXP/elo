@@ -92,7 +92,7 @@ func New(options Options) *App {
 	a.icons = newIcons(run, a.showsIcons())
 	arranged := make([]*desktop.Window, len(windows))
 	for i, window := range windows {
-		arranged[i] = &desktop.Window{ID: window, HasTip: true, Content: func(palette theme.Palette, size image.Point, focused bool) widget.Block {
+		arranged[i] = &desktop.Window{ID: window, HasTip: func() bool { return a.panels[window].tip().exists() }, Content: func(palette theme.Palette, size image.Point, focused bool) widget.Block {
 			return drawWithMargin(a.panels[window], palette, size, focused)
 		}}
 	}
@@ -225,7 +225,7 @@ func (a *App) homeTitle() string {
 
 func (a *App) newHome() *home {
 	const helpButton, quitButton = "help", "quit"
-	text, tips := a.options.Messages.Interface, a.options.Messages.Tips
+	text := a.options.Messages.Interface
 	open := func(window string) func() response { return func() response { return a.openWindow(window) } }
 	search := func() response { return response{effect: browse(browseRequested{target: a.data.status.Active})} }
 	return &home{
@@ -234,9 +234,9 @@ func (a *App) newHome() *home {
 		summary: a.summary,
 		card:    a.drawActive,
 		rows: [][]homeButton{
-			{{id: instancesWindow, symbol: instancesSymbol, label: text.Instances, tip: tips.Instances, choose: open(instancesWindow)}},
-			{{id: browserWindow, symbol: addonsSymbol, label: text.Addons, tip: tips.Addons, choose: search}},
-			{{id: settingsWindow, symbol: settingsSymbol, label: text.Settings, tip: tips.Settings, choose: open(settingsWindow)}},
+			{{id: instancesWindow, symbol: instancesSymbol, label: text.Instances, choose: open(instancesWindow)}},
+			{{id: browserWindow, symbol: addonsSymbol, label: text.Addons, choose: search}},
+			{{id: settingsWindow, symbol: settingsSymbol, label: text.Settings, choose: open(settingsWindow)}},
 			{
 				{id: helpButton, symbol: helpSymbol, label: text.Help, choose: a.openHelp},
 				{id: quitButton, symbol: closeSymbol, label: text.Quit, choose: quit},

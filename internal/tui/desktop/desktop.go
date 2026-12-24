@@ -24,9 +24,10 @@ const (
 )
 
 type Window struct {
-	ID      string
-	Title   string
-	HasTip  bool
+	ID    string
+	Title string
+	// HasTip is optional and may change with the focus inside the window.
+	HasTip  func() bool
 	Area    image.Rectangle
 	Content Content
 
@@ -306,7 +307,7 @@ func (d *Desktop) Draw(palette theme.Palette, active bool) []widget.Placed {
 
 func (d *Desktop) draw(palette theme.Palette, window *Window, focused bool) (widget.Block, image.Rectangle) {
 	area := window.motion.Current()
-	frame := widget.Window{Title: window.Title, Size: area.Size(), Focused: focused, HasTip: window.HasTip}
+	frame := widget.Window{Title: window.Title, Size: area.Size(), Focused: focused, HasTip: window.HasTip != nil && window.HasTip()}
 
 	// Drawn for the full size and then cut, so the text does not move around while
 	// the window grows.

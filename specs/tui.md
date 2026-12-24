@@ -49,8 +49,11 @@ The goal is to feel like a native program, and to guide the future GUI.
 - The taskbar has the windows in use and the keys that work at that moment.
 - A window shows a list and what the selected item has. Its buttons are only the
   actions that make sense for that item, such as Activate or Deactivate.
-- What is not clear by its name alone has a tip: the `i` key, the `i` in the title bar,
-  or the `i` in a row. Forms show the tip of the field below it. New actions need one.
+- Only what is not clear by its name has a tip: the `i` key, the `i` in the title bar, or
+  the `i` in a row. The `i` and its hint in the taskbar appear only while the focus is on
+  something with a tip. Explain a consequence or a term that the name does not tell, such
+  as Activate or Remove unused addons. Never explain an obvious menu, such as Appearance
+  or Search. Forms show the tip of the field below it.
 - Buttons have a row above and below the label. They are lower only where space is short.
 - Addons and instances have icons, drawn with block characters by `picture`. The list
   appears at once with default icons, and the real ones replace them as they arrive.
@@ -73,7 +76,7 @@ The goal is to feel like a native program, and to guide the future GUI.
 | --- | --- |
 | `↑` `↓` `←` `→` `enter` | choose and confirm |
 | `tab` `shift+tab` | next and previous area, window, or field |
-| `i` | explain what has the focus |
+| `i` | explain what has the focus, when it has a tip |
 | `page up` `page down` | ten rows |
 | `esc` | close or cancel |
 | `-` `+` `x` | minimize, maximize, close |

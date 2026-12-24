@@ -73,11 +73,13 @@ func (a *App) focusedAreas() (divided, bool) {
 	return focused, isDivided
 }
 
-func (a *App) openTip() response {
+func (a *App) openTip() response { return a.focusedTip().open(a.options.Messages) }
+
+func (a *App) focusedTip() tip {
 	if focused, open := a.panels[a.desktop.Focused()]; open {
-		return focused.tip().open(a.options.Messages)
+		return focused.tip()
 	}
-	return a.home.tip().open(a.options.Messages)
+	return tip{}
 }
 
 func (a *App) typing() (typist, bool) {

@@ -20,7 +20,6 @@ type homeButton struct {
 	id     string
 	symbol string
 	label  string
-	tip    string
 	choose func() response
 }
 
@@ -86,7 +85,6 @@ func (h *home) drawWindow(palette theme.Palette, screen image.Point, shape widge
 		Title:    h.title,
 		Focused:  focused,
 		Controls: widget.NoControls,
-		HasTip:   true,
 		Size:     widget.WindowSize(image.Pt(h.width(), lipgloss.Height(content.Text))),
 	}
 	window.Size.X = min(window.Size.X, screen.X)
@@ -126,11 +124,6 @@ func (h *home) press(key string) response {
 		return h.rows[h.row][h.column].choose()
 	}
 	return response{}
-}
-
-func (h *home) tip() tip {
-	focused := h.rows[h.row][h.column]
-	return tip{title: focused.label, text: focused.tip}
 }
 
 // step goes through every button in reading order.

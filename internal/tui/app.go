@@ -209,6 +209,12 @@ func (a *App) Run() error {
 	defer forget()
 	_, err := program.Run()
 	a.run.work.end()
+	if errors.Is(err, tea.ErrProgramPanic) {
+		return errors.New(a.options.Messages.Errors.Crashed)
+	}
+	if errors.Is(err, tea.ErrInterrupted) {
+		return nil
+	}
 	if err != nil || a.leave == nil {
 		return err
 	}
@@ -233,6 +239,11 @@ func (a *App) newHome() *home {
 		tagline: a.options.Messages.Commands.Root.Summary,
 		summary: a.summary,
 		card:    a.drawActive,
+		hasActive: func() bool {
+			_, found := a.activeInstance()
+			return found
+		},
+		openActive: func() response { return response{effect: a.openInstance(a.data.status.Active)} },
 		rows: [][]homeButton{
 			{{id: instancesWindow, symbol: instancesSymbol, label: text.Instances, choose: open(instancesWindow)}},
 			{{id: browserWindow, symbol: addonsSymbol, label: text.Addons, choose: search}},
@@ -245,23 +256,32 @@ func (a *App) newHome() *home {
 	}
 }
 
-// activeCard is the target of the active instance in the menu.
-const activeCard = "active"
+func (a *App) activeInstance() (listedInstance, bool) {
+	at := slices.IndexFunc(a.data.instances, func(listed listedInstance) bool { return listed.Active })
+	if at < 0 {
+		return listedInstance{}, false
+	}
+	return a.data.instances[at], true
+}
 
 // drawActive shows which instance the game uses, with its icon.
-func (a *App) drawActive(palette theme.Palette, width int) (widget.Block, bool) {
-	at := slices.IndexFunc(a.data.instances, func(listed listedInstance) bool { return listed.Active })
+func (a *App) drawActive(palette theme.Palette, width int, focused bool) (widget.Block, bool) {
+	active, found := a.activeInstance()
 	icon, fits := a.icons.largest(image.Pt(width/3, width/3))
-	if at < 0 || !fits {
+	if !found || !fits {
 		return widget.Block{}, false
 	}
-	active, muted := a.data.instances[at], lipgloss.NewStyle().Foreground(palette.Muted)
+	muted := lipgloss.NewStyle().Foreground(palette.Muted)
 	const gap = 2
 	words := lipgloss.NewStyle().Width(width - icon.X - gap)
+	name := words.Bold(true).Render(string(active.Name))
+	if focused {
+		name = words.Bold(true).Foreground(palette.Selection).Render(focusMark + string(active.Name))
+	}
 	text := a.options.Messages.Interface
 	card := widget.Row(gap, a.icons.draw(palette, portraitOf(active.Instance), icon), widget.Text(strings.Join([]string{
 		"",
-		words.Bold(true).Render(string(active.Name)),
+		name,
 		muted.Render(targetOf(active.Instance)),
 		muted.Render(fmt.Sprintf("%s: %d", text.ModsLabel, active.contents.Mods)),
 		words.Render(a.summaryOf(palette, activateSymbol+" "+text.Active)),
@@ -310,7 +330,14 @@ func (a *App) openBrowser(wanted browseRequested) tea.Cmd {
 
 // summary tells what the game is using, so that it is known without opening a
 // window.
-func (a *App) summary(palette theme.Palette) string {
+func (a *App) summary(palette theme.Palette, focused bool) string {
+	if !focused {
+		return a.describeActive(palette)
+	}
+	return lipgloss.NewStyle().Foreground(palette.Selection).Render(focusMark) + a.describeActive(palette)
+}
+
+func (a *App) describeActive(palette theme.Palette) string {
 	return a.summaryOf(palette, a.options.Messages.Interface.Playing(string(a.data.status.Active)))
 }
 
@@ -343,6 +370,9 @@ func (a *App) Init() tea.Cmd { return tea.Batch(a.load(), a.run.lookForNewer) }
 
 func (a *App) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 	if moved, isMotion := message.(tea.MouseMotionMsg); isMotion && a.ignores(image.Pt(moved.X, moved.Y)) {
+		return a, nil
+	}
+	if a.isTooSmall() && isInput(message) {
 		return a, nil
 	}
 	a.isStale = true
@@ -458,6 +488,8 @@ func (a *App) show(data loaded) {
 	for _, panel := range a.panels {
 		panel.show(data)
 	}
+	// The active instance may be gone, with the focus on it.
+	a.home.focus(a.home.row, a.home.column)
 	if a.opened != "" && data.opened.Name == "" && data.libraryProblem == nil {
 		a.opened = ""
 		a.desktop.Dismiss(instanceWindow)

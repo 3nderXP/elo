@@ -147,6 +147,18 @@ test_first_installation() {
   assert_line "$TERMINAL_LOG" "$LAUNCHER"
 }
 
+# The script comes through a pipe, as in the command of the README.
+test_guide_opens_only_for_who_arrives() {
+  local install='cat "$0" | bash'
+  use_new_home guide
+  python3 "$PROJECT_DIR/tests/in_terminal.py" "Setup guide" bash -c "$install" "$PROJECT_DIR/install.sh" ||
+    fail "the first installation should open the guide"
+  assert_absent "$ELO_HOME/config.conf"
+  if python3 "$PROJECT_DIR/tests/in_terminal.py" "Setup guide" bash -c "$install" "$PROJECT_DIR/install.sh" 2>/dev/null; then
+    fail "another installation should not open the guide"
+  fi
+}
+
 test_shortcut_choices() {
   install_elo --no-shortcut >/dev/null 2>&1
   assert_absent "$SHORTCUT"
@@ -253,6 +265,7 @@ test_purge_deletes_instances() {
 
 tests=(
   test_first_installation
+  test_guide_opens_only_for_who_arrives
   test_shortcut_choices
   test_bash_version_updates_to_go
   test_gum_leaves_with_the_last_bash_release

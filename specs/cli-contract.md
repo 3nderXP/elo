@@ -85,6 +85,8 @@ for the language, the theme, the terminal of the shortcut, and the Minecraft dir
 Each question comes with a suggestion, and nothing is saved before the last one. Who
 already used Elo without preferences is asked only for the language and the theme.
 `elo init` without `--minecraft-path` opens the guide in a terminal, and fails elsewhere.
+`install.sh` opens it after a first installation in a terminal, never in an update, without
+a terminal, or when Elo already has a configuration.
 
 `elo update` resolves GitHub's latest stable release by default. `--version`
 selects an exact SemVer release, including pre-releases; a missing leading `v`

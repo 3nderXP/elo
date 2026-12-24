@@ -7,6 +7,17 @@ import (
 	tea "charm.land/bubbletea/v2"
 )
 
+// isInput tells what a user must not do without seeing the screen. Leaving is allowed.
+func isInput(message tea.Msg) bool {
+	switch message := message.(type) {
+	case tea.KeyPressMsg:
+		return message.String() != "ctrl+c"
+	case tea.MouseMsg, tea.PasteMsg:
+		return true
+	}
+	return false
+}
+
 func (a *App) press(key tea.KeyPressMsg) tea.Cmd {
 	// Always available. What is running is cancelled, and deletes its unfinished files.
 	if key.String() == "ctrl+c" {

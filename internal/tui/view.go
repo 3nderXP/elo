@@ -15,6 +15,14 @@ const (
 	toastWidth    = 44
 )
 
+// smallest is the terminal where every window still shows its buttons.
+var smallest = image.Pt(48, 16)
+
+func (a *App) isTooSmall() bool {
+	size := a.look.size
+	return size != image.Point{} && (size.X < smallest.X || size.Y < smallest.Y)
+}
+
 func (a *App) View() tea.View {
 	if a.isStale {
 		a.frame, a.isStale = a.draw(), false
@@ -42,6 +50,10 @@ func (a *App) draw() string {
 	if size.X == 0 || size.Y == 0 {
 		return ""
 	}
+	if a.isTooSmall() {
+		a.reactive = nil
+		return a.askForSpace()
+	}
 	screen := []widget.Placed{placed(a.drawHome())}
 	screen = append(screen, a.desktop.Draw(a.look.palette(), a.overlay == nil)...)
 	if a.toast != nil {
@@ -65,6 +77,14 @@ func (a *App) draw() string {
 	}
 	a.mouse.lit = a.litAt(a.mouse.point)
 	return widget.Compose(size, a.look.landscape, a.mouse.lit, append(screen, taskbar)...)
+}
+
+// askForSpace also fits where only a few words do.
+func (a *App) askForSpace() string {
+	size := a.look.size
+	text := a.options.Messages.Interface.TooSmall(smallest.X, smallest.Y, size.X, size.Y)
+	return lipgloss.NewStyle().MaxWidth(size.X).MaxHeight(size.Y).Render(
+		lipgloss.Place(size.X, size.Y, lipgloss.Center, lipgloss.Center, lipgloss.NewStyle().Width(size.X).Align(lipgloss.Center).Render(text)))
 }
 
 func placed(block widget.Block, area image.Rectangle) widget.Placed {

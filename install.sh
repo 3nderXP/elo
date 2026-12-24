@@ -161,7 +161,21 @@ set_up() {
   ./elo setup "${arguments[@]}"
 }
 
+# The guide is only for who has just arrived, and only where there is someone to answer.
+is_first_installation() {
+  [[ ! -L "$INSTALL_DIR/current" && ! -f "${ELO_HOME:-$HOME/.elo}/config.conf" ]]
+}
+
+open_guide() {
+  if [[ -t 1 ]] && (: </dev/tty) 2>/dev/null; then
+    cd -- "$START_DIR"
+    "$BIN_DIR/elo" init </dev/tty || printf 'Run "elo init" to configure Elo later.\n'
+  fi
+}
+
 main() {
+  local is_first=""
+  START_DIR="$PWD"
   read_options "$@"
   if [[ -n "$SOURCE" ]]; then
     SOURCE="$(cd -- "$SOURCE" && pwd -P)" || exit 1
@@ -178,7 +192,9 @@ main() {
   else
     download_program
   fi
+  ! is_first_installation || is_first=yes
   set_up
+  [[ -z "$is_first" ]] || open_guide
 }
 
 # The last line, so that nothing runs when the download of this script stops halfway.

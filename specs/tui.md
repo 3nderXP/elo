@@ -16,16 +16,26 @@ internal/tui/gallery   every widget with sample content, for developers
 See every widget and theme with `go run ./cmd/elo-gallery`. It is not part of the
 installed program.
 
-`elo` without arguments opens the application in a terminal. The first run asks for
-the Minecraft directory.
+`elo` without arguments opens the application in a terminal. The first run opens the setup
+guide.
+
+## Any terminal
+
+- Everything works with the keyboard alone. The focus has a symbol besides its color, for
+  terminals without colors.
+- Below 48×16 the interface asks for a larger terminal, and ignores every key except
+  `ctrl+c`, because the user would not see what they do.
+- The terminal goes back to normal after `ctrl+c`, a signal, a closed connection, or a
+  defect. A defect prints its details and asks the user to report it.
+- Over SSH and inside tmux, colors follow what the terminal announces.
 
 ## Experience
 
 The goal is to feel like a native program, and to guide the future GUI.
 
 - **Home** is the title screen: the main menu, alone, and which instance the game is
-  using, with its icon. A click on that instance opens its window, which grows from there
-  while the menu stays behind. It is part of the background and has no window controls.
+  using, with its icon. It is the first item of the menu, and opens the window of the
+  instance, which grows from there while the menu stays behind. It is part of the background and has no window controls.
 - **Instances** is the library: what adds instances is above, the instances are tiles,
   and the selected one is beside them with what can be done to it. `enter` opens it.
 - **Addons** has a tab for each kind, the search, and the instance that receives them.

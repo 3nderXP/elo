@@ -3,12 +3,13 @@
 set -euo pipefail
 
 PROJECT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
-ELO="${ELO_TEST_EXECUTABLE:-$PROJECT_DIR/elo.sh}"
 export ELO_LANG=en
 TEMPORARY_ROOT="${TMPDIR:-/tmp}"
 # macOS ends TMPDIR with a slash, and Elo writes paths without repeated ones.
 TEST_ROOT="$(mktemp -d "${TEMPORARY_ROOT%/}/elo-mrpack-tests.XXXXXX")"
 trap 'rm -rf -- "$TEST_ROOT"' EXIT
+# shellcheck source=program.sh
+source "$PROJECT_DIR/tests/program.sh"
 export ELO_HOME="$TEST_ROOT/elo-home"
 mkdir -p "$TEST_ROOT/minecraft" "$TEST_ROOT/downloads"
 
@@ -21,51 +22,6 @@ assert_absent() { [[ ! -e "$1" && ! -L "$1" ]] || fail "unexpected path: $1"; }
 printf 'fixture addon\n' >"$TEST_ROOT/downloads/example.jar"
 printf 'optional pack\n' >"$TEST_ROOT/downloads/optional.zip"
 printf 'server only\n' >"$TEST_ROOT/downloads/server.jar"
-
-# The Bash version accepts only the real addresses, so its curl is replaced. Other
-# executables use a local server.
-use_fake_curl() {
-  FILES_ADDRESS="https://cdn.modrinth.com"
-  MISSING_FILE="https://github.com/example/missing.jar"
-  mkdir -p "$TEST_ROOT/bin"
-  export PATH="$TEST_ROOT/bin:$PATH"
-  export ELO_MRPACK_FIXTURES="$TEST_ROOT/downloads"
-  cat >"$TEST_ROOT/bin/curl" <<'EOF'
-#!/usr/bin/env bash
-set -euo pipefail
-url="" output=""
-while (($# > 0)); do
-  case "$1" in
-    -o) output="$2"; shift 2 ;;
-    https://*) url="$1"; shift ;;
-    *) shift ;;
-  esac
-done
-case "$url" in
-  */project/fixture-pack)
-    printf '%s\n' '{"id":"pack01","slug":"fixture-pack","title":"Fixture Pack","project_type":"modpack"}'
-    ;;
-  */project/pack01/version)
-    jq -cn --arg hash "$(cat "$ELO_MRPACK_FIXTURES/fixture.mrpack.sha512")" '[{
-      id:"packver",project_id:"pack01",version_number:"1.0.0",loaders:["fabric"],
-      files:[{url:"https://cdn.modrinth.com/data/pack01/versions/packver/fixture.mrpack",
-        filename:"fixture.mrpack",primary:true,hashes:{sha512:$hash}}],dependencies:[]}]'
-    ;;
-  */version/packver)
-    jq -cn --arg hash "$(cat "$ELO_MRPACK_FIXTURES/fixture.mrpack.sha512")" '{
-      id:"packver",project_id:"pack01",version_number:"1.0.0",loaders:["fabric"],
-      files:[{url:"https://cdn.modrinth.com/data/pack01/versions/packver/fixture.mrpack",
-        filename:"fixture.mrpack",primary:true,hashes:{sha512:$hash}}],dependencies:[]}'
-    ;;
-  */fixture.mrpack) cp "$ELO_MRPACK_FIXTURES/fixture.mrpack" "$output" ;;
-  */example.jar) cp "$ELO_MRPACK_FIXTURES/example.jar" "$output" ;;
-  */optional.zip) cp "$ELO_MRPACK_FIXTURES/optional.zip" "$output" ;;
-  */server.jar) cp "$ELO_MRPACK_FIXTURES/server.jar" "$output" ;;
-  *) exit 1 ;;
-esac
-EOF
-  chmod +x "$TEST_ROOT/bin/curl"
-}
 
 use_local_server() {
   python3 "$PROJECT_DIR/tests/fake_modrinth.py" \
@@ -82,11 +38,7 @@ use_local_server() {
   MISSING_FILE="$ELO_MODRINTH_API/missing.jar"
 }
 
-if [[ -n "${ELO_TEST_EXECUTABLE:-}" ]]; then
-  use_local_server
-else
-  use_fake_curl
-fi
+use_local_server
 
 file_sha512() {
   if command -v sha512sum >/dev/null 2>&1; then

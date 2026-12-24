@@ -108,11 +108,12 @@ count_releases() {
   find "$INSTALL_DIR/releases" -mindepth 1 -maxdepth 1 -name '[0-9]*' | wc -l | tr -d ' '
 }
 
-# The layout that the Bash installer of v0.6 leaves.
+# The last version in Bash, as its installer leaves it. Its code comes from the tag.
 make_bash_installation() {
   local release="$INSTALL_DIR/releases/20260101000000-1"
   mkdir -p "$release" "$BIN_DIR" "$ELO_APPLICATIONS_DIR" "$INSTALL_DIR/tools/gum-0.17.0"
-  cp -R "$PROJECT_DIR/elo.sh" "$PROJECT_DIR/lib" "$PROJECT_DIR/assets" "$release/"
+  git -C "$PROJECT_DIR" archive v0.6.3 elo.sh lib assets | tar -x -C "$release" ||
+    fail "this test needs the tag: git fetch origin tag v0.6.3"
   printf '#!/usr/bin/env bash\nprintf "gum\\n"\n' >"$INSTALL_DIR/tools/gum-0.17.0/gum"
   chmod +x "$INSTALL_DIR/tools/gum-0.17.0/gum"
   ln -s "$release" "$INSTALL_DIR/current"
@@ -165,6 +166,7 @@ test_bash_version_updates_to_go() {
   use_new_home upgrade
   make_bash_installation
   mkdir -p "$INSTALL_DIR/releases/user-data"
+  ln -s "$INSTALL_DIR/tools/gum-0.17.0/gum" "$BIN_DIR/gum"
   "$COMMAND" init --minecraft-path "$MINECRAFT" >/dev/null
   "$COMMAND" instances create alpha >/dev/null
   printf 'world\n' >"$ELO_HOME/instances/alpha/saves/world.txt"
@@ -177,6 +179,15 @@ test_bash_version_updates_to_go() {
   assert_file "$ELO_HOME/backups/original/mods.bak/original.txt"
   [[ -d "$INSTALL_DIR/releases/user-data" ]] || fail "unknown folders should be kept"
   [[ -d "$INSTALL_DIR/releases/20260101000000-1" ]] || fail "the previous release should be kept"
+  assert_file "$INSTALL_DIR/tools/gum-0.17.0/gum"
+}
+
+test_gum_leaves_with_the_last_bash_release() {
+  install_elo --ref v9.1.0 >/dev/null 2>&1
+  assert_absent "$INSTALL_DIR/releases/20260101000000-1"
+  assert_absent "$INSTALL_DIR/tools"
+  [[ "$("$BIN_DIR/gum")" == gum ]] || fail "the shared Gum command should still work"
+  install_elo --ref v9.0.0 >/dev/null 2>&1
 }
 
 test_old_shortcuts_still_open() {
@@ -219,7 +230,6 @@ test_older_version_uses_its_own_script() {
 
 test_uninstall_keeps_instances() {
   use_new_home upgrade
-  ln -s "$INSTALL_DIR/tools/gum-0.17.0/gum" "$BIN_DIR/gum"
   "$COMMAND" uninstall --yes >/dev/null 2>&1
   assert_absent "$COMMAND"
   assert_absent "$SHORTCUT"
@@ -245,6 +255,7 @@ tests=(
   test_first_installation
   test_shortcut_choices
   test_bash_version_updates_to_go
+  test_gum_leaves_with_the_last_bash_release
   test_old_shortcuts_still_open
   test_corrupt_download_changes_nothing
   test_foreign_files_are_kept

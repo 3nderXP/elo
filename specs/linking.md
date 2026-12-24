@@ -11,7 +11,7 @@ missing.
 
 Record state in an order that preserves recovery after failure.
 
-## Go version
+## How a change is made
 
 `internal/link` makes every change in three moments:
 
@@ -22,8 +22,8 @@ Record state in an order that preserves recovery after failure.
 3. **Apply:** inspect each path again. If the decision is no longer the same, stop
    before touching that path.
 
-While it changes something, Elo holds the lock `elo.lock` in its home, so two Go
-processes never mix their changes. The Bash version ignores the lock.
+While it changes something, Elo holds the lock `elo.lock` in its home, so two
+processes never mix their changes. Versions up to v0.6 ignore the lock.
 
 An interrupted operation is not undone, and there is no journal. Instead, repeating
 the operation, or resetting, continues from any point. The order of the steps
@@ -73,8 +73,8 @@ folder in the place of a link is still refused.
 - A path of an instance that is invalid, differs from another only in letter case, or
   would share its backup location is ignored with a warning. The same path in
   `state.conf` is an error.
-- A link to an instance or a backup without a record, left by an interrupted Bash
-  version or a damaged `state.conf`, is adopted instead of ignored.
+- A link to an instance or a backup without a record, left by an interrupted
+  version up to v0.6 or a damaged `state.conf`, is adopted instead of ignored.
 - A missing `.minecraft` stops everything. It may be on a disk that is not mounted.
 - `state.conf` has the `.minecraft` it describes. Another one in `config.conf` is
   refused, unless the links are there, because the directory was only renamed.

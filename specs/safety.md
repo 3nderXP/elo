@@ -13,9 +13,7 @@
   separate confirmation or `--force`; `--yes` alone is not enough.
 - Preserve `ELO_HOME` unless `--purge` is explicit, the directory has initialized
   Elo state, and the path is not `/` or `$HOME`.
-- Keep Gum private to the installation. Preserve a functional standalone copy
-  when migrating a legacy global Gum symlink during self-uninstall.
-- Keep interactive list snapshots under an Elo-owned `mktemp` directory and
-  remove only that validated directory when the interactive process exits.
+- Keep a working copy of Gum when a command outside the installation is a link to the
+  private one of the Bash version.
 - Treat addon integrity caches as derived hints only. Destructive operations
   must recalculate current hashes and must never trust cached display state.

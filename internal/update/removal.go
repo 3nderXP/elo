@@ -79,7 +79,7 @@ func requireOwnDirectory(data storage.Home) error {
 // Apply deletes only what Elo creates, and returns the directories that still have
 // something else.
 func (r Removal) Apply() (left []string, err error) {
-	if err := r.preserveGum(); err != nil {
+	if err := r.installation.preserveGum(r.manifest.commandFolder); err != nil {
 		return nil, err
 	}
 	if err := errors.Join(r.desktop.Remove(r.manifest.shortcut), os.Remove(r.command())); err != nil {
@@ -115,7 +115,7 @@ func (i Installation) remove() error {
 			owned = append(owned, path)
 		}
 	}
-	tools, err := filepath.Glob(filepath.Join(i.root, "tools", "gum-*"))
+	tools, err := i.gum()
 	if err != nil {
 		return err
 	}
@@ -123,7 +123,7 @@ func (i Installation) remove() error {
 		return err
 	}
 	wasEmpty(i.releases())
-	wasEmpty(filepath.Join(i.root, "tools"))
+	wasEmpty(i.tools())
 	return nil
 }
 
@@ -146,13 +146,13 @@ func removeAll(paths []string) error {
 
 // preserveGum keeps the command that old versions of the installer shared with other
 // programs. It is a link to a file that is about to be deleted.
-func (r Removal) preserveGum() error {
-	command := filepath.Join(r.manifest.commandFolder, "gum")
+func (i Installation) preserveGum(commandFolder string) error {
+	command := filepath.Join(commandFolder, "gum")
 	target, err := filepath.EvalSymlinks(command)
-	if err != nil || !strings.HasPrefix(target, filepath.Join(r.installation.root, "tools", "gum-")) {
+	if err != nil || !strings.HasPrefix(target, filepath.Join(i.tools(), "gum-")) {
 		return nil
 	}
-	copied := filepath.Join(r.manifest.commandFolder, ".elo-gum-preserved")
+	copied := filepath.Join(commandFolder, ".elo-gum-preserved")
 	if err := copyProgram(target, copied); err != nil {
 		return errors.Join(err, os.Remove(copied))
 	}

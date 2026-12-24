@@ -1,12 +1,11 @@
 ---
 name: elo-development
-description: Required knowledge for developing, reviewing, testing, or documenting Elo with Go, Bash, symlinks, and Minecraft data. Use for changes to cmd/, internal/, elo.sh, lib/*.sh, tests/*.sh, .conf files, backup/reset flows, repository structure, or Elo technical specifications.
+description: Required knowledge for developing, reviewing, testing, or documenting Elo with Go, symlinks, and Minecraft data. Use for changes to cmd/, internal/, install.sh, tests/*.sh, .conf files, backup/reset flows, repository structure, or Elo technical specifications.
 ---
 
 # Elo Development
 
-Develop Elo as a modular Go program that prioritizes user-data preservation. The
-Bash version is frozen and receives only critical fixes.
+Develop Elo as a modular Go program that prioritizes user-data preservation.
 
 ## Required preparation
 
@@ -20,7 +19,6 @@ Bash version is frozen and receives only critical fixes.
 2. Read `specs/README.md` and `specs/code-style.md`. Check the issues, pull requests,
    and board as `specs/project-tracking.md` requires, now and during the task.
 3. Read every reference in this skill:
-   - [Bash and shell](references/bash.md)
    - [Minecraft domain](references/minecraft.md)
    - [Filesystem safety](references/filesystem-safety.md)
    - [Testing](references/testing.md)
@@ -33,9 +31,8 @@ Bash version is frozen and receives only critical fixes.
 2. Confirm backup, state, and symlink-ownership invariants.
 3. Make the smallest architecture-consistent change.
 4. Add or update isolated tests.
-5. Run the Go checks in `specs/testing.md`.
-6. When Bash changes, run its syntax check and every script in `tests/`.
-7. Update affected specs when contracts change.
+5. Run the checks and the suites in `specs/testing.md`.
+6. Update affected specs when contracts change.
 
 ## Non-negotiable rules
 

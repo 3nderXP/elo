@@ -19,10 +19,8 @@
   pull request.
 - Configuration and state are data, never executable code.
 - Runtime dependencies require an explicit architecture decision.
-- New features are written in Go. The Bash program receives only critical fixes
-  until v0.7.0 replaces it.
-- The Go port keeps the commands in [CLI contract](cli-contract.md) and the files
-  in [storage](storage.md) compatible with the Bash version.
+- The commands in [CLI contract](cli-contract.md) and the files in [storage](storage.md)
+  stay compatible with earlier versions, including the Bash ones up to v0.6.
 - Tests must never access real user data.
 - All tracked text must be English, except the translation catalogs named in
   [localization](localization.md). English is the source, and a catalog is not

@@ -2,9 +2,8 @@
 
 ## Overview
 
-This repository contains **Elo**, a Minecraft instance manager. It is moving from
-Bash (`elo.sh`, `lib/`, frozen) to Go (`cmd/`, `internal/`); see
-`specs/architecture.md` and the roadmap in issue #65. The static landing page lives in `site/` and is published via Netlify from that directory.
+This repository contains **Elo**, a Minecraft instance manager. It is written
+in Go (`cmd/`, `internal/`); see `specs/architecture.md` and the roadmap in issue #65. The static landing page lives in `site/` and is published via Netlify from that directory.
 
 ## How to write code here
 
@@ -42,7 +41,7 @@ planned tasks. Steps and commands: `specs/project-tracking.md`.
 ### Mandatory validation (run before PR/commit)
 ```bash
 # Syntax
-bash -n install.sh elo.sh lib/*.sh tests/*.sh
+bash -n install.sh tests/*.sh
 node --check site/assets/js/*.js site/assets/i18n/*.js
 
 # Go
@@ -53,12 +52,7 @@ go vet ./... && go test ./...
 python3 -c "import re, pathlib; ..."  # see validator in scripts/
 
 # Tests
-./tests/test_elo.sh
-./tests/test_provider.sh
-./tests/test_addon_cache.sh
-./tests/test_mrpack.sh
-./tests/test_interactive.sh
-./tests/test_install.sh
+for suite in tests/test_*.sh; do "$suite"; done
 
 # Git
 git diff --check
@@ -73,7 +67,7 @@ git diff --check
 
 ### Design system (site/)
 - Minecraft title screen + terminal/OS look, derived from `assets/branding/banner.png`
-- Terminal palette from `lib/interactive.sh`: `--grass`, `--wood`, `--sky`, `--text`, `--alert`
+- Terminal palette from `internal/tui/theme`: `--grass`, `--wood`, `--sky`, `--text`, `--alert`
 - Typography: `--pixel` (Monocraft) for headings, labels, buttons; `--mono` for prose and terminals
 - Square corners, hard bevels, integer-scaled pixel art; no blur, glassmorphism or smooth gradients
 - Motion lives in `assets/js/motion.js` (self-hosted GSAP + Lenis) and only enhances: the page must work without it
@@ -85,17 +79,17 @@ git diff --check
 - EN is source of truth, inline in HTML (`data-i18n`)
 - PT-BR in `assets/i18n/pt-BR.js` (JS, not JSON, for `file://` compatibility)
 - Missing keys = fallback to EN
-- `tui.subtitle` and `tui.active` = actual CLI output (do not translate)
+- `tui.*` = actual text of the interface, taken from the same language in `internal/i18n`
 - PT-BR natural, not literal translation
 
 ### Accuracy rules (site/README.md)
-- Terminal blocks = literal transcriptions from code (`lib/interactive.sh`, `lib/link.sh`, etc.)
+- Terminal blocks = literal transcriptions of what the program shows
 - Do not invent command output
-- `elo status` = 8 real states from `lib/link.sh:316`
-- Menus = real strings from `lib/interactive.sh`
+- `elo status` = the states of `internal/link`, with the words of `internal/i18n`
+- Menus = real strings from `internal/i18n`
 
 ### Prohibited claims (see site/README.md)
-- ❌ "Atomic switching" / "transactional" — `elo_activate_instance` links sequentially, no journal
+- ❌ "Atomic switching" / "transactional" — activation links one path at a time, no journal
 - ❌ Content-addressed storage / dedup / hardlinks — don't exist
 - ❌ Java/Minecraft/loader installation — metadata only
 - ❌ Rollback command — doesn't exist
@@ -118,14 +112,14 @@ git diff --check
 ```
 
 ### Main commands
-| Command | Handler |
-|---------|---------|
-| (no args) → interactive UI | `elo_ui_run` |
-| `init` | `elo_cmd_init` (`lib/config.sh`) |
-| `instances` | `elo_dispatch_instances` |
-| `addons` | `elo_dispatch_addons` |
-| `status` | `elo_cmd_status` (`lib/link.sh`) |
-| `update` / `uninstall` / `version` / `help` | respective |
+| Command | Code |
+|---------|------|
+| (no args) → interactive UI | `internal/tui` |
+| `init` | `internal/cli/init.go`, `internal/settings` |
+| `instances` | `internal/cli/instances.go`, `internal/instance`, `internal/link` |
+| `addons` | `internal/cli/addons.go`, `internal/addon`, `internal/modpack` |
+| `status` | `internal/cli/status.go`, `internal/link` |
+| `update` / `uninstall` | `internal/cli`, `internal/update` |
 
 ### Helper scripts
 - `scripts/inject-ascii.py` — injects ASCII wordmark

@@ -151,7 +151,7 @@ func (s Setup) Apply() (Installed, error) {
 		Program:         release,
 		Command:         command,
 		Shortcut:        s.next.shortcut,
-		ShortcutProblem: errors.Join(s.replaceShortcut(command), s.installation.prune(release, previous)),
+		ShortcutProblem: errors.Join(s.replaceShortcut(command), s.installation.prune(release, previous), s.installation.dropGum(s.next.commandFolder)),
 	}, nil
 }
 
@@ -269,6 +269,27 @@ func (i Installation) prune(active, previous string) error {
 		}
 	}
 	return errors.Join(problems...)
+}
+
+// dropGum deletes what only the Bash version uses, once none of its releases is left to go
+// back to.
+func (i Installation) dropGum(commandFolder string) error {
+	interfaces, err := filepath.Glob(filepath.Join(i.releases(), "*", bashInterfaceFile))
+	if err != nil || len(interfaces) > 0 {
+		return err
+	}
+	tools, err := i.gum()
+	if err != nil || len(tools) == 0 {
+		return err
+	}
+	if err := i.preserveGum(commandFolder); err != nil {
+		return err
+	}
+	if err := removeAll(tools); err != nil {
+		return err
+	}
+	wasEmpty(i.tools())
+	return nil
 }
 
 // isRelease recognizes what an installer created, of either version of Elo.

@@ -9,8 +9,7 @@ translation catalogs: `internal/i18n/brazilian_portuguese.go` and
 
 ## Program languages
 
-The Go program supports English (`en`) and Brazilian Portuguese (`pt-BR`). The
-frozen Bash version stays in English.
+Elo supports English (`en`) and Brazilian Portuguese (`pt-BR`).
 
 `ELO_LANG` decides the language, then the one saved in the settings, and then the first
 variable with a value: `LC_ALL`, `LC_MESSAGES`, `LANG`. Without any, the system answers,

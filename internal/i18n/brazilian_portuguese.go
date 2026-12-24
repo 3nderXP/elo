@@ -528,11 +528,12 @@ modificado nunca é tocado.`,
 		Help:      "Ajuda",
 		Quit:      "Sair",
 
-		HomeHints:      "↑↓ escolhe · enter abre · i explica · q sai",
-		InstancesHints: "enter abre · a ativa · n nova · i explica",
-		WindowHints:    "enter confirma · esc fecha · i explica",
-		AreaHints:      "tab muda de área · enter confirma · esc fecha · i explica",
+		HomeHints:      "↑↓ escolhe · enter abre · q sai",
+		InstancesHints: "enter abre · a ativa · n nova",
+		WindowHints:    "enter confirma · esc fecha",
+		AreaHints:      "tab muda de área · enter confirma · esc fecha",
 		DialogHints:    "tab avança · enter confirma · esc cancela",
+		TipHint:        " · i explica",
 
 		Idle: "Nenhuma instância ativa",
 		Playing: func(name string) string {
@@ -551,7 +552,8 @@ Desative para ter seus arquivos de volta.
 
 Teclado
 tab e shift+tab mudam de área ou de janela
-i explica o que está escolhido · esc fecha · t tema
+esc fecha · t tema
+i explica o que está escolhido, quando há um "i" na barra de título
 - minimiza · + maximiza
 shift+setas movem · ctrl+setas redimensionam
 
@@ -603,27 +605,14 @@ Clique duas vezes para abrir um item.`,
 		},
 	},
 	Tips: TipMessages{
-		Instances:      "Cada instância tem seus próprios mods, configurações e mundos, sem misturar com as outras.",
-		Addons:         "Mods, resource packs, shaders e modpacks inteiros, direto do Modrinth.",
-		Settings:       "Tema, idioma, a pasta do seu jogo e se está tudo no lugar.",
 		Activate:       "O Minecraft passa a usar os mods, mundos e configurações desta instância. Os seus ficam guardados e voltam quando você desativar.\n\nDepois é só abrir o jogo no launcher de sempre.",
 		Deactivate:     "Seus arquivos voltam para o Minecraft. A instância continua com tudo o que tem.",
-		Open:           "Mostra os addons e tudo o que dá para fazer com esta instância.",
-		Create:         "Começa vazia. Com a versão e o loader, o Elo mostra só os addons que funcionam nela.",
 		Import:         "Usa um arquivo .mrpack do seu computador, o formato dos modpacks do Modrinth.",
-		FindModpack:    "Abre a busca de modpacks prontos: mods, configurações e versão já escolhidos.",
-		RemoveInstance: "Apaga a instância com mods, configurações e mundos. Não tem volta, então o Elo pergunta antes.",
-		AddAddons:      "Abre a busca só com o que funciona nesta instância.",
 		AddModpackFile: "Junta o que há em um arquivo .mrpack a esta instância. Os dois precisam ter a mesma versão e o mesmo loader.",
 		ChangeVersion:  "Leva a instância para outra versão do Minecraft e, se você quiser, atualiza os addons junto.\n\nO Elo não instala o Minecraft: escolha a mesma versão no seu launcher.",
 		CleanUp:        "Alguns mods trazem outros de que precisam. Isto remove os que ninguém usa mais. O que você instalou fica.",
-		ChangeIcon:     "Usa uma imagem sua como ícone da instância. O Elo guarda uma cópia, então você pode apagar a original.",
 		ImageFile:      "PNG, JPEG ou WebP. Dá para arrastar o arquivo até o terminal.",
 		AddonStates:    "Gerenciado: instalado pelo Elo, que sabe a versão e do que ele precisa.\n\nExterno: você colocou o arquivo ali. Escolha Gerenciar e o Elo cuida dele, sem tirar do lugar.\n\nModificado: o arquivo mudou depois de instalado.\n\nAusente: o arquivo sumiu, mas dá para baixar de novo.",
-		Search:         "Digite um nome e aperte enter. Sem nada digitado, aparecem os mais populares.",
-		Kind:           "Mods mudam o jogo e precisam de um loader.\n\nResource packs mudam texturas e sons.\n\nShaders mudam luz e sombras.\n\nModpacks trazem tudo junto, já configurado.",
-		Target:         "A instância que vai receber o addon. A busca mostra só o que funciona nela.",
-		Install:        "Baixa o addon com tudo de que ele precisa. O Elo mostra a lista antes de começar.",
 		NewInstance:    "Cria uma instância só para este modpack, com a versão e o loader certos.",
 		AddHere:        "Junta o modpack à instância escolhida, com o que ela já tem.",
 		StatusTable:    "Link: a instância de onde a pasta vem.\n\nOriginal: o que aconteceu com a pasta que você tinha.\n\nEstado: se ela está como o Elo deixou.",

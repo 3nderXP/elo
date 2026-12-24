@@ -17,7 +17,7 @@ type panel interface {
 	press(key string) response
 	click(target widget.Target) response
 	show(data loaded)
-	// tip explains what has the focus.
+	// tip explains what has the focus, or is empty when its name is enough.
 	tip() tip
 }
 
@@ -27,14 +27,16 @@ type tip struct {
 	text  string
 }
 
+func (t tip) exists() bool { return t.text != "" }
+
 func (t tip) open(text i18n.Messages) response {
-	if t.text == "" {
+	if !t.exists() {
 		return response{}
 	}
 	return response{overlay: newNotice(t.title, t.text, text.Interface.Accept)}
 }
 
-// tipOfButton explains a button by its label.
+// tipOfButton explains a button that has a text in texts.
 func tipOfButton(buttons []widget.Button, focused int, texts map[string]string) tip {
 	if focused < 0 || focused >= len(buttons) {
 		return tip{}

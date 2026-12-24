@@ -129,9 +129,18 @@ func (a *App) hint() string {
 		return lipgloss.NewStyle().Foreground(a.look.palette().Accent).Render(a.spinner.View() + " " + text.Working)
 	case a.overlay != nil:
 		return text.DialogHints
-	case a.desktop.Focused() == "":
+	case a.focusedTip().exists():
+		return a.windowHint() + text.TipHint
+	}
+	return a.windowHint()
+}
+
+func (a *App) windowHint() string {
+	text := a.options.Messages.Interface
+	switch a.desktop.Focused() {
+	case "":
 		return text.HomeHints
-	case a.desktop.Focused() == instancesWindow:
+	case instancesWindow:
 		return text.InstancesHints
 	}
 	if _, isDivided := a.panels[a.desktop.Focused()].(divided); isDivided {

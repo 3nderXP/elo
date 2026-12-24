@@ -169,20 +169,12 @@ func (p *browserPanel) focus(area int) {
 func (p *browserPanel) areas() (focused, total int) { return p.area, browserAreas }
 
 func (p *browserPanel) tip() tip {
-	text, tips := p.text.Browser, p.text.Tips
 	switch p.area {
-	case textArea:
-		return tip{title: text.Search, text: tips.Search}
-	case kindArea:
-		return tip{title: text.Kind, text: tips.Kind}
-	case targetArea:
-		return tip{title: text.Target, text: tips.Target}
-	}
-	if len(p.buttons()) == 0 {
-		return tip{title: text.Install, text: text.ChooseTarget}
+	case textArea, kindArea, targetArea:
+		return tip{}
 	}
 	return tipOfButton(p.buttons(), p.button, map[string]string{
-		installButton: tips.Install, importButton: tips.NewInstance, addModpackButton: tips.AddHere,
+		importButton: p.text.Tips.NewInstance, addModpackButton: p.text.Tips.AddHere,
 	})
 }
 

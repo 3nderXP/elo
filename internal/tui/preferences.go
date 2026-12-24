@@ -95,8 +95,7 @@ func switchPreference(text i18n.SettingsMessages, label, purpose string, choice 
 func (p *preferencesPage) show(loaded) {}
 
 func (p *preferencesPage) tip() tip {
-	focused := p.preferences[p.cursor.Position()]
-	return tip{title: focused.label, text: focused.purpose + "."}
+	return tip{}
 }
 
 func (p *preferencesPage) draw(palette theme.Palette, size image.Point, focused bool) widget.Block {

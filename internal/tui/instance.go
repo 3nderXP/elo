@@ -116,14 +116,14 @@ func (p *instancePanel) actionsOfInstance() []action {
 	}
 	return []action{
 		first,
-		{createSymbol, text.Workshop.AddAddons, tips.AddAddons, func() response { return response{effect: browse(browseRequested{target: name})} }},
+		{createSymbol, text.Workshop.AddAddons, "", func() response { return response{effect: browse(browseRequested{target: name})} }},
 		{fileSymbol, text.Workshop.AddModpackFile, tips.AddModpackFile, func() response { return response{overlay: newPackFileForm(text, p.run, name)} }},
 		{repeatSymbol, text.Workshop.ChangeVersion, tips.ChangeVersion, func() response {
 			return response{overlay: newVersionForm(text, p.run, p.opened.Instance)}
 		}},
-		{pictureSymbol, text.Workshop.ChangeIcon, tips.ChangeIcon, p.changeIcon},
+		{pictureSymbol, text.Workshop.ChangeIcon, "", p.changeIcon},
 		{cleanSymbol, text.Workshop.CleanUp, tips.CleanUp, operation(p.run.cleanUp(name))},
-		{closeSymbol, text.Interface.RemoveInstance, tips.RemoveInstance, operation(p.run.remove(name))},
+		{closeSymbol, text.Interface.RemoveInstance, "", operation(p.run.remove(name))},
 	}
 }
 
@@ -230,7 +230,7 @@ func (p *instancePanel) drawActions(palette theme.Palette, size image.Point, foc
 	actions := p.actionsOfInstance()
 	list := widget.List{ID: actionList, Cursor: &p.actions}
 	for _, action := range actions {
-		list.Items = append(list.Items, widget.Item{Title: action.symbol + " " + action.label, HasTip: true})
+		list.Items = append(list.Items, widget.Item{Title: action.symbol + " " + action.label, HasTip: action.tip != ""})
 	}
 	return area.Draw(palette, list.Draw(palette, area.ContentSize(), focused))
 }

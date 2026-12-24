@@ -322,27 +322,14 @@ type StateMessages struct {
 
 // TipMessages explain what is not clear by its name alone.
 type TipMessages struct {
-	Instances      string
-	Addons         string
-	Settings       string
 	Activate       string
 	Deactivate     string
-	Open           string
-	Create         string
 	Import         string
-	FindModpack    string
-	RemoveInstance string
-	AddAddons      string
 	AddModpackFile string
 	ChangeVersion  string
 	CleanUp        string
-	ChangeIcon     string
 	ImageFile      string
 	AddonStates    string
-	Search         string
-	Kind           string
-	Target         string
-	Install        string
 	NewInstance    string
 	AddHere        string
 	StatusTable    string
@@ -477,6 +464,8 @@ type InterfaceMessages struct {
 	WindowHints    string
 	AreaHints      string
 	DialogHints    string
+	// TipHint follows the others when what has the focus can be explained.
+	TipHint string
 
 	Idle      string
 	Playing   func(name string) string

@@ -527,11 +527,12 @@ changes. A modified file is never touched.`,
 		Help:      "Help",
 		Quit:      "Quit",
 
-		HomeHints:      "↑↓ choose · enter open · i explain · q quit",
-		InstancesHints: "enter open · a activate · n new · i explain",
-		WindowHints:    "enter confirm · esc close · i explain",
-		AreaHints:      "tab next area · enter confirm · esc close · i explain",
+		HomeHints:      "↑↓ choose · enter open · q quit",
+		InstancesHints: "enter open · a activate · n new",
+		WindowHints:    "enter confirm · esc close",
+		AreaHints:      "tab next area · enter confirm · esc close",
 		DialogHints:    "tab next · enter confirm · esc cancel",
+		TipHint:        " · i explain",
 
 		Idle: "No active instance",
 		Playing: func(name string) string {
@@ -550,7 +551,8 @@ Deactivate it to get your own files back.
 
 Keyboard
 tab and shift+tab change the area or window
-i explains what is selected · esc closes · t theme
+esc closes · t theme
+i explains what is selected, when the title bar has an "i"
 - minimizes · + maximizes
 shift+arrows move · ctrl+arrows resize
 
@@ -602,27 +604,14 @@ Double click opens an item.`,
 		},
 	},
 	Tips: TipMessages{
-		Instances:      "Each instance keeps its own mods, settings, and worlds, apart from the others.",
-		Addons:         "Mods, resource packs, shaders, and whole modpacks, straight from Modrinth.",
-		Settings:       "Theme, language, the folder of your game, and whether everything is in its place.",
 		Activate:       "Minecraft starts to use the mods, worlds, and settings of this instance. Yours are kept safe and come back when you deactivate it.\n\nThen just open the game in your usual launcher.",
 		Deactivate:     "Your own files come back to Minecraft. The instance keeps everything it has.",
-		Open:           "Shows the addons and everything that you can do with this instance.",
-		Create:         "Starts empty. With the version and the mod loader, Elo shows only the addons that work in it.",
 		Import:         "Uses a .mrpack file from your computer, the format of Modrinth modpacks.",
-		FindModpack:    "Opens the search with ready modpacks: mods, settings, and version already chosen.",
-		RemoveInstance: "Deletes the instance with its mods, settings, and worlds. It cannot be undone, so Elo asks first.",
-		AddAddons:      "Opens the search with only what works in this instance.",
 		AddModpackFile: "Adds what a .mrpack file has to this instance. Both must have the same version and mod loader.",
 		ChangeVersion:  "Takes the instance to another Minecraft version, and updates the addons too if you want.\n\nElo does not install Minecraft: choose the same version in your launcher.",
 		CleanUp:        "Some mods bring others that they need. This removes the ones that nothing uses anymore. What you installed stays.",
-		ChangeIcon:     "Uses an image of yours as the icon of the instance. Elo keeps a copy, so you can delete the original.",
 		ImageFile:      "PNG, JPEG, or WebP. You can drag the file to the terminal.",
 		AddonStates:    "Managed: installed by Elo, which knows the version and what it needs.\n\nExternal: you put the file there. Choose Manage and Elo takes care of it, without moving it.\n\nModified: the file changed after it was installed.\n\nMissing: the file is gone, but can be downloaded again.",
-		Search:         "Type a name and press enter. With nothing typed, you see the most popular.",
-		Kind:           "Mods change the game and need a loader.\n\nResource packs change textures and sounds.\n\nShaders change light and shadows.\n\nModpacks bring everything together, already configured.",
-		Target:         "The instance that receives the addon. The search shows only what works in it.",
-		Install:        "Downloads the addon with everything it needs. Elo shows the list before it starts.",
 		NewInstance:    "Creates an instance just for this modpack, with the right version and loader.",
 		AddHere:        "Adds the modpack to the instance that you chose, together with what it already has.",
 		StatusTable:    "Link: the instance that the folder comes from.\n\nOriginal: what happened to the folder that you had.\n\nState: whether it is as Elo left it.",

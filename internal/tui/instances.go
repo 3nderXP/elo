@@ -120,15 +120,11 @@ func (p *instancesPanel) tip() tip {
 	tips := p.text.Tips
 	switch p.area {
 	case toolsArea:
-		return tipOfButton(p.tools(), p.tool, map[string]string{
-			createButton: tips.Create, findPackButton: tips.FindModpack, importFileButton: tips.Import,
-		})
+		return tipOfButton(p.tools(), p.tool, map[string]string{importFileButton: tips.Import})
 	case detailsArea:
-		return tipOfButton(p.buttons(), p.button, map[string]string{
-			activateButton: tips.Activate, deactivateButton: tips.Deactivate, openButton: tips.Open, removeButton: tips.RemoveInstance,
-		})
+		return tipOfButton(p.buttons(), p.button, map[string]string{activateButton: tips.Activate, deactivateButton: tips.Deactivate})
 	}
-	return tip{title: p.text.Interface.Instances, text: tips.Instances + "\n\n" + tips.Activate}
+	return tip{}
 }
 
 func (p *instancesPanel) focusButton(position int) {

@@ -54,7 +54,7 @@ func (p *aboutPage) buttons() []widget.Button {
 func (p *aboutPage) show(loaded) {}
 
 func (p *aboutPage) tip() tip {
-	return tip{title: p.text.Interface.Help, text: p.text.Interface.HelpText}
+	return tip{}
 }
 
 func (p *aboutPage) draw(palette theme.Palette, size image.Point, focused bool) widget.Block {

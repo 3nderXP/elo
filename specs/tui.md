@@ -43,6 +43,9 @@ The goal is to feel like a native program, and to guide the future GUI.
 - What is not clear by its name alone has a tip: the `i` key, the `i` in the title bar,
   or the `i` in a row. Forms show the tip of the field below it. New actions need one.
 - Buttons have a row above and below the label. They are lower only where space is short.
+- Addons and instances have icons, drawn with block characters by `picture`. The list
+  appears at once with default icons, and the real ones replace them as they arrive.
+  Without colors, with `ELO_ICONS=off`, or where few would fit, it is a list of names.
 - A problem and the button that solves it are in the same place.
 - After an action, a notice tells the result and what to do next.
 
@@ -60,8 +63,7 @@ The goal is to feel like a native program, and to guide the future GUI.
 
 ## Application
 
-- Only `operations.go`, `addon_operations.go`, and `modpack_operations.go` call the
-  core. Each operation is a Bubble
+- Only the files that end with `operations.go` call the core. Each operation is a Bubble
   Tea command, so it runs outside the main loop, and answers with a message:
   `asked` waits for the user, `finished` and `failed` tell the result.
 - `work` has the operation that is running. Its `watch` delivers the progress one

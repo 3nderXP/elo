@@ -19,6 +19,7 @@ internal/instance  instance lifecycle and metadata
 internal/link      links, backups, activation, reset, status
 internal/addon     registry, dependencies, install, removal, and version migration plans
 internal/modpack   modpack files, their checks, and their installation
+internal/icon      icons of projects, kept on disk, and safe decoding of images
 internal/update    releases, self-update, self-uninstall
 
 internal/explain   errors and data of the core in the user's language, for cli and tui
@@ -38,7 +39,7 @@ cmd/elo ──> interfaces (cli, tui) ──> core ──> storage
    └──────> adapters (modrinth, platform) ──> core interfaces
 ```
 
-- The core (`settings`, `instance`, `link`, `addon`, `modpack`, `update`) MUST NOT import
+- The core (`settings`, `instance`, `link`, `addon`, `modpack`, `icon`, `update`) MUST NOT import
   `cli` or `tui`, print, read input, or end the process. It returns data and
   errors, so the CLI, TUI, and future GUI share it.
 - Operations that need confirmation are split in two: the core returns a plan, the
@@ -58,12 +59,13 @@ A new module needs a reason in the pull request. Accepted:
 | `github.com/spf13/cobra` | Nested commands, flags, and help |
 | `github.com/spf13/pflag` | Cobra's flag errors, needed to translate them |
 | `golang.org/x/sync` | Several downloads at a time that stop when one fails |
+| `golang.org/x/image` | WebP, the format of most icons, and good scaling |
 | `golang.org/x/sys` | File locks on Windows |
 | `golang.org/x/term` | Tells whether a person can answer a question |
 | `charm.land/bubbletea/v2`, `lipgloss/v2` | Interactive interface |
 | `charm.land/bubbles/v2` | Text field, with editing keys and paste, and spinner |
 | `github.com/charmbracelet/harmonica` | Springs that move the windows |
-| `github.com/charmbracelet/colorprofile`, `x/ansi` | What colors a terminal shows, and cutting styled text; already required by the two above |
+| `github.com/charmbracelet/colorprofile`, `x/ansi`, `ultraviolet` | What colors a terminal shows, cutting styled text, and placing it on the screen; already required by the two above |
 
 ### Installed files
 

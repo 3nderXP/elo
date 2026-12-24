@@ -61,15 +61,15 @@ func NewKey(provider, project string) Key {
 	return Key(provider + ":" + project)
 }
 
-func (k Key) provider() string {
+func (k Key) Provider() string {
 	provider, _, _ := strings.Cut(string(k), ":")
 	return provider
 }
 
 // IsLocal tells that no provider has the addon, so it cannot be downloaded again.
-func (k Key) IsLocal() bool { return k.provider() == localSource }
+func (k Key) IsLocal() bool { return k.Provider() == localSource }
 
-func (k Key) project() string {
+func (k Key) Project() string {
 	_, project, _ := strings.Cut(string(k), ":")
 	return project
 }

@@ -90,15 +90,17 @@ func (d Document) Keys() []string {
 	return keys
 }
 
-// Write replaces the file in one step, so a reader never sees half of it.
-func (d Document) Write(path string) error {
+func (d Document) Write(path string) error { return WriteFile(path, []byte(d.text())) }
+
+// WriteFile replaces the file in one step, so a reader never sees half of it.
+func WriteFile(path string, content []byte) error {
 	temporary, err := os.CreateTemp(filepath.Dir(path), filepath.Base(path)+".tmp.*")
 	if err != nil {
 		return err
 	}
 	defer os.Remove(temporary.Name())
 
-	_, writeErr := temporary.WriteString(d.text())
+	_, writeErr := temporary.Write(content)
 	if err := errors.Join(writeErr, temporary.Sync(), temporary.Close()); err != nil {
 		return err
 	}

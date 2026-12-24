@@ -47,6 +47,8 @@ Also: [NO_COLOR](https://no-color.org/).
 - pflag: [README](https://raw.githubusercontent.com/spf13/pflag/master/README.md)
 - x/term: [API](https://pkg.go.dev/golang.org/x/term)
 - x/sync: [errgroup](https://pkg.go.dev/golang.org/x/sync/errgroup)
+- x/image: [draw](https://pkg.go.dev/golang.org/x/image/draw),
+  [webp](https://pkg.go.dev/golang.org/x/image/webp)
 
 ## Go
 

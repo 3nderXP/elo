@@ -204,7 +204,7 @@ func actionFor(record Record, registered registry, directory string) (Action, er
 		return Keep, nil
 	}
 	// Another project has the same file, and others may need that one.
-	if other, found := registered.findByFile(record.File); found && other.Key != record.Key && other.Key.provider() != localSource {
+	if other, found := registered.findByFile(record.File); found && other.Key != record.Key && other.Key.Provider() != localSource {
 		return Collide, nil
 	}
 	path := record.File.in(directory)

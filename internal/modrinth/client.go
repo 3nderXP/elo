@@ -23,6 +23,7 @@ const (
 	patience         = 30 * time.Second
 	largestAnswer    = 32 << 20
 	releasesByAnswer = 100
+	projectsByAnswer = 100
 )
 
 // Client implements addon.Provider.
@@ -169,6 +170,21 @@ func (c Client) Project(ctx context.Context, idOrSlug string) (addon.Project, er
 		return addon.Project{}, addon.ProjectNotFoundError{Text: idOrSlug}
 	}
 	return answer.project(), err
+}
+
+// Projects may return them in another order, and leaves out what does not exist.
+func (c Client) Projects(ctx context.Context, ids []string) ([]addon.Project, error) {
+	var projects []addon.Project
+	for some := range slices.Chunk(ids, projectsByAnswer) {
+		var answer []project
+		if err := c.read(ctx, "/projects", url.Values{"ids": {list(some)}}, &answer); err != nil {
+			return nil, err
+		}
+		for _, found := range answer {
+			projects = append(projects, found.project())
+		}
+	}
+	return projects, nil
 }
 
 func (c Client) CompatibleReleases(ctx context.Context, project addon.Project, needs addon.Needs) ([]addon.Release, error) {

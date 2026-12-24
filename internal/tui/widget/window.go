@@ -135,7 +135,7 @@ func (w Window) drawControls(palette theme.Palette) Block {
 func (w Window) drawBody(palette theme.Palette, content Block) Block {
 	size := w.ContentSize()
 	inside := image.Pt(max(0, w.Size.X-2*frameWidth), size.Y)
-	padded := lipgloss.NewStyle().MarginLeft(padding).Render(content.Text)
+	padded := indent(content.Text, padding)
 	side := strings.TrimSuffix(strings.Repeat("▌\n", size.Y), "\n")
 	otherSide := strings.ReplaceAll(side, "▌", "▐")
 	return Row(0,

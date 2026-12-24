@@ -125,6 +125,7 @@ func (l Library) read(name Name) (Instance, error) {
 		Name:             name,
 		MinecraftVersion: MinecraftVersion(metadata.Value(keyMinecraftVersion)),
 		Loader:           Loader(metadata.Value(keyLoader)),
+		ModpackSource:    metadata.Value(keyModpackSource),
 	}, nil
 }
 

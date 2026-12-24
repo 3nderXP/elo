@@ -19,10 +19,11 @@ type hit struct {
 	Title       string `json:"title"`
 	Description string `json:"description"`
 	Downloads   int    `json:"downloads"`
+	Icon        string `json:"icon_url"`
 }
 
 func (h hit) result() addon.Result {
-	found := project{ID: h.ID, Slug: h.Slug, Type: h.Type, Title: h.Title}
+	found := project{ID: h.ID, Slug: h.Slug, Type: h.Type, Title: h.Title, Icon: h.Icon}
 	return addon.Result{Project: found.project(), Description: printable(h.Description), Downloads: h.Downloads}
 }
 
@@ -31,14 +32,16 @@ type project struct {
 	Slug  string `json:"slug"`
 	Type  string `json:"project_type"`
 	Title string `json:"title"`
+	Icon  string `json:"icon_url"`
 }
 
 func (p project) project() addon.Project {
 	return addon.Project{
-		ID:   printable(p.ID),
-		Slug: printable(p.Slug),
-		Name: printable(p.Title),
-		Type: addon.Type(printable(p.Type)),
+		ID:          printable(p.ID),
+		Slug:        printable(p.Slug),
+		Name:        printable(p.Title),
+		Type:        addon.Type(printable(p.Type)),
+		IconAddress: p.Icon,
 	}
 }
 

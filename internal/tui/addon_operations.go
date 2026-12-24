@@ -42,7 +42,7 @@ func (o operations) install(order addon.Order) tea.Cmd {
 			if err := planned.Apply(ctx, report); err != nil {
 				return failed{problem: err}
 			}
-			return finished{notice: o.text.Browser.Installed(name, string(order.Instance))}
+			return finished{notice: o.text.Browser.Installed(name, string(order.Instance)), installed: keysOf(planned.Steps)}
 		})
 		if !slices.ContainsFunc(planned.Steps, func(step addon.Step) bool { return step.Action != addon.Keep }) {
 			return apply()
@@ -54,6 +54,14 @@ func (o operations) install(order addon.Order) tea.Cmd {
 			apply:    apply,
 		}
 	}
+}
+
+func keysOf(steps []addon.Step) []addon.Key {
+	keys := make([]addon.Key, len(steps))
+	for i, step := range steps {
+		keys[i] = step.Key
+	}
+	return keys
 }
 
 func (o operations) describeSteps(steps []addon.Step) string {

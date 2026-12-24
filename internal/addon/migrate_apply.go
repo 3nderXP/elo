@@ -66,7 +66,7 @@ func (g Migration) download(ctx context.Context, staging string, report func(Pro
 		}
 		report(Progress{Name: change.Target.Name, Done: done, Total: len(replacements)})
 		group.Go(func() error {
-			provider, err := g.manager.providers.find(change.Current.Key.provider())
+			provider, err := g.manager.providers.find(change.Current.Key.Provider())
 			if err != nil {
 				return err
 			}
@@ -196,7 +196,7 @@ func (g Migration) migrate(change Change, exchange *exchange, registered *regist
 func (g Migration) dependencyKeys(change Change) []Key {
 	var keys []Key
 	for _, needed := range change.needs {
-		if found, ok := findNeeded(g.Changes, change.Current.Key.provider(), needed); ok {
+		if found, ok := findNeeded(g.Changes, change.Current.Key.Provider(), needed); ok {
 			keys = append(keys, found.Current.Key)
 		}
 	}

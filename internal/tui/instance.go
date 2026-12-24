@@ -32,7 +32,8 @@ const (
 
 	factsHeight   = 10
 	detailsHeight = 10
-	sideWidth     = 32
+	heightForIcon = 25
+	sideWidth     = 33
 )
 
 // Areas of the window of an instance that take the focus.
@@ -47,6 +48,7 @@ const (
 type instancePanel struct {
 	text    i18n.Messages
 	run     operations
+	icons   *icons
 	opened  openedInstance
 	area    int
 	actions widget.Cursor
@@ -60,8 +62,8 @@ type action struct {
 	choose func() response
 }
 
-func newInstancePanel(text i18n.Messages, run operations) *instancePanel {
-	return &instancePanel{text: text, run: run}
+func newInstancePanel(text i18n.Messages, run operations, icons *icons) *instancePanel {
+	return &instancePanel{text: text, run: run, icons: icons}
 }
 
 func (p *instancePanel) show(data loaded) {
@@ -148,10 +150,14 @@ func (p *instancePanel) draw(palette theme.Palette, size image.Point, focused bo
 	}
 	const gap = 1
 	right := size.X - sideWidth - gap
+	facts := factsHeight
+	if p.icons.areShown() && size.Y >= heightForIcon {
+		facts += largeIcon.Y + 1
+	}
 	return widget.Row(gap,
 		widget.Stack(
-			p.drawFacts(palette, image.Pt(sideWidth, factsHeight)),
-			p.drawActions(palette, image.Pt(sideWidth, size.Y-factsHeight), focused),
+			p.drawFacts(palette, image.Pt(sideWidth, facts)),
+			p.drawActions(palette, image.Pt(sideWidth, size.Y-facts), focused),
 		),
 		widget.Stack(
 			p.drawAddons(palette, image.Pt(right, size.Y-detailsHeight), focused),
@@ -188,7 +194,12 @@ func (p *instancePanel) drawFacts(palette theme.Palette, size image.Point) widge
 		{Label: text.ShadersLabel, Value: strconv.Itoa(opened.contents.Shaders)},
 		{Label: text.WorldsLabel, Value: strconv.Itoa(opened.contents.Worlds)},
 	}
-	return area.Draw(palette, facts.Draw(palette, area.ContentSize().X))
+	content := facts.Draw(palette, area.ContentSize().X)
+	if size.Y > factsHeight {
+		portrait := p.icons.draw(palette, portraitOf(opened.Instance), largeIcon)
+		content = widget.Stack(widget.Centered(area.ContentSize().X, portrait), widget.Text(""), content)
+	}
+	return area.Draw(palette, content)
 }
 
 func (p *instancePanel) drawActions(palette theme.Palette, size image.Point, focused bool) widget.Block {
@@ -216,6 +227,10 @@ func (p *instancePanel) drawAddons(palette theme.Palette, size image.Point, focu
 	if len(p.opened.addons) == 0 {
 		return area.Draw(palette, widget.Text(lipgloss.NewStyle().Foreground(palette.Muted).Width(space.X).Render(p.text.Workshop.NoAddons)))
 	}
+	// Modpacks have many addons, so the small icon is better here at any size.
+	if cards, _, fits := p.icons.cards(addonTable, space.Y, smallIcon); fits {
+		return area.Draw(palette, p.drawCards(palette, cards, space, focused))
+	}
 	columns := p.text.Addons
 	table := widget.Table{ID: addonTable, Columns: []string{columns.NameColumn, columns.VersionColumn, columns.StateColumn}}
 	for _, installed := range p.opened.addons {
@@ -226,6 +241,20 @@ func (p *instancePanel) drawAddons(palette theme.Palette, size image.Point, focu
 	p.addons.MoveTo(p.addons.Position(), len(table.Rows), table.VisibleRows(space.Y))
 	table.Cursor = p.addons
 	return area.Draw(palette, table.Draw(palette, space, focused))
+}
+
+func (p *instancePanel) drawCards(palette theme.Palette, cards widget.Cards, size image.Point, focused bool) widget.Block {
+	p.addons.MoveTo(p.addons.Position(), len(p.opened.addons), cards.VisibleRows(size.Y))
+	cards.Cursor = p.addons
+	for _, installed := range p.opened.addons {
+		cards.Items = append(cards.Items, widget.Card{
+			Picture: p.icons.draw(palette, portrait{key: installed.Key, kind: installed.File.Type}, smallIcon).Text,
+			Title:   installed.Name,
+			Detail:  explain.AddonState(installed.State, p.text.Addons),
+			Text:    cmp.Or(installed.ReleaseNumber, "-"),
+		})
+	}
+	return cards.Draw(palette, size, focused)
 }
 
 func (p *instancePanel) drawSelected(palette theme.Palette, size image.Point, focused bool) widget.Block {
@@ -245,6 +274,11 @@ func (p *instancePanel) drawSelected(palette theme.Palette, size image.Point, fo
 	}
 	buttons := widget.Buttons(palette, widget.ShapeFor(size.Y), focusedButton, p.buttons()...)
 	content := facts.Draw(palette, area.ContentSize().X)
+	if p.icons.areShown() && size.Y >= detailsHeight {
+		const gap = 2
+		portrait := p.icons.draw(palette, portrait{key: selected.Key, kind: selected.File.Type}, mediumIcon)
+		content = widget.Row(gap, portrait, facts.Draw(palette, area.ContentSize().X-mediumIcon.X-gap))
+	}
 	return area.Draw(palette, aboveButtons(content, buttons, area.ContentSize().Y))
 }
 

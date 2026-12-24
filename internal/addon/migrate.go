@@ -122,7 +122,7 @@ func (a advisor) change(ctx context.Context, record Record) (Change, error) {
 	if err != nil {
 		return change, err
 	}
-	provider, err := a.manager.providers.find(record.Key.provider())
+	provider, err := a.manager.providers.find(record.Key.Provider())
 	if err == nil && record.File.isValid() {
 		change, err = a.compatible(ctx, provider, record, state)
 	}
@@ -190,7 +190,7 @@ func (a advisor) compatible(ctx context.Context, provider Provider, record Recor
 }
 
 func (a advisor) newest(ctx context.Context, provider Provider, record Record) (Project, []Release, error) {
-	project := Project{ID: record.Key.project(), Slug: record.Slug, Name: record.Name, Type: record.File.Type}
+	project := Project{ID: record.Key.Project(), Slug: record.Slug, Name: record.Name, Type: record.File.Type}
 	platform, err := shaderPlatform(ctx, provider, record)
 	if err != nil {
 		return project, nil, err
@@ -271,7 +271,7 @@ func block(changes []Change) {
 func blockOnce(changes []Change) (changed bool) {
 	for i, change := range changes {
 		if change.works() && slices.ContainsFunc(change.needs, func(needed Dependency) bool {
-			provider, found := findNeeded(changes, change.Current.Key.provider(), needed)
+			provider, found := findNeeded(changes, change.Current.Key.Provider(), needed)
 			return !found || !provider.works()
 		}) {
 			changes[i].Fate = Blocked

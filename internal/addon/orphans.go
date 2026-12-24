@@ -105,7 +105,7 @@ func (m Manager) findDependencies(ctx context.Context, registered registry) (map
 		if record.knowsDependencies {
 			continue
 		}
-		source := record.Key.provider()
+		source := record.Key.Provider()
 		if source == localSource {
 			found[record.Key] = nil
 			continue

@@ -25,6 +25,9 @@ type Instance struct {
 	MinecraftVersion MinecraftVersion
 	Loader           Loader
 	Active           bool
+	// ModpackSource is the key of the modpack in its provider. It is empty when the
+	// instance came from a file or has no modpack.
+	ModpackSource string
 }
 
 func (i Instance) Target() Target {

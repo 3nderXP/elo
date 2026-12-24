@@ -246,7 +246,7 @@ changes. A modified file is never touched.`,
 		Update:           "Update",
 		LookForUpdate:    "Look for updates",
 		RestartsAfter:    "Your instances are not touched, and Elo opens again when it finishes.",
-		WhereToUpdate:    "To install it, open Settings, About.",
+		WhereToUpdate:    "To install it, use the button in the main menu.",
 		Uninstall:        "Uninstall",
 		DeleteEverything: "Delete everything",
 		UpdateTo: func(version string) string {

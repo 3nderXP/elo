@@ -2,6 +2,7 @@ package tui
 
 import (
 	"image"
+	"slices"
 
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
@@ -52,8 +53,10 @@ func (a *App) draw() string {
 		a.reactive = nil
 		return a.askForSpace()
 	}
-	screen := []widget.Placed{placed(a.drawHome())}
-	screen = append(screen, a.desktop.Draw(a.look.palette(), a.overlay == nil)...)
+	screen := a.desktop.Draw(a.look.palette(), a.overlay == nil)
+	if home := placed(a.drawHome()); !isHidden(home, screen) {
+		screen = append([]widget.Placed{home}, screen...)
+	}
 	if a.toast != nil {
 		block, _ := a.drawToast()
 		screen = append(screen, placed(block, a.toastMotion.Current()))
@@ -75,6 +78,11 @@ func (a *App) draw() string {
 	}
 	a.mouse.lit = a.litAt(a.mouse.point)
 	return widget.Compose(size, a.look.landscape, a.mouse.lit, append(screen, taskbar)...)
+}
+
+// isHidden tells whether one of the windows covers everything of a block.
+func isHidden(block widget.Placed, windows []widget.Placed) bool {
+	return slices.ContainsFunc(windows, func(window widget.Placed) bool { return block.Area.In(window.Area) })
 }
 
 // askForSpace also fits where only a few words do.

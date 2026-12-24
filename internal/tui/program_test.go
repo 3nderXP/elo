@@ -11,6 +11,8 @@ import (
 	"strings"
 	"testing"
 
+	tea "charm.land/bubbletea/v2"
+
 	"github.com/3nderXP/elo/internal/platform"
 	"github.com/3nderXP/elo/internal/update"
 )
@@ -63,6 +65,27 @@ func TestNewVersionIsAnnounced(t *testing.T) {
 	u.requireSees("elo v1 → v2.0.0", "Elo v2.0.0 is out")
 	u.openAbout()
 	u.requireSees("Update to v2.0.0", "Uninstall")
+}
+
+func TestUpdateStartsInTheMenu(t *testing.T) {
+	u, _ := newInstalledUser(t)
+	for _, size := range []tea.WindowSizeMsg{{Width: 120, Height: 40}, {Width: smallest.X, Height: smallest.Y}} {
+		u.send(size)
+		u.app.toast = nil
+		u.requireSees("Update to v2.0.0", "Instances", "Settings", "Quit")
+		u.clickOn("Update to v2.0.0")
+		u.requireSees("Update Elo from v1 to v2.0.0?")
+		u.press("esc")
+	}
+}
+
+// A key that was on its way must not choose the button that just appeared.
+func TestUpdateButtonDoesNotTakeTheFocus(t *testing.T) {
+	u, _ := newInstalledUser(t)
+	u.press("enter")
+	if got := u.app.trail.current(); got != instancesPage {
+		t.Errorf("opened %q, want the instances", got)
+	}
 }
 
 func TestFailedUpdateIsExplained(t *testing.T) {

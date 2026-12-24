@@ -212,7 +212,7 @@ func (a *App) newHome() *home {
 	const helpButton, quitButton = "help", "quit"
 	text := a.options.Messages.Interface
 	open := func(page string) func() response { return func() response { return a.openSection(page) } }
-	return &home{
+	menu := &home{
 		title:   a.homeTitle(),
 		tagline: a.options.Messages.Commands.Root.Summary,
 		summary: a.summary,
@@ -234,6 +234,19 @@ func (a *App) newHome() *home {
 				{id: quitButton, symbol: closeSymbol, label: text.Quit, choose: quit},
 			},
 		},
+	}
+	if a.newer != "" {
+		menu.offer(a.updateButton())
+	}
+	return menu
+}
+
+func (a *App) updateButton() homeButton {
+	return homeButton{
+		id:     updateButton,
+		symbol: repeatSymbol,
+		label:  a.options.Messages.Program.UpdateTo(string(a.newer)),
+		choose: func() response { return response{operation: a.run.updateProgram(a.options.Version)} },
 	}
 }
 
@@ -427,6 +440,7 @@ func (a *App) receive(message tea.Msg) tea.Cmd {
 	case newerFound:
 		a.newer = message.version
 		a.home.title = a.homeTitle()
+		a.home.offer(a.updateButton())
 		a.notify(&widget.Toast{Heading: a.options.Messages.Program.Available(string(message.version)), Message: a.options.Messages.Program.WhereToUpdate})
 	case updated:
 		a.leave = a.options.Core.Program.Restart

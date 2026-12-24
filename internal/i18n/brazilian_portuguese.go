@@ -247,7 +247,7 @@ modificado nunca é tocado.`,
 		Update:           "Atualizar",
 		LookForUpdate:    "Buscar atualização",
 		RestartsAfter:    "Suas instâncias não mudam, e o Elo abre de novo quando terminar.",
-		WhereToUpdate:    "Para instalar, abra Configurações, Sobre.",
+		WhereToUpdate:    "Para instalar, use o botão do menu inicial.",
 		Uninstall:        "Desinstalar",
 		DeleteEverything: "Apagar tudo",
 		UpdateTo: func(version string) string {

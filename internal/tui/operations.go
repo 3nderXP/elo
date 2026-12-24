@@ -30,6 +30,7 @@ type Core struct {
 	Icons     icon.Cache
 	Portraits icon.Portraits
 	Program   Program
+	Files     FilePicker
 }
 
 // operations are commands of Bubble Tea: they run outside the main loop, so the

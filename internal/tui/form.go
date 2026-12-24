@@ -2,6 +2,7 @@ package tui
 
 import (
 	"image"
+	"slices"
 
 	tea "charm.land/bubbletea/v2"
 
@@ -20,6 +21,27 @@ type form struct {
 	leave        tea.Cmd
 	problem      string
 	focused      int
+	// search is nil when no field has a path.
+	search *fileSearch
+}
+
+// searchable adds a button that opens the file window of the system, if there is one.
+func (f *form) searchable(search *fileSearch) *form {
+	if search != nil {
+		f.search = search
+		f.buttons = slices.Insert(f.buttons, 0, search.button)
+	}
+	return f
+}
+
+func (f *form) focusAccept() {
+	isAccept := func(button widget.Button) bool { return button.ID == acceptButton }
+	f.focus(len(f.fields) + slices.IndexFunc(f.buttons, isAccept))
+}
+
+// hasPath tells whether the focus is on a path that is ready to be accepted.
+func (f *form) hasPath() bool {
+	return f.search != nil && f.focused < len(f.fields) && f.fields[f.focused] == field(f.search.field) && f.search.field.value() != ""
 }
 
 // focus moves through the fields and then the buttons, and starts again.
@@ -51,6 +73,10 @@ func (f *form) draw(palette theme.Palette, size image.Point) widget.Block {
 }
 
 func (f *form) update(message tea.Msg) response {
+	if answer, chosen := message.(fileChosen); chosen {
+		f.receive(answer)
+		return response{overlay: f}
+	}
 	if key, pressed := message.(tea.KeyPressMsg); pressed {
 		if handled, answer := f.press(key.String()); handled {
 			return answer
@@ -62,6 +88,16 @@ func (f *form) update(message tea.Msg) response {
 	return response{overlay: f, effect: f.fields[f.focused].update(message)}
 }
 
+func (f *form) receive(answer fileChosen) {
+	if answer.search != f.search {
+		return
+	}
+	f.problem = answer.problem
+	if f.search.receive(answer) {
+		f.focusAccept()
+	}
+}
+
 func (f *form) press(key string) (handled bool, answer response) {
 	onButtons := f.focused >= len(f.fields)
 	switch {
@@ -69,6 +105,9 @@ func (f *form) press(key string) (handled bool, answer response) {
 		return true, response{effect: f.leave}
 	case key == "enter" && onButtons:
 		return true, f.choose(f.buttons[f.focused-len(f.fields)].ID)
+	case key == "enter" && f.hasPath():
+		f.focusAccept()
+		return true, response{overlay: f}
 	case key == "enter", key == "tab", key == "down", key == "right" && onButtons:
 		f.focus(f.focused + 1)
 		return true, response{overlay: f}
@@ -94,6 +133,8 @@ func (f *form) choose(id string) response {
 	switch id {
 	case acceptButton:
 		return response{overlay: f, operation: f.submit(f.values())}
+	case browseButton:
+		return response{overlay: f, effect: f.search.start()}
 	case cancelButton, widget.CloseButton:
 		return response{effect: f.leave}
 	}

@@ -49,6 +49,7 @@ func newUser(t *testing.T) *user {
 		Addons: addons, Modpacks: modpack.NewManager(home, library, addons, shop, platform.Files{}),
 		Icons:     icon.NewCache(home, icon.Catalogs{"modrinth": shop}, time.Now),
 		Portraits: icon.NewPortraits(home, library, platform.Files{}),
+		Files:     &files{FilePicker: platform.NewFilePicker()},
 	}
 	u := &user{T: t, core: core, shop: shop, minecraft: t.TempDir()}
 	u.app = New(Options{Version: "v1", Messages: i18n.MessagesIn(i18n.English), MessagesIn: messagesIn, Core: core, SuggestedMinecraft: u.minecraft})

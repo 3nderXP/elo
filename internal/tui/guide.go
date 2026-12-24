@@ -62,6 +62,8 @@ type guide struct {
 	leave    tea.Cmd
 	steps    []*guideStep
 	position int
+	// search is nil where the system has no file window.
+	search *fileSearch
 	// focused is 0 for the question, and then one for each button.
 	focused int
 	problem string
@@ -83,6 +85,7 @@ func (g *guide) translate(text i18n.Messages) {
 	if !g.choices.onlyPreferences {
 		g.steps = append(g.steps, &guideStep{heading: text.Guide.Minecraft, purpose: text.Guide.MinecraftPurpose, field: g.choices.directory})
 		g.choices.directory.setFocus(true)
+		g.search = g.run.searchFolder(g.choices.directory, text.Guide.Minecraft)
 	}
 }
 
@@ -121,6 +124,9 @@ func (g *guide) buttons() []widget.Button {
 		next.Symbol, next.Label = acceptSymbol, g.text.Guide.Finish
 	}
 	buttons := []widget.Button{next}
+	if g.step().field != nil && g.search != nil {
+		buttons = append(buttons, g.search.button)
+	}
 	if g.position > 0 {
 		buttons = append(buttons, widget.Button{ID: backButton, Label: g.text.Guide.Back})
 	}
@@ -165,6 +171,10 @@ func (s *guideStep) draw(palette theme.Palette, space image.Point, focused bool)
 }
 
 func (g *guide) update(message tea.Msg) response {
+	if answer, chosen := message.(fileChosen); chosen {
+		g.receive(answer)
+		return response{overlay: g}
+	}
 	key, pressed := message.(tea.KeyPressMsg)
 	if pressed {
 		if handled, answer := g.press(key.String()); handled {
@@ -175,6 +185,16 @@ func (g *guide) update(message tea.Msg) response {
 		return response{overlay: g, effect: field.update(message)}
 	}
 	return response{overlay: g}
+}
+
+func (g *guide) receive(answer fileChosen) {
+	if answer.search != g.search {
+		return
+	}
+	g.problem = answer.problem
+	if g.search.receive(answer) {
+		g.focused = 0
+	}
 }
 
 func (g *guide) press(key string) (handled bool, answer response) {
@@ -218,6 +238,8 @@ func (g *guide) pick(button string) response {
 		return g.goOn()
 	case backButton:
 		return g.goBack()
+	case browseButton:
+		return response{overlay: g, effect: g.search.start()}
 	case skipButton:
 		return g.finish()
 	case widget.CloseButton:

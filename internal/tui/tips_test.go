@@ -40,12 +40,12 @@ func TestShiftTabUndoesTab(t *testing.T) {
 func TestTabGoesThroughTheMenu(t *testing.T) {
 	u := newUserWith(t)
 	u.press("tab")
-	if u.app.home.row != 1 {
-		t.Errorf("focus on row %d", u.app.home.row)
+	if u.app.home.focused != browserWindow {
+		t.Errorf("focus on %q", u.app.home.focused)
 	}
 	u.press("shift+tab", "shift+tab")
-	if u.app.home.row != len(u.app.home.rows)-1 {
-		t.Errorf("focus on row %d", u.app.home.row)
+	if u.app.home.focused != "quit" {
+		t.Errorf("focus on %q", u.app.home.focused)
 	}
 }
 

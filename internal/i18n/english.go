@@ -534,7 +534,9 @@ changes. A modified file is never touched.`,
 		DialogHints:    "tab next · enter confirm · esc cancel",
 		TipHint:        " · i explain",
 
-		Idle: "No active instance",
+		Idle:       "No active instance",
+		Browse:     "Browse…",
+		OpenActive: func(name string) string { return "Open " + name },
 		Playing: func(name string) string {
 			return "● " + name + " is active"
 		},

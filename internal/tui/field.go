@@ -45,6 +45,11 @@ func newTextField(about description, value string) *textField {
 
 func (f *textField) value() string { return f.input.Value() }
 
+func (f *textField) fill(value string) {
+	f.input.SetValue(value)
+	f.input.CursorEnd()
+}
+
 func (f *textField) setFocus(focused bool) {
 	if !focused {
 		f.input.Blur()

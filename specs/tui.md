@@ -24,7 +24,8 @@ the Minecraft directory.
 The goal is to feel like a native program, and to guide the future GUI.
 
 - **Home** is the title screen: the main menu, alone, and which instance the game is
-  using, with its icon. It is part of the background and has no window controls.
+  using. Its first button opens the window of that instance, whose details never show in
+  the menu itself. It is part of the background and has no window controls.
 - **Instances** is the library: what adds instances is above, the instances are tiles,
   and the selected one is beside them with what can be done to it. `enter` opens it.
 - **Addons** has a tab for each kind, the search, and the instance that receives them.
@@ -54,6 +55,9 @@ The goal is to feel like a native program, and to guide the future GUI.
   something with a tip. Explain a consequence or a term that the name does not tell, such
   as Activate or Remove unused addons. Never explain an obvious menu, such as Appearance
   or Search. Forms show the tip of the field below it.
+- A form with a path has a button that opens the file window of the system, where there is
+  one: `zenity` or `kdialog` on Linux, and what comes with macOS and Windows. A path can
+  also be typed, or dropped on the terminal, which writes it with quotes or escapes.
 - Buttons have half a row of their face above and below the label, so it stays centered,
   and the shadow after it. They are lower only where space is short.
 - Addons and instances have icons, drawn with block characters by `picture`. The list

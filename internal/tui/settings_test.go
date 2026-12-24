@@ -13,7 +13,7 @@ import (
 
 func (u *user) openSettings() {
 	u.Helper()
-	u.press("down", "down", "enter")
+	u.clickOn("⚙ Settings")
 	u.requireSees("Appearance", "Theme", "Language")
 }
 
@@ -111,13 +111,4 @@ func TestMinecraftDirectoryChangesOnlyWithoutLinks(t *testing.T) {
 	if _, err := os.Lstat(filepath.Join(u.minecraft, "mods")); err == nil {
 		t.Error("a link stayed in the old directory")
 	}
-}
-
-func TestMenuShowsTheActiveInstance(t *testing.T) {
-	u := newUserWithIcons(t)
-	u.send(tea.WindowSizeMsg{Width: 160, Height: 50})
-	u.press("enter", "a", "enter", "esc")
-	u.requireSees("● Active", "1.21.1 · fabric")
-	u.clickOn("1.21.1 · fabric")
-	u.requireSees("Actions")
 }

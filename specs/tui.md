@@ -54,7 +54,8 @@ The goal is to feel like a native program, and to guide the future GUI.
   something with a tip. Explain a consequence or a term that the name does not tell, such
   as Activate or Remove unused addons. Never explain an obvious menu, such as Appearance
   or Search. Forms show the tip of the field below it.
-- Buttons have a row above and below the label. They are lower only where space is short.
+- Buttons have half a row of their face above and below the label, so it stays centered,
+  and the shadow after it. They are lower only where space is short.
 - Addons and instances have icons, drawn with block characters by `picture`. The list
   appears at once with default icons, and the real ones replace them as they arrive.
   Without colors, with the icons off (in the settings or by `ELO_ICONS=off`), or where

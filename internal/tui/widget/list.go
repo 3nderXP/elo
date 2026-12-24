@@ -25,7 +25,7 @@ const tipLabel = " i "
 type List struct {
 	ID     string
 	Items  []Item
-	Cursor Cursor
+	Cursor *Cursor
 }
 
 func (l List) Draw(palette theme.Palette, size image.Point, focused bool) Block {
@@ -40,7 +40,7 @@ func (l List) Draw(palette theme.Palette, size image.Point, focused bool) Block 
 	}
 	block := drawRows(palette, l.ID, rows, l.Cursor, size, focused)
 	for _, row := range block.Targets {
-		if l.Items[row.Index].HasTip {
+		if row.ID == l.ID && l.Items[row.Index].HasTip {
 			left := row.Area.Max.X - lipgloss.Width(tipLabel)
 			block.Targets = append(block.Targets, Target{ID: RowTip, Index: row.Index, Area: image.Rect(left, row.Area.Min.Y, row.Area.Max.X, row.Area.Max.Y)})
 		}

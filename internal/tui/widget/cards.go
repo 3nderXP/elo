@@ -24,35 +24,27 @@ type Cards struct {
 	ID     string
 	Items  []Card
 	Height int
-	Cursor Cursor
+	Cursor *Cursor
 }
 
 func (c Cards) VisibleRows(height int) int { return height / c.Height }
 
 func (c Cards) Draw(palette theme.Palette, size image.Point, focused bool) Block {
-	visible := c.VisibleRows(size.Y)
-	overflows := len(c.Items) > visible
+	c.Cursor.fit(len(c.Items), c.VisibleRows(size.Y))
+	size.Y = min(size.Y, c.VisibleRows(size.Y)*c.Height)
 	width := size.X
-	if overflows {
+	if c.Cursor.overflows() {
 		width--
 	}
-	first := max(0, min(c.Cursor.first, len(c.Items)-visible))
-	last := min(first+visible, len(c.Items))
-
 	var block Block
 	var lines []string
-	for i := first; i < last; i++ {
+	for i := c.Cursor.first; i < c.Cursor.End(); i++ {
 		top := len(lines)
 		lines = append(lines, c.drawCard(palette, c.Items[i], width, i == c.Cursor.position, focused)...)
 		block.Targets = append(block.Targets, Target{ID: c.ID, Index: i, Area: image.Rect(0, top, width, len(lines))})
 	}
-	if overflows {
-		for i := range lines {
-			lines[i] += scrollMark(palette, i, first*c.Height, visible*c.Height, len(c.Items)*c.Height)
-		}
-	}
 	block.Text = strings.Join(lines, "\n")
-	return block
+	return c.Cursor.drawBar(palette, block, size)
 }
 
 func (c Cards) drawCard(palette theme.Palette, card Card, width int, selected, focused bool) []string {

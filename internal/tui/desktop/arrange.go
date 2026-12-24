@@ -53,6 +53,9 @@ func (d *Desktop) Drag(point image.Point) {
 	}
 }
 
+// IsDragging tells whether the mouse holds a window.
+func (d *Desktop) IsDragging() bool { return d.drag != nil }
+
 func (d *Desktop) Drop() { d.drag = nil }
 
 // Move and Resize are what the keyboard does instead of dragging.

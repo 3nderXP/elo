@@ -150,7 +150,7 @@ func (p *browserPanel) receive(answer found) (problem string) {
 }
 
 func (p *browserPanel) nextPage() tea.Cmd {
-	if p.loading || len(p.results) >= p.total || p.cursor.Position() < len(p.results)-rowsBeforeNextPage {
+	if p.loading || len(p.results) >= p.total || max(p.cursor.Position(), p.cursor.End()) < len(p.results)-rowsBeforeNextPage {
 		return nil
 	}
 	next := p.requested
@@ -270,8 +270,7 @@ func (p *browserPanel) drawList(palette theme.Palette, size image.Point, focused
 	if cards, icon, fits := p.icons.cards(resultList, size.Y, mediumIcon, smallIcon); fits {
 		return p.drawCards(palette, cards, icon, size, focused)
 	}
-	p.cursor.MoveTo(p.cursor.Position(), len(p.results), size.Y)
-	list := widget.List{ID: resultList, Cursor: p.cursor}
+	list := widget.List{ID: resultList, Cursor: &p.cursor}
 	for _, result := range p.results {
 		list.Items = append(list.Items, widget.Item{Title: result.Name, Detail: compact(result.Downloads)})
 	}
@@ -279,8 +278,7 @@ func (p *browserPanel) drawList(palette theme.Palette, size image.Point, focused
 }
 
 func (p *browserPanel) drawCards(palette theme.Palette, cards widget.Cards, icon, size image.Point, focused bool) widget.Block {
-	p.cursor.MoveTo(p.cursor.Position(), len(p.results), cards.VisibleRows(size.Y))
-	cards.Cursor = p.cursor
+	cards.Cursor = &p.cursor
 	for _, result := range p.results {
 		cards.Items = append(cards.Items, widget.Card{
 			Picture: p.icons.draw(palette, portrait{key: result.Key, kind: result.Type}, icon).Text,
@@ -346,7 +344,7 @@ func (p *browserPanel) press(key string) response {
 			p.focus(textArea)
 			return response{}
 		}
-		p.cursor.MoveBy(rows, len(p.results), len(p.results))
+		p.cursor.MoveBy(rows, len(p.results))
 		return response{effect: p.nextPage()}
 	}
 	switch key {
@@ -403,7 +401,7 @@ func (p *browserPanel) click(target widget.Target) response {
 		return response{}
 	case resultList:
 		p.focus(resultsArea)
-		p.cursor.MoveTo(target.Index, len(p.results), len(p.results))
+		p.cursor.MoveTo(target.Index, len(p.results))
 		return response{effect: p.nextPage()}
 	}
 	return p.choose(target.ID)

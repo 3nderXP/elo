@@ -15,8 +15,8 @@ type Dialog struct {
 	Message string
 	Buttons []Button
 	Focused int
-	// Scroll is the first line shown of a message that does not fit.
-	Scroll int
+	// Scroll moves a message that does not fit.
+	Scroll *Scroll
 }
 
 // dialogChrome is the height of everything but the message.
@@ -37,34 +37,25 @@ func (d Dialog) Draw(palette theme.Palette, size image.Point) Block {
 	return drawAround(palette, d.Title, size.X, func(width int) Block {
 		return Stack(
 			Text(""),
-			Text(d.drawMessage(palette, width, max(1, size.Y-dialogChrome-shape.height()))),
+			d.drawMessage(palette, width, max(1, size.Y-dialogChrome-shape.height())),
 			Text(""),
 			Centered(width, Buttons(palette, shape, d.Focused, d.Buttons...)),
 		)
 	})
 }
 
-func (d Dialog) drawMessage(palette theme.Palette, width, visible int) string {
+func (d Dialog) drawMessage(palette theme.Palette, width, height int) Block {
 	lines := d.lines(width)
-	if len(lines) <= visible {
-		return strings.Join(lines, "\n")
+	if len(lines) <= height || d.Scroll == nil {
+		return Text(strings.Join(lines, "\n"))
 	}
-	first := max(0, min(d.Scroll, len(lines)-visible))
-	shown := lines[first : first+visible]
-	for i, line := range shown {
-		shown[i] = fit(line, width-1) + scrollMark(palette, i, first, visible, len(lines))
-	}
-	return strings.Join(shown, "\n")
+	d.Scroll.fit(len(lines), height)
+	shown := Text(strings.Join(lines[d.Scroll.first:d.Scroll.End()], "\n"))
+	return d.Scroll.drawBar(palette, shown, image.Pt(width, height))
 }
 
 func (d Dialog) lines(width int) []string {
 	const scrollBar = 2
 	centered := lipgloss.NewStyle().Width(width - scrollBar).Align(lipgloss.Center).MarginLeft(scrollBar / 2)
 	return strings.Split(centered.Render(d.Message), "\n")
-}
-
-// MaxScroll returns the last useful value of Scroll for a size.
-func (d Dialog) MaxScroll(size image.Point) int {
-	width := Window{Size: image.Pt(size.X, 0)}.ContentSize().X
-	return max(0, len(d.lines(width))-max(1, size.Y-dialogChrome-d.shape(size).height()))
 }

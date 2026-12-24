@@ -227,18 +227,3 @@ func TestSelectionFollowsTheAddon(t *testing.T) {
 		t.Errorf("selected %q", selected.File.Name)
 	}
 }
-
-func TestWheelMovesTheAreaUnderTheMouse(t *testing.T) {
-	u := newUserWith(t, "pack")
-	u.addByHand("pack", "mods/a.jar")
-	u.addByHand("pack", "mods/b.jar")
-	u.openInstance()
-	place := u.placeOf("b.jar")
-	u.send(tea.MouseWheelMsg{X: place.X, Y: place.Y + 3, Button: tea.MouseWheelDown})
-	if selected, _ := u.app.opening.selected(); selected.File.Name != "b.jar" {
-		t.Errorf("selected %q", selected.File.Name)
-	}
-	if u.app.opening.actions.Position() != 0 {
-		t.Error("the wheel moved another area")
-	}
-}

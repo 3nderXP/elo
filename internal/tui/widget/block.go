@@ -23,16 +23,24 @@ type Target struct {
 	ID    string
 	Index int
 	Area  image.Rectangle
+	// Scroll is what a scroll bar or a scroll area moves.
+	Scroll *Scroll
+}
+
+// MovedBy puts a target where its block is.
+func (t Target) MovedBy(offset image.Point) Target {
+	t.Area = t.Area.Add(offset)
+	return t
 }
 
 func Text(text string) Block {
 	return Block{Text: text}
 }
 
-// TargetAt returns the topmost target at a point.
+// TargetAt returns the topmost target at a point that a click can use.
 func (b Block) TargetAt(point image.Point) (Target, bool) {
 	for i := len(b.Targets) - 1; i >= 0; i-- {
-		if point.In(b.Targets[i].Area) {
+		if b.Targets[i].ID != ScrollArea && point.In(b.Targets[i].Area) {
 			return b.Targets[i], true
 		}
 	}
@@ -51,8 +59,7 @@ func (b Block) Find(id string, point image.Point) (Target, bool) {
 func (b Block) targetsMovedBy(offset image.Point) []Target {
 	moved := make([]Target, len(b.Targets))
 	for i, target := range b.Targets {
-		target.Area = target.Area.Add(offset)
-		moved[i] = target
+		moved[i] = target.MovedBy(offset)
 	}
 	return moved
 }

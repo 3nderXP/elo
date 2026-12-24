@@ -73,7 +73,7 @@ func (p *instancesPanel) selected() listedInstance {
 func (p *instancesPanel) selectInstance(name instance.Name) {
 	row := slices.IndexFunc(p.instances, func(listed listedInstance) bool { return listed.Name == name })
 	if row >= 0 {
-		p.cursor.MoveTo(row, len(p.instances), len(p.instances))
+		p.cursor.MoveTo(row, len(p.instances))
 	}
 }
 
@@ -136,9 +136,7 @@ func (p *instancesPanel) drawList(palette theme.Palette, size image.Point, focus
 	if cards, icon, fits := p.icons.cards(instanceList, size.Y, mediumIcon, smallIcon); fits {
 		return p.drawCards(palette, cards, icon, size, focused)
 	}
-	// Only here is it known how many rows fit, so the scroll is settled here.
-	p.cursor.MoveTo(p.cursor.Position(), len(p.instances), size.Y)
-	list := widget.List{ID: instanceList, Cursor: p.cursor}
+	list := widget.List{ID: instanceList, Cursor: &p.cursor}
 	for _, listed := range p.instances {
 		marker := "  "
 		if listed.Active {
@@ -150,8 +148,7 @@ func (p *instancesPanel) drawList(palette theme.Palette, size image.Point, focus
 }
 
 func (p *instancesPanel) drawCards(palette theme.Palette, cards widget.Cards, icon, size image.Point, focused bool) widget.Block {
-	p.cursor.MoveTo(p.cursor.Position(), len(p.instances), cards.VisibleRows(size.Y))
-	cards.Cursor = p.cursor
+	cards.Cursor = &p.cursor
 	for _, listed := range p.instances {
 		card := widget.Card{
 			Picture: p.icons.draw(palette, portraitOf(listed.Instance), icon).Text,
@@ -211,12 +208,12 @@ func (p *instancesPanel) press(key string) response {
 }
 
 func (p *instancesPanel) moveBy(rows int) {
-	p.cursor.MoveBy(rows, len(p.instances), len(p.instances))
+	p.cursor.MoveBy(rows, len(p.instances))
 }
 
 func (p *instancesPanel) click(target widget.Target) response {
 	if target.ID == instanceList {
-		p.cursor.MoveTo(target.Index, len(p.instances), len(p.instances))
+		p.cursor.MoveTo(target.Index, len(p.instances))
 		return response{}
 	}
 	position := slices.IndexFunc(p.buttons(), func(button widget.Button) bool { return button.ID == target.ID })
@@ -232,7 +229,7 @@ func (p *instancesPanel) doubleClick(target widget.Target) response {
 	if target.ID != instanceList {
 		return response{}
 	}
-	p.cursor.MoveTo(target.Index, len(p.instances), len(p.instances))
+	p.cursor.MoveTo(target.Index, len(p.instances))
 	return p.choose(openButton)
 }
 

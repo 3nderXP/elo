@@ -247,7 +247,7 @@ func (d *Desktop) Click(palette theme.Palette, point image.Point, double bool) (
 			continue
 		}
 		d.raise(window)
-		target, _ = block.TargetAt(point.Sub(area.Min))
+		target, _ = widget.Placed{Block: block, Area: area}.TargetAt(point)
 		if target.ID == widget.TitleBar && double {
 			d.Maximize()
 			return widget.Target{}, true
@@ -260,14 +260,18 @@ func (d *Desktop) Click(palette theme.Palette, point image.Point, double bool) (
 	return widget.Target{}, false
 }
 
-// Find returns a target of the focused window at a point, even one below others.
+// Find returns a target of the window under a point, even one below others.
 func (d *Desktop) Find(palette theme.Palette, id string, point image.Point) (widget.Target, bool) {
-	window := d.find(d.Focused())
-	if window == nil {
-		return widget.Target{}, false
+	for _, window := range slices.Backward(d.windows) {
+		if window.state != open {
+			continue
+		}
+		block, area := d.draw(palette, window, false)
+		if point.In(area) {
+			return widget.Placed{Block: block, Area: area}.Find(id, point)
+		}
 	}
-	block, area := d.draw(palette, window, false)
-	return block.Find(id, point.Sub(area.Min))
+	return widget.Target{}, false
 }
 
 func (d *Desktop) control(target string) (handled bool) {

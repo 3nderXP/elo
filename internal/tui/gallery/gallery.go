@@ -180,9 +180,9 @@ func (g *Gallery) advance() {
 func (g *Gallery) move(delta int) {
 	switch g.desktop.Focused() {
 	case menuWindow:
-		g.menu.Cursor.MoveBy(delta, len(g.menu.Items), g.menuHeight())
+		g.menu.Cursor.MoveBy(delta, len(g.menu.Items))
 	case tableWindow:
-		g.table.Cursor.MoveBy(delta, len(g.table.Rows), g.tableHeight())
+		g.table.Cursor.MoveBy(delta, len(g.table.Rows))
 	}
 }
 
@@ -211,9 +211,9 @@ func (g *Gallery) click(point image.Point) {
 	}
 	switch target.ID {
 	case menuList:
-		g.menu.Cursor.MoveTo(target.Index, len(g.menu.Items), g.menuHeight())
+		g.menu.Cursor.MoveTo(target.Index, len(g.menu.Items))
 	case instanceTable:
-		g.table.Cursor.MoveTo(target.Index, len(g.table.Rows), g.tableHeight())
+		g.table.Cursor.MoveTo(target.Index, len(g.table.Rows))
 	default:
 		g.clickButton(target.ID)
 	}
@@ -261,7 +261,7 @@ func (g *Gallery) draw() string {
 	}
 	hints := widget.Text(g.drawHints())
 	screen = append(screen, placed(hints, areaOf(hints, image.Pt(0, g.size.Y-1))))
-	return widget.Compose(g.size, g.landscape, screen...)
+	return widget.Compose(g.size, g.landscape, image.Rectangle{}, screen...)
 }
 
 func placed(block widget.Block, area image.Rectangle) widget.Placed {

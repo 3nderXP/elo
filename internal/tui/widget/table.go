@@ -13,18 +13,13 @@ type Table struct {
 	ID      string
 	Columns []string
 	Rows    [][]string
-	Cursor  Cursor
+	Cursor  *Cursor
 }
 
 const (
 	tableHeaderHeight = 2
 	columnGap         = 2
 )
-
-// VisibleRows tells how many rows fit when the table has this height.
-func (t Table) VisibleRows(height int) int {
-	return max(0, height-tableHeaderHeight)
-}
 
 func (t Table) Draw(palette theme.Palette, size image.Point, focused bool) Block {
 	widths := t.columnWidths(size.X)
@@ -35,7 +30,7 @@ func (t Table) Draw(palette theme.Palette, size image.Point, focused bool) Block
 	for i, row := range t.Rows {
 		rows[i] = align(row, widths)
 	}
-	body := drawRows(palette, t.ID, rows, t.Cursor, image.Pt(size.X, t.VisibleRows(size.Y)), focused)
+	body := drawRows(palette, t.ID, rows, t.Cursor, image.Pt(size.X, max(0, size.Y-tableHeaderHeight)), focused)
 	return Stack(Text(header), Text(line), body)
 }
 

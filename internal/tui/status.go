@@ -28,7 +28,7 @@ type statusPanel struct {
 
 func newStatusPanel(text i18n.Messages, run operations) *statusPanel {
 	columns := text.Status
-	return &statusPanel{text: text, run: run, table: widget.Table{
+	return &statusPanel{text: text, run: run, table: widget.Table{Cursor: &widget.Cursor{},
 		ID:      statusTable,
 		Columns: []string{columns.FolderColumn, columns.LinkColumn, columns.OriginalColumn, columns.StateColumn},
 	}}
@@ -75,7 +75,6 @@ func (p *statusPanel) draw(palette theme.Palette, size image.Point, focused bool
 		below = []widget.Block{widget.Text(""), restore}
 	}
 	space := image.Pt(size.X, max(0, size.Y-used))
-	p.table.Cursor.MoveTo(p.table.Cursor.Position(), len(p.table.Rows), p.table.VisibleRows(space.Y))
 	table := p.table.Draw(palette, space, focused)
 	table.Text = lipgloss.NewStyle().Height(space.Y).Render(table.Text)
 	return widget.Stack(append(append(blocks, table), below...)...)
@@ -105,13 +104,13 @@ func (p *statusPanel) restore() response {
 }
 
 func (p *statusPanel) moveBy(rows int) {
-	p.table.Cursor.MoveBy(rows, len(p.table.Rows), len(p.table.Rows))
+	p.table.Cursor.MoveBy(rows, len(p.table.Rows))
 }
 
 func (p *statusPanel) click(target widget.Target) response {
 	switch target.ID {
 	case statusTable:
-		p.table.Cursor.MoveTo(target.Index, len(p.table.Rows), len(p.table.Rows))
+		p.table.Cursor.MoveTo(target.Index, len(p.table.Rows))
 	case restoreButton:
 		return p.restore()
 	}

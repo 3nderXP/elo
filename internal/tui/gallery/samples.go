@@ -18,7 +18,7 @@ var sampleForm = widget.Form{
 }
 
 func sampleMenu() widget.List {
-	return widget.List{ID: menuList, Items: []widget.Item{
+	return widget.List{ID: menuList, Cursor: &widget.Cursor{}, Items: []widget.Item{
 		{Title: "Instances", Detail: "3"},
 		{Title: "Addons", Detail: "24"},
 		{Title: "System"},
@@ -29,6 +29,7 @@ func sampleMenu() widget.List {
 func sampleTable() widget.Table {
 	return widget.Table{
 		ID:      instanceTable,
+		Cursor:  &widget.Cursor{},
 		Columns: []string{"NAME", "VERSION", "LOADER", "STATUS"},
 		Rows: [][]string{
 			{"cool-mine", "1.21.1", "fabric", "active"},

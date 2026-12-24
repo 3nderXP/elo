@@ -16,9 +16,12 @@ const (
 )
 
 func (a *App) View() tea.View {
-	view := tea.NewView(a.draw())
+	if a.isStale {
+		a.frame, a.isStale = a.draw(), false
+	}
+	view := tea.NewView(a.frame)
 	view.AltScreen = true
-	view.MouseMode = tea.MouseModeCellMotion
+	view.MouseMode = tea.MouseModeAllMotion
 	view.ReportFocus = true
 	view.WindowTitle = "Elo"
 	return view
@@ -45,14 +48,23 @@ func (a *App) draw() string {
 		block, _ := a.drawToast()
 		screen = append(screen, placed(block, a.toastMotion.Current()))
 	}
+	taskbar, blocked := placed(a.drawTaskbar()), 0
 	if a.overlay != nil {
+		blocked = len(screen)
 		screen = append(screen, a.drawMovingOverlay())
+	}
+	if a.working {
+		blocked = len(screen)
 	}
 	if a.progress != nil {
 		screen = append(screen, placed(a.drawProgress()))
 	}
-	screen = append(screen, placed(a.drawTaskbar()))
-	return widget.Compose(size, a.look.landscape, screen...)
+	a.reactive = screen[blocked:]
+	if blocked == 0 {
+		a.reactive = append(screen, taskbar)
+	}
+	a.mouse.lit = a.litAt(a.mouse.point)
+	return widget.Compose(size, a.look.landscape, a.mouse.lit, append(screen, taskbar)...)
 }
 
 func placed(block widget.Block, area image.Rectangle) widget.Placed {

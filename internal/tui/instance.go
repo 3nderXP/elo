@@ -74,7 +74,7 @@ func (p *instancePanel) show(data loaded) {
 	p.opened = data.opened
 	row := slices.IndexFunc(p.opened.addons, func(found addon.Installed) bool { return found.File == selected.File })
 	if row >= 0 {
-		p.addons.MoveTo(row, len(p.opened.addons), len(p.opened.addons))
+		p.addons.MoveTo(row, len(p.opened.addons))
 	}
 	p.moveAddons(0)
 }
@@ -206,12 +206,10 @@ func (p *instancePanel) drawActions(palette theme.Palette, size image.Point, foc
 	focused = focused && p.area == actionsArea
 	area := widget.Area{ID: areaTarget, Index: actionsArea, Title: p.text.Workshop.Actions, Size: size, Focused: focused}
 	actions := p.actionsOfInstance()
-	list := widget.List{ID: actionList}
+	list := widget.List{ID: actionList, Cursor: &p.actions}
 	for _, action := range actions {
 		list.Items = append(list.Items, widget.Item{Title: action.label, HasTip: true})
 	}
-	p.actions.MoveTo(p.actions.Position(), len(actions), area.ContentSize().Y)
-	list.Cursor = p.actions
 	return area.Draw(palette, list.Draw(palette, area.ContentSize(), focused))
 }
 
@@ -238,14 +236,12 @@ func (p *instancePanel) drawAddons(palette theme.Palette, size image.Point, focu
 			installed.Name, cmp.Or(installed.ReleaseNumber, "-"), explain.AddonState(installed.State, columns),
 		})
 	}
-	p.addons.MoveTo(p.addons.Position(), len(table.Rows), table.VisibleRows(space.Y))
-	table.Cursor = p.addons
+	table.Cursor = &p.addons
 	return area.Draw(palette, table.Draw(palette, space, focused))
 }
 
 func (p *instancePanel) drawCards(palette theme.Palette, cards widget.Cards, size image.Point, focused bool) widget.Block {
-	p.addons.MoveTo(p.addons.Position(), len(p.opened.addons), cards.VisibleRows(size.Y))
-	cards.Cursor = p.addons
+	cards.Cursor = &p.addons
 	for _, installed := range p.opened.addons {
 		cards.Items = append(cards.Items, widget.Card{
 			Picture: p.icons.draw(palette, portrait{key: installed.Key, kind: installed.File.Type}, smallIcon).Text,
@@ -306,7 +302,7 @@ func (p *instancePanel) press(key string) response {
 	rows, vertical := rowsOf(key)
 	if p.area == actionsArea {
 		if vertical {
-			p.actions.MoveBy(rows, len(p.actionsOfInstance()), len(p.actionsOfInstance()))
+			p.actions.MoveBy(rows, len(p.actionsOfInstance()))
 		}
 		if actions := p.actionsOfInstance(); key == "enter" && len(actions) > 0 {
 			return actions[p.actions.Position()].choose()
@@ -336,7 +332,7 @@ func (p *instancePanel) pressOnAddon(key string) response {
 }
 
 func (p *instancePanel) moveAddons(rows int) {
-	p.addons.MoveBy(rows, len(p.opened.addons), len(p.opened.addons))
+	p.addons.MoveBy(rows, len(p.opened.addons))
 	p.focusButton(p.button)
 }
 
@@ -351,15 +347,15 @@ func (p *instancePanel) click(target widget.Target) response {
 		return response{}
 	case widget.RowTip:
 		p.focus(actionsArea)
-		p.actions.MoveTo(target.Index, len(p.actionsOfInstance()), len(p.actionsOfInstance()))
+		p.actions.MoveTo(target.Index, len(p.actionsOfInstance()))
 		return p.tip().open(p.text)
 	case actionList:
 		p.area = actionsArea
-		p.actions.MoveTo(target.Index, len(p.actionsOfInstance()), len(p.actionsOfInstance()))
+		p.actions.MoveTo(target.Index, len(p.actionsOfInstance()))
 		return p.actionsOfInstance()[target.Index].choose()
 	case addonTable:
 		p.area = addonsArea
-		p.addons.MoveTo(target.Index, len(p.opened.addons), len(p.opened.addons))
+		p.addons.MoveTo(target.Index, len(p.opened.addons))
 		p.focusButton(0)
 		return response{}
 	}

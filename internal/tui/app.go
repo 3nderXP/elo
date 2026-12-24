@@ -61,7 +61,11 @@ type App struct {
 	working   bool
 	progress  *progressed // of the operation that is running, if it tells
 	animating bool
-	lastClick lastClick
+	mouse     mouse
+	// reactive has what the last frame drew that answers to the mouse.
+	reactive []widget.Placed
+	frame    string
+	isStale  bool // the frame does not show the last change
 }
 
 func New(options Options) *App {
@@ -187,6 +191,10 @@ func (a *App) openHelp() response {
 func (a *App) Init() tea.Cmd { return a.load() }
 
 func (a *App) Update(message tea.Msg) (tea.Model, tea.Cmd) {
+	if moved, isMotion := message.(tea.MouseMotionMsg); isMotion && a.ignores(image.Pt(moved.X, moved.Y)) {
+		return a, nil
+	}
+	a.isStale = true
 	next := a.handle(message)
 	return a, tea.Batch(next, a.animate())
 }
@@ -207,11 +215,11 @@ func (a *App) handle(message tea.Msg) tea.Cmd {
 			return a.click(image.Pt(message.X, message.Y))
 		}
 	case tea.MouseMotionMsg:
-		a.desktop.Drag(image.Pt(message.X, message.Y))
+		return a.moveMouse(image.Pt(message.X, message.Y))
 	case tea.MouseReleaseMsg:
-		a.desktop.Drop()
+		a.releaseMouse()
 	case tea.MouseWheelMsg:
-		return a.scroll(message.Button, image.Pt(message.X, message.Y))
+		return a.turnWheel(message.Button, image.Pt(message.X, message.Y))
 	case frame:
 		a.step(message)
 	case spinner.TickMsg:

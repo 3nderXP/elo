@@ -91,7 +91,7 @@ func TestFocusIsVisibleWithoutColors(t *testing.T) {
 }
 
 func TestListScrollsToTheCursor(t *testing.T) {
-	list := List{ID: "list"}
+	list := List{ID: "list", Cursor: &Cursor{}}
 	for i := range 20 {
 		list.Items = append(list.Items, Item{Title: fmt.Sprintf("item %02d", i)})
 	}
@@ -101,7 +101,7 @@ func TestListScrollsToTheCursor(t *testing.T) {
 		want     string
 	}{{0, "item 00"}, {4, "item 04"}, {12, "item 12"}, {99, "item 19"}, {3, "item 03"}, {-5, "item 00"}}
 	for _, test := range tests {
-		list.Cursor.MoveTo(test.position, len(list.Items), size.Y)
+		list.Cursor.MoveTo(test.position, len(list.Items))
 		block := list.Draw(palette, size, true)
 		requireSize(t, block, size)
 		if !strings.Contains(plain(block), "▸ "+test.want) {
@@ -111,8 +111,8 @@ func TestListScrollsToTheCursor(t *testing.T) {
 }
 
 func TestRowTargetsKnowTheirIndex(t *testing.T) {
-	list := List{ID: "list", Items: make([]Item, 20)}
-	list.Cursor.MoveTo(12, 20, 5)
+	list := List{ID: "list", Items: make([]Item, 20), Cursor: &Cursor{}}
+	list.Cursor.MoveTo(12, 20)
 	target, _ := list.Draw(palette, image.Pt(20, 5), true).TargetAt(image.Pt(2, 0))
 	if target.ID != "list" || target.Index != 8 {
 		t.Errorf("got %+v, want row 8 of list", target)
@@ -121,16 +121,16 @@ func TestRowTargetsKnowTheirIndex(t *testing.T) {
 
 func TestEmptyListAndTable(t *testing.T) {
 	var cursor Cursor
-	cursor.MoveBy(1, 0, 5)
+	cursor.MoveBy(1, 0)
 	if cursor.Position() != 0 {
 		t.Errorf("position = %d, want 0", cursor.Position())
 	}
-	List{}.Draw(palette, image.Pt(20, 5), true)
-	Table{Columns: []string{"NAME"}}.Draw(palette, image.Pt(20, 5), true)
+	List{Cursor: &cursor}.Draw(palette, image.Pt(20, 5), true)
+	Table{Columns: []string{"NAME"}, Cursor: &cursor}.Draw(palette, image.Pt(20, 5), true)
 }
 
 func TestTableAlignsColumns(t *testing.T) {
-	table := Table{Columns: []string{"NAME", "VERSÃO"}, Rows: [][]string{{"alpha", "1.21"}, {"instância", "1.20"}}}
+	table := Table{Cursor: &Cursor{}, Columns: []string{"NAME", "VERSÃO"}, Rows: [][]string{{"alpha", "1.21"}, {"instância", "1.20"}}}
 	want := "  NAME       VERSÃO     \n────────────────────────\n▸ alpha      1.21       \n  instância  1.20       "
 	if got := plain(table.Draw(palette, image.Pt(24, 4), true)); got != want {
 		t.Errorf("got:\n%s\nwant:\n%s", got, want)

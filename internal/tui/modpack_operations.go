@@ -105,6 +105,9 @@ func (o operations) describePack(planned modpack.Installation) string {
 		pack.Target.String(),
 		fmt.Sprintf("%s: %d", text.DownloadsLabel, len(pack.Files)),
 	}
+	if extras := pack.Extras(); len(extras) > 0 {
+		lines = append(lines, "", text.Extras(extras))
+	}
 	if len(pack.Ignored) > 0 {
 		lines = append(lines, "", text.Ignored(pack.Ignored))
 	}
@@ -120,7 +123,7 @@ func (o operations) packNotice(planned modpack.Installation) string {
 		notice += "\n" + o.text.Modpacks.LoaderNotInstalled(string(target.Loader), string(target.Version))
 	}
 	found, err := o.core.Library.Find(planned.Name)
-	if err == nil && found.Active && planned.Pack.HasExtraFiles() {
+	if err == nil && found.Active && len(planned.Pack.Extras()) > 0 {
 		notice += "\n" + o.text.Modpacks.ActivateAgain(string(planned.Name))
 	}
 	return notice

@@ -9,7 +9,7 @@
   screenshots remain unmanaged
 - Modrinth only; no CurseForge provider or provider authentication
 - No automatic loader installation
-- `.mrpack` overrides outside the supported managed paths are skipped
+- `.mrpack` files that belong to the launcher are skipped
 - Shader ZIP installation does not install or configure Iris or OptiFine; Elo
   only uses that platform choice to resolve compatible provider versions
 - The check for addons still in use does not cover modpack files and adopted

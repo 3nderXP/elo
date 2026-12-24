@@ -12,6 +12,8 @@ type step int
 
 const (
 	removeLink step = iota
+	keepPrevious
+	collectFile
 	forgetLink
 	recordAbsent
 	recordBackup
@@ -34,7 +36,7 @@ func linkSteps(at location, name instance.Name, mode Mode) ([]step, error) {
 	if err != nil {
 		return nil, err
 	}
-	makeRoom, err := makeRoomSteps(at, mode)
+	makeRoom, err := makeRoomSteps(at.withoutLink(), mode)
 	if err != nil {
 		return nil, err
 	}
@@ -54,7 +56,7 @@ func releaseSteps(at location) ([]step, error) {
 	if err != nil {
 		return nil, err
 	}
-	restore, err := restoreSteps(at)
+	restore, err := restoreSteps(at.withoutLink())
 	if err != nil {
 		return nil, err
 	}
@@ -75,6 +77,8 @@ func unlinkSteps(at location) ([]step, error) {
 		return nil, ForeignLinkError{Path: at.place, Target: at.linkTarget}
 	case realFiles:
 		return nil, ReplacedLinkError{Path: at.place}
+	case rewrittenFile:
+		return []step{keepPrevious, collectFile, forgetLink}, nil
 	}
 	return []step{forgetLink}, nil
 }
@@ -143,6 +147,10 @@ func (w workspace) run(next step, at location, name instance.Name) error {
 	switch next {
 	case removeLink:
 		return w.files.Unlink(at.place)
+	case keepPrevious:
+		return w.keepPrevious(w.source(at.instance, at.path))
+	case collectFile:
+		return w.move(at.place, w.source(at.instance, at.path))
 	case forgetLink:
 		return w.records.forgetInstance(at.path)
 	case recordAbsent:
@@ -165,6 +173,19 @@ func (w workspace) run(next step, at location, name instance.Name) error {
 		return w.records.forgetOriginal(at.path)
 	}
 	panic("unknown step")
+}
+
+// keepPrevious makes room for a file that the game rewrote. Nothing is there when an
+// interrupted operation continues.
+func (w workspace) keepPrevious(path string) error {
+	found, err := exists(path)
+	if err != nil || !found {
+		return err
+	}
+	if err := w.files.Delete(path + previousSuffix); err != nil {
+		return err
+	}
+	return w.files.Move(path, path+previousSuffix)
 }
 
 func (w workspace) link(at location, name instance.Name) error {

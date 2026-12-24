@@ -333,15 +333,18 @@ modificado nunca é tocado.`,
 		NotEmpty: func(instance string) string {
 			return fmt.Sprintf("A instância '%s' não está vazia. Um modpack pode conflitar com o que ela tem; o recomendado é usar uma instância vazia.", instance)
 		},
+		Extras: func(paths []string) string {
+			return "Ele também traz: " + strings.Join(paths, ", ") + ".\nOs seus ficam guardados e voltam quando você sair da instância."
+		},
 		Ignored: func(paths []string) string {
-			return fmt.Sprintf("Arquivos ignorados por estarem fora das pastas gerenciadas pelo Elo (%d): %s", len(paths), strings.Join(paths, ", "))
+			return "Ficaram de fora, por serem do launcher: " + strings.Join(paths, ", ")
 		},
 		ServerFilesIgnored: "Os arquivos do modpack para servidores foram ignorados.",
 		Installed: func(instance string) string {
 			return "Modpack instalado na instância: " + instance
 		},
 		ActivateAgain: func(instance string) string {
-			return fmt.Sprintf("O modpack adicionou arquivos fora das pastas que o jogo já usa. Ative a instância de novo: elo instances activate %s", instance)
+			return fmt.Sprintf("O modpack trouxe arquivos novos. Para usá-los, ative a instância de novo: elo instances activate %s", instance)
 		},
 		LoaderNotInstalled: func(loader, minecraft string) string {
 			return fmt.Sprintf("O Elo não instala o loader. No seu launcher, escolha %s para o Minecraft %s.", loader, minecraft)
@@ -416,6 +419,7 @@ modificado nunca é tocado.`,
 			ExternalLink:     "link externo",
 			RealDirectory:    "pasta real",
 			Unmanaged:        "não gerenciado",
+			Rewritten:        "salvo pelo jogo",
 		},
 	},
 	Interface: InterfaceMessages{

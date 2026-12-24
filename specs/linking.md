@@ -54,6 +54,15 @@ If a game writes during the copy, the move stops and the source stays. Before ev
 plan, `SettleMove` finishes or undoes a move that was interrupted. While the copy
 has its temporary name, the source is the one that counts.
 
+### Files that the game replaces
+
+The game saves `servers.dat` by putting a new file in its place, which turns the link into
+a real file. When a path is recorded as linked, the instance has a file there (not a
+folder), and `.minecraft` has a regular file, that file belongs to the instance. The next
+activation or reset keeps the older version as `<file>.previous` and moves the new one to
+the instance. `status` calls it "saved by the game". Folders are never collected: a real
+folder in the place of a link is still refused.
+
 ### Other rules
 
 - The paths of an operation are the managed folders, the `MANAGED_PATHS` of the

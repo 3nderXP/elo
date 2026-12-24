@@ -332,15 +332,18 @@ changes. A modified file is never touched.`,
 		NotEmpty: func(instance string) string {
 			return fmt.Sprintf("Instance '%s' is not empty. A modpack may conflict with what it has; using an empty instance is recommended.", instance)
 		},
+		Extras: func(paths []string) string {
+			return "It also brings: " + strings.Join(paths, ", ") + ".\nYours are kept safe and return when you leave the instance."
+		},
 		Ignored: func(paths []string) string {
-			return fmt.Sprintf("Ignored %d overrides file(s) outside Elo-managed folders: %s", len(paths), strings.Join(paths, ", "))
+			return "Left out, because they belong to the launcher: " + strings.Join(paths, ", ")
 		},
 		ServerFilesIgnored: "Ignored server-overrides for client instance import.",
 		Installed: func(instance string) string {
 			return "Modpack installed into instance: " + instance
 		},
 		ActivateAgain: func(instance string) string {
-			return fmt.Sprintf("The modpack added files outside the folders that the game already uses. Activate the instance again: elo instances activate %s", instance)
+			return fmt.Sprintf("The modpack brought new files. To use them, activate the instance again: elo instances activate %s", instance)
 		},
 		LoaderNotInstalled: func(loader, minecraft string) string {
 			return fmt.Sprintf("Elo does not install the loader. In your launcher, choose %s for Minecraft %s.", loader, minecraft)
@@ -415,6 +418,7 @@ changes. A modified file is never touched.`,
 			ExternalLink:     "external symlink",
 			RealDirectory:    "real directory",
 			Unmanaged:        "unmanaged",
+			Rewritten:        "saved by the game",
 		},
 	},
 	Interface: InterfaceMessages{

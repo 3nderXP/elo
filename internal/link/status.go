@@ -17,6 +17,8 @@ const (
 	InstanceMismatch
 	ExternalLink
 	RealDirectory
+	// Rewritten files return to the instance the next time that Elo changes the links.
+	Rewritten
 )
 
 type Status struct {
@@ -84,6 +86,8 @@ func (l location) state(active instance.Name) State {
 		return l.ownLinkState()
 	case foreignLink:
 		return DivergentLink
+	case rewrittenFile:
+		return Rewritten
 	}
 	return MissingLink
 }

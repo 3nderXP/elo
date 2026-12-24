@@ -148,6 +148,9 @@ func (a App) showPack(installation modpack.Installation) {
 	if count := pack.OptionalFiles(); count > 0 {
 		fmt.Fprintf(a.Console.Stdout, "  %s: %d\n", text.OptionalLabel, count)
 	}
+	if extras := pack.Extras(); len(extras) > 0 {
+		a.inform(text.Extras(extras))
+	}
 }
 
 func (a App) explainPack(installation modpack.Installation) {
@@ -159,7 +162,7 @@ func (a App) explainPack(installation modpack.Installation) {
 		a.inform(text.ServerFilesIgnored)
 	}
 	a.inform(text.Installed(string(installation.Name)))
-	if found, err := a.library().Find(installation.Name); err == nil && found.Active && pack.HasExtraFiles() {
+	if found, err := a.library().Find(installation.Name); err == nil && found.Active && len(pack.Extras()) > 0 {
 		a.warn(text.ActivateAgain(string(installation.Name)))
 	}
 	if pack.Target.Loader != instance.Vanilla {

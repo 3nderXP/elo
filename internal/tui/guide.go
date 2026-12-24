@@ -152,7 +152,7 @@ func (g *guide) draw(palette theme.Palette, size image.Point) widget.Block {
 	content := widget.Stack(above, step.draw(palette, image.Pt(width, max(1, size.Y-used)), g.focused == 0), rest)
 	window := widget.Window{
 		Title:   fmt.Sprintf("%s · %d/%d", g.text.Guide.Title, g.position+1, len(g.steps)),
-		Focused: true, Controls: widget.OnlyClose,
+		Focused: true, Controls: widget.OnlyClose, Material: widget.Wood,
 		Size: widget.WindowSize(image.Pt(width, lipgloss.Height(content.Text))),
 	}
 	return window.Draw(palette, content)

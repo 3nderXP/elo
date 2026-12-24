@@ -286,7 +286,7 @@ func (g *Gallery) drawHints() string {
 }
 
 func (g *Gallery) drawToast() (widget.Block, image.Rectangle) {
-	toast := widget.Toast{Title: "elo", Heading: "Instance activated!", Message: "cool-mine is ready to play."}.Draw(g.palette(), 34)
+	toast := widget.Toast{Heading: "Instance activated!", Message: "cool-mine is ready to play."}.Draw(g.palette(), 34)
 	return toast, areaOf(toast, g.size.Sub(image.Pt(35, lipgloss.Height(toast.Text)+2)))
 }
 

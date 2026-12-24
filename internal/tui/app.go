@@ -398,7 +398,7 @@ func (a *App) receive(message tea.Msg) tea.Cmd {
 		return a.prefer(message.chosen)
 	case found:
 		if problem := a.browser.receive(message); problem != "" {
-			a.notify(&widget.Toast{Title: "elo", Heading: text.Problem, Message: problem})
+			a.notify(&widget.Toast{Heading: text.Problem, Message: problem})
 		}
 		return a.icons.requestResults(message.page.Results)
 	case progressed:
@@ -418,7 +418,7 @@ func (a *App) receive(message tea.Msg) tea.Cmd {
 	case newerFound:
 		a.newer = message.version
 		a.home.title = a.homeTitle()
-		a.notify(&widget.Toast{Title: "elo", Heading: a.options.Messages.Program.Available(string(message.version)), Message: a.options.Messages.Program.WhereToUpdate})
+		a.notify(&widget.Toast{Heading: a.options.Messages.Program.Available(string(message.version)), Message: a.options.Messages.Program.WhereToUpdate})
 	case updated:
 		a.leave = a.options.Core.Program.Restart
 		return tea.Quit
@@ -431,7 +431,7 @@ func (a *App) receive(message tea.Msg) tea.Cmd {
 	case finished:
 		a.stopWorking()
 		a.overlay = nil
-		a.notify(&widget.Toast{Title: "elo", Heading: text.Done, Message: message.notice})
+		a.notify(&widget.Toast{Heading: text.Done, Message: message.notice})
 		a.created = message.created
 		return tea.Batch(a.load(), a.icons.requestKeys(message.installed))
 	case failed:
@@ -464,7 +464,7 @@ func (a *App) showProblem(failure failed) {
 	isMore := func(problem error) bool { return !errors.Is(problem, context.Canceled) }
 	if !slices.ContainsFunc(separated, isMore) {
 		text := a.options.Messages
-		a.notify(&widget.Toast{Title: "elo", Heading: text.Interface.Cancelled, Message: text.Errors.Interrupted})
+		a.notify(&widget.Toast{Heading: text.Interface.Cancelled, Message: text.Errors.Interrupted})
 		return
 	}
 	var problems []string

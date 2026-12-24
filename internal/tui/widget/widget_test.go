@@ -76,6 +76,23 @@ func TestTargetsFollowTheirContentIntoTheWindow(t *testing.T) {
 	t.Error("the button was not drawn")
 }
 
+func TestCornersAreNeverCut(t *testing.T) {
+	low := frame{palette: palette, focused: true, width: 40, height: 10}.bottom()
+	corner := frame{palette: palette, focused: true}.corner(lowCarving[0], lowCarving[1])
+	if !strings.HasPrefix(low.Text, corner) || !strings.HasSuffix(low.Text, corner) {
+		t.Error("a frame with one row below does not have whole corners")
+	}
+}
+
+func TestNoticesAndDialogsFillTheirWidth(t *testing.T) {
+	for width := 20; width < 50; width += 7 {
+		notice := Toast{Heading: "Done!", Message: "Your choices were saved."}.Draw(palette, width)
+		requireSize(t, notice, image.Pt(width, lipgloss.Height(notice.Text)))
+		dialog := Dialog{Title: "elo", Message: "Continue?"}.Draw(palette, image.Pt(width, 20))
+		requireSize(t, dialog, image.Pt(width, lipgloss.Height(dialog.Text)))
+	}
+}
+
 func TestFocusIsVisibleWithoutColors(t *testing.T) {
 	idle := plain(Button{Label: "Play"}.Draw(palette))
 	focused := plain(Button{Label: "Play", Focused: true}.Draw(palette))

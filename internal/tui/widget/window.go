@@ -2,6 +2,7 @@ package widget
 
 import (
 	"image"
+	"image/color"
 	"strings"
 
 	"charm.land/lipgloss/v2"
@@ -34,6 +35,7 @@ type Window struct {
 	Focused  bool
 	Controls Controls
 	HasTip   bool
+	Material Material
 }
 
 // Controls are the buttons on the right of the title bar.
@@ -52,10 +54,10 @@ func WindowSize(content image.Point) image.Point {
 	return size
 }
 
-// drawAround draws a fixed window as tall as its content, which learns the width
+// drawAround draws a dialog as tall as its content, which learns the width
 // it has.
 func drawAround(palette theme.Palette, title string, width int, draw func(width int) Block) Block {
-	window := Window{Title: title, Size: image.Pt(width, 0), Focused: true, Controls: OnlyClose}
+	window := Window{Title: title, Size: image.Pt(width, 0), Focused: true, Controls: OnlyClose, Material: Wood}
 	space := window.ContentSize().X
 	content := draw(space)
 	window.Size = WindowSize(image.Pt(space, lipgloss.Height(content.Text)))
@@ -69,8 +71,8 @@ func (w Window) ContentSize() image.Point {
 }
 
 func (w Window) Draw(palette theme.Palette, content Block) Block {
-	frame := frame{palette: palette, focused: w.Focused, width: w.Size.X, height: w.Size.Y}
-	return Stack(frame.top(), w.drawBar(palette, frame), w.drawBody(palette, frame, content), frame.bottom())
+	frame := frame{palette: palette, material: w.Material, focused: w.Focused, width: w.Size.X, height: w.Size.Y}
+	return Stack(frame.top(), w.drawBar(palette, frame), frame.body(content, w.ContentSize().Y), frame.bottom())
 }
 
 func (w Window) drawBar(palette theme.Palette, frame frame) Block {
@@ -78,7 +80,7 @@ func (w Window) drawBar(palette theme.Palette, frame frame) Block {
 	left, right := frame.besideTitle()
 	titleWidth := w.Size.X - lipgloss.Width(left.Text) - lipgloss.Width(right.Text) - lipgloss.Width(controls.Text) - padding
 	title := " ◇ " + w.Title
-	style := lipgloss.NewStyle().Foreground(palette.Text).Background(palette.Stone)
+	style := lipgloss.NewStyle().Foreground(palette.Text).Background(frame.face())
 	if w.Focused {
 		title = " ◆ " + w.Title
 		style = style.Bold(true)
@@ -95,43 +97,31 @@ func (w Window) drawBar(palette theme.Palette, frame frame) Block {
 	)
 }
 
-func (w Window) drawControls(palette theme.Palette) Block {
-	control := func(id, symbol string, style lipgloss.Style) Block {
-		return Block{
-			Text:    style.Foreground(palette.Ink).Bold(true).Render(" " + symbol + " "),
-			Targets: []Target{{ID: id, Area: image.Rect(0, 0, controlWidth, 1)}},
-		}
+func drawControl(palette theme.Palette, id, symbol string, face color.Color) Block {
+	style := lipgloss.NewStyle().Foreground(palette.Ink).Background(face).Bold(true)
+	return Block{
+		Text:    style.Render(" " + symbol + " "),
+		Targets: []Target{{ID: id, Area: image.Rect(0, 0, controlWidth, 1)}},
 	}
+}
+
+func (w Window) drawControls(palette theme.Palette) Block {
+	control := func(id, symbol string, face color.Color) Block { return drawControl(palette, id, symbol, face) }
 	tip := Text("")
 	if w.HasTip {
-		tip = control(TipButton, "i", lipgloss.NewStyle().Background(palette.Structure))
+		tip = control(TipButton, "i", palette.Structure)
 	}
 	if w.Controls == NoControls {
 		return tip
 	}
-	closing := control(CloseButton, "x", lipgloss.NewStyle().Background(palette.Controls.Close))
+	closing := control(CloseButton, "x", palette.Controls.Close)
 	if w.Controls == OnlyClose {
 		return Row(0, tip, closing)
 	}
 	return Row(0,
 		tip,
-		control(MinimizeButton, "-", lipgloss.NewStyle().Background(palette.Controls.Minimize)),
-		control(MaximizeButton, "+", lipgloss.NewStyle().Background(palette.Controls.Maximize)),
+		control(MinimizeButton, "-", palette.Controls.Minimize),
+		control(MaximizeButton, "+", palette.Controls.Maximize),
 		closing,
-	)
-}
-
-func (w Window) drawBody(palette theme.Palette, frame frame, content Block) Block {
-	size := w.ContentSize()
-	inside := image.Pt(max(0, w.Size.X-2*frameWidth), size.Y)
-	padded := indent(content.Text, padding)
-	left, right := frame.sides(size.Y)
-	return Row(0,
-		left,
-		Block{
-			Text:    paint(padded, inside, palette.Text, palette.Panel),
-			Targets: content.targetsMovedBy(image.Pt(padding, 0)),
-		},
-		right,
 	)
 }

@@ -1,6 +1,7 @@
 package widget
 
 import (
+	"image"
 	"image/color"
 	"strings"
 
@@ -9,8 +10,17 @@ import (
 	"github.com/3nderXP/elo/internal/tui/theme"
 )
 
-// The frame follows assets/branding/banner-frame.png: thin stone, with an outline, held by
-// blocks of wood that are larger than it.
+// Material tells what a frame is made of, so each kind of window is recognized at once.
+type Material int
+
+const (
+	// Banner follows assets/branding/banner-frame.png: thin stone, with an outline, held by
+	// blocks of wood that are larger than it.
+	Banner Material = iota
+	Wood            // dialogs
+	Stone           // notices
+)
+
 const (
 	cornerWidth  = 4
 	cornerHeight = 2
@@ -31,11 +41,15 @@ var carving = [cornerWidth]string{
 	"WWWD",
 }
 
+// lowCarving is a whole corner where there is only one row for it.
+var lowCarving = [2]string{"LLLW", "WWWD"}
+
 type frame struct {
-	palette theme.Palette
-	focused bool
-	width   int
-	height  int
+	palette  theme.Palette
+	material Material
+	focused  bool
+	width    int
+	height   int
 }
 
 // bottomOf returns the rows of the frame below the content of a window.
@@ -46,13 +60,25 @@ func bottomOf(height int) int {
 	return cornerHeight
 }
 
-func (f frame) hasCorners() bool { return f.width >= wideFrame }
+func (f frame) hasCorners() bool { return f.material == Banner && f.width >= wideFrame }
 
-func (f frame) stone() color.Color {
-	if f.focused {
+// lit is the color of the side that gets the light.
+func (f frame) lit() color.Color {
+	switch {
+	case f.material == Wood:
+		return f.wood('L')
+	case f.focused:
 		return f.palette.StoneLit
 	}
 	return f.palette.StoneDark
+}
+
+// face is the color of the front, where the title is.
+func (f frame) face() color.Color {
+	if f.material == Wood {
+		return f.palette.WoodDark
+	}
+	return f.palette.Stone
 }
 
 func (f frame) wood(tone byte) color.Color {
@@ -63,39 +89,48 @@ func (f frame) wood(tone byte) color.Color {
 	return tones[tone]
 }
 
-// corner draws one row of a block of wood.
-func (f frame) corner(row int) string {
+// corner draws one row of a block of wood, which has two halves.
+func (f frame) corner(upper, lower string) string {
 	var drawn strings.Builder
-	upper, lower := carving[2*row], carving[2*row+1]
 	for i := range cornerWidth {
 		drawn.WriteString(lipgloss.NewStyle().Foreground(f.wood(upper[i])).Background(f.wood(lower[i])).Render("▀"))
 	}
 	return drawn.String()
 }
 
-// edge fills a row between two corners with half stone and half of another color.
-func (f frame) edge(row int, half string, stone, other color.Color) string {
-	style := lipgloss.NewStyle().Foreground(stone).Background(other)
-	if !f.hasCorners() {
-		return style.Render(strings.Repeat(half, max(0, f.width)))
+// edge puts something between two corners, or between the ends of the outline.
+func (f frame) edge(corner, leftEnd, rightEnd string, between func(width int) string) Block {
+	if f.hasCorners() {
+		return Text(corner + between(f.width-2*cornerWidth) + corner)
 	}
-	return f.corner(row) + style.Render(strings.Repeat(half, f.width-2*cornerWidth)) + f.corner(row)
+	end := lipgloss.NewStyle().Foreground(f.lit()).Background(f.palette.Ink)
+	return Text(end.Render(leftEnd) + between(max(0, f.width-2*frameWidth)) + end.Render(rightEnd))
 }
 
-func (f frame) top() Block { return Text(f.edge(0, "▄", f.stone(), f.palette.Ink)) }
+// halves fills a row with two colors, one above the other.
+func halves(upper, lower color.Color) func(width int) string {
+	style := lipgloss.NewStyle().Foreground(upper).Background(lower)
+	return func(width int) string { return style.Render(strings.Repeat("▀", width)) }
+}
+
+func (f frame) top() Block {
+	return f.edge(f.corner(carving[0], carving[1]), "▗", "▖", halves(f.palette.Ink, f.lit()))
+}
 
 func (f frame) bottom() Block {
-	last := cornerHeight - 1
-	outline := f.edge(last, "▀", f.stone(), f.palette.Ink)
+	outline := halves(f.lit(), f.palette.Ink)
 	if bottomOf(f.height) == 1 {
-		return Text(outline)
+		return f.edge(f.corner(lowCarving[0], lowCarving[1]), "▝", "▘", outline)
 	}
-	return Text(f.edge(0, "▄", f.palette.Stone, f.stone()) + "\n" + outline)
+	return Stack(
+		f.edge(f.corner(carving[0], carving[1]), "▐", "▌", halves(f.lit(), f.face())),
+		f.edge(f.corner(carving[2], carving[3]), "▝", "▘", outline),
+	)
 }
 
 // sides are thinner than the corners, so the wood stands out.
 func (f frame) sides(height int) (left, right Block) {
-	style := lipgloss.NewStyle().Foreground(f.stone()).Background(f.palette.Ink)
+	style := lipgloss.NewStyle().Foreground(f.lit()).Background(f.palette.Ink)
 	column := func(half string) Block {
 		return Text(style.Render(strings.TrimSuffix(strings.Repeat(half+"\n", height), "\n")))
 	}
@@ -107,5 +142,20 @@ func (f frame) besideTitle() (left, right Block) {
 	if !f.hasCorners() {
 		return f.sides(1)
 	}
-	return Text(f.corner(1)), Text(f.corner(1))
+	corner := Text(f.corner(carving[2], carving[3]))
+	return corner, corner
+}
+
+// body puts the content between the sides.
+func (f frame) body(content Block, height int) Block {
+	left, right := f.sides(height)
+	inside := image.Pt(max(0, f.width-2*frameWidth), height)
+	return Row(0,
+		left,
+		Block{
+			Text:    paint(indent(content.Text, padding), inside, f.palette.Text, f.palette.Panel),
+			Targets: content.targetsMovedBy(image.Pt(padding, 0)),
+		},
+		right,
+	)
 }

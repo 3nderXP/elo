@@ -5,6 +5,7 @@ import (
 	"image/color"
 	"maps"
 	"slices"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/colorprofile"
@@ -46,8 +47,16 @@ type icons struct {
 	hasColor bool
 	pictures map[addon.Key]image.Image
 	asked    map[addon.Key]bool
+	// chosen has the images of the user, which win over the others.
+	chosen map[instance.Name]chosenIcon
 	// drawn keeps the text, because drawing is slow compared to the rest of a window.
 	drawn map[drawing]string
+}
+
+// chosenIcon has no picture while it is being read.
+type chosenIcon struct {
+	at      time.Time
+	picture image.Image
 }
 
 type drawing struct {
@@ -59,7 +68,7 @@ type drawing struct {
 func newIcons(run operations, isOn bool) *icons {
 	return &icons{
 		run: run, isOn: isOn, hasColor: true,
-		pictures: map[addon.Key]image.Image{}, asked: map[addon.Key]bool{}, drawn: map[drawing]string{},
+		pictures: map[addon.Key]image.Image{}, asked: map[addon.Key]bool{}, chosen: map[instance.Name]chosenIcon{}, drawn: map[drawing]string{},
 	}
 }
 
@@ -143,7 +152,37 @@ func (i *icons) requestInstalled(data loaded) tea.Cmd {
 	for _, installed := range data.opened.addons {
 		wanted = append(wanted, icon.Wanted{Key: installed.Key})
 	}
-	return i.request(wanted...)
+	return tea.Batch(i.request(wanted...), i.requestChosen(data.instances))
+}
+
+// requestChosen reads only the images that changed since the last time.
+func (i *icons) requestChosen(instances []listedInstance) tea.Cmd {
+	if !i.areShown() {
+		return nil
+	}
+	var reading []tea.Cmd
+	for _, listed := range instances {
+		last := i.chosen[listed.Name]
+		if last.at.Equal(listed.iconChosenAt) {
+			continue
+		}
+		i.replaceChosen(listed.Name, chosenIcon{at: listed.iconChosenAt})
+		if !listed.iconChosenAt.IsZero() {
+			reading = append(reading, i.run.readPortrait(listed.Name, listed.iconChosenAt))
+		}
+	}
+	return tea.Batch(reading...)
+}
+
+func (i *icons) receiveChosen(read portraitRead) {
+	if i.chosen[read.instance].at.Equal(read.chosen.at) {
+		i.replaceChosen(read.instance, read.chosen)
+	}
+}
+
+func (i *icons) replaceChosen(name instance.Name, chosen chosenIcon) {
+	i.chosen[name] = chosen
+	maps.DeleteFunc(i.drawn, func(drawn drawing, _ string) bool { return drawn.portrait.instance == name })
 }
 
 func (i *icons) requestResults(results []addon.Result) tea.Cmd {
@@ -187,6 +226,9 @@ func (i *icons) draw(palette theme.Palette, subject portrait, size image.Point) 
 }
 
 func (i *icons) pictureOf(subject portrait) image.Image {
+	if chosen := i.chosen[subject.instance].picture; chosen != nil {
+		return chosen
+	}
 	if arrived := i.pictures[subject.key]; arrived != nil {
 		return arrived
 	}

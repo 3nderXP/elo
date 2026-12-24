@@ -8,6 +8,8 @@ import (
 	"image/color"
 	"image/draw"
 	"image/png"
+	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
 	"testing"
@@ -149,6 +151,27 @@ func TestInstanceHasTheIconOfItsModpack(t *testing.T) {
 	}
 	u.press("enter")
 	u.requireIcon(true)
+}
+
+func TestUserChoosesTheIconOfAnInstance(t *testing.T) {
+	u := newUserWithIcons(t)
+	painting := filepath.Join(t.TempDir(), "my painting.png")
+	if err := os.WriteFile(painting, []byte(u.shop.contents["icon:sodium"]), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	u.openInstance()
+	u.requireIcon(false)
+	u.clickOn("Change icon")
+	u.send(tea.PasteMsg{Content: "'" + painting + "'"})
+	u.press("enter", "enter")
+	u.requireSees("'pack' has a new icon.")
+	u.requireIcon(true)
+
+	u.clickOn("Change icon")
+	u.requireSees("Choose another image")
+	u.clickOn("Use the default icon")
+	u.requireSees("'pack' has the default icon again.")
+	u.requireIcon(false)
 }
 
 func BenchmarkDrawIcons(b *testing.B) {

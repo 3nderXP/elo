@@ -81,6 +81,12 @@ func newPackFileForm(text i18n.Messages, run operations, target instance.Name) *
 	}, newTextField(description{text.Interface.NameField, text.Tips.Name}, ""), path)
 }
 
+func newIconForm(text i18n.Messages, run operations, name instance.Name) *form {
+	return newForm(text.Workshop.ChangeIcon, text.Interface.Save, text.Interface.Cancel, func(values []string) tea.Cmd {
+		return run.chooseIcon(name, typedPath(values[0]))
+	}, newTextField(description{text.Workshop.ImageField, text.Tips.ImageFile}, ""))
+}
+
 // typedPath accepts what a terminal writes when a file is dropped on it.
 func typedPath(text string) string {
 	path := strings.Trim(strings.TrimSpace(text), `'"`)

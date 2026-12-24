@@ -1,6 +1,9 @@
 package cli
 
 import (
+	"errors"
+	"image"
+	"image/png"
 	"os"
 	"path/filepath"
 	"strings"
@@ -112,5 +115,33 @@ func TestUnknownInstancesCommand(t *testing.T) {
 	}
 	if got != want {
 		t.Errorf("got %+v, want %+v", got, want)
+	}
+}
+
+func TestInstanceIcon(t *testing.T) {
+	s := newSession(t)
+	s.mustRun(t, "instances", "create", "alpha")
+	painting := filepath.Join(t.TempDir(), "painting.png")
+	file, err := os.Create(painting)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := errors.Join(png.Encode(file, image.NewGray(image.Rect(0, 0, 16, 16))), file.Close()); err != nil {
+		t.Fatal(err)
+	}
+	if got := s.mustRun(t, "instances", "icon", "alpha", painting); got != "info: 'alpha' has a new icon.\n" {
+		t.Errorf("got %q", got)
+	}
+	if _, err := os.Stat(s.home.InstanceIcon("alpha")); err != nil {
+		t.Error(err)
+	}
+	if got := s.mustRun(t, "instances", "icon", "alpha", "--remove"); got != "info: 'alpha' has the default icon again.\n" {
+		t.Errorf("got %q", got)
+	}
+	if got := s.run("instances", "icon", "alpha"); got.code != exitFailure || !strings.Contains(got.stderr, "<image>") {
+		t.Errorf("without an image: %+v", got)
+	}
+	if got := s.run("instances", "icon", "alpha", "--remove", painting); got.code != exitFailure {
+		t.Errorf("with an image to remove: %+v", got)
 	}
 }

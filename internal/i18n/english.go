@@ -41,6 +41,11 @@ Elo records the version and the loader, but does not install them.`,
 			Summary: "List existing instances",
 			Details: "List every instance with its version, loader, and active status.",
 		},
+		InstanceIcon: CommandHelp{
+			Summary: "Choose the image of an instance",
+			Details: `Use an image from the computer as the icon of an instance. Elo keeps a copy, so the
+original file can be moved or deleted. PNG, JPEG, WebP, and GIF are accepted.`,
+		},
 		RemoveInstance: CommandHelp{
 			Summary: "Permanently remove an instance",
 			Details: `Permanently remove an instance and its contents, including its worlds.
@@ -164,6 +169,7 @@ changes. A modified file is never touched.`,
 		DryRun:             "Show the plan without changing anything",
 		File:               "relative `path` of the file, such as mods/example.jar",
 		RemoveOrphans:      "Also remove dependencies that nothing needs anymore",
+		RemoveIcon:         "Go back to the default icon",
 		Force:              "Remove it even though other addons require it",
 		Migrate:            "Replace the addons by the ones for the new version",
 		RemoveIncompatible: "With --migrate, also move incompatible addons to the backup",
@@ -197,6 +203,12 @@ changes. A modified file is never touched.`,
 		},
 		Removed: func(name string) string {
 			return "Instance removed: " + name
+		},
+		IconChosen: func(name string) string {
+			return "'" + name + "' has a new icon."
+		},
+		IconRemoved: func(name string) string {
+			return "'" + name + "' has the default icon again."
 		},
 		ConfirmRemoval: func(name string) string {
 			return fmt.Sprintf("Permanently remove instance '%s'?", name)
@@ -520,6 +532,8 @@ Double click opens an item.`,
 		AddModpackFile: "Adds what a .mrpack file has to this instance. Both must have the same version and mod loader.",
 		ChangeVersion:  "Takes the instance to another Minecraft version, and updates the addons too if you want.\n\nElo does not install Minecraft: choose the same version in your launcher.",
 		CleanUp:        "Some mods bring others that they need. This removes the ones that nothing uses anymore. What you installed stays.",
+		ChangeIcon:     "Uses an image of yours as the icon of the instance. Elo keeps a copy, so you can delete the original.",
+		ImageFile:      "PNG, JPEG, or WebP. You can drag the file to the terminal.",
 		AddonStates:    "Managed: installed by Elo, which knows the version and what it needs.\n\nExternal: you put the file there. Choose Manage and Elo takes care of it, without moving it.\n\nModified: the file changed after it was installed.\n\nMissing: the file is gone, but can be downloaded again.",
 		Search:         "Type a name and press enter. With nothing typed, you see the most popular.",
 		Kind:           "Mods change the game and need a loader.\n\nResource packs change textures and sounds.\n\nShaders change light and shadows.\n\nModpacks bring everything together, already configured.",
@@ -573,6 +587,10 @@ Double click opens an item.`,
 		AddModpackFile: "Add .mrpack file",
 		ChangeVersion:  "Change version",
 		CleanUp:        "Remove unused addons",
+		ChangeIcon:     "Change icon",
+		AnotherImage:   "Choose another image",
+		DefaultIcon:    "Use the default icon",
+		ImageField:     "Path of the image",
 		Adopt:          "Manage",
 		DownloadAgain:  "Download again",
 		Continue:       "Continue",
@@ -766,6 +784,15 @@ Double click opens an item.`,
 		AddonOrFile:   "Provide either <id-or-slug> or --file, and not both.",
 		Interrupted:   "Interrupted. Nothing was changed.",
 
+		FileNotFound: func(path string) string {
+			return "File not found: " + path
+		},
+		NotAnImage: func(path string) string {
+			return "Elo cannot read this image. Use a PNG, JPEG, or WebP file: " + path
+		},
+		ImageTooLarge: func(path string, side int) string {
+			return fmt.Sprintf("The image is too large. The limit is %d pixels on each side and 32 MiB: %s", side, path)
+		},
 		InvalidModpack: func(path string) string {
 			return "Not a valid .mrpack file: " + path
 		},

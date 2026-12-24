@@ -30,7 +30,15 @@ type brokenImageError struct{ cause any }
 func (e brokenImageError) Error() string { return fmt.Sprintf("broken image: %v", e.cause) }
 
 // Decode reads a PNG, JPEG, GIF, or WebP image and reduces it to a small square.
-func Decode(content []byte) (picture image.Image, err error) {
+func Decode(content []byte) (image.Image, error) {
+	decoded, err := decode(content, largestSide)
+	if err != nil {
+		return nil, err
+	}
+	return square(shrink(decoded, pictureSide)), nil
+}
+
+func decode(content []byte, largestSide int) (picture image.Image, err error) {
 	// The images come from strangers, and a decoder that panics must not end Elo.
 	defer func() {
 		if cause := recover(); cause != nil {
@@ -45,21 +53,29 @@ func Decode(content []byte) (picture image.Image, err error) {
 	if min(size.X, size.Y) < 1 || max(size.X, size.Y) > largestSide {
 		return nil, unsupportedSizeError{size: size}
 	}
-	decoded, _, err := image.Decode(bytes.NewReader(content))
-	if err != nil {
-		return nil, err
-	}
-	return reduce(decoded), nil
+	picture, _, err = image.Decode(bytes.NewReader(content))
+	return picture, err
 }
 
-// reduce keeps the proportions, with empty margins around what is not square.
-func reduce(source image.Image) image.Image {
+// shrink makes the longest side this long, and keeps the proportions. A smaller image
+// stays as it is.
+func shrink(source image.Image, side int) image.Image {
 	size := source.Bounds().Size()
 	longest := max(size.X, size.Y)
-	width, height := max(1, size.X*pictureSide/longest), max(1, size.Y*pictureSide/longest)
-	corner := image.Pt((pictureSide-width)/2, (pictureSide-height)/2)
-	reduced := image.NewRGBA(image.Rect(0, 0, pictureSide, pictureSide))
-	area := image.Rectangle{Min: corner, Max: corner.Add(image.Pt(width, height))}
-	scaling.CatmullRom.Scale(reduced, area, source, source.Bounds(), draw.Src, nil)
+	if longest <= side {
+		return source
+	}
+	reduced := image.NewRGBA(image.Rect(0, 0, max(1, size.X*side/longest), max(1, size.Y*side/longest)))
+	scaling.CatmullRom.Scale(reduced, reduced.Bounds(), source, source.Bounds(), draw.Src, nil)
 	return reduced
+}
+
+// square puts empty margins around what is not square.
+func square(source image.Image) image.Image {
+	bounds := source.Bounds()
+	side := max(bounds.Dx(), bounds.Dy())
+	corner := image.Pt((side-bounds.Dx())/2, (side-bounds.Dy())/2)
+	squared := image.NewRGBA(image.Rect(0, 0, side, side))
+	draw.Draw(squared, image.Rectangle{Min: corner, Max: corner.Add(bounds.Size())}, source, bounds.Min, draw.Src)
+	return squared
 }

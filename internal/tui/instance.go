@@ -121,9 +121,26 @@ func (p *instancePanel) actionsOfInstance() []action {
 		{repeatSymbol, text.Workshop.ChangeVersion, tips.ChangeVersion, func() response {
 			return response{overlay: newVersionForm(text, p.run, p.opened.Instance)}
 		}},
+		{pictureSymbol, text.Workshop.ChangeIcon, tips.ChangeIcon, p.changeIcon},
 		{cleanSymbol, text.Workshop.CleanUp, tips.CleanUp, operation(p.run.cleanUp(name))},
 		{closeSymbol, text.Interface.RemoveInstance, tips.RemoveInstance, operation(p.run.remove(name))},
 	}
+}
+
+// changeIcon asks what to do only when there is something to undo.
+func (p *instancePanel) changeIcon() response {
+	text, name := p.text, p.opened.Name
+	another := response{overlay: newIconForm(text, p.run, name)}
+	if p.opened.iconChosenAt.IsZero() {
+		return another
+	}
+	options := []string{text.Workshop.AnotherImage, text.Workshop.DefaultIcon}
+	return response{overlay: newPicker(text.Workshop.ChangeIcon, options, 0, func(position int) response {
+		if position == 0 {
+			return another
+		}
+		return response{operation: p.run.removeIcon(name)}
+	})}
 }
 
 func (p *instancePanel) selected() (addon.Installed, bool) {

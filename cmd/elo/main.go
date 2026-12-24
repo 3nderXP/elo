@@ -38,12 +38,13 @@ func main() {
 	providers := addon.Providers{modrinth.Name: client}
 	addons := addon.NewManager(home, library, providers, platform.Files{}, time.Now)
 	core := tui.Core{
-		Home:     home,
-		Library:  library,
-		Links:    link.NewManager(home, library, platform.Files{}),
-		Addons:   addons,
-		Modpacks: modpack.NewManager(home, library, addons, client, platform.Files{}),
-		Icons:    icon.NewCache(home, icon.Catalogs{modrinth.Name: client}, time.Now),
+		Home:      home,
+		Library:   library,
+		Links:     link.NewManager(home, library, platform.Files{}),
+		Addons:    addons,
+		Modpacks:  modpack.NewManager(home, library, addons, client, platform.Files{}),
+		Icons:     icon.NewCache(home, icon.Catalogs{modrinth.Name: client}, time.Now),
+		Portraits: icon.NewPortraits(home, library, platform.Files{}),
 	}
 	app := cli.App{
 		Version:     version,

@@ -37,6 +37,10 @@ removed with the instance, and is never authoritative for destructive operations
 Bash version keeps its own `<addon-key-hash>.conf` files in the same directory; both
 can be deleted at any time.
 
+`instances/<name>/icon.png` is the image that the user chose for the instance, at most
+512 pixels wide and tall, so that a graphical interface can show it sharp. It wins over
+the icon of the modpack. A modpack cannot bring this file.
+
 `cache/icons/` has the original image of each project, so that every interface can show
 it in its own way. An empty file means that the project has no icon. Icons older than
 30 days are downloaded again when they are needed, and the oldest are deleted when the

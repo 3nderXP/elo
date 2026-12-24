@@ -120,6 +120,22 @@ funcionar.`,
 			Summary: "Trocar o provedor preferido",
 			Details: `Troca o provedor preferido.`,
 		},
+		ImportInstance: CommandHelp{
+			Summary: "Criar uma instância a partir de um modpack",
+			Details: `Cria uma instância a partir de um modpack do Modrinth: um arquivo .mrpack local ou um
+projeto que o Elo baixa. Tudo é conferido antes de a instância aparecer.
+
+O Elo registra o loader do modpack, mas não o instala.`,
+		},
+		ChangeVersion: CommandHelp{
+			Summary: "Trocar a versão do Minecraft de uma instância",
+			Details: `Troca a versão do Minecraft de uma instância. Antes, o Elo mostra o que a troca
+significa para cada addon.
+
+Com --migrate, os addons são trocados pelos da nova versão, e os arquivos antigos ficam
+em um backup dentro da instância. Sem ele, só a versão registrada muda. Um arquivo
+modificado nunca é tocado.`,
+		},
 	},
 	Help: HelpMessages{
 		Usage:       "Uso:",
@@ -133,23 +149,25 @@ funcionar.`,
 		},
 	},
 	Flags: FlagMessages{
-		Help:             "Mostra a ajuda",
-		Version:          "Mostra a versão instalada do Elo",
-		Yes:              "Confirma sem perguntar",
-		MinecraftPath:    "`caminho` da pasta .minecraft (obrigatório)",
-		MinecraftVersion: "`versão` do Minecraft",
-		Loader:           "`loader` de mods, como fabric ou neoforge",
-		Mode:             "o que fazer com as pastas que já existem: backup ou replace",
-		ResetFirst:       "Antes de remover, devolve as pastas originais se a instância estiver ativa",
-		AddonType:        "`tipo` do addon: mod, modpack, resourcepack ou shader",
-		Instance:         "`nome` da instância",
-		Provider:         "`provedor` do addon",
-		Limit:            "`quantidade` de resultados, de 1 a 100",
-		Platform:         "`plataforma` do shader: iris ou optifine",
-		DryRun:           "Mostrar o plano sem mudar nada",
-		File:             "`caminho` relativo do arquivo, como mods/exemplo.jar",
-		RemoveOrphans:    "Remover também dependências de que nada mais precisa",
-		Force:            "Remover mesmo que outros addons precisem dele",
+		Help:               "Mostra a ajuda",
+		Version:            "Mostra a versão instalada do Elo",
+		Yes:                "Confirma sem perguntar",
+		MinecraftPath:      "`caminho` da pasta .minecraft (obrigatório)",
+		MinecraftVersion:   "`versão` do Minecraft",
+		Loader:             "`loader` de mods, como fabric ou neoforge",
+		Mode:               "o que fazer com as pastas que já existem: backup ou replace",
+		ResetFirst:         "Antes de remover, devolve as pastas originais se a instância estiver ativa",
+		AddonType:          "`tipo` do addon: mod, modpack, resourcepack ou shader",
+		Instance:           "`nome` da instância",
+		Provider:           "`provedor` do addon",
+		Limit:              "`quantidade` de resultados, de 1 a 100",
+		Platform:           "`plataforma` do shader: iris ou optifine",
+		DryRun:             "Mostrar o plano sem mudar nada",
+		File:               "`caminho` relativo do arquivo, como mods/exemplo.jar",
+		RemoveOrphans:      "Remover também dependências de que nada mais precisa",
+		Force:              "Remover mesmo que outros addons precisem dele",
+		Migrate:            "Trocar os addons pelos da nova versão",
+		RemoveIncompatible: "Com --migrate, mover também os addons incompatíveis para o backup",
 	},
 	Prefixes: PrefixMessages{
 		Info:    "info:",
@@ -242,7 +260,7 @@ funcionar.`,
 			return fmt.Sprintf("Instalar '%s' e as dependências obrigatórias em '%s'?", addon, instance)
 		},
 		InstallCancelled: "Instalação cancelada.",
-		Downloading: func(name string, number, total int) string {
+		Downloading: func(name string, number, total, _ int) string {
 			return fmt.Sprintf("Baixando %d de %d: %s", number, total, name)
 		},
 		Reused: func(file string) string {
@@ -293,6 +311,85 @@ funcionar.`,
 			return fmt.Sprintf("Usar '%s' como provedor preferido?", provider)
 		},
 		ProviderCancelled: "Troca de provedor cancelada.",
+	},
+	Modpacks: ModpackMessages{
+		Plan:           "Plano de instalação do modpack:",
+		PackLabel:      "Modpack",
+		InstanceLabel:  "Instância",
+		MinecraftLabel: "Minecraft",
+		LoaderLabel:    "Loader",
+		DownloadsLabel: "Arquivos para baixar",
+		OptionalLabel:  "Arquivos opcionais incluídos",
+
+		Fetching: func(name string) string {
+			return "Baixando modpack: " + name
+		},
+		Confirm: func(instance string) string {
+			return fmt.Sprintf("Instalar este modpack na instância '%s'?", instance)
+		},
+		Progress: func(name string, number, total, percent int) string {
+			return fmt.Sprintf("Progresso do modpack: %d/%d (%d%%): %s", number, total, percent, name)
+		},
+		NotEmpty: func(instance string) string {
+			return fmt.Sprintf("A instância '%s' não está vazia. Um modpack pode conflitar com o que ela tem; o recomendado é usar uma instância vazia.", instance)
+		},
+		Ignored: func(paths []string) string {
+			return fmt.Sprintf("Arquivos ignorados por estarem fora das pastas gerenciadas pelo Elo (%d): %s", len(paths), strings.Join(paths, ", "))
+		},
+		ServerFilesIgnored: "Os arquivos do modpack para servidores foram ignorados.",
+		Installed: func(instance string) string {
+			return "Modpack instalado na instância: " + instance
+		},
+		ActivateAgain: func(instance string) string {
+			return fmt.Sprintf("O modpack adicionou arquivos fora das pastas que o jogo já usa. Ative a instância de novo: elo instances activate %s", instance)
+		},
+		LoaderNotInstalled: func(loader, minecraft string) string {
+			return fmt.Sprintf("O Elo não instala o loader. No seu launcher, escolha %s para o Minecraft %s.", loader, minecraft)
+		},
+	},
+	Migration: MigrationMessages{
+		Upgrade:   "mais nova",
+		Downgrade: "mais antiga",
+		Change:    "diferente",
+
+		Update:      "atualizar",
+		Restore:     "restaurar",
+		Keep:        "manter",
+		Unavailable: "indisponível",
+		Blocked:     "bloqueado",
+		Unmanaged:   "sem provedor",
+		Modified:    "modificado",
+		Collision:   "conflito",
+		External:    "externo",
+
+		StateColumn:   "ESTADO",
+		CurrentColumn: "ATUAL",
+		TargetColumn:  "NOVA",
+		Analysis:      "O que muda em cada addon:",
+
+		AlreadyThere: func(version string) string {
+			return "A instância já usa o Minecraft " + version + "."
+		},
+		Warning: func(relation, from, to string) string {
+			return fmt.Sprintf("Versão %s do Minecraft: %s -> %s. Os addons atuais podem ser incompatíveis e impedir o jogo de abrir ou estragar mundos.", relation, from, to)
+		},
+		ConfirmChange: func(instance, version string) string {
+			return fmt.Sprintf("Mudar '%s' para o Minecraft %s sem migrar os addons?", instance, version)
+		},
+		ChangeCancelled: "Troca de versão cancelada.",
+		OnlyVersionChanged: func(version string) string {
+			return "Versão alterada para " + version + "; os arquivos dos addons continuam os mesmos."
+		},
+		ConfirmMigration: func(instance, version string) string {
+			return fmt.Sprintf("Migrar os addons compatíveis e mudar '%s' para o Minecraft %s?", instance, version)
+		},
+		ConfirmMigrationAndRemoval: func(instance, version string) string {
+			return fmt.Sprintf("Migrar os addons compatíveis, remover os indisponíveis, sem provedor e bloqueados, e mudar '%s' para o Minecraft %s?", instance, version)
+		},
+		MigrationCancelled: "Migração cancelada.",
+		Migrated: func(version, backup string) string {
+			return fmt.Sprintf("Versão da instância alterada para %s. Backup da migração: %s", version, backup)
+		},
 	},
 	Status: StatusMessages{
 		Minecraft: func(path string) string {
@@ -426,7 +523,8 @@ a janela e as bordas para redimensionar.`,
 		DirectoryNotFound: func(path string) string {
 			return "Pasta não encontrada: " + path
 		},
-		InvalidInstanceName: "Nome de instância inválido: use apenas letras sem acento, números, '_' e '-'.",
+		InvalidMinecraftVersion: "Versão do Minecraft inválida. Use uma como 1.21.4.",
+		InvalidInstanceName:     "Nome de instância inválido: use apenas letras sem acento, números, '_' e '-'.",
 		InstanceExists: func(name string) string {
 			return fmt.Sprintf("A instância '%s' já existe.", name)
 		},
@@ -535,5 +633,30 @@ a janela e as bordas para redimensionar.`,
 		StillRequired: "Outros addons precisam dele. Use --force para remover mesmo assim.",
 		AddonOrFile:   "Informe <id-or-slug> ou --file, e não os dois.",
 		Interrupted:   "Interrompido. Nada foi alterado.",
+
+		InvalidModpack: func(path string) string {
+			return "Não é um arquivo .mrpack válido: " + path
+		},
+		InvalidModpackIndex: "O modpack tem um modrinth.index.json inválido ou não suportado.",
+		UnsafeModpackPath: func(path string) string {
+			return "O modpack foi recusado porque tem um caminho inseguro: " + path
+		},
+		UnsupportedModpackPath: func(path string) string {
+			return "O modpack tem um arquivo em um lugar que o Elo não gerencia: " + path
+		},
+		UntrustedAddress: func(address string) string {
+			return "O modpack foi recusado porque baixa de um endereço que o Modrinth não permite: " + address
+		},
+		NotAModpack: func(name string) string {
+			return "Não é um modpack: " + name
+		},
+		IncompatibleModpack: func(required, instance, current string) string {
+			return fmt.Sprintf("O modpack precisa de %s, mas a instância '%s' tem %s. Use uma instância vazia.", required, instance, current)
+		},
+		ProviderNotAllowed: "--provider não vale para um arquivo .mrpack local.",
+		MigrateNeeded:      "--remove-incompatible exige --migrate.",
+		MigrationFailed: func(backup string) string {
+			return "A migração não terminou. Todos os arquivos movidos voltaram ao lugar, e uma cópia dos registros está em " + backup + "."
+		},
 	},
 }

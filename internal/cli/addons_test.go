@@ -131,7 +131,7 @@ func TestAddonArguments(t *testing.T) {
 		{[]string{"remove", "pack", "api", "--file", "mods/a.jar"}, "Provide either <id-or-slug> or --file"},
 		{[]string{"remove", "pack", "api", "other"}, "Unexpected argument: other"},
 		{[]string{"remove", "pack", "api"}, "Addon is not installed: modrinth:api"},
-		{[]string{"install", "pack"}, "Missing argument: <id-or-slug>"},
+		{[]string{"install", "pack"}, "Missing argument: <id-or-slug|file.mrpack>"},
 		{[]string{"install", "pack", "sodium", "--platform", "forge"}, "--platform must be iris or optifine."},
 		{[]string{"install", "missing", "sodium"}, "Instance not found: missing"},
 		{[]string{"search", "x", "--type", "plugin"}, "Invalid type"},

@@ -1,5 +1,9 @@
 package instance
 
+type InvalidVersionError struct{}
+
+func (InvalidVersionError) Error() string { return "invalid Minecraft version" }
+
 type InvalidNameError struct {
 	Text string
 }

@@ -55,12 +55,15 @@ jobs:
           test_confirmation_is_required
           test_switch_releases_old_paths
           test_reset_requires_minecraft_directory
+          test_instance_version_change
           test_interactive_mode_requires_terminal
-      - name: Shared addon tests
+      - name: Shared addon and modpack tests
         if: runner.os != 'Windows'
         env:
           ELO_TEST_EXECUTABLE: ${{ github.workspace }}/elo
-        run: ./tests/test_provider.sh test_addons
+        run: |
+          ./tests/test_provider.sh
+          ./tests/test_mrpack.sh
 
   bash:
     name: Bash

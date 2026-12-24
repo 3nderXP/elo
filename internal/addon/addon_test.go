@@ -1,6 +1,7 @@
 package addon_test
 
 import (
+	"cmp"
 	"context"
 	"crypto/sha512"
 	"encoding/hex"
@@ -10,6 +11,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -24,9 +26,14 @@ import (
 type catalog struct {
 	projects map[string]addon.Project
 	releases []addon.Release
+	mutex    sync.Mutex
 	needs    []addon.Needs
 	query    addon.Query
 	corrupt  string
+	deleted  string
+	contents map[string]string // by address, when it is not the address itself
+	// supports has the only Minecraft version of a release. Others support any.
+	supports map[string]string
 	// beforeDownload runs with the address of each download.
 	beforeDownload func(address string) error
 }
@@ -45,9 +52,15 @@ func (c *catalog) Project(_ context.Context, id string) (addon.Project, error) {
 }
 
 func (c *catalog) CompatibleReleases(_ context.Context, project addon.Project, needs addon.Needs) ([]addon.Release, error) {
+	if project.ID == c.deleted {
+		return nil, addon.ProjectNotFoundError{Text: project.ID}
+	}
+	c.mutex.Lock()
+	defer c.mutex.Unlock()
 	c.needs = append(c.needs, needs)
 	return slices.DeleteFunc(slices.Clone(c.releases), func(release addon.Release) bool {
-		return release.ProjectID != project.ID
+		version := c.supports[release.ID]
+		return release.ProjectID != project.ID || (version != "" && version != needs.MinecraftVersion)
 	}), nil
 }
 
@@ -63,7 +76,7 @@ func (c *catalog) Download(_ context.Context, address string, destination io.Wri
 			return err
 		}
 	}
-	content := address
+	content := cmp.Or(c.contents[address], address)
 	if address == c.corrupt {
 		content = "something else"
 	}
@@ -82,6 +95,22 @@ func (c *catalog) publish(kind addon.Type, id, file string, needed ...addon.Depe
 		File:         addon.RemoteFile{Name: file, Address: file, SHA512: hex.EncodeToString(hash[:])},
 		Dependencies: needed,
 	})
+}
+
+// changeContent gives a release a file that is not its address.
+func (c *catalog) changeContent(release, content string) {
+	at := slices.IndexFunc(c.releases, func(found addon.Release) bool { return found.ID == release })
+	hash := sha512.Sum512([]byte(content))
+	c.releases[at].File.SHA512 = hex.EncodeToString(hash[:])
+	c.contents[c.releases[at].File.Address] = content
+}
+
+// publishFor adds a release for one Minecraft version.
+func (c *catalog) publishFor(version string, kind addon.Type, id, file string, needed ...addon.Dependency) {
+	c.publish(kind, id, file, needed...)
+	added := &c.releases[len(c.releases)-1]
+	added.ID = id + "-" + version
+	c.supports[added.ID] = version
 }
 
 func project(id string) addon.Dependency { return addon.Dependency{ProjectID: id} }
@@ -105,9 +134,9 @@ func newWorld(t *testing.T) *world {
 	if err := library.Create(pack, "1.21.1", "fabric"); err != nil {
 		t.Fatal(err)
 	}
-	provider := &catalog{projects: map[string]addon.Project{}}
+	provider := &catalog{projects: map[string]addon.Project{}, supports: map[string]string{}, contents: map[string]string{}}
 	providers := addon.Providers{"modrinth": provider}
-	return &world{t: t, home: home, catalog: provider, manager: addon.NewManager(home, library, providers, platform.Files{})}
+	return &world{t: t, home: home, catalog: provider, manager: addon.NewManager(home, library, providers, platform.Files{}, time.Now)}
 }
 
 func (w *world) path(file string) string {

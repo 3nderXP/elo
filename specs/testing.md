@@ -33,14 +33,15 @@ tests to the "Shared tests already ported" step of `ci.yml`.
 
 `tests/fake_modrinth.py` is a local server that stands in for Modrinth. Any Elo
 executable uses it through `ELO_MODRINTH_API`. `test_provider.sh` starts it and also
-accepts the names of the tests to run. `test_mrpack.sh` still replaces `curl` with a
-fake, which the Go program does not run; #45 must move it to the server.
+accepts the names of the tests to run. `test_mrpack.sh` uses it for the Go program, with
+the files of the test, and replaces `curl` for the Bash version, which accepts only the
+real addresses.
 
 ### Behavior without shared tests
 
 The port must add Go tests for these, because the shared tests do not cover them:
 
-- `instances version --remove-incompatible`;
+- `instances version --remove-incompatible`, done in `internal/addon/migrate_test.go`;
 - the interactive interface, tested only through Bash functions. Instances, setup,
   and status are done, in `internal/tui/app_test.go`;
 - `update` and `uninstall`, tested only through the Bash installer.

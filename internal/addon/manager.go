@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"context"
 	"path/filepath"
+	"time"
 
 	"github.com/3nderXP/elo/internal/instance"
 	"github.com/3nderXP/elo/internal/settings"
@@ -22,10 +23,11 @@ type Manager struct {
 	library   instance.Library
 	providers Providers
 	files     Files
+	now       func() time.Time
 }
 
-func NewManager(home storage.Home, library instance.Library, providers Providers, files Files) Manager {
-	return Manager{home: home, library: library, providers: providers, files: files}
+func NewManager(home storage.Home, library instance.Library, providers Providers, files Files, now func() time.Time) Manager {
+	return Manager{home: home, library: library, providers: providers, files: files, now: now}
 }
 
 // exclusively keeps other Elo processes from changing anything during the work.
@@ -136,12 +138,17 @@ func (m Manager) searchNeeds(search Search) (Needs, error) {
 	return needs, nil
 }
 
+// Snapshot remembers the registry of an instance. The caller must have the lock.
+func (m Manager) Snapshot(name instance.Name) (restore func() error, err error) {
+	return storage.Snapshot(filepath.Join(m.directory(name), registryFile))
+}
+
 func needsOf(target instance.Instance) Needs {
 	var needs Needs
 	if target.MinecraftVersion != instance.UnknownVersion {
 		needs.MinecraftVersion = string(target.MinecraftVersion)
 	}
-	if target.Loader != instance.Vanilla && target.Loader != "unknown" {
+	if target.Loader != instance.Vanilla && target.Loader != instance.UnknownLoader {
 		needs.Loader = string(target.Loader)
 	}
 	return needs

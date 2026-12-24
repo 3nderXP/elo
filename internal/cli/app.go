@@ -13,6 +13,7 @@ import (
 	"github.com/3nderXP/elo/internal/i18n"
 	"github.com/3nderXP/elo/internal/instance"
 	"github.com/3nderXP/elo/internal/link"
+	"github.com/3nderXP/elo/internal/modpack"
 	"github.com/3nderXP/elo/internal/storage"
 )
 
@@ -30,7 +31,9 @@ type App struct {
 	Files    link.Files
 	// Providers has the public catalogs of addons.
 	Providers addon.Providers
-	Console   Console
+	// ModpackHost has the files of modpacks.
+	ModpackHost modpack.Host
+	Console     Console
 	// OpenInterface runs the interactive interface until the user leaves.
 	OpenInterface func() error
 }

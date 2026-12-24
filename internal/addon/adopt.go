@@ -59,7 +59,7 @@ func (a Adoption) Apply() error {
 
 func (a Adoption) record(hash string) Record {
 	return Record{
-		Key:               NewKey(localSource, hashText(a.File.String())),
+		Key:               LocalKey(a.File),
 		Slug:              a.File.Name,
 		Name:              a.File.Name,
 		ReleaseID:         localSource,
@@ -83,4 +83,9 @@ func requireRegular(file File, directory string) error {
 		return NotRegularError{File: file}
 	}
 	return nil
+}
+
+// LocalKey identifies a file that does not come from a provider.
+func LocalKey(file File) Key {
+	return NewKey(localSource, hashText(file.String()))
 }

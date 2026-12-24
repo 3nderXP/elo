@@ -96,9 +96,8 @@ func TestFailuresTellTheProvider(t *testing.T) {
 		status int
 		body   string
 	}{
-		"error":        {http.StatusInternalServerError, ""},
-		"not json":     {http.StatusOK, "<html>"},
-		"rate limited": {http.StatusTooManyRequests, ""},
+		"error":    {http.StatusInternalServerError, ""},
+		"not json": {http.StatusOK, "<html>"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			client, _ := serve(t, answer.status, answer.body)
@@ -150,6 +149,52 @@ func TestFullDiskIsNotBlamedOnTheProvider(t *testing.T) {
 	_, _ = client.Project(t.Context(), "sodium")
 	err := client.Download(t.Context(), "http://"+last.Host+"/mod.jar", fullDisk{})
 	if _, blamed := errors.AsType[addon.ProviderError](err); err == nil || blamed {
+		t.Errorf("error is %v", err)
+	}
+}
+
+func TestRequestIsRepeatedAfterTheRateLimit(t *testing.T) {
+	requests := 0
+	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, _ *http.Request) {
+		requests++
+		if requests == 1 {
+			writer.Header().Set("X-Ratelimit-Reset", "0")
+			writer.WriteHeader(http.StatusTooManyRequests)
+			return
+		}
+		writer.Write([]byte(`{"id": "sodium01"}`))
+	}))
+	defer server.Close()
+	project, err := modrinth.NewClient("v1.2.3", server.URL).Project(t.Context(), "sodium")
+	if err != nil || project.ID != "sodium01" || requests != 2 {
+		t.Errorf("project %v, %v after %d requests", project, err, requests)
+	}
+}
+
+func TestRateLimitDoesNotWaitForever(t *testing.T) {
+	requests := 0
+	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, _ *http.Request) {
+		requests++
+		writer.Header().Set("X-Ratelimit-Reset", "0")
+		writer.WriteHeader(http.StatusTooManyRequests)
+	}))
+	defer server.Close()
+	_, err := modrinth.NewClient("v1.2.3", server.URL).Project(t.Context(), "sodium")
+	if _, blamed := errors.AsType[addon.ProviderError](err); !blamed || requests != 3 {
+		t.Errorf("error is %v after %d requests", err, requests)
+	}
+}
+
+func TestInterruptionEndsTheWait(t *testing.T) {
+	ctx, cancel := context.WithCancel(t.Context())
+	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, _ *http.Request) {
+		writer.Header().Set("X-Ratelimit-Reset", "60")
+		writer.WriteHeader(http.StatusTooManyRequests)
+		time.AfterFunc(20*time.Millisecond, cancel)
+	}))
+	defer server.Close()
+	_, err := modrinth.NewClient("v1.2.3", server.URL).Project(ctx, "sodium")
+	if !errors.Is(err, context.Canceled) {
 		t.Errorf("error is %v", err)
 	}
 }

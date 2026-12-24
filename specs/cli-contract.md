@@ -3,7 +3,7 @@
 ```text
 elo init --minecraft-path <path>
 elo instances create <name> [--version <version>] [--loader <loader>]
-elo instances import <name> <file.mrpack> [--yes]
+elo instances import <name> <file.mrpack|id-or-slug> [--provider <provider>] [--yes]
 elo instances version <name> <version> [--migrate] [--remove-incompatible] [--dry-run] [--yes]
 elo instances activate <name> [--mode backup|replace] [--yes]
 elo instances reset [--yes]
@@ -207,7 +207,21 @@ file that the user adopted or asked for never becomes an orphan. Orphans that we
 modified are kept with everything they need, and missing ones only leave the registry.
 If the addon or its dependents change after the question, nothing is removed.
 `ELO_MODRINTH_API` selects another address for the Modrinth API, for tests.
-Modpacks are not supported until #45.
+
+In the Go version, `instances import` also accepts a project, which it downloads, and
+`--provider`, which is refused with a local file. A path is recognized by the `.mrpack`
+extension or by a separator. Files of a modpack are downloaded six at a time, and only
+the index may use `data`, `defaultconfigs`, `kubejs`, `scripts`, `options.txt`,
+`servers.dat`, and `icon.png`; overrides there are still ignored. An active instance
+that receives such files must be activated again, and Elo says so.
+
+`instances version` gives each addon one of these states: `update`, `restore`, `keep`,
+`unavailable`, `blocked`, `unmanaged`, `modified`, `collision`, or `external`. An addon
+is blocked when one that it needs will not work. `--remove-incompatible` requires
+`--migrate` and moves the unavailable, blocked, and unmanaged ones to the backup, never
+the modified ones. If anything fails, every file, the registry, and the version go back
+to what they were. Repeating a migration that was killed continues it. A modpack with
+two paths that differ only in letter case is refused, because many disks cannot have both.
 
 `addons remove --remove-orphans` computes reachability from every remaining
 direct addon using persisted required-dependency edges. Only unreachable dependency

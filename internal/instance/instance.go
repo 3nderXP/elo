@@ -5,6 +5,7 @@ import "regexp"
 
 const (
 	UnknownVersion MinecraftVersion = "unknown"
+	UnknownLoader  Loader           = "unknown"
 	Vanilla        Loader           = "vanilla"
 )
 
@@ -24,6 +25,10 @@ type Instance struct {
 	MinecraftVersion MinecraftVersion
 	Loader           Loader
 	Active           bool
+}
+
+func (i Instance) Target() Target {
+	return Target{Version: i.MinecraftVersion, Loader: i.Loader}
 }
 
 // The name becomes a directory, so it must not be able to form another path.

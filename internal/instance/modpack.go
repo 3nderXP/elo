@@ -1,0 +1,140 @@
+package instance
+
+import (
+	"cmp"
+	"errors"
+	"io/fs"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+
+	"github.com/3nderXP/elo/internal/storage"
+)
+
+const (
+	keyModpackName          = "MODPACK_NAME"
+	keyModpackVersion       = "MODPACK_VERSION"
+	keyModpackSource        = "MODPACK_SOURCE"
+	keyModpackSourceVersion = "MODPACK_SOURCE_VERSION"
+)
+
+// Imported describes the modpack that filled an instance.
+type Imported struct {
+	Target        Target
+	Modpack       string
+	Version       string
+	Source        string
+	SourceVersion string
+	// ExtraPaths are the files outside the standard folders.
+	ExtraPaths []string
+}
+
+// CheckAvailable refuses a name that is in use, even by something else.
+func (l Library) CheckAvailable(name Name) error {
+	if _, err := l.List(); err != nil {
+		return err
+	}
+	_, err := os.Lstat(l.home.InstanceDirectory(string(name)))
+	if err == nil {
+		return AlreadyExistsError{Name: name}
+	}
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil
+	}
+	return err
+}
+
+// Adopt turns a prepared directory into an instance. The caller must have the lock.
+func (l Library) Adopt(name Name, prepared string, imported Imported) error {
+	metadata, err := l.newMetadata(name, imported.Target.Version, imported.Target.Loader)
+	if err != nil {
+		return err
+	}
+	if err := imported.describe(&metadata); err != nil {
+		return err
+	}
+	// Temporary directories are private, and an instance is not.
+	if err := os.Chmod(prepared, 0o755); err != nil {
+		return err
+	}
+	if err := fill(prepared, metadata); err != nil {
+		return err
+	}
+	if err := l.CheckAvailable(name); err != nil {
+		return err
+	}
+	return os.Rename(prepared, l.home.InstanceDirectory(string(name)))
+}
+
+// AddModpack records a modpack in an existing instance. The first content of an
+// instance decides its target. The caller must have the lock.
+func (l Library) AddModpack(name Name, imported Imported, isFirstContent bool) error {
+	return l.change(name, func(metadata *storage.Document) error {
+		extra := slices.Concat(splitPaths(metadata.Value(keyManagedPaths)), imported.ExtraPaths)
+		slices.Sort(extra)
+		imported.ExtraPaths = slices.Compact(extra)
+		if err := imported.describe(metadata); err != nil || !isFirstContent {
+			return err
+		}
+		return errors.Join(
+			metadata.Set(keyMinecraftVersion, string(imported.Target.Version)),
+			metadata.Set(keyLoader, string(imported.Target.Loader)),
+		)
+	})
+}
+
+// SetVersion does not touch the addons. The caller must have the lock.
+func (l Library) SetVersion(name Name, version MinecraftVersion) error {
+	return l.change(name, func(metadata *storage.Document) error {
+		return metadata.Set(keyMinecraftVersion, string(version))
+	})
+}
+
+func (l Library) change(name Name, edit func(*storage.Document) error) error {
+	path := l.MetadataFile(name)
+	metadata, err := storage.ReadDocument(path)
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return err
+	}
+	if err := edit(&metadata); err != nil {
+		return err
+	}
+	return metadata.Write(path)
+}
+
+func (i Imported) describe(metadata *storage.Document) error {
+	err := errors.Join(
+		metadata.Set(keyModpackName, i.Modpack),
+		metadata.Set(keyModpackVersion, i.Version),
+		metadata.Set(keyModpackSource, i.Source),
+		metadata.Set(keyModpackSourceVersion, i.SourceVersion),
+	)
+	if len(i.ExtraPaths) == 0 {
+		return err
+	}
+	return cmp.Or(err, metadata.Set(keyManagedPaths, strings.Join(i.ExtraPaths, ",")))
+}
+
+// HasNoFiles tells whether nothing was ever put in the instance.
+func (l Library) HasNoFiles(name Name) (bool, error) {
+	extra, err := l.ManagedPaths(name)
+	if err != nil {
+		return false, err
+	}
+	for _, path := range extra {
+		if _, err := os.Lstat(filepath.Join(l.home.InstanceDirectory(string(name)), filepath.FromSlash(path))); err == nil {
+			return false, nil
+		}
+	}
+	for _, folder := range contentFolders {
+		entries, err := os.ReadDir(filepath.Join(l.home.InstanceDirectory(string(name)), folder))
+		if err != nil && !errors.Is(err, fs.ErrNotExist) {
+			return false, err
+		}
+		if len(entries) > 0 {
+			return false, nil
+		}
+	}
+	return true, nil
+}

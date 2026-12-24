@@ -29,15 +29,15 @@ func main() {
 		os.Exit(1)
 	}
 	messages := i18n.MessagesIn(i18n.Detect(os.Getenv))
+	client := modrinth.NewClient(version, cmp.Or(os.Getenv("ELO_MODRINTH_API"), modrinth.Address))
 	app := cli.App{
-		Version:  version,
-		Messages: messages,
-		Home:     home,
-		Now:      time.Now,
-		Files:    platform.Files{},
-		Providers: addon.Providers{
-			modrinth.Name: modrinth.NewClient(version, cmp.Or(os.Getenv("ELO_MODRINTH_API"), modrinth.Address)),
-		},
+		Version:     version,
+		Messages:    messages,
+		Home:        home,
+		Now:         time.Now,
+		Files:       platform.Files{},
+		Providers:   addon.Providers{modrinth.Name: client},
+		ModpackHost: client,
 		Console: cli.Console{
 			Input:        cli.FileInput{File: os.Stdin},
 			Stdout:       os.Stdout,

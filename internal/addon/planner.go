@@ -62,7 +62,7 @@ func (p *planner) add(ctx context.Context, project Project, chosen Dependency, i
 	record := newRecord(key, project, release)
 	record.IsDependency = isDependency
 	record.Dependencies = dependencies
-	p.steps[at], err = p.step(record, release.File.Address)
+	p.steps[at], err = p.step(record, release.File)
 	return key, err
 }
 
@@ -153,6 +153,9 @@ func findRelease(ctx context.Context, provider Provider, id string) (Release, er
 // needsFor adapts the needs of an instance to a type of addon. The loader of mods
 // means nothing to a resource pack or a shader.
 func needsFor(kind Type, needs Needs, platform Platform) Needs {
+	if kind == Modpack {
+		needs.Loader = ""
+	}
 	if kind == ResourcePack {
 		needs.Loader = "minecraft"
 	}
@@ -175,7 +178,7 @@ func newRecord(key Key, project Project, release Release) Record {
 	}
 }
 
-func (p *planner) step(record Record, address string) (Step, error) {
+func (p *planner) step(record Record, remote RemoteFile) (Step, error) {
 	if !record.File.isValid() || record.SHA512 == "" {
 		return Step{}, CorruptDownloadError{Name: record.Name}
 	}
@@ -183,7 +186,7 @@ func (p *planner) step(record Record, address string) (Step, error) {
 	if p.isPlanned(record.File) {
 		action = Collide
 	}
-	return Step{Record: record, Action: action, address: address}, err
+	return Step{Record: record, Action: action, remote: remote}, err
 }
 
 func (p *planner) isPlanned(file File) bool {

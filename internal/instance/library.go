@@ -78,7 +78,7 @@ func (l Library) newMetadata(name Name, version MinecraftVersion, loader Loader)
 
 func fill(directory string, metadata storage.Document) error {
 	for _, folder := range contentFolders {
-		if err := os.Mkdir(filepath.Join(directory, folder), 0o755); err != nil {
+		if err := os.MkdirAll(filepath.Join(directory, folder), 0o755); err != nil {
 			return err
 		}
 	}
@@ -111,8 +111,13 @@ func (l Library) List() ([]Instance, error) {
 	return instances, nil
 }
 
+// MetadataFile is the path of the file that describes an instance.
+func (l Library) MetadataFile(name Name) string {
+	return filepath.Join(l.home.InstanceDirectory(string(name)), metadataFile)
+}
+
 func (l Library) read(name Name) (Instance, error) {
-	metadata, err := storage.ReadDocument(filepath.Join(l.home.InstanceDirectory(string(name)), metadataFile))
+	metadata, err := storage.ReadDocument(l.MetadataFile(name))
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return Instance{}, err
 	}
@@ -166,12 +171,15 @@ func (l Library) AreSame(first, second Name) bool {
 // ManagedPaths returns the paths outside the standard folders that belong to an
 // instance, such as the options.txt of a modpack.
 func (l Library) ManagedPaths(name Name) ([]string, error) {
-	metadata, err := storage.ReadDocument(filepath.Join(l.home.InstanceDirectory(string(name)), metadataFile))
+	metadata, err := storage.ReadDocument(l.MetadataFile(name))
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return nil, err
 	}
-	paths := strings.Split(metadata.Value(keyManagedPaths), ",")
-	return slices.DeleteFunc(paths, func(path string) bool { return path == "" }), nil
+	return splitPaths(metadata.Value(keyManagedPaths)), nil
+}
+
+func splitPaths(text string) []string {
+	return slices.DeleteFunc(strings.Split(text, ","), func(path string) bool { return path == "" })
 }
 
 // Contents tells how many things an instance has.

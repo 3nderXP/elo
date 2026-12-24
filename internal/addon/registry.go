@@ -3,10 +3,12 @@ package addon
 import (
 	"errors"
 	"io/fs"
+	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
 
+	"github.com/3nderXP/elo/internal/instance"
 	"github.com/3nderXP/elo/internal/storage"
 )
 
@@ -206,4 +208,34 @@ func (r registry) orphans(staying map[Key]bool) []Record {
 		}
 	}
 	return slices.DeleteFunc(slices.Clone(r.records), func(record Record) bool { return needed[record.Key] })
+}
+
+// Register adds the files of a modpack to the registry in a directory. The caller must
+// have the lock.
+func Register(directory string, records []Record) error {
+	registered, err := readRegistry(filepath.Join(directory, registryFile))
+	if err != nil {
+		return err
+	}
+	for _, record := range records {
+		if err := registered.put(record); err != nil {
+			return err
+		}
+	}
+	return registered.write()
+}
+
+// CheckUnmanaged refuses addons that the instance already has, perhaps in another
+// version, because the game does not accept the same mod twice.
+func (m Manager) CheckUnmanaged(name instance.Name, records []Record) error {
+	registered, err := m.registry(name)
+	if err != nil {
+		return err
+	}
+	for _, record := range records {
+		if existing, found := registered.find(record.Key); found {
+			return AlreadyManagedError{File: existing.File}
+		}
+	}
+	return nil
 }

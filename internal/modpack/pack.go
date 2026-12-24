@@ -1,0 +1,293 @@
+// Package modpack reads Modrinth modpacks (.mrpack) and turns them into instances.
+package modpack
+
+import (
+	"archive/zip"
+	"io"
+	"os"
+	"path/filepath"
+	"strings"
+
+	"github.com/3nderXP/elo/internal/addon"
+	"github.com/3nderXP/elo/internal/instance"
+)
+
+// Extension ends the name of every modpack.
+const Extension = ".mrpack"
+
+// Pack is a checked modpack.
+type Pack struct {
+	Name    string
+	Version string
+	Target  instance.Target
+	// Files has only what the game needs, and not what is for servers.
+	Files []File
+	// Ignored has the overrides that Elo cannot link to the game.
+	Ignored []string
+	// HasServerFiles tells that the archive also has files for servers.
+	HasServerFiles bool
+	path           string
+	overrides      []override
+	source         source
+}
+
+type File struct {
+	Path       string
+	IsOptional bool
+	sha512     string
+	size       int64
+	addresses  []string
+}
+
+const unknownSize = -1
+
+// override is a file inside the archive, which replaces an earlier one at its path.
+type override struct {
+	entry string
+	path  string
+}
+
+// source tells where a modpack came from, so it can be updated.
+type source struct {
+	provider string
+	release  string
+}
+
+const localSource = "local"
+
+// Later folders replace the files of earlier ones.
+var overrideFolders = []string{"overrides/", "client-overrides/"}
+
+const serverFolder = "server-overrides/"
+
+// open checks everything in an archive before any of it is used.
+func open(path string, host Host) (Pack, error) {
+	info, err := os.Lstat(path)
+	if err != nil || !info.Mode().IsRegular() || filepath.Ext(path) != Extension {
+		return Pack{}, InvalidArchiveError{Path: path}
+	}
+	archive, err := zip.OpenReader(path)
+	if err != nil {
+		return Pack{}, InvalidArchiveError{Path: path}
+	}
+	defer archive.Close()
+
+	if err := checkEntries(archive.File); err != nil {
+		return Pack{}, err
+	}
+	content, err := archive.Open(indexFile)
+	if err != nil {
+		return Pack{}, InvalidIndexError{}
+	}
+	defer content.Close()
+	parsed, err := parseIndex(content, host.Trusts)
+	if err != nil {
+		return Pack{}, err
+	}
+	pack := parsed.pack()
+	pack.path = path
+	pack.source = source{provider: localSource}
+	if err := pack.addOverrides(archive.File); err != nil {
+		return Pack{}, err
+	}
+	if err := pack.checkOverrides(archive); err != nil {
+		return Pack{}, InvalidArchiveError{Path: path}
+	}
+	return pack, nil
+}
+
+// checkOverrides reads everything, because a zip reveals damage only when it is read.
+func (p Pack) checkOverrides(archive *zip.ReadCloser) error {
+	for _, override := range p.overrides {
+		content, err := archive.Open(override.entry)
+		if err != nil {
+			return err
+		}
+		_, err = io.Copy(io.Discard, content)
+		content.Close()
+		if err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// checkEntries ignores letter case when it compares names, as many disks do.
+func checkEntries(entries []*zip.File) error {
+	seen := map[string]bool{}
+	for _, entry := range entries {
+		name := strings.TrimSuffix(entry.Name, "/")
+		if !isSafe(name) || seen[strings.ToLower(name)] {
+			return UnsafePathError{Path: entry.Name}
+		}
+		seen[strings.ToLower(name)] = true
+	}
+	return nil
+}
+
+func (i index) pack() Pack {
+	loader, _ := i.loader()
+	pack := Pack{
+		Name:    i.Name,
+		Version: i.Version,
+		Target:  instance.Target{Version: instance.MinecraftVersion(i.Dependencies["minecraft"]), Loader: loader},
+	}
+	for _, indexed := range i.Files {
+		if indexed.Environment.Client == unsupported {
+			continue
+		}
+		size := int64(unknownSize)
+		if indexed.Size != nil {
+			size = *indexed.Size
+		}
+		pack.Files = append(pack.Files, File{
+			Path:       indexed.Path,
+			IsOptional: indexed.Environment.Client == optional,
+			sha512:     strings.ToLower(indexed.Hashes.SHA512),
+			size:       size,
+			addresses:  indexed.Addresses,
+		})
+	}
+	return pack
+}
+
+func (p *Pack) addOverrides(entries []*zip.File) error {
+	indexed := map[string]bool{}
+	for _, file := range p.Files {
+		if indexed[strings.ToLower(file.Path)] {
+			return CollisionError{Paths: []string{file.Path}}
+		}
+		indexed[strings.ToLower(file.Path)] = true
+	}
+	for _, folder := range overrideFolders {
+		for _, entry := range entries {
+			path, found := strings.CutPrefix(entry.Name, folder)
+			if !found || entry.FileInfo().IsDir() {
+				continue
+			}
+			if indexed[strings.ToLower(path)] {
+				return CollisionError{Paths: []string{path}}
+			}
+			p.addOverride(override{entry: entry.Name, path: path})
+		}
+	}
+	for _, entry := range entries {
+		p.HasServerFiles = p.HasServerFiles || strings.HasPrefix(entry.Name, serverFolder)
+	}
+	return nil
+}
+
+func (p *Pack) addOverride(found override) {
+	if !isStandard(found.path) {
+		p.Ignored = append(p.Ignored, found.path)
+		return
+	}
+	p.overrides = append(p.overrides, found)
+}
+
+func (p Pack) OptionalFiles() int {
+	count := 0
+	for _, file := range p.Files {
+		if file.IsOptional {
+			count++
+		}
+	}
+	return count
+}
+
+// paths returns every path that the modpack would create.
+func (p Pack) paths() []string {
+	var paths []string
+	for _, file := range p.Files {
+		paths = append(paths, file.Path)
+	}
+	for _, override := range p.overrides {
+		paths = append(paths, override.path)
+	}
+	return paths
+}
+
+// extraPaths returns the paths outside the folders that every instance links.
+func (p Pack) extraPaths() []string {
+	var extra []string
+	for _, path := range p.paths() {
+		if !isStandard(path) {
+			extra = append(extra, path)
+		}
+	}
+	return extra
+}
+
+func (p Pack) HasExtraFiles() bool { return len(p.extraPaths()) > 0 }
+
+func (p Pack) extractOverrides(directory string) error {
+	archive, err := zip.OpenReader(p.path)
+	if err != nil {
+		return InvalidArchiveError{Path: p.path}
+	}
+	defer archive.Close()
+	for _, override := range p.overrides {
+		if err := extract(archive, override, directory); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func extract(archive *zip.ReadCloser, override override, directory string) error {
+	content, err := archive.Open(override.entry)
+	if err != nil {
+		return err
+	}
+	defer content.Close()
+	path := filepath.Join(directory, filepath.FromSlash(override.path))
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		return err
+	}
+	file, err := os.Create(path)
+	if err != nil {
+		return err
+	}
+	if _, err := io.Copy(file, content); err != nil {
+		file.Close()
+		return err
+	}
+	return file.Close()
+}
+
+// records returns the addons of the modpack. A file is identified by its project when
+// its address tells it, and by its path otherwise. The dependencies stay unknown.
+func (p Pack) records(host Host) []addon.Record {
+	var records []addon.Record
+	seen := map[addon.Key]bool{}
+	for _, packed := range p.Files {
+		file, err := addon.ParseFile(packed.Path)
+		if err != nil {
+			continue
+		}
+		record := addon.Record{
+			Key:           addon.LocalKey(file),
+			Slug:          file.Name,
+			Name:          file.Name,
+			ReleaseID:     p.Version,
+			ReleaseNumber: p.Version,
+			File:          file,
+			SHA512:        packed.sha512,
+		}
+		if origin, found := packed.origin(host); found && !seen[origin.Key] {
+			record.Key, record.Slug, record.ReleaseID = origin.Key, origin.Project, origin.Release
+		}
+		seen[record.Key] = true
+		records = append(records, record)
+	}
+	return records
+}
+
+func (f File) origin(host Host) (Origin, bool) {
+	for _, address := range f.addresses {
+		if origin, found := host.Origin(address); found {
+			return origin, true
+		}
+	}
+	return Origin{}, false
+}

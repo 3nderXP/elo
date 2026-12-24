@@ -65,14 +65,15 @@ func (i Installation) checkFree() error {
 			taken = append(taken, path)
 			continue
 		}
-		// A file may be where the modpack needs a folder.
-		if errors.Is(err, syscall.ENOTDIR) {
-			taken = append(taken, path)
+		// First, because Windows uses the code of ENOTDIR for a folder that is missing.
+		if errors.Is(err, fs.ErrNotExist) {
 			continue
 		}
-		if !errors.Is(err, fs.ErrNotExist) {
+		// A file may be where the modpack needs a folder.
+		if !errors.Is(err, syscall.ENOTDIR) {
 			return err
 		}
+		taken = append(taken, path)
 	}
 	if len(taken) > 0 {
 		return CollisionError{Paths: taken}

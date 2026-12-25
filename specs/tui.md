@@ -162,8 +162,8 @@ The goal is to feel like a native program, and to guide the future GUI.
 
 ## Themes
 
-- `Overworld` is the default and uses the colors of `site/assets/css/style.css`. A
-  test fails when they differ.
+- `Overworld` is the default and uses the colors of `site/assets/css/style.css`, and `End`
+  the ones of `end.css`. A test fails when they differ.
 - A new theme is one definition in `themes.go`, added to `All`. Text must have a
   contrast of at least 4.5 to 1, which a test verifies.
 - Widgets use colors by purpose, such as `Accent` or `Alert`, never a fixed color.

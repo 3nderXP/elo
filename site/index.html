@@ -8,7 +8,8 @@
 <meta name="keywords" content="Minecraft, mod manager, instance manager, mods, resource packs, shaders, config, launcher, Fabric, Forge, NeoForge, Quilt">
 <meta name="author" content="3nderXP">
 <meta name="color-scheme" content="dark">
-<meta name="theme-color" content="#79A7E0">
+<meta name="theme-color" content="#79A7E0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0B0711" media="(prefers-color-scheme: dark)">
 <meta name="robots" content="index, follow">
 <link rel="canonical" href="https://elo-cli.netlify.app/">
 
@@ -39,6 +40,8 @@
 <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
 <link rel="preload" href="assets/fonts/monocraft.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/css/style.css">
+<link rel="stylesheet" href="assets/css/end.css" media="(prefers-color-scheme: dark)" data-theme-end>
+<script src="assets/js/theme.js"></script>
 
 <script type="application/ld+json">
 {
@@ -79,6 +82,12 @@
 
     <div class="tools">
       <a class="btn" href="https://github.com/3nderXP/elo" target="_blank" rel="noopener">github ↗</a>
+      <button class="btn theme" type="button" data-theme-toggle aria-pressed="false" data-i18n-aria-label="nav.theme" aria-label="Dark theme: the End">
+        <svg viewBox="0 0 11 11" width="22" height="22" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true" focusable="false">
+          <path class="theme__sun" d="M3 3h5v5H3zM5 0h1v2H5zM5 9h1v2H5zM0 5h2v1H0zM9 5h2v1H9zM1 1h1v1H1zM9 1h1v1H9zM1 9h1v1H1zM9 9h1v1H9z"></path>
+          <path class="theme__moon" d="M4 1h3v1H6v1H5v4h1v1h1v1h3v1H9v1H4v-1H3V9H2V8H1V4h1V3h1V2h1z"></path>
+        </svg>
+      </button>
       <button class="btn sound" type="button" data-sound-toggle aria-pressed="true" data-i18n-aria-label="nav.sound" aria-label="Sound effects">
         <svg viewBox="0 0 11 9" width="22" height="18" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true" focusable="false">
           <path d="M0 3h2v3H0zM2 2h1v5H2zM3 1h1v7H3zM4 0h1v9H4z"></path>
@@ -197,13 +206,12 @@
                 <button class="ctl__btn ctl__btn--close" type="button" data-win="close" data-i18n-aria-label="win.close" aria-label="Close window"></button>
               </span>
             </div>
-            <div class="term__body">
-              <div class="term__row">
-                <span class="ver" data-repo-version>v0.7.0</span>
-                <span class="term__status" data-release-status></span>
-              </div>
-
-              <div class="term__logo">
+            <div class="tui__screen" data-tui-screen tabindex="0" role="application" data-i18n-aria-label="tui.label" aria-label="Demonstration of Elo in a terminal">
+              <div class="app">
+                <div class="app__world">
+                  <div class="app__window app__window--home">
+                    <div class="app__bar"><span>◆ elo <span data-repo-version>v0.7.0</span></span></div>
+                    <div class="app__body">
                 <pre class="ascii ascii--sm" data-ascii-logo aria-hidden="true">           /$$          
           | $$          
   /$$$$$$ | $$  /$$$$$$ 
@@ -213,40 +221,31 @@
 |  $$$$$$$| $$|  $$$$$$/
  \_______/|__/ \______/ 
                         </pre>
-                <p class="term__sub" data-i18n="tui.subtitle">Minecraft instance manager</p>
+                      <p class="app__subtitle" data-i18n="tui.subtitle">Minecraft instance manager</p>
+                      <p class="app__active" data-i18n="tui.active">● cool-mine is active</p>
+                      <div class="app__menu">
+                        <span class="app__btn app__btn--tall is-focused" data-i18n="tui.instances">▦ Instances</span>
+                        <span class="app__btn app__btn--tall" data-i18n="tui.addons">◈ Addons</span>
+                        <span class="app__btn app__btn--tall" data-i18n="tui.settings">⚙ Settings</span>
+                        <span class="app__btn app__btn--tall" data-i18n="tui.help">? Help</span>
+                        <span class="app__btn app__btn--tall" data-i18n="tui.quit">✕ Quit</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <p class="app__footer" data-i18n="tui.hint">↑↓ choose · enter open · q quit</p>
               </div>
-
-              <p class="term__ok" data-i18n="tui.active">● cool-mine is active</p>
-
-              <p class="term__cmd">
-                <span class="prompt" aria-hidden="true">$</span>
-                <span data-tui-cmd>elo</span><span class="tui__caret" aria-hidden="true"></span>
-              </p>
-
-              <div class="tui__screen" data-tui-screen tabindex="0">
-                <p class="tui__title" data-tui-title hidden></p>
-                <ul class="menu" data-tui-menu role="listbox" aria-label="Elo menu" data-i18n-aria-label="tui.listbox" hidden>
-                  <li class="menu__item is-selected" role="option" aria-selected="true" id="tui-o0">▦ Instances</li>
-                  <li class="menu__item" role="option" aria-selected="false" id="tui-o1">◈ Addons</li>
-                  <li class="menu__item" role="option" aria-selected="false" id="tui-o2">⚙ Settings</li>
-                  <li class="menu__item" role="option" aria-selected="false" id="tui-o3">? Help</li>
-                  <li class="menu__item" role="option" aria-selected="false" id="tui-o4">✕ Quit</li>
-                </ul>
-                <pre class="term__out" data-tui-out hidden></pre>
-              </div>
-
-              <p class="term__hint" data-tui-hint>↑↓ choose · enter open · q quit</p>
             </div>
           </div>
 
           <div class="tui__ctrl">
-            <span class="tui__keys" aria-hidden="true">↑↓ ↵ esc</span>
-            <span class="tui__state" data-i18n="tui.replay_hint">type a command — this terminal is live</span>
+            <span class="tui__keys" aria-hidden="true">↑↓ tab ↵ esc</span>
+            <span class="tui__state"><span class="tui__live" data-i18n="tui.replay_hint">click or type: this terminal is live</span><span class="tui__outside" data-i18n="tui.outside">this part only works in the real Elo</span></span>
             <button class="copy tui__replay" type="button" data-tui-replay data-i18n="tui.replay">replay</button>
           </div>
 
           <p class="vh" aria-live="polite" data-tui-live></p>
-          <p class="caption" data-i18n="tui.caption">A sketch of the menus, with the real words of the program. Type <code>elo</code> or <code>elo status</code>, press enter, and drive it with the arrow keys.</p>
+          <p class="caption" data-i18n="tui.caption">A sketch of the program, with its real words and made-up instances. Click it, or type <code>elo</code> or <code>elo status</code> and press enter. The key <code>t</code> changes the theme.</p>
         </div>
       </div>
 
@@ -275,7 +274,7 @@
           <div class="def">
             <dt data-i18n="why.d2.t">Owns content, nothing else</dt>
             <dd class="def__icon" aria-hidden="true"><span class="slot"><span class="ico ico--chest"></span></span></dd>
-            <dd data-i18n="why.d2.d">Mods, resource packs, shaders, config and saves. Java, Minecraft versions, accounts and the game itself stay entirely your launcher's business.</dd>
+            <dd data-i18n="why.d2.d">Mods, resource packs, shaders, config, worlds and game settings. Java, Minecraft versions, accounts and the game itself stay entirely your launcher's business.</dd>
           </div>
           <div class="def">
             <dt data-i18n="why.d3.t">Switching is a relink</dt>
@@ -349,6 +348,10 @@
                   <code class="out__cmd"><span class="prompt">$</span> elo status</code>
                   <button class="copy copy--row" type="button" data-copy="elo status" data-i18n-aria-label="copy.cmd" aria-label="Copy command"><span class="copy__idle" data-i18n="copy.idle">copy</span><span class="copy__done" aria-hidden="true" data-i18n="copy.ok">ok</span></button>
                 </div>
+                <div class="out__row">
+                  <code class="out__cmd"><span class="prompt">$</span> elo instances export cool-mine cool-mine.elo <span class="flag">--share</span></code>
+                  <button class="copy copy--row" type="button" data-copy="elo instances export cool-mine cool-mine.elo --share" data-i18n-aria-label="copy.cmd" aria-label="Copy command"><span class="copy__idle" data-i18n="copy.idle">copy</span><span class="copy__done" aria-hidden="true" data-i18n="copy.ok">ok</span></button>
+                </div>
               </div>
             </div>
           </div>
@@ -386,7 +389,7 @@
         </ul>
       </div>
       <ol class="steps relink__steps">
-          <li data-step-item="1"><button class="steps__btn" type="button" data-step-go="1"><b data-i18n="in.s1.t">create</b></button><span data-i18n="in.s1.d">Pick a name, a Minecraft version and a loader: fabric, neoforge, forge, quilt or vanilla. Or import a <code>.mrpack</code> you already have.</span></li>
+          <li data-step-item="1"><button class="steps__btn" type="button" data-step-go="1"><b data-i18n="in.s1.t">create</b></button><span data-i18n="in.s1.d">Start empty, copy the Minecraft you play today, duplicate another instance, or import a <code>.mrpack</code> or <code>.elo</code> file.</span></li>
           <li data-step-item="2"><button class="steps__btn" type="button" data-step-go="2"><b data-i18n="in.s2.t">activate</b></button><span data-i18n="in.s2.d">Safe mode moves your real folders into the backup once, then puts links in their place.</span></li>
           <li data-step-item="3"><button class="steps__btn" type="button" data-step-go="3"><b data-i18n="in.s3.t">switch</b></button><span data-i18n="in.s3.d">Changing the active instance only moves links. Nothing is copied between instances.</span></li>
           <li data-step-item="4"><button class="steps__btn" type="button" data-step-go="4"><b data-i18n="in.s4.t">reset</b></button><span data-i18n="in.s4.d">Removes Elo's links and hands your originals back. A link that does not match what Elo created is never deleted.</span></li>
@@ -522,6 +525,18 @@ options.txt      cool-mine            backed_up    ok</pre>
             <p data-i18n="fq.a2">On first activation in safe mode, your real folders are moved to <code>~/.elo/backups/original</code> and replaced with links that Elo owns. The backup happens at most once and is never overwritten. <code>elo instances reset</code> puts everything back.</p>
           </details>
           <details class="qa">
+            <summary data-i18n="fq.q7">Can I start from the Minecraft I already play?</summary>
+            <p data-i18n="fq.a7">Yes. <b>My Minecraft</b> makes an instance with a copy of your mods, worlds and settings. Before it copies, Elo shows what goes in and how big it is. Your files stay where they are.</p>
+          </details>
+          <details class="qa">
+            <summary data-i18n="fq.q8">How do I send an instance to a friend?</summary>
+            <p data-i18n="fq.a8">Export it. <b>For friends</b> makes one <code>.elo</code> file with the mods inside, and leaves out your worlds, your keys and your server list. Your friend imports it in Elo. For people who use another launcher, export a <code>.mrpack</code>. There is also a complete <code>.elo</code>, for your own backup or another computer.</p>
+          </details>
+          <details class="qa">
+            <summary data-i18n="fq.q9">Do my keys and video settings change with the instance?</summary>
+            <p data-i18n="fq.a9">Each instance keeps its own <code>options.txt</code> and server list. Under Settings, Files, you choose what is separate and what every instance shares, one file or folder at a time.</p>
+          </details>
+          <details class="qa">
             <summary data-i18n="fq.q3">A file with that name already exists. Will it be overwritten?</summary>
             <p data-i18n="fq.a3">No. If the existing file has exactly the expected name and SHA-512 hash, Elo reuses and records it. Otherwise the install stops with <code>collision</code>. Run <code>elo addons list &lt;instance&gt;</code> and decide explicitly.</p>
           </details>
@@ -633,6 +648,7 @@ options.txt      cool-mine            backed_up    ok</pre>
 
 <script src="assets/i18n/pt-BR.js" defer></script>
 <script src="assets/js/i18n.js" defer></script>
+<script src="assets/js/terminal-text.js" defer></script>
 <script src="assets/js/terminal.js" defer></script>
 <script src="assets/js/sound.js" defer></script>
 <script src="assets/js/main.js" defer></script>

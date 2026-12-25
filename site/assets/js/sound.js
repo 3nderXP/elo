@@ -207,7 +207,7 @@
     var summary = target.closest("summary");
     if (summary) return summary.parentNode.open ? "shut" : "open";
     if (target.closest(".hotbar__slot")) return "slot";
-    if (target.closest("button, .btn, .links a, .brand, .menu__item")) return "click";
+    if (target.closest("button, .btn, .links a, .brand, .app__item, .app__tab, .app__choice, .app__field")) return "click";
     return null;
   }
 

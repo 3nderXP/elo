@@ -6,6 +6,9 @@ and contains no Mojang texture. The hero sign is the one exception: it is cut
 from assets/branding/banner.png using the alpha of banner-frame.png.
 
     python3 scripts/gen-pixel-art.py
+
+The page has two worlds: the Overworld in img/, and the End in img/end/ with the same
+file names.
 """
 import math
 import pathlib
@@ -26,6 +29,22 @@ BARK = ["#5b4329", "#4d3822", "#69502f", "#41301d"]
 PLANK = ["#3d2c20", "#38281d", "#42301f", "#34251b"]
 OAK = ["#a67c4a", "#9a7042", "#b38a55", "#8c643a"]
 
+END_STONE = ["#dedba0", "#d3cf96", "#c8c48c", "#e6e3ac", "#b9b57c"]
+PURPUR = ["#a97ba9", "#9c6e9c", "#b387b3", "#8f618f", "#a072a0"]
+OBSIDIAN = ["#3b2f56", "#332849", "#43365f", "#2b2140", "#4a3c69"]
+CHORUS = ["#7d5a86", "#8d6896", "#6d4c76"]
+END_PLANK = ["#2a2139", "#251d33", "#2d243d", "#211a2e"]
+PURPUR_LIT = ["#a67fad", "#9a73a1", "#b38cba", "#8c6594"]
+
+OAK_FRAME = {
+    "black": "#0d0a08", "rail": ["#8b8380", "#7c7572", "#968e8a", "#6f6865"], "rail_lit": "#aaa29d",
+    "rail_low": "#534d4a", "corner": OAK, "corner_lit": "#c49a63", "corner_low": "#7a5633", "corner_inner": "#6b4a2c",
+}
+PURPUR_FRAME = {
+    "black": "#0d0814", "rail": ["#8d7fa6", "#7f7198", "#988ab2", "#73668c"], "rail_lit": "#b3a6cc",
+    "rail_low": "#544868", "corner": PURPUR_LIT, "corner_lit": "#d6b3da", "corner_low": "#6b4a73", "corner_inner": "#5a3d63",
+}
+
 
 def rgb(value, shade=1.0):
     value = value.lstrip("#")
@@ -45,6 +64,10 @@ def block(palette, seed, shade=1.0, size=16, run=2):
                     img.putpixel((x, y), color)
                     x += 1
     return img
+
+
+# Dark enough for text over the first stratum of the End.
+END_SHADE = 0.34
 
 
 def field(palette, seed, shade, blocks=4, run=2, ores=()):
@@ -80,11 +103,11 @@ def edge(upper, seed):
     return img
 
 
-def planks():
+def planks(palette=PLANK, gap="#271b13"):
     img = Image.new("RGBA", (64, 32))
     rnd = random.Random(7)
     for row in range(4):
-        base = rgb(PLANK[row])
+        base = rgb(palette[row])
         for y in range(8):
             x = 0
             while x < 64:
@@ -95,27 +118,27 @@ def planks():
                         img.putpixel((x, row * 8 + y), color)
                         x += 1
         for x in range(64):
-            img.putpixel((x, row * 8 + 7), rgb("#271b13"))
+            img.putpixel((x, row * 8 + 7), rgb(gap))
         joint = (row * 23 + 9) % 64
         for y in range(7):
-            img.putpixel((joint, row * 8 + y), rgb("#271b13"))
+            img.putpixel((joint, row * 8 + y), rgb(gap))
     return img
 
 
-def frame():
-    """72px nine-slice, 12px borders: chipped stone rails, oak corner blocks."""
+def frame(look=OAK_FRAME):
+    """72px nine-slice, 12px borders: chipped stone rails, wooden corner blocks."""
     img = Image.new("RGBA", (72, 72), (0, 0, 0, 0))
     rnd = random.Random(21)
-    black = rgb("#0d0a08")
-    rail = ["#8b8380", "#7c7572", "#968e8a", "#6f6865"]
+    black = rgb(look["black"])
+    rail = look["rail"]
     for along in range(72):
         for depth in range(12):
             if depth in (0, 11):
                 color = black
             elif depth == 1:
-                color = rgb("#aaa29d")
+                color = rgb(look["rail_lit"])
             elif depth == 10:
-                color = rgb("#534d4a")
+                color = rgb(look["rail_low"])
             else:
                 color = rgb(rail[(along // 5 + depth // 3 + rnd.randint(0, 1)) % 4])
             img.putpixel((along, depth), color)
@@ -129,11 +152,11 @@ def frame():
                 if ring == 0:
                     color = black
                 elif ring == 1:
-                    color = rgb("#c49a63" if x + y < 11 else "#7a5633")
+                    color = rgb(look["corner_lit"] if x + y < 11 else look["corner_low"])
                 elif ring == 3:
-                    color = rgb("#6b4a2c")
+                    color = rgb(look["corner_inner"])
                 else:
-                    color = rgb(rnd.choice(OAK))
+                    color = rgb(rnd.choice(look["corner"]))
                 img.putpixel((ox + x, oy + y), color)
     return img
 
@@ -212,6 +235,75 @@ def scene():
     return back, middle, img
 
 
+def end_scene():
+    """The End as three parallax layers, 640x200, seamless on x."""
+    width, height = 640, 200
+    back, middle, front = (Image.new("RGBA", (width, height), (0, 0, 0, 0)) for _ in range(3))
+    rnd = random.Random(77)
+
+    def box(layer, x0, y0, x1, y1, colors):
+        for y in range(max(0, y0), min(height, y1)):
+            for x in range(x0, x1):
+                layer.putpixel((x % width, y), rgb(rnd.choice(colors)))
+
+    def island(layer, cx, top, half, colors):
+        """Flat above, and narrower with each step below."""
+        for step in range(half // 8):
+            inset = step * 8 + (0 if step == 0 else rnd.choice((0, 4)))
+            box(layer, cx - half + inset, top + step * 6, cx + half - inset, top + step * 6 + 6, colors)
+
+    for cx, top, half in ((70, 74, 40), (250, 52, 24), (400, 88, 48), (560, 60, 32)):
+        island(back, cx, top, half, ["#453761", "#3f3259", "#4b3c69"])
+
+    for x, top, w in ((24, 62, 16), (150, 40, 20), (330, 70, 16), (468, 46, 20), (600, 76, 16)):
+        box(middle, x, top, x + w, height, ["#2f2446", "#2a203f", "#352950"])
+        box(middle, x, top, x + 2, height, ["#46386a"])
+        cx = x + w // 2
+        box(middle, cx - 3, top - 9, cx + 3, top - 3, ["#f0a8e8", "#d77fd6"])
+        box(middle, cx - 1, top - 7, cx + 1, top - 5, ["#ffffff"])
+        box(middle, cx - 4, top - 2, cx + 4, top, ["#8f8a94"])
+
+    def height_at(column):
+        turn = 2 * math.pi * column * 16 / width
+        return int(146 + 8 * math.sin(turn + 1) + 7 * math.sin(3 * turn + 0.2)) // 8 * 8
+
+    tops = [height_at(column) for column in range(width // 16)]
+
+    def chorus(x, y, size):
+        """Grows up and to the sides, with a flower at the end of each branch."""
+        trunk = size * 8
+        box(front, x - 3, y - trunk, x + 3, y, CHORUS)
+        if size <= 1:
+            box(front, x - 5, y - trunk - 8, x + 5, y - trunk, ["#d9b8de", "#c79fce"])
+            box(front, x - 2, y - trunk - 6, x + 2, y - trunk - 2, ["#f4e6f5"])
+            return
+        for side in rnd.choice(((-1, 1), (-1, 1), (1,), (-1,))):
+            reach = rnd.choice((8, 12))
+            box(front, min(x, x + side * reach) - 3, y - trunk, max(x, x + side * reach) + 3, y - trunk + 6, CHORUS)
+            chorus(x + side * reach, y - trunk + 2, size - rnd.choice((1, 2)))
+
+    for column, size in ((2, 4), (7, 3), (12, 2), (25, 4), (30, 3), (35, 5), (38, 2)):
+        chorus(column * 16 + 8, tops[column], size)
+
+    ground = field(END_STONE, 700, 1.0)
+    for column, top in enumerate(tops):
+        for x in range(column * 16, column * 16 + 16):
+            for y in range(top, height):
+                level = max(0, (y - 160) // 8)
+                shade = max(END_SHADE, (1.06 if y < top + 2 else 0.92) - 0.14 * level)
+                front.putpixel((x, y), tuple(min(255, int(c * shade)) for c in ground.getpixel((x % 64, y % 64))[:3]) + (255,))
+    return back, middle, front
+
+
+def stars():
+    img = Image.new("RGBA", (256, 96), (0, 0, 0, 0))
+    rnd = random.Random(5)
+    for _ in range(70):
+        color = rgb(rnd.choice(("#ffffff", "#c9b8e6", "#8d7fa6", "#6a5a86")))
+        img.putpixel((rnd.randrange(256), rnd.randrange(96)), color)
+    return img
+
+
 def cart():
     """Minecart carrying a chest."""
     img = Image.new("RGBA", (28, 24), (0, 0, 0, 0))
@@ -248,7 +340,7 @@ def rail():
     return img
 
 
-def clouds():
+def clouds(lit="#ffffff", shadow="#d3dfee"):
     img = Image.new("RGBA", (512, 96), (0, 0, 0, 0))
     rnd = random.Random(12)
     for cx, cy, w in ((20, 12, 88), (170, 40, 64), (290, 8, 104), (430, 48, 56)):
@@ -256,7 +348,7 @@ def clouds():
             top = cy + rnd.choice((0, 0, 8))
             for y in range(top, cy + 16):
                 for x in range(cx + bx, cx + bx + 8):
-                    color = "#ffffff" if y < cy + 11 else "#d3dfee"
+                    color = lit if y < cy + 11 else shadow
                     img.putpixel((x % 512, y), rgb(color)[:3] + (225,))
     return img
 
@@ -412,8 +504,27 @@ def sign():
 
 
 def save(image, name):
-    image.save(OUT / name, optimize=True)
-    print(f"{name}: {image.width}x{image.height}, {(OUT / name).stat().st_size} bytes")
+    path = OUT / name
+    path.parent.mkdir(exist_ok=True)
+    image.save(path, optimize=True)
+    print(f"{name}: {image.width}x{image.height}, {path.stat().st_size} bytes")
+
+
+def save_end():
+    ground = field(END_STONE, 700, END_SHADE)
+    purpur = field(PURPUR, 800, 0.4, blocks=8, run=5)
+    obsidian = field(OBSIDIAN, 900, 0.55, blocks=8, run=6, ores=((6, 2, "#b45cff"), (1, 5, "#b45cff")))
+    save(ground, "end/tile-dirt.png")
+    save(purpur, "end/tile-stone.png")
+    save(obsidian, "end/tile-deepslate.png")
+    save(edge(ground, 1), "end/edge-dirt.png")
+    save(edge(purpur, 2), "end/edge-stone.png")
+    save(planks(END_PLANK, "#140f1d"), "end/tile-planks.png")
+    save(frame(PURPUR_FRAME), "end/frame.png")
+    for layer, name in zip(end_scene(), ("back", "middle", "front")):
+        save(layer, f"end/scene-{name}.png")
+    save(clouds("#4b3a63", "#3a2c50"), "end/clouds.png")
+    save(stars(), "end/stars.png")
 
 
 def main():
@@ -435,6 +546,7 @@ def main():
     save(clouds(), "clouds.png")
     save(icons(), "icons.png")
     save(sign(), "sign.png")
+    save_end()
 
 
 if __name__ == "__main__":

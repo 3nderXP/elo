@@ -68,6 +68,7 @@ git diff --check
 ### Design system (site/)
 - Minecraft title screen + terminal/OS look, derived from `assets/branding/banner.png`
 - Terminal palette from `internal/tui/theme`: `--grass`, `--wood`, `--sky`, `--text`, `--alert`
+- Two themes: Overworld (light, `style.css`) and End (dark, `end.css`, only variables); colors and world art go in variables, in both files
 - Typography: `--pixel` (Monocraft) for headings, labels, buttons; `--mono` for prose and terminals
 - Square corners, hard bevels, integer-scaled pixel art; no blur, glassmorphism or smooth gradients
 - Motion lives in `assets/js/motion.js` (self-hosted GSAP + Lenis) and only enhances: the page must work without it

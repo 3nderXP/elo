@@ -32,12 +32,24 @@ func AddonAction(action addon.Action, text i18n.AddonMessages) string {
 	}[action]
 }
 
-func Verdict(verdict addon.Verdict, text i18n.UpdateMessages) string {
+// Verdict never calls safe what could not be checked.
+func Verdict(update addon.Upgrade, text i18n.UpdateMessages) string {
+	if update.IsUnverified && update.Verdict == addon.Safe {
+		return text.NotChecked
+	}
 	return map[addon.Verdict]string{
 		addon.Safe:        text.Safe,
 		addon.NeedsOthers: text.NeedsOthers,
 		addon.Breaks:      text.Breaks,
-	}[verdict]
+	}[update.Verdict]
+}
+
+// WhatBreaks tells why an update is not a good idea.
+func WhatBreaks(update addon.Upgrade, messages i18n.Messages) []string {
+	if update.Obstacle != nil {
+		return []string{Error(update.Obstacle, messages)}
+	}
+	return Problems(update.Problems, messages.Problems)
 }
 
 func Channel(channel addon.Channel, text i18n.UpdateMessages) string {

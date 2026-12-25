@@ -33,17 +33,13 @@ func (a App) showPlan(title string, plan addon.Plan) {
 }
 
 // warnAbout tells what would not work, and what could not be checked.
-func (a App) warnAbout(plan addon.Plan) {
-	if len(plan.Unverified) > 0 {
-		a.inform(a.Messages.Updates.Unverified(plan.Unverified))
+func (a App) warnAbout(problems []lineup.Problem, unverified []string) {
+	if len(unverified) > 0 {
+		a.inform(a.Messages.Updates.Unverified(unverified))
 	}
-	if len(plan.Problems) > 0 {
-		a.warn(a.Messages.Problems.WouldHave + "\n  " + a.problemLines(plan.Problems))
+	if len(problems) > 0 {
+		a.warn(a.Messages.Problems.WouldHave + "\n  " + strings.Join(explain.Problems(problems, a.Messages.Problems), "\n  "))
 	}
-}
-
-func (a App) problemLines(problems []lineup.Problem) string {
-	return strings.Join(explain.Problems(problems, a.Messages.Problems), "\n  ")
 }
 
 type acceptance struct {
@@ -51,9 +47,9 @@ type acceptance struct {
 	assumeYes bool
 }
 
-// confirmPlan asks twice when something would stop working. --yes does not answer that.
-func (a App) confirmPlan(plan addon.Plan, question string, accepted acceptance, cancelled string) error {
-	if len(plan.Problems) > 0 && !accepted.force {
+// confirmDespite asks twice when something would stop working. --yes does not answer that.
+func (a App) confirmDespite(problems []lineup.Problem, question string, accepted acceptance, cancelled string) error {
+	if len(problems) > 0 && !accepted.force {
 		if accepted.assumeYes || !a.Console.Input.IsTerminal() {
 			return wouldBreakError{}
 		}

@@ -143,7 +143,7 @@ func (a App) explainLeft(left []addon.Upgrade, includesModpack bool) {
 			continue
 		}
 		breaking = append(breaking, name)
-		breaking = append(breaking, explain.Problems(update.Problems, a.Messages.Problems)...)
+		breaking = append(breaking, explain.WhatBreaks(update, a.Messages)...)
 	}
 	if len(waiting) > 0 {
 		a.inform(a.Messages.Updates.LeftToPack(waiting))
@@ -159,12 +159,12 @@ func (a App) applyUpdates(ctx context.Context, plan addon.Plan, options updateOp
 	if collisions := plan.Collisions(); len(collisions) > 0 {
 		return addon.CollisionError{Files: collisions}
 	}
-	a.warnAbout(plan)
+	a.warnAbout(plan.Problems, plan.Unverified)
 	if options.dryRun {
 		return nil
 	}
 	accepted := acceptance{force: options.force, assumeYes: options.assumeYes}
-	if err := a.confirmPlan(plan, text.Confirm(len(plan.Steps), name), accepted, text.Cancelled); err != nil {
+	if err := a.confirmDespite(plan.Problems, text.Confirm(len(plan.Steps), name), accepted, text.Cancelled); err != nil {
 		return err
 	}
 	if err := a.applyPlan(ctx, plan); err != nil {
@@ -189,7 +189,7 @@ func (a App) listUpdates(updates addon.Updates, options updateOptions) {
 	columns.writeRule(a.Console.Stdout)
 	for _, update := range updates.Available {
 		columns.writeRow(a.Console.Stdout, update.Current.Name, update.Current.ReleaseNumber,
-			update.Release.Number, explain.Verdict(update.Verdict, text))
+			update.Release.Number, explain.Verdict(update, text))
 	}
 	fmt.Fprintln(a.Console.Stdout)
 	for _, update := range updates.Available {
@@ -218,8 +218,11 @@ func (a App) explainUpdate(update addon.Upgrade) {
 		}
 		a.inform(a.Messages.Updates.With(update.Current.Name, others))
 	}
-	if len(update.Problems) > 0 {
-		a.warn(update.Current.Name + " " + update.Release.Number + "\n  " + a.problemLines(update.Problems))
+	if reasons := explain.WhatBreaks(update, a.Messages); len(reasons) > 0 {
+		a.warn(update.Current.Name + " " + update.Release.Number + "\n  " + strings.Join(reasons, "\n  "))
+	}
+	if update.IsUnverified {
+		a.inform(a.Messages.Updates.Unverified([]string{update.Current.Name + " " + update.Release.Number}))
 	}
 }
 

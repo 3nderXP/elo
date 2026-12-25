@@ -8,6 +8,7 @@ import (
 	"golang.org/x/sync/errgroup"
 
 	"github.com/3nderXP/elo/internal/instance"
+	"github.com/3nderXP/elo/internal/lineup"
 )
 
 // Fate is what a change of the Minecraft version means for one addon.
@@ -61,7 +62,11 @@ type Migration struct {
 	From     instance.MinecraftVersion
 	To       instance.MinecraftVersion
 	Changes  []Change
-	manager  Manager
+	// Problems has what would not work together in the new version.
+	Problems []lineup.Problem
+	// Unverified has the names of the mods whose requirements are not known.
+	Unverified []string
+	manager    Manager
 }
 
 func (m Manager) PlanMigration(ctx context.Context, name instance.Name, version instance.MinecraftVersion) (Migration, error) {
@@ -78,9 +83,10 @@ func (m Manager) PlanMigration(ctx context.Context, name instance.Name, version 
 	}
 	target.MinecraftVersion = version
 	planner.needs = needsOf(target)
-	if planned.Changes, err = planner.migrate(ctx); err != nil {
+	if planned.Changes, planned.Problems, err = planner.migrate(ctx); err != nil {
 		return Migration{}, err
 	}
+	planned.Unverified = planner.unverified
 	external, err := externalFiles(planner.registered, planner.directory)
 	for _, installed := range external {
 		planned.Changes = append(planned.Changes, Change{Current: installed.Record, Fate: Foreign})
@@ -89,7 +95,7 @@ func (m Manager) PlanMigration(ctx context.Context, name instance.Name, version 
 }
 
 // migrate finds out what a new version of the game means for each addon.
-func (p *planner) migrate(ctx context.Context) ([]Change, error) {
+func (p *planner) migrate(ctx context.Context) ([]Change, []lineup.Problem, error) {
 	changes := make([]Change, len(p.registered.records))
 	group, running := errgroup.WithContext(ctx)
 	group.SetLimit(simultaneousRequests)
@@ -100,15 +106,9 @@ func (p *planner) migrate(ctx context.Context) ([]Change, error) {
 		})
 	}
 	if err := group.Wait(); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	changes, err := p.completeNeeds(ctx, changes)
-	if err != nil {
-		return nil, err
-	}
-	refuseRepeatedFiles(changes)
-	block(changes)
-	return dropUseless(changes), nil
+	return p.settleMigration(ctx, changes)
 }
 
 func (p *planner) change(ctx context.Context, record Record) (Change, error) {
@@ -158,7 +158,7 @@ func (p *planner) newestFor(ctx context.Context, provider Provider, record Recor
 	}
 	releases, err := provider.CompatibleReleases(ctx, project, needsFor(project.Type, p.needs, platform))
 	if len(releases) > 0 {
-		releases = []Release{p.channel.firstOf(releases)}
+		releases = []Release{p.bestFor(record, releases)}
 	}
 	// Files of modpacks are named after the old file, which will not exist anymore.
 	if err != nil || len(releases) == 0 || record.Name != record.File.Name {
@@ -167,6 +167,19 @@ func (p *planner) newestFor(ctx context.Context, provider Provider, record Recor
 	described, err := provider.Project(ctx, project.ID)
 	project.Name, project.Slug = described.Name, described.Slug
 	return project, releases, err
+}
+
+// bestFor never goes back to an older release than the installed one, when it also serves. A
+// pinned addon only changes when it does not.
+func (p *planner) bestFor(record Record, releases []Release) Release {
+	at := slices.IndexFunc(releases, func(release Release) bool { return release.ID == record.ReleaseID })
+	if at < 0 {
+		return p.channel.firstOf(releases)
+	}
+	if record.IsPinned {
+		return releases[at]
+	}
+	return p.channel.with(releases[at].Channel).firstOf(releases[:at+1])
 }
 
 func (p *planner) fate(change Change, state State) (Fate, error) {

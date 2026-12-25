@@ -54,6 +54,10 @@ func readMod(directory string, file File, registered registry) (lineup.Member, e
 // readContents tells a damaged file apart from one that cannot be opened.
 func readContents(path string) (contents manifest.Contents, isDamaged bool, err error) {
 	file, err := os.Open(path)
+	// The name was listed, so it is a link to nothing.
+	if errors.Is(err, fs.ErrNotExist) {
+		return manifest.Contents{}, true, nil
+	}
 	if err != nil {
 		return manifest.Contents{}, false, err
 	}

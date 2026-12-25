@@ -200,8 +200,5 @@ func (o operations) packUpdated(planned modpack.Update) string {
 	if pack.LoaderVersion != planned.Installed.LoaderVersion {
 		notice += "\n" + text.LoaderNotInstalled(pack.Loader(), string(pack.Target.Version))
 	}
-	if problems := o.problemsBeforeOpening(planned.Instance); problems != "" {
-		notice += "\n▲ " + problems
-	}
-	return notice
+	return notice + o.warningAfter(planned.Instance)
 }

@@ -78,6 +78,10 @@ func (m Manager) identify(ctx context.Context, name instance.Name, registered re
 	left := map[string]Record{}
 	for _, file := range files {
 		record, err := m.localRecord(name, registered, file)
+		// It is a link to nothing.
+		if errors.Is(err, fs.ErrNotExist) {
+			continue
+		}
 		if err != nil {
 			return Adoption{}, err
 		}

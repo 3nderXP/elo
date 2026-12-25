@@ -157,8 +157,9 @@ func (o operations) changeVersion(name instance.Name, version instance.Minecraft
 				text.OnlyVersionChanged(string(version))),
 		}
 		if policy != keepAddons {
-			question.question = strings.Join([]string{o.describeMigration(planned), question.question, o.confirmMigration(planned, policy)}, "\n\n")
-			question.destructive = policy == migrateAndRemove
+			parts := append([]string{o.describeMigration(planned), question.question}, o.describeRisks(planned.Problems, planned.Unverified)...)
+			question.question = strings.Join(append(parts, o.confirmMigration(planned, policy)), "\n\n")
+			question.destructive = policy == migrateAndRemove || len(planned.Problems) > 0
 			question.apply = o.migrate(planned, policy == migrateAndRemove)
 		}
 		return question
@@ -178,7 +179,8 @@ func (o operations) migrate(planned addon.Migration, removeIncompatible bool) te
 		if err := planned.Apply(ctx, removeIncompatible, report); err != nil {
 			return failed{problem: err}
 		}
-		return finished{notice: o.text.Migration.Migrated(string(planned.To)) + " " + o.text.Workshop.CanUndo}
+		notice := o.text.Migration.Migrated(string(planned.To)) + " " + o.text.Workshop.CanUndo
+		return finished{notice: notice + o.warningAfter(planned.Instance)}
 	})
 }
 

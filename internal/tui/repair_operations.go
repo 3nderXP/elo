@@ -35,6 +35,15 @@ func (o operations) problemsBeforeOpening(name instance.Name) string {
 	return o.text.Problems.BeforeOpening(count, string(name))
 }
 
+// warningAfter completes the notice of a change that leaves problems in an instance.
+func (o operations) warningAfter(name instance.Name) string {
+	problems := o.problemsBeforeOpening(name)
+	if problems == "" {
+		return ""
+	}
+	return "\n▲ " + problems
+}
+
 func (o operations) recognize(name instance.Name) tea.Cmd {
 	return func() tea.Msg {
 		planned, err := o.core.Addons.PlanRecognition(o.work.context, name)

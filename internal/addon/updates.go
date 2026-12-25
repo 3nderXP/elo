@@ -33,7 +33,14 @@ type Upgrade struct {
 	Problems []lineup.Problem
 	// IsUnverified tells that Elo does not know what the new release needs.
 	IsUnverified bool
+	// Obstacle is why the update cannot even be planned, such as something that it needs and
+	// that does not exist anymore.
+	Obstacle error
 }
+
+// isAnother is false for the installed release, which a provider may offer again when it is for
+// another game.
+func (u Upgrade) isAnother() bool { return u.Release.ID != u.Current.ReleaseID }
 
 // Updates has what can be updated in an instance.
 type Updates struct {
@@ -130,7 +137,8 @@ func (p *planner) newestOf(ctx context.Context, records []Record) ([]Upgrade, er
 		}
 		for _, update := range found {
 			// Any release that fits is better than one for another game, even an older one.
-			if update.Release.isAfter(installed[update.Current.Key]) || slices.Contains(misplaced, memberID(update.Current)) {
+			isBetter := update.Release.isAfter(installed[update.Current.Key]) || slices.Contains(misplaced, memberID(update.Current))
+			if isBetter && update.isAnother() {
 				updates = append(updates, update)
 			}
 		}
@@ -209,8 +217,13 @@ func (p *planner) again() *planner {
 }
 
 func (u *Upgrade) judge(ctx context.Context, planned *planner) error {
-	if err := planned.replace(ctx, u.Current, u.Release, true); err != nil {
+	obstacle, err := planned.attempt(func() error { return planned.replace(ctx, u.Current, u.Release, true) })
+	if err != nil {
 		return err
+	}
+	if obstacle != nil {
+		u.Obstacle, u.Verdict = obstacle, Breaks
+		return nil
 	}
 	if err := planned.settle(ctx); err != nil {
 		return err
@@ -269,6 +282,8 @@ func (u Updates) Plan(ctx context.Context, chosen []Upgrade) (Plan, error) {
 // PlanSafe updates everything that works together, and returns what stays behind. Addons
 // of a modpack are left to the update of the modpack, unless they are included.
 func (u Updates) PlanSafe(ctx context.Context, includesModpack bool) (plan Plan, left []Upgrade, err error) {
+	u.planner = u.planner.again()
+	u.planner.keepsModpack = !includesModpack
 	var chosen []Upgrade
 	for _, update := range u.Available {
 		if update.Verdict == Breaks || (update.Current.Origin == FromModpack && !includesModpack) {

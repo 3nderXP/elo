@@ -8,7 +8,7 @@ elo instances duplicate <instance> <name> [--dry-run] [--yes]
 elo instances import <name> <file.mrpack|file.elo|id-or-slug> [--provider <provider>] [--pack-version <version>] [--yes]
 elo instances update <name> [file.mrpack] [--pack-version <version>] [--channel <channel>] [--replace-changed] [--changelog] [--dry-run] [--yes]
 elo instances export <name> <file.elo|file.mrpack> [--share] [--pack-version <version>] [--loader-version <version>] [--include-worlds] [--include-personal] [--dry-run] [--yes]
-elo instances version <name> <version> [--migrate] [--remove-incompatible] [--dry-run] [--yes]
+elo instances version <name> <version> [--migrate] [--remove-incompatible] [--force] [--dry-run] [--yes]
 elo instances activate <name> [--mode backup|replace] [--yes]
 elo instances reset [--yes]
 elo instances list
@@ -158,7 +158,8 @@ Search, install, and identifier-based removal use it unless their explicit
 `instances version` classifies the change as an upgrade, downgrade, or opaque
 version change and analyzes every managed addon before confirmation. Migration
 downloads and verifies all compatible replacements, and what they newly need, before
-publishing changes, and keeps modified or colliding files. `addons undo` goes back. Without
+publishing changes, and keeps modified or colliding files. It also tells what would not work in
+the new version, which needs `--force` like any other plan. `addons undo` goes back. Without
 `--migrate`, only instance metadata changes and all addon files remain.
 
 Install reuses an unregistered regular file only when its SHA-512 matches the

@@ -2,6 +2,8 @@ package addon
 
 import (
 	"context"
+	"errors"
+	"maps"
 	"slices"
 	"strings"
 
@@ -24,6 +26,8 @@ type planner struct {
 	changed    map[Key]bool
 	steps      []Step
 	unverified []string
+	// keepsModpack leaves the addons of a modpack for its own update.
+	keepsModpack bool
 }
 
 // request plans what the user asked to install.
@@ -79,7 +83,7 @@ func (p *planner) add(ctx context.Context, source *source, project Project, rele
 	if err := p.introduce(ctx, source, record, release); err != nil {
 		return err
 	}
-	p.steps[at].Dependencies, err = p.addDependencies(ctx, source, release)
+	p.steps[at].Dependencies, err = p.addDependencies(ctx, source, record, release)
 	return err
 }
 
@@ -101,8 +105,10 @@ func (p *planner) introduce(ctx context.Context, source *source, record Record, 
 	if err != nil {
 		return err
 	}
-	p.after = p.after.With(memberOf(record, contents))
-	if !p.after.Knows(memberID(record)) {
+	member, before := memberOf(record, contents), p.after
+	p.after = before.With(member)
+	if !p.after.Knows(member.ID) {
+		p.after = before.WithUnread(member)
 		p.unverified = append(p.unverified, record.Name)
 	}
 	return nil
@@ -113,27 +119,59 @@ func (p *planner) keep(ctx context.Context, record Record, origin Origin) error 
 	record.Origin = strongest(record.Origin, origin)
 	p.steps = append(p.steps, Step{Record: record, Action: Keep, IsRequested: origin == Chosen})
 	for _, needed := range record.Dependencies {
-		if err := p.addNeeded(ctx, needed, ""); err != nil {
+		// The addon stays as it is, also when what it needs cannot be found.
+		if _, err := p.attempt(func() error { return p.addNeeded(ctx, needed, "") }); err != nil {
 			return err
 		}
 	}
 	return nil
 }
 
-func (p *planner) addDependencies(ctx context.Context, source *source, release Release) ([]Key, error) {
+// addDependencies leaves out what cannot be found when the file itself tells what it needs,
+// because the provider may name a project that only serves another loader. If the file needs
+// it, that is one of the problems of the plan.
+func (p *planner) addDependencies(ctx context.Context, source *source, record Record, release Release) ([]Key, error) {
 	var keys []Key
 	for _, dependency := range release.Dependencies {
-		project, err := projectOf(ctx, source, dependency)
+		obstacle, err := p.attempt(func() error {
+			project, err := projectOf(ctx, source, dependency)
+			if err != nil {
+				return err
+			}
+			key := NewKey(source.name, project)
+			keys = append(keys, key)
+			return p.addNeeded(ctx, key, dependency.ReleaseID)
+		})
+		if err == nil && !p.after.Knows(memberID(record)) {
+			err = obstacle
+		}
 		if err != nil {
 			return nil, err
 		}
-		key := NewKey(source.name, project)
-		if err := p.addNeeded(ctx, key, dependency.ReleaseID); err != nil {
-			return nil, err
-		}
-		keys = append(keys, key)
 	}
 	return keys, nil
+}
+
+// isObstacle tells that something cannot be used, which another release may solve. Any other
+// error, such as having no internet, ends the plan.
+func isObstacle(err error) bool {
+	_, hasNoRelease := errors.AsType[NoCompatibleReleaseError](err)
+	_, isUnsupported := errors.AsType[UnsupportedTypeError](err)
+	_, isCorrupt := errors.AsType[CorruptDownloadError](err)
+	return isMissing(err) || hasNoRelease || isUnsupported || isCorrupt
+}
+
+// attempt takes back what was planned when it finds an obstacle.
+func (p *planner) attempt(change func() error) (obstacle, err error) {
+	before := *p
+	before.visited, before.changed = maps.Clone(p.visited), maps.Clone(p.changed)
+	before.steps, before.unverified = slices.Clone(p.steps), slices.Clone(p.unverified)
+	err = change()
+	if !isObstacle(err) {
+		return nil, err
+	}
+	*p = before
+	return err, nil
 }
 
 func projectOf(ctx context.Context, provider Provider, dependency Dependency) (string, error) {
@@ -192,8 +230,12 @@ func (p *planner) hasByHand(ctx context.Context, source *source, project Project
 	}), nil
 }
 
-// choose returns the release that another addon asks for, or the best one.
+// choose returns the release that another addon asks for, or the best one. A pinned addon whose
+// file is gone comes back in the same version.
 func (p *planner) choose(ctx context.Context, source *source, project Project, wantedID string) (Release, error) {
+	if existing, managed := p.registered.find(NewKey(source.name, project.ID)); managed && existing.IsPinned {
+		wantedID = existing.ReleaseID
+	}
 	if wantedID != "" {
 		return findRelease(ctx, source, wantedID)
 	}
@@ -305,7 +347,7 @@ func (p *planner) replace(ctx context.Context, record Record, release Release, i
 	if err := p.introduce(ctx, source, target, release); err != nil {
 		return err
 	}
-	p.steps[at].Dependencies, err = p.addDependencies(ctx, source, release)
+	p.steps[at].Dependencies, err = p.addDependencies(ctx, source, target, release)
 	return err
 }
 
@@ -352,7 +394,7 @@ const mostTries = 5
 
 func (p *planner) fix(ctx context.Context, problem lineup.Problem, key Key) (bool, error) {
 	record, found := p.registered.find(key)
-	if !found || p.changed[key] || record.IsPinned || record.Key.IsLocal() {
+	if !found || p.changed[key] || record.IsPinned || record.Key.IsLocal() || (p.keepsModpack && record.Origin == FromModpack) {
 		return false, nil
 	}
 	if state, err := physicalState(record, p.directory); err != nil || state != Managed {
@@ -367,8 +409,12 @@ func (p *planner) fix(ctx context.Context, problem lineup.Problem, key Key) (boo
 		if err != nil {
 			return false, err
 		}
-		if p.solves(problem, record, contents) {
-			return true, p.replace(ctx, record, release, false)
+		if !p.solves(problem, record, contents) {
+			continue
+		}
+		obstacle, err := p.attempt(func() error { return p.replace(ctx, record, release, false) })
+		if err != nil || obstacle == nil {
+			return err == nil, err
 		}
 	}
 	return false, nil

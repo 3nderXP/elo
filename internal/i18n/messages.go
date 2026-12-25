@@ -353,6 +353,8 @@ type UpdateMessages struct {
 	Safe          string
 	NeedsOthers   string
 	Breaks        string
+	// NotChecked is for a file that does not tell what it needs.
+	NotChecked string
 
 	With         func(name string, others []string) string
 	Pinned       func(names []string) string

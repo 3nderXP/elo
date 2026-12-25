@@ -77,7 +77,7 @@ func (a App) installAddon(ctx context.Context, nameText, requested string, optio
 	if installation.LacksLoader() {
 		a.warn(messages.LacksLoader(nameText))
 	}
-	a.warnAbout(installation.Plan)
+	a.warnAbout(installation.Problems, installation.Unverified)
 	if len(installation.Suggestions) > 0 {
 		a.inform(a.Messages.Updates.Suggestions(projectNames(installation.Suggestions)))
 	}
@@ -86,7 +86,7 @@ func (a App) installAddon(ctx context.Context, nameText, requested string, optio
 	}
 	accepted := acceptance{force: options.force, assumeYes: options.assumeYes}
 	question := messages.ConfirmInstall(requested, nameText)
-	if err := a.confirmPlan(installation.Plan, question, accepted, messages.InstallCancelled); err != nil {
+	if err := a.confirmDespite(installation.Problems, question, accepted, messages.InstallCancelled); err != nil {
 		return err
 	}
 	return a.applyPlan(ctx, installation.Plan)

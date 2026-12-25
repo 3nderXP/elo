@@ -657,6 +657,7 @@ atrás. Sem ele, só a versão registrada muda. Um arquivo modificado nunca é t
 		Safe:          "segura",
 		NeedsOthers:   "muda outros",
 		Breaks:        "quebra algo",
+		NotChecked:    "não conferida",
 
 		With: func(name string, others []string) string {
 			return name + " também muda: " + strings.Join(others, ", ")

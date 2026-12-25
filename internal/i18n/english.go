@@ -657,6 +657,7 @@ touched.`,
 		Safe:          "safe",
 		NeedsOthers:   "changes others",
 		Breaks:        "breaks something",
+		NotChecked:    "not checked",
 
 		With: func(name string, others []string) string {
 			return name + " also changes: " + strings.Join(others, ", ")

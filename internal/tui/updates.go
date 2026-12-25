@@ -38,7 +38,7 @@ func (u *updatesList) rows() [][]string {
 		if u.chosen[update.Current.Key] {
 			mark = "[" + acceptSymbol + "] "
 		}
-		rows[i] = []string{mark + update.Current.Name, explain.Verdict(update.Verdict, u.text.Updates), update.Release.Number}
+		rows[i] = []string{mark + update.Current.Name, explain.Verdict(update, u.text.Updates), update.Release.Number}
 	}
 	return rows
 }
@@ -67,7 +67,7 @@ func (u *updatesList) details(position int) string {
 	if len(update.Others) > 0 {
 		lines = append(lines, text.With(update.Current.Name, stepsInWords(update.Others)))
 	}
-	lines = append(lines, explain.Problems(update.Problems, u.text.Problems)...)
+	lines = append(lines, explain.WhatBreaks(update, u.text)...)
 	if update.IsUnverified {
 		lines = append(lines, u.text.Workshop.Unverified)
 	}

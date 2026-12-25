@@ -26,14 +26,35 @@ func (p *planner) completeNeeds(ctx context.Context, changes []Change) ([]Change
 			if isByHand {
 				continue
 			}
-			needs = append(needs, needed)
 			if added.Fate == Added {
 				changes = append(changes, added)
+			}
+			_, isFound := findNeeded(changes, source.name, needed)
+			if isFound {
+				needs = append(needs, needed)
+				continue
+			}
+			tellsItself, err := p.tellsItsNeeds(ctx, source, changes[i])
+			if err != nil {
+				return nil, err
+			}
+			if !tellsItself {
+				needs = append(needs, needed)
 			}
 		}
 		changes[i].needs = needs
 	}
 	return changes, nil
+}
+
+// tellsItsNeeds counts more than the provider, which may name a project for another loader.
+func (p *planner) tellsItsNeeds(ctx context.Context, source *source, change Change) (bool, error) {
+	if change.Target.File.Type != Mod {
+		return false, nil
+	}
+	contents, err := source.peek(ctx, change.release)
+	_, isKnown := contents.For(p.needs.Loader)
+	return isKnown, err
 }
 
 // addition is empty for what is there already, and for what has nothing for the new version.

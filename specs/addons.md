@@ -33,7 +33,14 @@ that the change brings.
 - Each loader compares versions and writes ranges in its own way. A version or range that
   Elo does not understand is unknown, never wrong.
 - The game, the loader, and what comes with them are not checked against an exact version,
-  because the launcher has them.
+  because the launcher has them. Forge and NeoForge accept some mods for an older game, such as
+  1.21 in 1.21.1, and so does Elo.
+- When the provider names a project that has nothing for the instance, the file decides: it may
+  not need it with this loader.
+- A new file that could not be read is expected to bring the same mods as before. It is shown
+  as not checked, never as safe or broken.
+- Anyone can write these files. Texts lose what could control the terminal, and a file that
+  would take too much time or memory to read counts as unclear.
 
 The planner solves a problem by looking for another release of who is in it, among the five
 newest that fit. It changes each addon once, and never one that is pinned, changed by the
@@ -53,14 +60,14 @@ was unused before the removal is not touched; the cleanup of unused addons finds
 
 ## Updates
 
-- The verdict of an update is `safe`, `needs others`, or `breaks another`, from a plan of its
-  own.
+- The verdict of an update is `safe`, `not checked`, `changes others`, or `breaks something`,
+  from a plan of its own. An update that cannot be planned breaks only itself.
 - "Update everything" leaves out what breaks something, and explains it. The addons of a
   modpack wait for its next version, unless the user includes them.
 - An older release is never offered, except to an addon that is for another version of the
   game, where any release that fits is better.
-- A pinned addon stays at its version, also when the modpack is updated. Changing the
-  Minecraft version replaces it, because it would not work.
+- A pinned addon stays at its version, also when the modpack is updated or its missing file is
+  downloaded again.
 - Settings, controls, and worlds are never reset. The settings of a mod that changes are
   copied to the history first, because the new version may write them in another way.
 - The game remembers resource packs and shaders by the names of their files. When a new version
@@ -76,6 +83,11 @@ project that only has a beta is still offered.
 Every addon gets a state, listed in the contract. New files may need something that the
 instance does not have, which is downloaded too. An addon is blocked only when something that
 it needs has nothing for the new version.
+
+- The new files are checked together, as in any other plan. When the newest ones do not fit,
+  Elo looks for others, and tells what is left.
+- An addon never goes back to an older release while the installed one serves the new version,
+  and a pinned one changes only when it does not serve.
 
 ## Files added by hand
 

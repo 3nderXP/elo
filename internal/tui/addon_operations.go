@@ -12,6 +12,7 @@ import (
 	"github.com/3nderXP/elo/internal/addon"
 	"github.com/3nderXP/elo/internal/explain"
 	"github.com/3nderXP/elo/internal/instance"
+	"github.com/3nderXP/elo/internal/lineup"
 )
 
 // found answers a search. The request tells which one, because a newer may be waiting.
@@ -79,13 +80,16 @@ func projectNames(projects []addon.Project) []string {
 
 // describePlan has what changes, what could not be checked, and what would not work.
 func (o operations) describePlan(plan addon.Plan) []string {
-	parts := []string{o.describeSteps(plan.Steps)}
-	if len(plan.Unverified) > 0 {
-		parts = append(parts, o.text.Updates.Unverified(plan.Unverified))
+	return append([]string{o.describeSteps(plan.Steps)}, o.describeRisks(plan.Problems, plan.Unverified)...)
+}
+
+func (o operations) describeRisks(problems []lineup.Problem, unverified []string) []string {
+	var parts []string
+	if len(unverified) > 0 {
+		parts = append(parts, o.text.Updates.Unverified(unverified))
 	}
-	if len(plan.Problems) > 0 {
-		problems := explain.Problems(plan.Problems, o.text.Problems)
-		parts = append(parts, "▲ "+o.text.Problems.WouldHave+"\n"+strings.Join(problems, "\n"))
+	if len(problems) > 0 {
+		parts = append(parts, "▲ "+o.text.Problems.WouldHave+"\n"+strings.Join(explain.Problems(problems, o.text.Problems), "\n"))
 	}
 	return parts
 }

@@ -57,3 +57,18 @@ trees supplied by a modpack. These paths are linked, backed up and restored like
 the standard managed folders. Elo records the outermost folder, such as
 `kubejs`, so what a mod writes in it stays in the instance. `<file>.previous` is the
 version that the game replaced; see "Files that the game replaces" in `specs/linking.md`.
+
+## Copies
+
+`internal/replica` makes an instance from `.minecraft` or from another instance:
+
+- It holds the lock and prepares everything in `instances/.elo-replica-*`, which becomes the
+  instance only when it is complete. The next copy deletes what an interrupted one left.
+- It follows links, so that two instances never write to the same world. A broken link and a
+  link to a parent folder are left out.
+- Each file is checked again after it is copied. If the game changed it, the copy stops.
+- From `.minecraft`, it takes the standard folders and what is separate for each instance; see
+  "What each instance has for itself" in `specs/linking.md`. Unknown paths that the user
+  includes are recorded in `MANAGED_PATHS`.
+- A duplicate keeps the records of addons and of the modpack, and the icon. For the active
+  instance, files that the game saved in `.minecraft` win over the ones in the instance.

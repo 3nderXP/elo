@@ -70,6 +70,16 @@ original file can be moved or deleted. PNG, JPEG, WebP, and GIF are accepted.`,
 An active instance requires --reset, so the original Minecraft directories are
 restored first.`,
 		},
+		CaptureMinecraft: CommandHelp{
+			Summary: "Create an instance from your current Minecraft",
+			Details: `Copy the mods, worlds, settings, and other files that you use now to a new instance.
+The originals are only read, and stay where they are. The version and the mod loader come
+from the last game that you played, unless you use --version and --loader.`,
+		},
+		DuplicateInstance: CommandHelp{
+			Summary: "Copy an instance to a new one",
+			Details: "Copy everything that an instance has, including its worlds. The two do not share files.",
+		},
 		ActivateInstance: CommandHelp{
 			Summary: "Activate or switch to an instance",
 			Details: `Activate an instance or switch from the current one. Backup mode preserves the
@@ -194,6 +204,7 @@ changes. A modified file is never touched.`,
 		MinecraftVersion:   "Minecraft `version`",
 		Loader:             "mod `loader`, such as fabric or neoforge",
 		DefaultSettings:    "start with the default settings of the game, instead of a copy of yours",
+		IncludeUnknown:     "also copy the files that Elo does not know",
 		Mode:               "what to do with existing directories: backup or replace",
 		ResetFirst:         "Restore the original directories first if the instance is active",
 		AddonType:          "addon `type`: mod, modpack, resourcepack, or shader",
@@ -553,6 +564,36 @@ changes. A modified file is never touched.`,
 			return path + " now belongs to " + owner + ". It applies the next time you activate an instance."
 		},
 	},
+	Replicas: ReplicaMessages{
+		FromMinecraft: "Copy my Minecraft",
+		Duplicate:     "Duplicate",
+		Copying:       "Copying",
+
+		UnknownField: "Files that Elo does not know",
+		LeaveUnknown: "Leave out",
+		CopyUnknown:  "Copy too",
+
+		Contents: "What will be copied:",
+		Item: func(path string, files int, size string) string {
+			return fmt.Sprintf("%s: %s, %d %s", path, size, files, plural(files, "file", "files"))
+		},
+		Size: sizeOf,
+		Unknown: func(paths []string) string {
+			return "Left out, because Elo does not know them: " + strings.Join(paths, ", ") + "."
+		},
+		Shared: func(paths []string) string {
+			return "Every instance keeps using: " + strings.Join(paths, ", ") + "."
+		},
+		OriginalsStay: "Your files stay where they are.",
+
+		Confirm: func(instance, size string) string {
+			return fmt.Sprintf("Create '%s' with a copy of %s?", instance, size)
+		},
+		Progress: func(name string, _, _, percent int) string {
+			return fmt.Sprintf("Copying (%d%%): %s", percent, name)
+		},
+		Cancelled: "Copy cancelled.",
+	},
 	Interface: InterfaceMessages{
 		Instances: "Instances",
 		Addons:    "Addons",
@@ -640,7 +681,7 @@ Double click opens an item.`,
 
 		Library:      func(count int) string { return fmt.Sprintf("Your instances (%d)", count) },
 		FindModpack:  "Find a modpack",
-		EmptyLibrary: "You have no instances yet.\n\nCreate an empty one, find a ready modpack, or import a .mrpack file.",
+		EmptyLibrary: "You have no instances yet.\n\nCopy the Minecraft that you already have, create an empty one, or find a ready modpack.",
 		ConfirmRemoval: func(name string) string {
 			return fmt.Sprintf("Permanently remove instance '%s'?\n\nIts mods, settings, and worlds are deleted.", name)
 		},
@@ -662,6 +703,9 @@ Double click opens an item.`,
 		StatusTable:    "Link: the instance that the folder comes from.\n\nOriginal: what happened to the folder that you had.\n\nState: whether it is as Elo left it.",
 		Files:          "What is in your Minecraft beside mods, worlds, and the other usual folders.\n\nSeparate: each instance has its own. One that has none starts with a copy of what you had before Elo.\n\nShared: every instance uses the one in your Minecraft.\n\nA change applies the next time you activate an instance.",
 		GameSettings:   "Keys, video, and the other choices of options.txt. After that, each instance keeps its own.",
+		FromMinecraft:  "Makes an instance with the mods, worlds, and settings that you use now.\n\nThey are only copied: your Minecraft stays as it is.",
+		Unknown:        "Something in your Minecraft that Elo cannot tell if it belongs to the instance. You see the list before the copy.\n\nTo choose one by one, use Settings, Files.",
+		Duplicate:      "Makes another instance with everything that this one has, including the worlds. It is good to try something new without risk.",
 		Name:           "Letters, numbers, _ and -.",
 		Version:        "The same one that you choose in your launcher, such as 1.21.1.",
 		Loader:         "What makes mods work. Elo does not install it: do that in your launcher. For a game without mods, use vanilla.",
@@ -867,6 +911,13 @@ Double click opens an item.`,
 		NotChoosable: func(path string) string {
 			return "'" + path + "' cannot be separated or shared. Run 'elo files' to see what can."
 		},
+		MinecraftInUse: func(instance string) string {
+			return "Deactivate '" + instance + "' first, so your own files go back to Minecraft and can be copied."
+		},
+		NothingToCopy: func(path string) string {
+			return "There are no mods, worlds, or settings to copy in " + path + "."
+		},
+		VersionNeeded: "Elo could not tell which version you play. Use --version and --loader.",
 		InvalidManagedPath: func(path string) string {
 			return "Invalid managed path: " + path
 		},

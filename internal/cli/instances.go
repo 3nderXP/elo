@@ -28,6 +28,8 @@ func (a App) newInstancesCommand() *cobra.Command {
 	}
 	command.AddCommand(
 		a.newActivateInstanceCommand(),
+		a.newCaptureMinecraftCommand(),
+		a.newDuplicateInstanceCommand(),
 		a.newChangeVersionCommand(),
 		a.newCreateInstanceCommand(),
 		a.newInstanceIconCommand(),

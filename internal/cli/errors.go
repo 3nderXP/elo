@@ -50,6 +50,11 @@ type providerNotAllowedError struct{}
 
 func (providerNotAllowedError) Error() string { return "--provider does not apply to a local file" }
 
+// versionNeededError reports that nothing in .minecraft tells which version it is for.
+type versionNeededError struct{}
+
+func (versionNeededError) Error() string { return "the version is not known" }
+
 type migrateNeededError struct{}
 
 func (migrateNeededError) Error() string { return "--remove-incompatible needs --migrate" }

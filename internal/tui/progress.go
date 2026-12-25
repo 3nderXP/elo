@@ -11,7 +11,8 @@ import (
 // progressed tells how far a long operation is. next waits for its next message.
 type progressed struct {
 	addon.Progress
-	next tea.Cmd
+	heading string // "Downloading" when empty
+	next    tea.Cmd
 }
 
 func (p progressed) draw(palette theme.Palette, title, cancel string, width int) widget.Block {

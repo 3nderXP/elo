@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/3nderXP/elo/internal/storage"
 )
@@ -54,6 +55,27 @@ func (l Library) Adopt(name Name, prepared string, imported Imported) error {
 	if err := imported.describe(&metadata); err != nil {
 		return err
 	}
+	return l.publish(name, prepared, metadata)
+}
+
+// AdoptDuplicate turns a copy of an instance into another one. The caller must have the
+// lock.
+func (l Library) AdoptDuplicate(original, name Name, prepared string) error {
+	metadata, err := storage.ReadDocument(l.MetadataFile(original))
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return err
+	}
+	err = errors.Join(
+		metadata.Set(keyName, string(name)),
+		metadata.Set(keyCreatedAt, l.now().UTC().Format(time.RFC3339)),
+	)
+	if err != nil {
+		return err
+	}
+	return l.publish(name, prepared, metadata)
+}
+
+func (l Library) publish(name Name, prepared string, metadata storage.Document) error {
 	// Temporary directories are private, and an instance is not.
 	if err := os.Chmod(prepared, 0o755); err != nil {
 		return err

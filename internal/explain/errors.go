@@ -11,6 +11,7 @@ import (
 	"github.com/3nderXP/elo/internal/instance"
 	"github.com/3nderXP/elo/internal/link"
 	"github.com/3nderXP/elo/internal/modpack"
+	"github.com/3nderXP/elo/internal/replica"
 	"github.com/3nderXP/elo/internal/settings"
 	"github.com/3nderXP/elo/internal/storage"
 	"github.com/3nderXP/elo/internal/update"
@@ -82,6 +83,9 @@ func explanations(text i18n.ErrorMessages) []Explanation {
 		When(func(e instance.AlreadyExistsError) string { return text.InstanceExists(string(e.Name)) }),
 		When(func(e instance.NotFoundError) string { return text.InstanceNotFound(string(e.Name)) }),
 		When(func(e instance.ActiveError) string { return text.InstanceActive(string(e.Name)) }),
+
+		When(func(e replica.InUseError) string { return text.MinecraftInUse(string(e.Name)) }),
+		When(func(e replica.NothingFoundError) string { return text.NothingToCopy(e.Path) }),
 
 		When(func(link.InvalidModeError) string { return text.InvalidMode }),
 		When(func(e link.InvalidPathError) string { return text.InvalidManagedPath(e.Text) }),

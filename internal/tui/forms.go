@@ -8,15 +8,24 @@ import (
 	"github.com/3nderXP/elo/internal/addon"
 	"github.com/3nderXP/elo/internal/i18n"
 	"github.com/3nderXP/elo/internal/instance"
+	"github.com/3nderXP/elo/internal/replica"
 	"github.com/3nderXP/elo/internal/tui/widget"
 )
 
+// newLoaderField suggests the usual loaders, starting with the one that is known.
+func newLoaderField(messages i18n.Messages, known instance.Loader) *choiceField {
+	loaders := &choiceField{description: description{messages.Interface.LoaderField, messages.Tips.Loader}}
+	for position, loader := range instance.CommonLoaders() {
+		loaders.options = append(loaders.options, string(loader))
+		if loader == known {
+			loaders.chosen = position
+		}
+	}
+	return loaders
+}
+
 func newInstanceForm(messages i18n.Messages, run operations) *form {
 	text, tips := messages.Interface, messages.Tips
-	var loaders []string
-	for _, loader := range instance.CommonLoaders() {
-		loaders = append(loaders, string(loader))
-	}
 	settings := &choiceField{
 		description: description{text.GameSettingsField, tips.GameSettings},
 		options:     []string{text.CurrentSettings, text.DefaultSettings},
@@ -26,7 +35,7 @@ func newInstanceForm(messages i18n.Messages, run operations) *form {
 		fields: []field{
 			newTextField(description{text.NameField, tips.Name}, ""),
 			newTextField(description{text.VersionField, tips.Version}, ""),
-			&choiceField{description: description{text.LoaderField, tips.Loader}, options: loaders},
+			newLoaderField(messages, instance.Vanilla),
 			settings,
 		},
 		buttons: []widget.Button{{ID: acceptButton, Symbol: acceptSymbol, Label: text.Save}, {ID: cancelButton, Label: text.Cancel}},
@@ -37,6 +46,32 @@ func newInstanceForm(messages i18n.Messages, run operations) *form {
 	}
 	created.focus(0)
 	return created
+}
+
+// newCaptureForm starts with what Elo discovered about the game of the user.
+func newCaptureForm(text i18n.Messages, run operations, found replica.Found) *form {
+	fields := []field{
+		newTextField(description{text.Interface.NameField, text.Tips.Name}, ""),
+		newTextField(description{text.Interface.VersionField, text.Tips.Version}, string(found.Target.Version)),
+		newLoaderField(text, found.Target.Loader),
+	}
+	unknown := &choiceField{
+		description: description{text.Replicas.UnknownField, text.Tips.Unknown},
+		options:     []string{text.Replicas.LeaveUnknown, text.Replicas.CopyUnknown},
+	}
+	if len(found.Unknown) > 0 {
+		fields = append(fields, unknown)
+	}
+	return newForm(text.Replicas.FromMinecraft, text.Workshop.Continue, text.Interface.Cancel, func(values []string) tea.Cmd {
+		target := instance.Target{Version: instance.MinecraftVersion(strings.TrimSpace(values[1])), Loader: instance.Loader(values[2])}
+		return run.capture(strings.TrimSpace(values[0]), replica.Choice{Target: target, IncludesUnknown: unknown.chosen == 1}, found)
+	}, fields...)
+}
+
+func newDuplicateForm(text i18n.Messages, run operations, original instance.Name) *form {
+	return newForm(text.Replicas.Duplicate, text.Workshop.Continue, text.Interface.Cancel, func(values []string) tea.Cmd {
+		return run.duplicate(original, strings.TrimSpace(values[0]))
+	}, newTextField(description{text.Interface.NameField, text.Tips.Name}, string(original)+"-2"))
 }
 
 func newFolderForm(text i18n.Messages, run operations, current string) *form {

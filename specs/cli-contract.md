@@ -3,6 +3,8 @@
 ```text
 elo init --minecraft-path <path>
 elo instances create <name> [--version <version>] [--loader <loader>] [--default-settings]
+elo instances capture <name> [--version <version>] [--loader <loader>] [--include-unknown] [--dry-run] [--yes]
+elo instances duplicate <instance> <name> [--dry-run] [--yes]
 elo instances import <name> <file.mrpack|id-or-slug> [--provider <provider>] [--yes]
 elo instances version <name> <version> [--migrate] [--remove-incompatible] [--dry-run] [--yes]
 elo instances activate <name> [--mode backup|replace] [--yes]
@@ -58,6 +60,13 @@ Both only save the choice, which applies at the next activation, so they do not 
 the game, of launchers, and of accounts are not listed and are refused; see "What each instance
 has for itself" in [linking.md](linking.md). `create --default-settings` starts with an empty
 `options.txt`, which the game reads as its defaults, instead of a copy of the one in use.
+
+`capture` copies what is in `.minecraft` to a new instance, and `duplicate` copies an instance.
+Both show each path with its size before they ask, and only read the originals. Without
+`--version` or `--loader`, `capture` uses what the last game wrote in its log, and then the
+last profile of the official launcher. When neither tells the version, it is required. It
+refuses to run while an instance is active, because `.minecraft` then shows the files of that
+instance. What Elo does not know is listed and left out, unless `--include-unknown` is used.
 
 Activation in replace mode asks once and lists every path it will
 permanently delete, and warns about paths of the instance that it cannot link.

@@ -122,6 +122,7 @@ func (p *instancePanel) actionsOfInstance() []action {
 			return response{overlay: newVersionForm(text, p.run, p.opened.Instance)}
 		}},
 		{pictureSymbol, text.Workshop.ChangeIcon, "", p.changeIcon},
+		{copySymbol, text.Replicas.Duplicate, tips.Duplicate, func() response { return response{overlay: newDuplicateForm(text, p.run, name)} }},
 		{cleanSymbol, text.Workshop.CleanUp, tips.CleanUp, operation(p.run.cleanUp(name))},
 		{closeSymbol, text.Interface.RemoveInstance, "", operation(p.run.remove(name))},
 	}

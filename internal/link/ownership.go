@@ -71,6 +71,35 @@ func namesIn(directory string) ([]string, error) {
 	return names, nil
 }
 
+// Uncollected tells where the newest files of an instance are when the game or a mod put
+// them in .minecraft, outside the instance.
+func (m Manager) Uncollected(name instance.Name) (map[Path]string, error) {
+	current, err := m.current()
+	if err != nil || current.workspace.active != name {
+		return nil, err
+	}
+	selected, err := current.selectEverything()
+	if err != nil {
+		return nil, err
+	}
+	found := map[Path]string{}
+	for _, path := range selected.paths {
+		at, err := current.workspace.inspect(path)
+		if err != nil {
+			return nil, err
+		}
+		provided, err := exists(current.workspace.source(name, path))
+		if err != nil {
+			return nil, err
+		}
+		state := at.state(name)
+		if state == Rewritten || state == Shared && !provided {
+			found[path] = at.place
+		}
+	}
+	return found, nil
+}
+
 // ChooseOwnership takes effect when an instance is activated.
 func (m Manager) ChooseOwnership(text string, isOwn bool) error {
 	path, err := ParsePath(text)

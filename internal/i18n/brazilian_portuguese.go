@@ -70,6 +70,16 @@ o arquivo original pode ser movido ou apagado. Aceita PNG, JPEG, WebP e GIF.`,
 A instância ativa só é removida com --reset, que antes devolve as pastas
 originais do Minecraft.`,
 		},
+		CaptureMinecraft: CommandHelp{
+			Summary: "Criar uma instância a partir do seu Minecraft atual",
+			Details: `Copia para uma instância nova os mods, mundos, ajustes e outros arquivos que você usa
+agora. Os originais são apenas lidos e ficam onde estão. A versão e o loader vêm do último
+jogo que você abriu, a não ser que você use --version e --loader.`,
+		},
+		DuplicateInstance: CommandHelp{
+			Summary: "Copiar uma instância para uma nova",
+			Details: "Copia tudo o que uma instância tem, inclusive os mundos. As duas não dividem arquivos.",
+		},
 		ActivateInstance: CommandHelp{
 			Summary: "Ativa uma instância ou troca para ela",
 			Details: `Ativa uma instância ou troca a atual por ela. O modo backup guarda as pastas
@@ -89,18 +99,18 @@ O que o modo replace apagou não pode ser recuperado.`,
 quando algo não confere.`,
 		},
 		Files: CommandHelp{
-			Summary: "Escolhe o que cada instância tem só para ela",
+			Summary: "Escolher o que cada instância tem só para ela",
 			Details: `Lista o que existe no Minecraft além das pastas padrão, como o options.txt e os mapas de
 um mod, e de quem é: de cada instância ou de todas. O que o Elo não conhece fica
 compartilhado até você escolher.`,
 		},
 		SeparateFile: CommandHelp{
-			Summary: "Separa um arquivo ou pasta por instância",
+			Summary: "Separar um arquivo ou pasta por instância",
 			Details: `A partir da próxima ativação, cada instância tem o seu. A que não tem nenhum começa com
 uma cópia do que você tinha antes do Elo.`,
 		},
 		ShareFile: CommandHelp{
-			Summary: "Usa o mesmo arquivo ou pasta em todas as instâncias",
+			Summary: "Usar o mesmo arquivo ou pasta em todas as instâncias",
 			Details: `A partir da próxima ativação, todas as instâncias usam o que está no Minecraft. Os que as
 instâncias já têm ficam guardados e voltam se você separar de novo.`,
 		},
@@ -195,6 +205,7 @@ modificado nunca é tocado.`,
 		MinecraftVersion:   "`versão` do Minecraft",
 		Loader:             "`loader` de mods, como fabric ou neoforge",
 		DefaultSettings:    "começa com os ajustes padrão do jogo, em vez de uma cópia dos seus",
+		IncludeUnknown:     "copia também os arquivos que o Elo não conhece",
 		Mode:               "o que fazer com as pastas que já existem: backup ou replace",
 		ResetFirst:         "Antes de remover, devolve as pastas originais se a instância estiver ativa",
 		AddonType:          "`tipo` do addon: mod, modpack, resourcepack ou shader",
@@ -554,6 +565,36 @@ modificado nunca é tocado.`,
 			return path + " agora é de " + owner + ". Vale a partir da próxima vez que você ativar uma instância."
 		},
 	},
+	Replicas: ReplicaMessages{
+		FromMinecraft: "Copiar meu Minecraft",
+		Duplicate:     "Duplicar",
+		Copying:       "Copiando",
+
+		UnknownField: "Arquivos que o Elo não conhece",
+		LeaveUnknown: "Deixar de fora",
+		CopyUnknown:  "Copiar também",
+
+		Contents: "O que será copiado:",
+		Item: func(path string, files int, size string) string {
+			return fmt.Sprintf("%s: %s, %d %s", path, size, files, plural(files, "arquivo", "arquivos"))
+		},
+		Size: func(bytes int64) string { return strings.Replace(sizeOf(bytes), ".", ",", 1) },
+		Unknown: func(paths []string) string {
+			return "Ficam de fora, porque o Elo não conhece: " + strings.Join(paths, ", ") + "."
+		},
+		Shared: func(paths []string) string {
+			return "Todas as instâncias continuam usando: " + strings.Join(paths, ", ") + "."
+		},
+		OriginalsStay: "Seus arquivos continuam onde estão.",
+
+		Confirm: func(instance, size string) string {
+			return fmt.Sprintf("Criar '%s' com uma cópia de %s?", instance, size)
+		},
+		Progress: func(name string, _, _, percent int) string {
+			return fmt.Sprintf("Copiando (%d%%): %s", percent, name)
+		},
+		Cancelled: "Cópia cancelada.",
+	},
 	Interface: InterfaceMessages{
 		Instances: "Instâncias",
 		Addons:    "Addons",
@@ -641,7 +682,7 @@ Clique duas vezes para abrir um item.`,
 
 		Library:      func(count int) string { return fmt.Sprintf("Suas instâncias (%d)", count) },
 		FindModpack:  "Buscar modpack",
-		EmptyLibrary: "Você ainda não tem instâncias.\n\nCrie uma vazia, busque um modpack pronto ou importe um arquivo .mrpack.",
+		EmptyLibrary: "Você ainda não tem instâncias.\n\nCopie o Minecraft que você já tem, crie uma vazia ou busque um modpack pronto.",
 		ConfirmRemoval: func(name string) string {
 			return fmt.Sprintf("Remover a instância '%s' para sempre?\n\nOs mods, as configurações e os mundos dela serão apagados.", name)
 		},
@@ -663,6 +704,9 @@ Clique duas vezes para abrir um item.`,
 		StatusTable:    "Link: a instância de onde a pasta vem.\n\nOriginal: o que aconteceu com a pasta que você tinha.\n\nEstado: se ela está como o Elo deixou.",
 		Files:          "O que existe no seu Minecraft além de mods, mundos e das outras pastas de sempre.\n\nSeparado: cada instância tem o seu. A que não tem nenhum começa com uma cópia do que você tinha antes do Elo.\n\nCompartilhado: todas as instâncias usam o que está no seu Minecraft.\n\nA mudança vale a partir da próxima vez que você ativar uma instância.",
 		GameSettings:   "Teclas, vídeo e as outras escolhas do options.txt. Depois disso, cada instância guarda as suas.",
+		FromMinecraft:  "Cria uma instância com os mods, mundos e ajustes que você usa agora.\n\nEles são só copiados: seu Minecraft fica como está.",
+		Unknown:        "Algo no seu Minecraft que o Elo não sabe se é da instância. Você vê a lista antes da cópia.\n\nPara escolher um por um, use Configurações, Arquivos.",
+		Duplicate:      "Cria outra instância com tudo o que esta tem, inclusive os mundos. É bom para testar algo novo sem risco.",
 		Name:           "Letras sem acento, números, _ e -.",
 		Version:        "A mesma que você escolhe no launcher, como 1.21.1.",
 		Loader:         "É o que faz os mods funcionarem. O Elo não instala: faça isso no seu launcher. Para jogar sem mods, use vanilla.",
@@ -868,6 +912,13 @@ Clique duas vezes para abrir um item.`,
 		NotChoosable: func(path string) string {
 			return "'" + path + "' não pode ser separado nem compartilhado. Rode 'elo files' para ver o que pode."
 		},
+		MinecraftInUse: func(instance string) string {
+			return "Desative '" + instance + "' antes, para os seus arquivos voltarem ao Minecraft e poderem ser copiados."
+		},
+		NothingToCopy: func(path string) string {
+			return "Não há mods, mundos nem ajustes para copiar em " + path + "."
+		},
+		VersionNeeded: "O Elo não descobriu qual versão você joga. Use --version e --loader.",
 		InvalidManagedPath: func(path string) string {
 			return "Caminho gerenciado inválido: " + path
 		},

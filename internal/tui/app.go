@@ -433,6 +433,9 @@ func (a *App) receive(message tea.Msg) tea.Cmd {
 	case progressed:
 		a.progress = &message
 		return message.next
+	case minecraftFound:
+		a.stopWorking()
+		a.open(newCaptureForm(a.options.Messages, a.run, message.found))
 	case ownershipChosen:
 		return a.load()
 	case setupNeeded:

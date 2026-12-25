@@ -143,6 +143,9 @@ elo instances activate fabric-1_21
 elo status
 ```
 
+Do you already have mods and worlds? `elo instances capture my-minecraft` copies them to an
+instance, and leaves the originals where they are.
+
 On macOS, the directory is usually `~/Library/Application Support/minecraft`.
 
 ## How instances work
@@ -192,6 +195,8 @@ links, and deactivating removes them and restores the originals.
 | Command | Purpose |
 | --- | --- |
 | `elo instances create <name>` | Create an instance |
+| `elo instances capture <name>` | Create an instance from your current Minecraft |
+| `elo instances duplicate <instance> <name>` | Copy an instance, with its worlds |
 | `elo instances import <name> <file.mrpack\|id-or-slug>` | Create an instance from a modpack |
 | `elo instances version <name> <version>` | Change the Minecraft version, and migrate the addons with `--migrate` |
 | `elo instances activate <name>` | Activate an instance or switch to it |

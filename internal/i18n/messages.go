@@ -14,6 +14,7 @@ type Messages struct {
 	Migration    MigrationMessages
 	Status       StatusMessages
 	Files        FileMessages
+	Replicas     ReplicaMessages
 	Interface    InterfaceMessages
 	Workshop     WorkshopMessages
 	Tips         TipMessages
@@ -24,37 +25,39 @@ type Messages struct {
 }
 
 type CommandMessages struct {
-	Root             CommandHelp
-	Help             CommandHelp
-	Version          CommandHelp
-	Init             CommandHelp
-	Instances        CommandHelp
-	CreateInstance   CommandHelp
-	ListInstances    CommandHelp
-	RemoveInstance   CommandHelp
-	InstanceIcon     CommandHelp
-	ActivateInstance CommandHelp
-	ResetInstances   CommandHelp
-	Status           CommandHelp
-	Files            CommandHelp
-	SeparateFile     CommandHelp
-	ShareFile        CommandHelp
-	Addons           CommandHelp
-	SearchAddons     CommandHelp
-	InstallAddon     CommandHelp
-	ListAddons       CommandHelp
-	AdoptAddon       CommandHelp
-	RemoveAddon      CommandHelp
-	Provider         CommandHelp
-	ShowProvider     CommandHelp
-	ListProviders    CommandHelp
-	SetProvider      CommandHelp
-	ImportInstance   CommandHelp
-	ChangeVersion    CommandHelp
-	Update           CommandHelp
-	Uninstall        CommandHelp
-	Setup            CommandHelp
-	Launch           CommandHelp
+	Root              CommandHelp
+	Help              CommandHelp
+	Version           CommandHelp
+	Init              CommandHelp
+	Instances         CommandHelp
+	CreateInstance    CommandHelp
+	ListInstances     CommandHelp
+	RemoveInstance    CommandHelp
+	InstanceIcon      CommandHelp
+	CaptureMinecraft  CommandHelp
+	DuplicateInstance CommandHelp
+	ActivateInstance  CommandHelp
+	ResetInstances    CommandHelp
+	Status            CommandHelp
+	Files             CommandHelp
+	SeparateFile      CommandHelp
+	ShareFile         CommandHelp
+	Addons            CommandHelp
+	SearchAddons      CommandHelp
+	InstallAddon      CommandHelp
+	ListAddons        CommandHelp
+	AdoptAddon        CommandHelp
+	RemoveAddon       CommandHelp
+	Provider          CommandHelp
+	ShowProvider      CommandHelp
+	ListProviders     CommandHelp
+	SetProvider       CommandHelp
+	ImportInstance    CommandHelp
+	ChangeVersion     CommandHelp
+	Update            CommandHelp
+	Uninstall         CommandHelp
+	Setup             CommandHelp
+	Launch            CommandHelp
 }
 
 // CommandHelp has the line shown in lists of commands and the full explanation.
@@ -105,6 +108,7 @@ type FlagMessages struct {
 	ConfigureShortcut  string
 	NoShortcut         string
 	DefaultSettings    string
+	IncludeUnknown     string
 }
 
 type PrefixMessages struct {
@@ -321,6 +325,28 @@ type FileMessages struct {
 	Chosen       func(path, owner string) string
 }
 
+// ReplicaMessages are about instances made from .minecraft or from another instance.
+type ReplicaMessages struct {
+	FromMinecraft string
+	Duplicate     string
+	Copying       string
+
+	UnknownField string
+	LeaveUnknown string
+	CopyUnknown  string
+
+	Contents      string
+	Item          func(path string, files int, size string) string
+	Size          func(bytes int64) string
+	Unknown       func(paths []string) string
+	Shared        func(paths []string) string
+	OriginalsStay string
+
+	Confirm   func(instance, size string) string
+	Progress  ProgressText
+	Cancelled string
+}
+
 type OriginalMessages struct {
 	BackedUp string
 	Absent   string
@@ -355,6 +381,9 @@ type TipMessages struct {
 	StatusTable    string
 	Files          string
 	GameSettings   string
+	FromMinecraft  string
+	Unknown        string
+	Duplicate      string
 	Name           string
 	Version        string
 	Loader         string
@@ -593,6 +622,9 @@ type ErrorMessages struct {
 	NoMinecraftPath    func(file string) string
 	InvalidManagedPath func(path string) string
 	NotChoosable       func(path string) string
+	MinecraftInUse     func(instance string) string
+	NothingToCopy      func(path string) string
+	VersionNeeded      string
 	InvalidMode        string
 	ForeignLink        func(path, target string) string
 	ReplacedLink       func(path string) string

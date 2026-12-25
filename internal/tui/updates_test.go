@@ -97,6 +97,8 @@ func TestProblemsHaveAFix(t *testing.T) {
 	}
 	u.clickOn("Check for problems")
 	u.requireSees("Problems found: 1", "missing", "The file of API is gone.", "Install API again.", "Download again")
+	u.clickOn("Problems found: 1")
+	u.requireSees("The file of API is gone.")
 	u.press("enter", "enter")
 	u.requireFile("pack", "mods/api.jar", true)
 }

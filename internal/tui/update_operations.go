@@ -194,11 +194,14 @@ func (o operations) describePackUpdate(planned modpack.Update, replacesOwn bool)
 func (o operations) packUpdated(planned modpack.Update) string {
 	pack, text := planned.Pack, o.text.Modpacks
 	notice := o.text.Updates.PackUpdated(pack.Name, pack.Version) + " " + o.text.Workshop.CanUndo
-	if found, err := o.core.Library.Find(planned.Instance); err == nil && found.Active && planned.BringsNewPaths() {
+	if found, err := o.core.Library.Find(planned.Instance); err == nil && found.Active && planned.ChangesLinks() {
 		notice += "\n" + text.ActivateAgain(string(planned.Instance))
 	}
 	if pack.LoaderVersion != planned.Installed.LoaderVersion {
 		notice += "\n" + text.LoaderNotInstalled(pack.Loader(), string(pack.Target.Version))
+	}
+	if problems := o.problemsBeforeOpening(planned.Instance); problems != "" {
+		notice += "\n▲ " + problems
 	}
 	return notice
 }

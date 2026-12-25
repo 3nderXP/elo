@@ -590,7 +590,7 @@ atrás. Sem ele, só a versão registrada muda. Um arquivo modificado nunca é t
 			return "Modpack instalado em '" + instance + "'."
 		},
 		ActivateAgain: func(instance string) string {
-			return fmt.Sprintf("O modpack trouxe arquivos novos. Ative '%s' de novo para o jogo usá-los.", instance)
+			return fmt.Sprintf("A lista de arquivos do modpack mudou. Ative '%s' de novo para o jogo encontrá-los.", instance)
 		},
 		LoaderNotInstalled: func(loader, minecraft string) string {
 			return fmt.Sprintf("Falta só o loader: no seu launcher, use %s com o Minecraft %s.", loader, minecraft)

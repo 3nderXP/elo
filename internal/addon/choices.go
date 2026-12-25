@@ -54,7 +54,8 @@ func followNames(directory string, change *history.Change, renames []rename) err
 			return err
 		}
 		change.Edited = append(change.Edited, slices.DeleteFunc(edits, func(edit history.Edit) bool { return replaces(*change, edit.Path) })...)
-		if settings := renamed.settings(); renamed.after.Type == Shader && canRename(directory, settings) && !replaces(*change, settings.From) {
+		if settings := renamed.settings(); renamed.after.Type == Shader && canRename(directory, settings) &&
+			!replaces(*change, settings.From) && !replaces(*change, settings.To) {
 			change.Renamed = append(change.Renamed, settings)
 		}
 	}

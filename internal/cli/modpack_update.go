@@ -123,7 +123,7 @@ func (a App) applyPackUpdate(ctx context.Context, planned modpack.Update, option
 	}
 	a.inform(text.PackUpdated(planned.Pack.Name, planned.Pack.Version))
 	a.inform(a.Messages.Addons.CanUndo)
-	if found, err := a.library().Find(planned.Instance); err == nil && found.Active && planned.BringsNewPaths() {
+	if found, err := a.library().Find(planned.Instance); err == nil && found.Active && planned.ChangesLinks() {
 		a.warn(a.Messages.Modpacks.ActivateAgain(name))
 	}
 	if planned.Pack.LoaderVersion != planned.Installed.LoaderVersion {

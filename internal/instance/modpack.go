@@ -22,6 +22,9 @@ const (
 	keyLoaderVersion        = "LOADER_VERSION"
 )
 
+// BroughtFile remembers what the installed version of the modpack brought.
+const BroughtFile = ".elo-modpack.json"
+
 // Imported describes the modpack that filled an instance.
 type Imported struct {
 	Target        Target
@@ -73,6 +76,13 @@ func (l Library) AdoptDuplicate(original, name Name, prepared string) error {
 		metadata.Set(keyCreatedAt, l.now().UTC().Format(time.RFC3339)),
 	)
 	if err != nil {
+		return err
+	}
+	brought, err := os.ReadFile(filepath.Join(l.home.InstanceDirectory(string(original)), BroughtFile))
+	if err == nil {
+		err = storage.WriteFile(filepath.Join(prepared, BroughtFile), brought)
+	}
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return err
 	}
 	return l.publish(name, prepared, metadata)

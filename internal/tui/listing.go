@@ -2,6 +2,7 @@ package tui
 
 import (
 	"image"
+	"slices"
 
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
@@ -131,6 +132,15 @@ func (l *listing) choose(button int) response {
 	return l.content.choose(buttons[button].ID, l.cursor.Position(), l)
 }
 
+// clickButton ignores the other parts of the window, such as its title.
+func (l *listing) clickButton(id string) response {
+	isButton := slices.ContainsFunc(l.buttons(), func(button widget.Button) bool { return button.ID == id })
+	if !isButton {
+		return response{overlay: l}
+	}
+	return l.content.choose(id, l.cursor.Position(), l)
+}
+
 func (l *listing) mark(position int) {
 	if content, canMark := l.content.(markable); canMark {
 		content.mark(position)
@@ -144,7 +154,7 @@ func (l *listing) click(target widget.Target) response {
 	case listingRow, listingMark:
 		l.cursor.MoveTo(target.Index, len(l.content.rows()))
 	default:
-		return l.content.choose(target.ID, l.cursor.Position(), l)
+		return l.clickButton(target.ID)
 	}
 	if target.ID == listingMark {
 		l.mark(target.Index)

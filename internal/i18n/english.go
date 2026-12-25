@@ -590,7 +590,7 @@ touched.`,
 			return "Modpack installed into instance: " + instance
 		},
 		ActivateAgain: func(instance string) string {
-			return fmt.Sprintf("The modpack brought new files. Activate '%s' again so the game uses them.", instance)
+			return fmt.Sprintf("The list of files of the modpack changed. Activate '%s' again so the game finds them.", instance)
 		},
 		LoaderNotInstalled: func(loader, minecraft string) string {
 			return fmt.Sprintf("Elo does not install the loader. In your launcher, choose %s for Minecraft %s.", loader, minecraft)

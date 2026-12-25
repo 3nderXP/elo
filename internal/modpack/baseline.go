@@ -18,28 +18,40 @@ import (
 )
 
 // baselineFile is inside the instance. Copies for other people do not have it.
-const baselineFile = ".elo-modpack.json"
+const baselineFile = instance.BroughtFile
 
 // baseline remembers what a version of a modpack brought. Whatever is different now was
 // changed by the user or by the game.
 type baseline struct {
 	Modpack string `json:"modpack"`
 	Version string `json:"version"`
-	// Addons and Files have the SHA-512 of each file.
+	// Files has the SHA-512 of each file, by its path.
+	Files map[string]string `json:"files"`
+	// Addons has the paths of the files that are addons.
 	Addons map[addon.Key]string `json:"addons"`
-	Files  map[string]string    `json:"files"`
+}
+
+// find prefers the exact path.
+func (b baseline) find(location string, isSame func(first, second string) bool) (string, bool) {
+	if _, found := b.Files[location]; found {
+		return location, true
+	}
+	for candidate := range b.Files {
+		if strings.EqualFold(candidate, location) && isSame(candidate, location) {
+			return candidate, true
+		}
+	}
+	return "", false
 }
 
 // baseline leaves out what an update never touches.
 func (p Pack) baseline(host Host) (baseline, error) {
 	brought := baseline{Modpack: p.Name, Version: p.Version, Addons: map[addon.Key]string{}, Files: map[string]string{}}
-	isAddon := map[string]bool{}
 	for _, record := range p.records(host) {
-		brought.Addons[record.Key] = record.SHA512
-		isAddon[record.File.String()] = true
+		brought.Addons[record.Key] = record.File.String()
 	}
 	for _, packed := range p.Files {
-		if !isAddon[packed.Path] && !belongsToThePlayer(packed.Path) {
+		if !belongsToThePlayer(packed.Path) {
 			brought.Files[packed.Path] = packed.sha512
 		}
 	}

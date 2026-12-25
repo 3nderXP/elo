@@ -146,9 +146,14 @@ func (u Update) With(fate Fate) []Change {
 	return slices.DeleteFunc(slices.Clone(u.Changes), func(change Change) bool { return change.Fate != fate })
 }
 
-// BringsNewPaths tells that the game only sees everything after another activation.
-func (u Update) BringsNewPaths() bool {
-	return slices.ContainsFunc(u.Pack.Extras(), func(path string) bool { return !slices.Contains(u.Installed.ExtraPaths, path) })
+// ChangesLinks tells that the game only sees everything after another activation, because a
+// file or folder of its own came or left.
+func (u Update) ChangesLinks() bool {
+	extras := u.Pack.Extras()
+	return slices.ContainsFunc(extras, func(path string) bool { return !slices.Contains(u.Installed.ExtraPaths, path) }) ||
+		slices.ContainsFunc(u.With(Removed), func(change Change) bool {
+			return !isStandard(change.Path) && !slices.Contains(extras, rootOf(change.Path))
+		})
 }
 
 // Count tells how many changes have a fate.

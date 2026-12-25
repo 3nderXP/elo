@@ -3,6 +3,7 @@ package addon
 import (
 	"slices"
 
+	"github.com/3nderXP/elo/internal/instance"
 	"github.com/3nderXP/elo/internal/lineup"
 )
 
@@ -54,6 +55,20 @@ func (n needs) reach(id string, reached map[string]bool) {
 	for _, required := range n.required[id] {
 		n.reach(required, reached)
 	}
+}
+
+// Users tells what needs each managed addon. Files that Elo does not manage are identified by
+// their paths, and the others by their keys.
+func (m Manager) Users(name instance.Name) (map[Key][]string, error) {
+	state, err := m.inspect(name)
+	if err != nil {
+		return nil, err
+	}
+	needed, users := needsIn(state.registered, state.mods), map[Key][]string{}
+	for _, record := range state.registered.records {
+		users[record.Key] = needed.usersOf(record)
+	}
+	return users, nil
 }
 
 // usersOf returns the identifiers of what requires an addon.

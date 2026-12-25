@@ -282,7 +282,7 @@ func (p Pack) records(host Host) []addon.Record {
 	seen := map[addon.Key]bool{}
 	for _, packed := range p.Files {
 		file, err := addon.ParseFile(packed.Path)
-		if err != nil {
+		if err != nil || p.isOverridden(packed.Path) {
 			continue
 		}
 		record := addon.Record{
@@ -302,6 +302,10 @@ func (p Pack) records(host Host) []addon.Record {
 		records = append(records, record)
 	}
 	return records
+}
+
+func (p Pack) isOverridden(path string) bool {
+	return slices.ContainsFunc(p.overrides, func(override override) bool { return strings.EqualFold(override.path, path) })
 }
 
 func (f File) origin(host Host) (Origin, bool) {

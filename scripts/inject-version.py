@@ -3,8 +3,8 @@
 
 The version shown on the page is the release the page documents, not a number
 typed by hand. It comes from the highest version tag in the repo, which is the
-same release the runtime check asks GitHub for, so the two slots can never drift
-apart and the update notice stays quiet. Pass a version to override the lookup:
+same release the runtime check asks GitHub for, so the slots can never drift
+apart. Pass a version to override the lookup:
 
     python3 scripts/inject-version.py
     python3 scripts/inject-version.py v1.2.3
@@ -17,6 +17,7 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 HTML = ROOT / "site" / "index.html"
 TAG = re.compile(r"^v?\d+\.\d+(\.\d+)?([-.][0-9A-Za-z.-]+)?$")
+SLOT = re.compile(r"(data-repo-version>)[^<]*")
 
 
 def resolve(argument):
@@ -48,22 +49,11 @@ def main():
     if slots == 0:
         sys.exit("no data-repo-version slots found")
 
-    injected = 0
-    out = []
-    for line in doc.split("\n"):
-        if "data-repo-version" in line:
-            head, sep, tail = line.partition(">")
-            if not sep:
-                sys.exit(f"cannot parse slot: {line}")
-            if "data-repo-version" in head and not head.rstrip().endswith("data-repo-version"):
-                sys.exit(f"slot has attributes after the marker: {line}")
-            trailing = re.sub(r"^[^<]*", "", tail, count=1)
-            out.append(head + ">" + version + trailing)
-            injected += 1
-        else:
-            out.append(line)
+    doc, injected = SLOT.subn(lambda slot: slot[1] + version, doc)
+    if injected != slots:
+        sys.exit(f"matched {injected} of {slots} data-repo-version slots; the marker must be the last attribute")
 
-    HTML.write_text("\n".join(out))
+    HTML.write_text(doc)
     print(f"injected {injected}/{slots} slots with {version}")
 
 

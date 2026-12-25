@@ -161,6 +161,11 @@ func (r Range) and(other Range) Range {
 	if other.IsAny() {
 		return r
 	}
+	// Real mods have a few. The combinations of many lists would fill the memory.
+	const mostAlternatives = 1000
+	if len(r.alternatives)*len(other.alternatives) > mostAlternatives {
+		return Range{isUnclear: true}
+	}
 	both := Range{compare: r.compare, isUnclear: r.isUnclear || other.isUnclear}
 	for _, left := range r.alternatives {
 		for _, right := range other.alternatives {

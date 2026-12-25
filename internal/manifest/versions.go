@@ -113,7 +113,7 @@ func partAt(parts, other []mavenPart, position int) mavenPart {
 	if position < len(parts) {
 		return parts[position]
 	}
-	if other[position].isAfterHyphen {
+	if other[position].isAfterHyphen || !other[position].isNumber() {
 		return mavenPart{isAfterHyphen: true}
 	}
 	return mavenPart{text: "0"}
@@ -137,6 +137,8 @@ func mavenParts(version string) []mavenPart {
 		}
 		if previous != 0 && unicode.IsDigit(previous) != unicode.IsDigit(character) {
 			finish(true)
+			last := &parts[len(parts)-1]
+			last.text = cmp.Or(abbreviations[last.text], last.text)
 		}
 		text.WriteRune(character)
 		previous = character
@@ -160,19 +162,24 @@ func (p mavenPart) meansNothing() bool {
 	return strings.Trim(p.text, "0") == "" || p.rank() == rankOfRelease
 }
 
+func (p mavenPart) isNumber() bool { return p.text != "" && unicode.IsDigit(rune(p.text[0])) }
+
+// abbreviations count only right before a number.
+var abbreviations = map[string]string{"a": "alpha", "b": "beta", "m": "milestone"}
+
 const rankOfRelease = 5
 
 // rank orders the names that Maven knows. The others come after them, and numbers are last.
 func (p mavenPart) rank() int {
 	names := map[string]int{
-		"alpha": 0, "a": 0, "beta": 1, "b": 1, "milestone": 2, "m": 2, "rc": 3, "cr": 3, "snapshot": 4,
+		"alpha": 0, "beta": 1, "milestone": 2, "rc": 3, "cr": 3, "snapshot": 4,
 		"": rankOfRelease, "final": rankOfRelease, "ga": rankOfRelease, "release": rankOfRelease, "sp": 6,
 	}
 	if rank, known := names[p.text]; known {
 		return rank
 	}
 	const other, afterHyphen, afterDot = 7, 8, 9
-	if !unicode.IsDigit(rune(p.text[0])) {
+	if !p.isNumber() {
 		return other
 	}
 	if p.isAfterHyphen {

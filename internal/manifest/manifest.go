@@ -22,7 +22,7 @@ const (
 const (
 	// A file may carry others, which may carry more. Real mods stop at the second.
 	deepestLevel       = 4
-	largestDescription = 4 << 20
+	largestDescription = 1 << 20
 	largestCarried     = 64 << 20
 )
 
@@ -156,6 +156,9 @@ func readLevel(file io.ReaderAt, size int64, level int) (Contents, error) {
 		contents.add(format.loader, described, err == nil)
 		carried = append(carried, described.carried...)
 	}
+	if len(contents.spoken) == 0 {
+		carried = append(carried, entries.attribute(embeddedMod))
+	}
 	contents.carried, err = entries.readCarried(carried, level)
 	return contents, err
 }
@@ -169,9 +172,13 @@ func (c *Contents) add(loader string, described description, isUnderstood bool) 
 		c.spoken[loader] = nil
 		return
 	}
-	c.spoken[loader] = &Manifest{Mods: described.mods}
-	if c.Name == "" && len(described.mods) > 0 {
-		c.Name, c.Version = described.mods[0].Name, described.mods[0].Version
+	mods := make([]Mod, len(described.mods))
+	for i, mod := range described.mods {
+		mods[i] = mod.printable()
+	}
+	c.spoken[loader] = &Manifest{Mods: mods}
+	if c.Name == "" && len(mods) > 0 {
+		c.Name, c.Version = mods[0].Name, mods[0].Version
 	}
 }
 

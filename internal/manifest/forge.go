@@ -1,17 +1,16 @@
 package manifest
 
 import (
+	"bytes"
 	"cmp"
 	"encoding/json"
+	"errors"
 	"strings"
 
 	"github.com/BurntSushi/toml"
 )
 
-const (
-	jarManifest     = "META-INF/MANIFEST.MF"
-	versionOfTheJar = "${file.jarVersion}"
-)
+const versionOfTheJar = "${file.jarVersion}"
 
 // https://docs.neoforged.net/docs/gettingstarted/modfiles
 type forgeDescription struct {
@@ -52,6 +51,9 @@ func (d forgeDependency) kind() (kind Kind, matters bool) {
 }
 
 func parseForge(text []byte, archive entries) (description, error) {
+	if isTooNested(text) {
+		return description{}, errTooNested
+	}
 	var read forgeDescription
 	if err := toml.Unmarshal(text, &read); err != nil {
 		return description{}, err
@@ -60,7 +62,7 @@ func parseForge(text []byte, archive entries) (description, error) {
 	for _, described := range read.Mods {
 		mod := Mod{ID: described.ID, Name: described.Name, Version: described.Version, Aliases: described.Provides}
 		if mod.Version == versionOfTheJar {
-			mod.Version = archive.implementationVersion()
+			mod.Version = archive.attribute("Implementation-Version")
 		}
 		for _, dependency := range read.Dependencies[described.ID] {
 			if kind, matters := dependency.kind(); matters {
@@ -72,14 +74,21 @@ func parseForge(text []byte, archive entries) (description, error) {
 	return found, nil
 }
 
-func (e entries) implementationVersion() string {
-	content, _, _ := e.read(jarManifest, largestDescription)
-	for line := range strings.Lines(string(content)) {
-		if version, found := strings.CutPrefix(line, "Implementation-Version:"); found {
-			return strings.TrimSpace(version)
+var errTooNested = errors.New("too many levels")
+
+// isTooNested protects the reader of TOML, which has no limit of its own and stops the whole
+// program. Real files have a few levels.
+func isTooNested(text []byte) bool {
+	const mostOpenings, mostKeys = 10_000, 500
+	if bytes.Count(text, []byte("["))+bytes.Count(text, []byte("{")) > mostOpenings {
+		return true
+	}
+	for line := range bytes.Lines(text) {
+		if bytes.Count(line, []byte(".")) > mostKeys {
+			return true
 		}
 	}
-	return ""
+	return false
 }
 
 // parseOldForge reads the file of versions before 1.13. Only its name and version help:

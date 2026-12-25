@@ -64,6 +64,12 @@ func (r quiltRelation) kind() Kind {
 type quiltVersions struct{ accepts Range }
 
 func (v *quiltVersions) UnmarshalJSON(text []byte) error {
+	// Each level is read again by the one outside, which takes too long in a huge text.
+	const largestVersions = 16 << 10
+	if len(text) > largestVersions {
+		v.accepts = Range{isUnclear: true}
+		return nil
+	}
 	var texts oneOrMany
 	if err := json.Unmarshal(text, &texts); err == nil {
 		v.accepts = semanticRange(texts, upToNextMajor)

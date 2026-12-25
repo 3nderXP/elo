@@ -17,6 +17,8 @@
   that it cannot read
 - Whether a config file, a data pack, or a script needs a mod is not known
 - Changing the loader of an instance does not change its addons
+- When every instance shares `options.txt`, a resource pack whose file gets another name in an
+  update has to be turned on again
 - A modpack from a file is updated with another file, and it is not compared with Modrinth
 - Cached list status relies on portable file metadata fingerprints; destructive
   addon operations always bypass it and recalculate SHA-512

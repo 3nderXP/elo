@@ -35,7 +35,7 @@ as data. External files are discovered by scanning and are not persisted.
 older format are still written, so an older Elo can read the file.
 
 `.elo-history/` has one folder for each change that can be undone, with five at most:
-`change.json` tells what moved and whether the change finished, `files` has what it took away,
+`change.json` tells what moved, which names were followed, and whether the change finished, `files` has what it took away,
 `copies` the settings from before, and `before` and `after` the `.conf` files. It stays inside
 the instance, so files move without being copied, and it is not part of duplicates and exports.
 Versions before v0.9.0 kept `.elo-migrations/` instead, which nothing reads anymore and can be

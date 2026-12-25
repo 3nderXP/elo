@@ -221,7 +221,7 @@ ou por um arquivo .mrpack.
 
 O que você adicionou, removeu ou alterou continua assim. Quando você e o modpack mudaram os
 mesmos ajustes, os seus ficam e o Elo mostra quais são; com --replace-changed, valem os do
-modpack. Mundos, options.txt e a lista de servidores nunca mudam. 'elo addons undo' volta
+modpack. Mundos, escolhas do options.txt e a lista de servidores ficam. 'elo addons undo' volta
 atrás.`,
 		},
 		Provider: CommandHelp{

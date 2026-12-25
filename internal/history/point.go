@@ -1,6 +1,7 @@
 package history
 
 import (
+	"bytes"
 	"crypto/sha512"
 	"encoding/hex"
 	"encoding/json"
@@ -78,6 +79,12 @@ func (r record) paths() []string {
 	for _, placed := range r.Placed {
 		paths = append(paths, placed.Path)
 	}
+	for _, renamed := range r.Renamed {
+		paths = append(paths, renamed.From, renamed.To)
+	}
+	for _, edit := range r.Edited {
+		paths = append(paths, edit.Path)
+	}
 	for _, document := range r.Documents {
 		paths = append(paths, document.Name)
 	}
@@ -152,17 +159,28 @@ func (p Point) Reversal() (Reversal, error) {
 }
 
 func (p Point) differs(copied string) (bool, error) {
-	before, exists, err := hashOf(p.in(copiesFolder, copied))
-	if err != nil || !exists {
+	before, err := os.ReadFile(p.in(copiesFolder, copied))
+	if errors.Is(err, fs.ErrNotExist) {
+		return false, nil
+	}
+	if err != nil {
 		return false, err
 	}
-	now, _, err := hashOf(p.inInstance(copied))
-	return now != before, err
+	now, err := os.ReadFile(p.inInstance(copied))
+	if errors.Is(err, fs.ErrNotExist) {
+		return true, nil
+	}
+	for _, edit := range slices.Backward(p.record.Edited) {
+		if edit.Path == copied {
+			now = edit.reversed().in(now)
+		}
+	}
+	return !bytes.Equal(now, before), err
 }
 
 // Undo can be repeated after an interruption. The caller must have the lock.
 func (k Keeper) Undo(point Point) error {
-	if err := point.write(false); err != nil {
+	if err := errors.Join(point.write(false), point.takeBackEdits(), k.takeBackNames(point)); err != nil {
 		return err
 	}
 	for _, placed := range point.record.Placed {

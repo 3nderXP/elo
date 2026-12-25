@@ -189,6 +189,13 @@ func (m Manager) commit(name instance.Name, registered registry, change history.
 		return err
 	}
 	change.Documents = append(change.Documents, records)
+	known, err := m.registry(name)
+	if err != nil {
+		return err
+	}
+	if err := followNames(m.directory(name), &change, known.renamesTo(registered)); err != nil {
+		return err
+	}
 	return m.history.Apply(m.directory(name), change)
 }
 

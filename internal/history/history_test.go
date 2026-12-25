@@ -207,6 +207,49 @@ func TestInterruptedChangeIsUndoneFirst(t *testing.T) {
 	p.require(map[string]string{"mods/sodium-1.jar": "one", "mods/sodium-2.jar": "", "addons.conf": "ids=a,b\na=1\nb=1\n"})
 }
 
+// renamed changes a shader that the game has on, together with the mod that writes this choice.
+func (p *place) renamed() history.Change {
+	p.write("shaderpacks/one.zip.txt", "settings")
+	p.write("config/iris.properties", "shaderPack=one.zip\n")
+	return history.Change{
+		Placed:  []history.Placement{p.prepared("shaderpacks/two.zip", "two")},
+		Copied:  []string{"config/iris.properties"},
+		Renamed: []history.Renaming{{From: "shaderpacks/one.zip.txt", To: "shaderpacks/two.zip.txt"}},
+		Edited:  []history.Edit{{Path: "config/iris.properties", Before: "=one.zip", After: "=two.zip"}},
+	}
+}
+
+func TestUndoFollowsNames(t *testing.T) {
+	p := newPlace(t)
+	p.apply(p.renamed())
+	p.require(map[string]string{
+		"shaderpacks/one.zip.txt": "", "shaderpacks/two.zip.txt": "settings", "config/iris.properties": "shaderPack=two.zip\n",
+	})
+	reversal, err := p.last().Reversal()
+	if err != nil || len(reversal.Restored)+len(reversal.Aside) != 0 {
+		t.Errorf("reversal is %+v, %v", reversal, err)
+	}
+	p.interrupt()
+	p.undo()
+	p.require(map[string]string{
+		"shaderpacks/one.zip.txt": "settings", "shaderpacks/two.zip.txt": "", "config/iris.properties": "shaderPack=one.zip\n",
+		"config/iris.properties.previous": "",
+	})
+}
+
+func TestFailedChangeKeepsNames(t *testing.T) {
+	p := newPlace(t)
+	change := p.renamed()
+	change.Edited = append(change.Edited, history.Edit{Path: "config", Before: "a", After: "b"})
+	if err := p.keeper.Apply(p.directory, change); err == nil {
+		t.Fatal("it edited a folder")
+	}
+	p.require(map[string]string{
+		"shaderpacks/one.zip.txt": "settings", "shaderpacks/two.zip.txt": "", "shaderpacks/two.zip": "",
+		"config/iris.properties": "shaderPack=one.zip\n",
+	})
+}
+
 func TestOnlyTheLastChangesAreKept(t *testing.T) {
 	p := newPlace(t)
 	for _, name := range []string{"1", "2", "3", "4", "5", "6", "7"} {

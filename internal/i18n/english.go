@@ -220,8 +220,8 @@ includes the ones before it. An addon that only has a beta is still offered.`,
 
 What you added, removed, or changed stays. When you and the modpack changed the same
 settings, yours stay and Elo lists them; with --replace-changed, the ones of the modpack
-win. Worlds, options.txt, and the list of servers never change. 'elo addons undo' goes
-back.`,
+win. Worlds, the choices in options.txt, and the list of servers stay. 'elo addons undo'
+goes back.`,
 		},
 		Provider: CommandHelp{
 			Summary: "Show or change the preferred provider",

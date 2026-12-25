@@ -63,6 +63,9 @@ was unused before the removal is not touched; the cleanup of unused addons finds
   Minecraft version replaces it, because it would not work.
 - Settings, controls, and worlds are never reset. The settings of a mod that changes are
   copied to the history first, because the new version may write them in another way.
+- The game remembers resource packs and shaders by the names of their files. When a new version
+  has another name, Elo changes this name in `options.txt` and in the files of Iris and
+  OptiFine, and renames the settings of the shader. What was on stays on.
 
 The channels are `release`, `beta`, and `alpha`, and each one includes the more finished
 ones. An addon that is already less finished than the preferred channel keeps its own, and a
@@ -86,7 +89,8 @@ is exactly the right one, and never downloads a mod that the user has in another
   next change deletes the oldest.
 - A change is written down before it starts. If something interrupts it, no other change is
   accepted until it is undone, which the interface offers when it opens.
-- What the user changed afterwards is not lost: it gets a name that ends in `.previous`.
+- What the user changed afterwards is not lost: it gets a name that ends in `.previous`. In
+  `options.txt`, only the names of packs go back.
 - Worlds are not part of it. The question says that a world opened with newer mods may not
   open with the old ones.
 - The files that a change replaced stay on the disk, and the list of changes shows their size.
@@ -108,7 +112,8 @@ installed version is downloaded again.
 | added an addon | does not have it | stays |
 
 - With `--replace-changed`, the modpack wins where both changed a file.
-- Worlds, `options.txt`, and the list of servers never change.
+- Worlds, the list of servers, and the choices in `options.txt` never change. Only the name of
+  a pack that is on follows its new file.
 - Without what the installed version brought, every different file counts as changed by the
   user.
 - Another version of the loader is shown, because it is installed in the launcher.

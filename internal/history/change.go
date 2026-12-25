@@ -48,7 +48,10 @@ type Change struct {
 	Removed []string
 	Placed  []Placement
 	// Copied has files that the game may write again after the change.
-	Copied    []string
+	Copied []string
+	// Renamed and Edited make the game find what got another name.
+	Renamed   []Renaming
+	Edited    []Edit
 	Documents []Document
 }
 
@@ -75,6 +78,8 @@ type record struct {
 	Removed    []string    `json:"removed"`
 	Placed     []Placement `json:"placed"`
 	Copied     []string    `json:"copied"`
+	Renamed    []Renaming  `json:"renamed"`
+	Edited     []Edit      `json:"edited"`
 	Documents  []Document  `json:"documents"`
 }
 
@@ -113,7 +118,7 @@ func (k Keeper) Apply(directory string, change Change) error {
 	}
 	moves := moves{files: k.files}
 	if err := moves.carryOut(point, change); err != nil {
-		return errors.Join(err, moves.takeBack(), point.restoreDocuments(), os.RemoveAll(point.path))
+		return errors.Join(err, point.takeBackEdits(), moves.takeBack(), point.restoreDocuments(), os.RemoveAll(point.path))
 	}
 	if err := point.write(true); err != nil {
 		return err
@@ -134,7 +139,8 @@ func (k Keeper) prepare(directory string, change Change) (Point, error) {
 	}
 	point := Point{directory: directory, path: path, Summary: change.Summary, At: at, record: record{
 		Summary: change.Summary, At: at,
-		Removed: change.Removed, Placed: change.Placed, Copied: change.Copied, Documents: change.Documents,
+		Removed: change.Removed, Placed: change.Placed, Copied: change.Copied,
+		Renamed: change.Renamed, Edited: change.Edited, Documents: change.Documents,
 	}}
 	for _, document := range change.Documents {
 		if err := point.keepDocument(document); err != nil {
@@ -191,6 +197,17 @@ func (m *moves) carryOut(point Point, change Change) error {
 	}
 	for _, placed := range change.Placed {
 		if err := m.move(placed.Source, point.inInstance(placed.Path)); err != nil {
+			return err
+		}
+	}
+	for _, renamed := range change.Renamed {
+		err := m.move(point.inInstance(renamed.From), point.inInstance(renamed.To))
+		if err != nil && !errors.Is(err, fs.ErrNotExist) {
+			return err
+		}
+	}
+	for _, edit := range change.Edited {
+		if err := point.edit(edit); err != nil {
 			return err
 		}
 	}

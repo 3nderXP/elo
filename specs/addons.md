@@ -88,7 +88,10 @@ is exactly the right one, and never downloads a mod that the user has in another
 - The last five changes of each instance can be undone, one at a time, the newest first. The
   next change deletes the oldest.
 - A change is written down before it starts. If something interrupts it, no other change is
-  accepted until it is undone, which the interface offers when it opens.
+  accepted until it is undone, which the interface offers when it opens. Undoing can be
+  interrupted too, and is repeated in the same way.
+- `addons.conf` goes back by whole records, because lines of two versions of an addon do not
+  fit together. A pin that the user set or removed later stays.
 - What the user changed afterwards is not lost: it gets a name that ends in `.previous`. In
   `options.txt`, only the names of packs go back.
 - Worlds are not part of it. The question says that a world opened with newer mods may not
@@ -108,9 +111,18 @@ installed version is downloaded again.
 | did nothing | changed, added, or removed the file | as in the modpack |
 | changed the file | did not change it | stays |
 | changed the file | changed it too | stays, and the plan says so |
+| chose another version of an addon | changed it too | stays, and the plan says so |
 | removed the file | has it | stays out |
 | added an addon | does not have it | stays |
+| pinned the addon | changed or removed it | stays |
 
+- Every path has one decision, addon or not. A mod may come from a provider in one version of
+  the modpack and inside the file in the next, or be recognized by the user in between.
+- An addon that the modpack removed stays while something that stays needs it, and becomes a
+  dependency.
+- A folder where the modpack has a file, or the reverse, is left alone.
+- After the update, the interface tells when the instance has problems, and that it must be
+  activated again when a linked file or folder came or left.
 - With `--replace-changed`, the modpack wins where both changed a file.
 - Worlds, the list of servers, and the choices in `options.txt` never change. Only the name of
   a pack that is on follows its new file.

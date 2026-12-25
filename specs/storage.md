@@ -5,7 +5,7 @@
 ├── config.conf
 ├── state.conf
 ├── instances/<instance-name>/{instance.conf,addons.conf,mods,resourcepacks,shaderpacks,config,saves,options.txt,servers.dat,<MANAGED_PATHS>}
-├── instances/<instance-name>/.elo-history/<time>/{change.json,before,after,files,copies}
+├── instances/<instance-name>/.elo-history/<order>-<time>/{change.json,before,after,files,copies}
 ├── instances/<instance-name>/.elo-modpack.json
 ├── cache/addons/<instance-name>/integrity.conf
 ├── cache/icons/<addon-key-hash>
@@ -38,11 +38,13 @@ older format are still written, so an older Elo can read the file.
 `change.json` tells what moved, which names were followed, and whether the change finished, `files` has what it took away,
 `copies` the settings from before, and `before` and `after` the `.conf` files. It stays inside
 the instance, so files move without being copied, and it is not part of duplicates and exports.
+The order in the name of the folder decides what is undone first, because a clock can go back. A
+folder that starts with `.forgotten-` is being deleted.
 Versions before v0.9.0 kept `.elo-migrations/` instead, which nothing reads anymore and can be
 deleted.
 
 `.elo-modpack.json` has the SHA-512 of everything that the installed version of the modpack
-brought, for its next update. When it is missing, damaged, or about another version, Elo
+brought, and which of the files are addons, for its next update. A duplicate has a copy. When it is missing, damaged, or about another version, Elo
 downloads that version again.
 
 Instances imported from `.mrpack` files also record `MODPACK_NAME`,

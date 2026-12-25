@@ -42,20 +42,25 @@ merging, or discarding work automatically.
 
 Use an appropriate prefix such as `feature/`, `fix/`, or `docs/`. If the
 current branch is not `develop`, the LLM MUST ask the user what to do before
-switching, pulling, rebasing, or editing. It must not silently reuse the current
-branch or infer permission to return to `develop`. Release and hotfix work that
+switching, pulling, rebasing, or editing, unless it is the branch of the day, which
+continues until its pull request. It must not silently reuse any other branch or infer
+permission to return to `develop`. Release and hotfix work that
 needs a different base therefore requires explicit user direction before the
 LLM changes repository state.
 
 ## Pull requests
 
-One pull request per issue, merged as soon as it is approved and its checks pass.
-Avoid stacking them. Each one has:
+Gather the work of the day in one branch, with one commit for each subject. Validate it
+locally, and open a single pull request when the whole set is stable. Every pull request costs
+minutes of checks, so a small change never gets its own, except an urgent fix.
+
+While the checks run, go on with other work instead of waiting for them. Merge as soon as
+they pass. Each pull request has:
 
 - a Conventional Commits title, which becomes the squash commit;
 - the sections of `.github/pull_request_template.md`, without the empty ones;
 - an assignee, the type and `area:` labels, and the milestone of its issue;
-- `Closes #N` when it finishes the issue, or `Part of #N` when it does not.
+- `Closes #N` for each issue it finishes, and `Part of #N` for the others.
 
 [Project tracking](project-tracking.md) defines how issues and the board follow the
 work.

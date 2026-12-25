@@ -1,0 +1,55 @@
+/* The End: the dark theme. It only replaces the colors and the art that style.css names, so
+   the page keeps one layout. The palette is the one of the End in internal/tui/theme. */
+
+:root {
+  --sky-bg: #0B0711;
+  --ink: #0D0814;
+  --panel: #211A2E;
+  --well: #171221;
+  --grass: #B586D4;
+  --grass-lit: #D3A0EE;
+  --wood: #6E5580;
+  --oak: #E6E2A6;
+  --sky: #7FC2B2;
+  --sky-lit: #93D6C6;
+  --text: #F2EEFA;
+  --muted: #D3C9E2;
+  --dim: #AFA2C4;
+  --alert: #F0D35B;
+  --screen: #120D1A;
+  --screen-line: #33284A;
+  --screen-muted: #AFA2C4;
+  --screen-dim: #9486AE;
+  --edge-dark: #0C0912;
+  --edge-lit: #43385A;
+  --line: #33284A;
+  --ring: #7F7198;
+  --stone: #4C4160;
+  --stone-lit: #9486AE;
+  --stone-low: #352B47;
+  --stone-dark: #140F1D;
+  --button: #9486AE;
+  --button-hover: #B07FD0;
+  --slot-line: #4C4160;
+  --slot-hover: #4C4160;
+  --refusal: #4A1A3A;
+  --ground: #171221;
+  --splash: #F0D35B;
+  --splash-shadow: #3E3412;
+  --sky-top: #0B0711;
+  --sky-bottom: #2B1D42;
+  --surface: #E3E0A8;
+  --soil: #B9B57C;
+  --hero: url("../img/end/stars.png") 50% 0 / 768px 288px, linear-gradient(#0B0711 0 18%, #130C1E 18% 36%, #1B122B 36% 54%, #231837 54% 72%, #2B1D42 72%);
+  --img-planks: url("../img/end/tile-planks.png");
+  --img-frame: url("../img/end/frame.png");
+  --img-dirt: url("../img/end/tile-dirt.png");
+  --img-stone: url("../img/end/tile-stone.png");
+  --img-deep: url("../img/end/tile-deepslate.png");
+  --img-edge-dirt: url("../img/end/edge-dirt.png");
+  --img-edge-stone: url("../img/end/edge-stone.png");
+  --img-back: url("../img/end/scene-back.png");
+  --img-middle: url("../img/end/scene-middle.png");
+  --img-front: url("../img/end/scene-front.png");
+  --img-clouds: url("../img/end/clouds.png");
+}

@@ -102,6 +102,17 @@ func TestInterruptedOperationsCanBeRepeatedOrReset(t *testing.T) {
 		writeFile(w.t, w.inMinecraft("options.txt"), "used by beta")
 		w.original["options.txt"] = "used by beta"
 	}
+	createdByAMod := func(w *world) {
+		w.must(w.activate("beta", link.Backup))
+		writeFile(w.t, w.inMinecraft(modMaps), "beta maps")
+	}
+	mapsBefore := func(w *world) {
+		w.createGamma()
+		writeFile(w.t, w.inMinecraft(modMaps), "original maps")
+		w.original = w.snapshot()
+		w.must(w.activate("beta", link.Backup))
+		writeFile(w.t, w.inMinecraft(modMaps), "beta maps")
+	}
 	activate := func(name instance.Name) func(*world) error {
 		return func(w *world) error { return w.activate(name, link.Backup) }
 	}
@@ -121,6 +132,19 @@ func TestInterruptedOperationsCanBeRepeatedOrReset(t *testing.T) {
 			w.requireActive("gamma")
 			w.requireContent(w.inInstance("beta", "options.txt"), "used by beta")
 			w.requireContent(w.inInstance("gamma", "options.txt"), "used by beta")
+		}},
+		"switch after a mod created maps": {createdByAMod, activate("alpha"), func(w *world) {
+			w.requireActive("alpha")
+			w.requireContent(w.inInstance("beta", modMaps), "beta maps")
+		}},
+		"switch with maps from before": {mapsBefore, activate("gamma"), func(w *world) {
+			w.requireActive("gamma")
+			w.requireContent(w.inInstance("beta", modMaps), "beta maps")
+			w.requireContent(w.inInstance("gamma", modMaps), "original maps")
+		}},
+		"reset after a mod created maps": {createdByAMod, (*world).reset, func(w *world) {
+			w.requireOriginal()
+			w.requireContent(w.inInstance("beta", modMaps), "beta maps")
 		}},
 		"reset after playing": {savedByTheGame, (*world).reset, func(w *world) {
 			w.requireOriginal()

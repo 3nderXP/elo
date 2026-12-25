@@ -15,6 +15,8 @@ type workspace struct {
 	active    instance.Name
 	files     Files
 	records   *records
+	// ownerships tell which paths beside the standard folders are of each instance.
+	ownerships instance.Ownerships
 }
 
 func (w workspace) source(name instance.Name, path Path) string {
@@ -70,8 +72,14 @@ func (w workspace) checkOverlap(at location, name instance.Name) error {
 // of .minecraft goes to the instance, and not to the backups.
 func (w workspace) settleCollection(path Path) error {
 	name, err := w.records.instanceAt(path)
-	if err != nil || name == "" {
+	if err != nil {
 		return err
+	}
+	if name == "" && w.records.wasMissing(w.active, path) {
+		name = w.active
+	}
+	if name == "" {
+		return nil
 	}
 	return w.files.SettleMove(w.place(path), w.source(name, path))
 }

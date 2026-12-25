@@ -13,6 +13,9 @@ type Messages struct {
 	Modpacks     ModpackMessages
 	Migration    MigrationMessages
 	Status       StatusMessages
+	Files        FileMessages
+	Replicas     ReplicaMessages
+	Exports      ExportMessages
 	Interface    InterfaceMessages
 	Workshop     WorkshopMessages
 	Tips         TipMessages
@@ -23,34 +26,40 @@ type Messages struct {
 }
 
 type CommandMessages struct {
-	Root             CommandHelp
-	Help             CommandHelp
-	Version          CommandHelp
-	Init             CommandHelp
-	Instances        CommandHelp
-	CreateInstance   CommandHelp
-	ListInstances    CommandHelp
-	RemoveInstance   CommandHelp
-	InstanceIcon     CommandHelp
-	ActivateInstance CommandHelp
-	ResetInstances   CommandHelp
-	Status           CommandHelp
-	Addons           CommandHelp
-	SearchAddons     CommandHelp
-	InstallAddon     CommandHelp
-	ListAddons       CommandHelp
-	AdoptAddon       CommandHelp
-	RemoveAddon      CommandHelp
-	Provider         CommandHelp
-	ShowProvider     CommandHelp
-	ListProviders    CommandHelp
-	SetProvider      CommandHelp
-	ImportInstance   CommandHelp
-	ChangeVersion    CommandHelp
-	Update           CommandHelp
-	Uninstall        CommandHelp
-	Setup            CommandHelp
-	Launch           CommandHelp
+	Root              CommandHelp
+	Help              CommandHelp
+	Version           CommandHelp
+	Init              CommandHelp
+	Instances         CommandHelp
+	CreateInstance    CommandHelp
+	ListInstances     CommandHelp
+	RemoveInstance    CommandHelp
+	InstanceIcon      CommandHelp
+	CaptureMinecraft  CommandHelp
+	DuplicateInstance CommandHelp
+	ExportInstance    CommandHelp
+	ActivateInstance  CommandHelp
+	ResetInstances    CommandHelp
+	Status            CommandHelp
+	Files             CommandHelp
+	SeparateFile      CommandHelp
+	ShareFile         CommandHelp
+	Addons            CommandHelp
+	SearchAddons      CommandHelp
+	InstallAddon      CommandHelp
+	ListAddons        CommandHelp
+	AdoptAddon        CommandHelp
+	RemoveAddon       CommandHelp
+	Provider          CommandHelp
+	ShowProvider      CommandHelp
+	ListProviders     CommandHelp
+	SetProvider       CommandHelp
+	ImportInstance    CommandHelp
+	ChangeVersion     CommandHelp
+	Update            CommandHelp
+	Uninstall         CommandHelp
+	Setup             CommandHelp
+	Launch            CommandHelp
 }
 
 // CommandHelp has the line shown in lists of commands and the full explanation.
@@ -100,6 +109,13 @@ type FlagMessages struct {
 	Terminal           string
 	ConfigureShortcut  string
 	NoShortcut         string
+	DefaultSettings    string
+	IncludeUnknown     string
+	PackVersion        string
+	LoaderVersion      string
+	Share              string
+	IncludeWorlds      string
+	IncludePersonal    string
 }
 
 type PrefixMessages struct {
@@ -304,6 +320,77 @@ type StatusMessages struct {
 	States         StateMessages
 }
 
+// FileMessages are about what each instance has for itself beside the standard folders.
+type FileMessages struct {
+	FileColumn  string
+	OwnerColumn string
+	None        string
+
+	EachInstance string
+	AllInstances string
+	NotChosen    string
+	Chosen       func(path, owner string) string
+}
+
+// ReplicaMessages are about instances made from .minecraft or from another instance.
+type ReplicaMessages struct {
+	// MyMinecraft is short, because it is beside other buttons.
+	MyMinecraft   string
+	FromMinecraft string
+	Copy          string
+	Duplicate     string
+	Copying       string
+
+	UnknownField string
+	LeaveUnknown string
+	CopyUnknown  string
+
+	Contents      string
+	Files         func(count int) string
+	Size          func(bytes int64) string
+	Unknown       func(paths []string) string
+	Shared        func(paths []string) string
+	OriginalsStay string
+
+	Confirm   func(instance, size string) string
+	Progress  ProgressText
+	Cancelled string
+}
+
+// ExportMessages are about files that take an instance somewhere else, and back.
+type ExportMessages struct {
+	Export     string
+	Import     string
+	Complete   string
+	Friends    string
+	Modpack    string
+	Exporting  string
+	Extracting string
+
+	PathField          string
+	PackVersionField   string
+	LoaderVersionField string
+	WorldsField        string
+	PersonalField      string
+	LeaveOut           string
+	Include            string
+
+	Contents        string
+	NothingInside   string
+	Linked          func(count int) string
+	Copied          func(paths []string) string
+	LeftOut         func(paths []string) string
+	CompleteWarning string
+	SettingsWarning string
+
+	Confirm        func(path, size string) string
+	Done           func(path string) string
+	Cancelled      string
+	ConfirmImport  func(instance, size string) string
+	ImportProgress ProgressText
+	Progress       ProgressText
+}
+
 type OriginalMessages struct {
 	BackedUp string
 	Absent   string
@@ -336,6 +423,16 @@ type TipMessages struct {
 	NewInstance    string
 	AddHere        string
 	StatusTable    string
+	Files          string
+	GameSettings   string
+	FromMinecraft  string
+	Unknown        string
+	Duplicate      string
+	Export         string
+	ExportPath     string
+	LoaderVersion  string
+	Worlds         string
+	Personal       string
 	Name           string
 	Version        string
 	Loader         string
@@ -348,6 +445,7 @@ type TipMessages struct {
 // SettingsMessages are the texts of the window with the choices of the user.
 type SettingsMessages struct {
 	Appearance string
+	Files      string
 	Minecraft  string
 	About      string
 
@@ -366,6 +464,13 @@ type SettingsMessages struct {
 	ChangeDirectory  string
 	DirectoryField   string
 	DirectoryChanged func(path string) string
+
+	Separate         string
+	SeparatePurpose  string
+	Shared           string
+	SharedPurpose    string
+	NotChosen        string
+	NotChosenPurpose string
 
 	VersionLabel string
 	DataLabel    string
@@ -419,6 +524,7 @@ type WorkshopMessages struct {
 	OnlyCopyWarning string
 
 	PathField        string
+	ImportField      string
 	NewVersionField  string
 	PolicyField      string
 	MigrateAddons    string
@@ -519,6 +625,10 @@ type InterfaceMessages struct {
 	VersionField string
 	LoaderField  string
 
+	GameSettingsField string
+	CurrentSettings   string
+	DefaultSettings   string
+
 	Library             func(count int) string
 	FindModpack         string
 	EmptyLibrary        string
@@ -561,6 +671,19 @@ type ErrorMessages struct {
 
 	NoMinecraftPath    func(file string) string
 	InvalidManagedPath func(path string) string
+	NotChoosable       func(path string) string
+	MinecraftInUse     func(instance string) string
+	NothingToCopy      func(path string) string
+	VersionNeeded      string
+	FileExists         func(path string) string
+	FolderMissing      func(path string) string
+	UnknownFormat      func(path string) string
+	ExportOption       string
+	InvalidParcel      func(path string) string
+	NewerParcel        string
+	PackNeedsVersion   string
+	PackNeedsLoader    func(loader string) string
+	PackWithoutLoader  func(loader string) string
 	InvalidMode        string
 	ForeignLink        func(path, target string) string
 	ReplacedLink       func(path string) string

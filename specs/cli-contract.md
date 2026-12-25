@@ -2,8 +2,11 @@
 
 ```text
 elo init --minecraft-path <path>
-elo instances create <name> [--version <version>] [--loader <loader>]
-elo instances import <name> <file.mrpack|id-or-slug> [--provider <provider>] [--yes]
+elo instances create <name> [--version <version>] [--loader <loader>] [--default-settings]
+elo instances capture <name> [--version <version>] [--loader <loader>] [--include-unknown] [--dry-run] [--yes]
+elo instances duplicate <instance> <name> [--dry-run] [--yes]
+elo instances import <name> <file.mrpack|file.elo|id-or-slug> [--provider <provider>] [--yes]
+elo instances export <name> <file.elo|file.mrpack> [--share] [--pack-version <version>] [--loader-version <version>] [--include-worlds] [--include-personal] [--dry-run] [--yes]
 elo instances version <name> <version> [--migrate] [--remove-incompatible] [--dry-run] [--yes]
 elo instances activate <name> [--mode backup|replace] [--yes]
 elo instances reset [--yes]
@@ -17,6 +20,7 @@ elo addons list <instance>
 elo addons adopt <instance> <mods|resourcepacks|shaderpacks>/<filename> [--yes]
 elo addons remove <instance> <id-or-slug> [--provider <provider>] [--remove-orphans] [--force] [--yes]
 elo addons remove <instance> --file <mods|resourcepacks|shaderpacks>/<filename> [--remove-orphans] [--force] [--yes]
+elo files [separate|share <file>]
 elo status
 elo update [--version <version>] [--yes]
 elo uninstall [--purge] [--yes]
@@ -50,6 +54,30 @@ and the icons. `ELO_LANG`, `ELO_MOTION=off`, and `ELO_ICONS=off` win for one run
 reduced to at most 512 pixels, and never changes the original. PNG, JPEG, WebP, and GIF
 are accepted, up to 32 MiB and 4096 pixels on each side. A refused image keeps the
 previous icon, and `--remove` goes back to the default one.
+
+`files` lists what is in `.minecraft` beside the standard folders and who has it, what nobody
+decided first. `separate` gives each instance its own and `share` makes all of them use one.
+Both only save the choice, which applies at the next activation, so they do not ask. Files of
+the game, of launchers, and of accounts are not listed and are refused; see "What each instance
+has for itself" in [linking.md](linking.md). `create --default-settings` starts with an empty
+`options.txt`, which the game reads as its defaults, instead of a copy of the one in use.
+
+`capture` copies what is in `.minecraft` to a new instance, and `duplicate` copies an instance.
+Both show each path with its size before they ask, and only read the originals. Without
+`--version` or `--loader`, `capture` uses the installed version that most mods accept, because
+the last game may have been with an instance. Without mods, it uses what the last game wrote in
+its log, and then the last profile of the official launcher. When nothing tells the version, it
+is required. It refuses to run while an instance is active, because `.minecraft` then shows the files of that
+instance. What Elo does not know is listed and left out, unless `--include-unknown` is used.
+
+`export` chooses the format by the extension, shows what goes in the file before it asks, and
+never overwrites a file. A `.elo` file has the whole instance with its addons, and only
+`import` reads it. With `--share` it is for friends: worlds and personal files (keys, servers,
+maps) stay out unless `--include-worlds` and `--include-personal` are used. A `.mrpack` is
+always for other people, in the same way. It needs the version of the mod loader, taken from
+the modpack that the instance came from or from the last game, or from `--loader-version`.
+`--pack-version` and `--loader-version` are refused with a `.elo` file, and the two
+`--include` options need `--share` there.
 
 Activation in replace mode asks once and lists every path it will
 permanently delete, and warns about paths of the instance that it cannot link.

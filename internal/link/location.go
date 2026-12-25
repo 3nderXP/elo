@@ -36,6 +36,10 @@ type location struct {
 	// The disk shows a link or a backup that the records do not have. The Bash
 	// version leaves this behind when it is interrupted.
 	isUnrecorded bool
+	// Each instance has its own, although the path is not a standard folder.
+	isOwn bool
+	// The mods of the active instance made it, and it is not linked yet.
+	isNew bool
 }
 
 // isFree tells whether nothing of the user is in the way.
@@ -45,8 +49,8 @@ func (l location) isFree() bool {
 
 // withoutLink is the same place after unlinkSteps.
 func (l location) withoutLink() location {
-	if l.occupant == rewrittenFile {
-		l.occupant = nothing
+	if l.occupant == rewrittenFile || l.isNew {
+		l.occupant, l.isNew = nothing, false
 	}
 	return l
 }
@@ -62,6 +66,7 @@ func (w workspace) inspect(path Path) (location, error) {
 		backup:   w.backup(path),
 		instance: name,
 		original: w.records.originalAt(path),
+		isOwn:    w.ownerships.Of(string(path)) == instance.Own,
 	}
 	if at.blockedParent, err = w.blockedParent(path); err != nil {
 		return location{}, err
@@ -75,7 +80,11 @@ func (w workspace) inspect(path Path) (location, error) {
 	if at.blockedParent != "" {
 		return at, nil
 	}
-	return w.inspectPlace(at)
+	if at, err = w.inspectPlace(at); err != nil {
+		return location{}, err
+	}
+	at.isNew, err = w.isNew(at)
+	return at, err
 }
 
 func (w workspace) inspectPlace(at location) (location, error) {

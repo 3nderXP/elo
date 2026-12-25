@@ -22,6 +22,7 @@ const (
 	activateButton   = "activate"
 	deactivateButton = "deactivate"
 	createButton     = "create"
+	captureButton    = "capture"
 	openButton       = "open"
 	importFileButton = "import-file"
 	removeButton     = "remove"
@@ -90,6 +91,7 @@ func (p *instancesPanel) tools() []widget.Button {
 	text := p.text.Interface
 	return []widget.Button{
 		{ID: createButton, Symbol: createSymbol, Label: text.Create},
+		{ID: captureButton, Symbol: copySymbol, Label: p.text.Replicas.MyMinecraft},
 		{ID: findPackButton, Symbol: searchSymbol, Label: text.FindModpack},
 		{ID: importFileButton, Symbol: fileSymbol, Label: text.Import},
 	}
@@ -120,7 +122,7 @@ func (p *instancesPanel) tip() tip {
 	tips := p.text.Tips
 	switch p.area {
 	case toolsArea:
-		return tipOfButton(p.tools(), p.tool, map[string]string{importFileButton: tips.Import})
+		return tipOfButton(p.tools(), p.tool, map[string]string{captureButton: tips.FromMinecraft, importFileButton: tips.Import})
 	case detailsArea:
 		return tipOfButton(p.buttons(), p.button, map[string]string{activateButton: tips.Activate, deactivateButton: tips.Deactivate})
 	}
@@ -373,6 +375,8 @@ func (p *instancesPanel) choose(button string) response {
 	switch button {
 	case createButton:
 		return response{overlay: newInstanceForm(p.text, p.run)}
+	case captureButton:
+		return response{operation: p.run.findInMinecraft}
 	case importFileButton:
 		return response{overlay: newPackFileForm(p.text, p.run, "")}
 	case findPackButton:

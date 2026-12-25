@@ -109,6 +109,7 @@ func (i Installation) Apply(ctx context.Context, report func(addon.Progress)) er
 func (i Installation) imported() instance.Imported {
 	return instance.Imported{
 		Target:        i.Pack.Target,
+		LoaderVersion: i.Pack.LoaderVersion,
 		Modpack:       i.Pack.Name,
 		Version:       i.Pack.Version,
 		Source:        i.Pack.source.provider,

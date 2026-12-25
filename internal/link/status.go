@@ -19,7 +19,7 @@ const (
 	RealDirectory
 	// Rewritten files return to the instance the next time that Elo changes the links.
 	Rewritten
-	// Shared game files are not of any instance until Elo changes the links.
+	// Shared files are not of any instance until Elo changes the links.
 	Shared
 )
 
@@ -62,7 +62,7 @@ func (m Manager) Status() (Status, error) {
 		if err != nil {
 			return Status{}, err
 		}
-		if at.isAbsentGameFile() {
+		if at.isAbsent() {
 			continue
 		}
 		status.Paths = append(status.Paths, PathStatus{
@@ -73,6 +73,11 @@ func (m Manager) Status() (Status, error) {
 		})
 	}
 	return status, nil
+}
+
+// isAbsent tells that nobody ever had it. The mod that writes it may not be installed.
+func (l location) isAbsent() bool {
+	return l.isOwn && l.occupant == nothing && l.instance == "" && l.original == ""
 }
 
 func (l location) state(active instance.Name) State {
@@ -98,7 +103,10 @@ func (l location) state(active instance.Name) State {
 }
 
 func (l location) unmanagedState() State {
-	if l.isGameFile() && l.occupant == realFiles {
+	if l.isNew {
+		return Rewritten
+	}
+	if l.isOwn && l.occupant == realFiles {
 		return Shared
 	}
 	switch l.occupant {

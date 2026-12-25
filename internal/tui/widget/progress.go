@@ -13,11 +13,16 @@ type Progress struct {
 	Label string
 	Done  int
 	Total int
+	// IsPercent hides the count.
+	IsPercent bool
 }
 
 func (p Progress) Draw(palette theme.Palette, width int) Block {
 	fraction := p.fraction()
-	amount := fmt.Sprintf("%d/%d  %3.0f%%", p.Done, p.Total, fraction*100)
+	amount := fmt.Sprintf("%3.0f%%", fraction*100)
+	if !p.IsPercent {
+		amount = fmt.Sprintf("%d/%d  %s", p.Done, p.Total, amount)
+	}
 	label := fit(p.Label, width-lipgloss.Width(amount)-1) + " " + lipgloss.NewStyle().Foreground(palette.Muted).Render(amount)
 
 	filled := int(fraction * float64(width))

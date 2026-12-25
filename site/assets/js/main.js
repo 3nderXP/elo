@@ -232,11 +232,7 @@
 
   function initVersion() {
     var badges = $$("[data-repo-version]");
-    var status = $("[data-release-status]");
-    if (!badges.length && !status) return;
-    if (!window.fetch) return;
-
-    var shipped = badges.length ? badges[0].textContent.trim() : "";
+    if (!badges.length || !window.fetch) return;
 
     fetch("https://api.github.com/repos/" + REPO + "/releases/latest", {
       headers: { Accept: "application/vnd.github+json" }
@@ -251,11 +247,7 @@
         if (tag.charAt(0) !== "v") tag = "v" + tag.slice(1);
         badges.forEach(function (badge) {
           badge.textContent = tag;
-        });
-        if (!status || tag === shipped) return;
-        status.textContent = "update available · " + tag;
-        status.classList.add("is-shown");
-      })
+        });      })
       .catch(function () {
         return;
       });

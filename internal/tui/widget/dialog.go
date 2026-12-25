@@ -56,6 +56,14 @@ func (d Dialog) drawMessage(palette theme.Palette, width, height int) Block {
 
 func (d Dialog) lines(width int) []string {
 	const scrollBar = 2
-	centered := lipgloss.NewStyle().Width(width - scrollBar).Align(lipgloss.Center).MarginLeft(scrollBar / 2)
-	return strings.Split(centered.Render(d.Message), "\n")
+	style := lipgloss.NewStyle().Width(width - scrollBar).Align(d.alignment()).MarginLeft(scrollBar / 2)
+	return strings.Split(style.Render(d.Message), "\n")
+}
+
+// alignment centers a short question, but lists and paragraphs need a common edge.
+func (d Dialog) alignment() lipgloss.Position {
+	if strings.Contains(d.Message, "\n\n") {
+		return lipgloss.Left
+	}
+	return lipgloss.Center
 }

@@ -41,10 +41,14 @@ func NewClient(version, address string) Client {
 	}
 }
 
-// open waits and asks again when Modrinth wants fewer requests.
 func (c Client) open(ctx context.Context, address string) (io.ReadCloser, error) {
+	return ask(ctx, func() (*http.Response, error) { return c.web.Get(ctx, address) })
+}
+
+// ask waits and asks again when Modrinth wants fewer requests.
+func ask(ctx context.Context, send func() (*http.Response, error)) (io.ReadCloser, error) {
 	for range mostWaits {
-		body, err := c.request(ctx, address)
+		body, err := answerOf(send())
 		limit, limited := errors.AsType[rateLimitError](err)
 		if !limited {
 			return body, err
@@ -53,11 +57,10 @@ func (c Client) open(ctx context.Context, address string) (io.ReadCloser, error)
 			return nil, err
 		}
 	}
-	return c.request(ctx, address)
+	return answerOf(send())
 }
 
-func (c Client) request(ctx context.Context, address string) (io.ReadCloser, error) {
-	response, err := c.web.Get(ctx, address)
+func answerOf(response *http.Response, err error) (io.ReadCloser, error) {
 	if err != nil {
 		return nil, err
 	}
@@ -79,6 +82,10 @@ func (c Client) read(ctx context.Context, endpoint string, parameters url.Values
 	if err != nil {
 		return failure(err)
 	}
+	return decode(body, answer)
+}
+
+func decode(body io.ReadCloser, answer any) error {
 	defer body.Close()
 	if err := json.NewDecoder(io.LimitReader(body, largestAnswer)).Decode(answer); err != nil {
 		return failure(err)

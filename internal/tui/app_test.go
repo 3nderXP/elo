@@ -21,7 +21,9 @@ import (
 	"github.com/3nderXP/elo/internal/instance"
 	"github.com/3nderXP/elo/internal/link"
 	"github.com/3nderXP/elo/internal/modpack"
+	"github.com/3nderXP/elo/internal/parcel"
 	"github.com/3nderXP/elo/internal/platform"
+	"github.com/3nderXP/elo/internal/replica"
 	"github.com/3nderXP/elo/internal/settings"
 	"github.com/3nderXP/elo/internal/storage"
 )
@@ -44,9 +46,14 @@ func newUser(t *testing.T) *user {
 	library := instance.NewLibrary(home, time.Now)
 	shop := newShop()
 	addons := addon.NewManager(home, library, addon.Providers{"modrinth": shop}, platform.Files{}, time.Now)
+	links := link.NewManager(home, library, platform.Files{})
+	replicas := replica.NewManager(home, library, links, platform.Files{})
 	core := Core{
-		Home: home, Library: library, Links: link.NewManager(home, library, platform.Files{}),
-		Addons: addons, Modpacks: modpack.NewManager(home, library, addons, shop, platform.Files{}),
+		Parcels:  parcel.NewManager(home, library, replicas, platform.Files{}),
+		Exporter: modpack.NewExporter(home, library, replicas, shop, platform.Files{}),
+		Home:     home, Library: library, Links: links,
+		Replicas: replicas,
+		Addons:   addons, Modpacks: modpack.NewManager(home, library, addons, shop, platform.Files{}),
 		Icons:     icon.NewCache(home, icon.Catalogs{"modrinth": shop}, time.Now),
 		Portraits: icon.NewPortraits(home, library, platform.Files{}),
 		Files:     &files{FilePicker: platform.NewFilePicker()},
@@ -170,7 +177,7 @@ func TestCreateInstance(t *testing.T) {
 	u.write("quilt-t")
 	u.press("tab")
 	u.write("1.21")
-	u.press("tab", "right", "enter", "enter")
+	u.press("tab", "right", "enter", "enter", "enter")
 	u.requireSees("Instance created: quilt-t")
 
 	instances, err := u.core.Library.List()
@@ -184,11 +191,11 @@ func TestFormShowsTheProblemAndCanBeCorrected(t *testing.T) {
 	u := newUserWith(t, "taken")
 	u.press("enter", "n")
 	u.write("taken")
-	u.press("tab", "tab", "tab", "enter")
+	u.press("tab", "tab", "tab", "tab", "enter")
 	u.requireSees("New instance", "Instance 'taken' already exists.")
-	u.press("up", "up", "up")
+	u.press("up", "up", "up", "up")
 	u.write("2")
-	u.press("tab", "tab", "tab", "enter")
+	u.press("tab", "tab", "tab", "tab", "enter")
 	u.requireSees("Instance created: taken2")
 }
 
@@ -441,7 +448,7 @@ func TestNewInstanceIsSelected(t *testing.T) {
 	u := newUserWith(t, "aaa")
 	u.press("enter", "n")
 	u.write("zzz")
-	u.press("tab", "tab", "tab", "enter", "a")
+	u.press("tab", "tab", "tab", "tab", "enter", "a")
 	u.requireSees("Activate instance 'zzz'?")
 }
 

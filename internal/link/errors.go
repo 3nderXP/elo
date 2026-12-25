@@ -125,3 +125,11 @@ func (e IncompleteError) Unwrap() error { return e.Cause }
 type StillManagingError struct{}
 
 func (StillManagingError) Error() string { return "the current directory is still managed" }
+
+// NotChoosableError reports a path whose owner never changes: a standard folder, or
+// something of the game, the launcher, or an account.
+type NotChoosableError struct {
+	Path Path
+}
+
+func (e NotChoosableError) Error() string { return "the owner cannot change: " + string(e.Path) }

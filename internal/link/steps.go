@@ -13,6 +13,9 @@ type step int
 const (
 	copyToActive step = iota
 	copyToSelected
+	copyOriginalToSelected
+	copyToMinecraft
+	giveToActive
 	removeLink
 	keepPrevious
 	collectFile
@@ -68,6 +71,9 @@ func releaseSteps(at location) ([]step, error) {
 func unlinkSteps(at location) ([]step, error) {
 	if at.blockedParent != "" {
 		return nil, BlockedParentError{Path: at.blockedParent}
+	}
+	if at.isNew {
+		return []step{giveToActive}, nil
 	}
 	if at.instance == "" {
 		return nil, nil
@@ -151,6 +157,12 @@ func (w workspace) run(next step, at location, name instance.Name) error {
 		return w.files.Copy(at.place, w.source(w.active, at.path))
 	case copyToSelected:
 		return w.files.Copy(at.place, w.source(name, at.path))
+	case copyOriginalToSelected:
+		return w.files.Copy(at.backup, w.source(name, at.path))
+	case copyToMinecraft:
+		return w.files.Copy(w.source(at.instance, at.path), at.place)
+	case giveToActive:
+		return w.move(at.place, w.source(w.active, at.path))
 	case removeLink:
 		return w.files.Unlink(at.place)
 	case keepPrevious:

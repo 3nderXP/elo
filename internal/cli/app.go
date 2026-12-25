@@ -33,8 +33,10 @@ type App struct {
 	Providers addon.Providers
 	// ModpackHost has the files of modpacks.
 	ModpackHost modpack.Host
-	Console     Console
-	Program     Program
+	// Publisher finds addons that modpacks can link to.
+	Publisher modpack.Publisher
+	Console   Console
+	Program   Program
 	// OpenInterface runs the interactive interface until the user leaves.
 	OpenInterface func() error
 	// OpenGuide does the same, starting with the questions of the first setup.

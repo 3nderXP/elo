@@ -34,6 +34,7 @@ func newSettingsPanel(text i18n.Messages, run operations, version string, newer 
 	labels := text.Settings
 	return &settingsPanel{area: pageArea, pages: []page{
 		{widget.TabItem{Symbol: appearanceSymbol, Label: labels.Appearance}, newPreferencesPage(text, current)},
+		{widget.TabItem{Symbol: blockSymbol, Label: labels.Files}, newFilesPage(text, run)},
 		{widget.TabItem{Symbol: folderSymbol, Label: labels.Minecraft}, newStatusPage(text, run)},
 		{widget.TabItem{Symbol: helpSymbol, Label: labels.About}, newAboutPage(text, run, version, newer)},
 	}}

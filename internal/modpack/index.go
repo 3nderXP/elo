@@ -32,13 +32,14 @@ type index struct {
 type indexedFile struct {
 	Path   string `json:"path"`
 	Hashes struct {
+		SHA1   string `json:"sha1,omitempty"`
 		SHA512 string `json:"sha512"`
 	} `json:"hashes"`
 	Addresses   []string `json:"downloads"`
 	Size        *int64   `json:"fileSize"`
 	Environment struct {
 		Client string `json:"client"`
-	} `json:"env"`
+	} `json:"env,omitzero"`
 }
 
 const (
@@ -87,7 +88,7 @@ func parseIndex(content io.Reader, trusts func(address string) bool) (index, err
 }
 
 func (i index) isValid() bool {
-	_, err := i.loader()
+	_, _, err := i.loader()
 	return i.Format == supportedForm && i.Game == "minecraft" && err == nil &&
 		isPrintable(i.Name) && isPrintable(i.Version) && isPrintable(i.Dependencies["minecraft"])
 }
@@ -96,19 +97,19 @@ func isPrintable(text string) bool {
 	return text != "" && !strings.ContainsFunc(text, unicode.IsControl)
 }
 
-func (i index) loader() (instance.Loader, error) {
-	found := instance.Vanilla
-	for dependency := range i.Dependencies {
-		loader, known := loaders[dependency]
-		if !known {
+func (i index) loader() (loader instance.Loader, version string, err error) {
+	loader = instance.Vanilla
+	for dependency, needed := range i.Dependencies {
+		known, isLoader := loaders[dependency]
+		if !isLoader {
 			continue
 		}
-		if found != instance.Vanilla {
-			return "", InvalidIndexError{}
+		if loader != instance.Vanilla || strings.ContainsFunc(needed, unicode.IsControl) {
+			return "", "", InvalidIndexError{}
 		}
-		found = loader
+		loader, version = known, needed
 	}
-	return found, nil
+	return loader, version, nil
 }
 
 func (f indexedFile) check(trusts func(address string) bool) error {
@@ -149,6 +150,12 @@ func isStandard(path string) bool {
 func isManaged(path string) bool {
 	return isStandard(path) || isExtra(rootOf(path))
 }
+
+// Accepts tells whether a path is safe on every system and can be in an instance.
+func Accepts(path string) bool { return isSafe(path) && isManaged(path) }
+
+// IsExtra tells whether a path is outside the folders that every instance links.
+func IsExtra(path string) bool { return isExtra(rootOf(path)) }
 
 // isExtra ignores letter case, as many disks do. The list of extra paths of an instance
 // separates them with commas.

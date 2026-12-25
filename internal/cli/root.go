@@ -21,6 +21,7 @@ func (a App) newRootCommand() *cobra.Command {
 	root.SetHelpCommand(a.newHelpCommand())
 	root.AddCommand(
 		a.newAddonsCommand(),
+		a.newFilesCommand(),
 		a.newInitCommand(),
 		a.newInstancesCommand(),
 		a.newLaunchCommand(),

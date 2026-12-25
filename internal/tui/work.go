@@ -63,7 +63,10 @@ type longWork func(ctx context.Context, report func(addon.Progress)) tea.Msg
 
 // watch runs long work and delivers its progress, one message at a time, and then its
 // result. Nobody may be listening after a cancellation.
-func (w *work) watch(long longWork) tea.Cmd {
+func (w *work) watch(long longWork) tea.Cmd { return w.watchAs("", long) }
+
+// watchAs also says what the work is, when it is not a download.
+func (w *work) watchAs(heading string, long longWork) tea.Cmd {
 	return func() tea.Msg {
 		ctx := w.context
 		progress, result := make(chan tea.Msg), make(chan tea.Msg, 1)
@@ -78,7 +81,7 @@ func (w *work) watch(long longWork) tea.Cmd {
 		w.running.Go(func() {
 			result <- long(ctx, func(reached addon.Progress) {
 				select {
-				case progress <- progressed{Progress: reached, next: next}:
+				case progress <- progressed{Progress: reached, heading: heading, next: next}:
 				case <-ctx.Done():
 				}
 			})

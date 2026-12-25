@@ -2,6 +2,7 @@
 package web
 
 import (
+	"bytes"
 	"context"
 	"fmt"
 	"io"
@@ -45,13 +46,25 @@ func refuseWeakerRedirect(request *http.Request, previous []*http.Request) error
 
 // Get returns any answer, whatever its status. The caller closes its body.
 func (c Client) Get(ctx context.Context, address string) (*http.Response, error) {
+	return c.send(ctx, http.MethodGet, address, nil)
+}
+
+// PostJSON returns any answer too.
+func (c Client) PostJSON(ctx context.Context, address string, content []byte) (*http.Response, error) {
+	return c.send(ctx, http.MethodPost, address, content)
+}
+
+func (c Client) send(ctx context.Context, method, address string, content []byte) (*http.Response, error) {
 	watched, watch := watchSilence(ctx, c.Patience)
-	request, err := http.NewRequestWithContext(watched, http.MethodGet, address, nil)
+	request, err := http.NewRequestWithContext(watched, method, address, bytes.NewReader(content))
 	if err != nil {
 		watch.stop()
 		return nil, err
 	}
 	request.Header.Set("User-Agent", c.UserAgent)
+	if content != nil {
+		request.Header.Set("Content-Type", "application/json")
+	}
 	response, err := transport.Do(request)
 	if err != nil {
 		err = watch.explain(err)

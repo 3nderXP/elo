@@ -191,3 +191,15 @@ func TestProgress(t *testing.T) {
 		})
 	}
 }
+
+func TestDialogAlignsListsToTheLeft(t *testing.T) {
+	message := "Continue?\n\nContents:\n  mods   1 file\n  saves  2 files"
+	for _, line := range (Dialog{Message: message}).lines(40)[2:] {
+		if !strings.HasPrefix(line, " Contents:") && !strings.HasPrefix(line, "   ") {
+			t.Errorf("%q is not aligned", line)
+		}
+	}
+	if line := (Dialog{Message: "Continue?"}).lines(40)[0]; !strings.HasPrefix(line, "     ") {
+		t.Errorf("%q is not centered", line)
+	}
+}

@@ -11,6 +11,8 @@ import (
 	"github.com/3nderXP/elo/internal/instance"
 	"github.com/3nderXP/elo/internal/link"
 	"github.com/3nderXP/elo/internal/modpack"
+	"github.com/3nderXP/elo/internal/parcel"
+	"github.com/3nderXP/elo/internal/replica"
 	"github.com/3nderXP/elo/internal/settings"
 	"github.com/3nderXP/elo/internal/storage"
 	"github.com/3nderXP/elo/internal/update"
@@ -83,8 +85,20 @@ func explanations(text i18n.ErrorMessages) []Explanation {
 		When(func(e instance.NotFoundError) string { return text.InstanceNotFound(string(e.Name)) }),
 		When(func(e instance.ActiveError) string { return text.InstanceActive(string(e.Name)) }),
 
+		When(func(e storage.FileExistsError) string { return text.FileExists(e.Path) }),
+		When(func(e storage.FolderMissingError) string { return text.FolderMissing(e.Path) }),
+		When(func(e parcel.InvalidParcelError) string { return text.InvalidParcel(e.Path) }),
+		When(func(parcel.NewerFormatError) string { return text.NewerParcel }),
+		When(func(modpack.VersionUnknownError) string { return text.PackNeedsVersion }),
+		When(func(e modpack.LoaderVersionNeededError) string { return text.PackNeedsLoader(string(e.Loader)) }),
+		When(func(e modpack.UnsupportedLoaderError) string { return text.PackWithoutLoader(string(e.Loader)) }),
+
+		When(func(e replica.InUseError) string { return text.MinecraftInUse(string(e.Name)) }),
+		When(func(e replica.NothingFoundError) string { return text.NothingToCopy(e.Path) }),
+
 		When(func(link.InvalidModeError) string { return text.InvalidMode }),
 		When(func(e link.InvalidPathError) string { return text.InvalidManagedPath(e.Text) }),
+		When(func(e link.NotChoosableError) string { return text.NotChoosable(string(e.Path)) }),
 		When(func(e link.ForeignLinkError) string { return text.ForeignLink(e.Path, e.Target) }),
 		When(func(e link.ReplacedLinkError) string { return text.ReplacedLink(e.Path) }),
 		When(func(e link.UnexpectedFileError) string { return text.UnexpectedFile(e.Path) }),

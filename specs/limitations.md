@@ -1,7 +1,7 @@
 # Current limitations
 
-- No transaction journal
-- No user-facing rollback command
+- Activating an instance has no transaction journal and no rollback command. Only changes of
+  addons and modpacks can be undone, the last five of each instance
 - One configured `.minecraft` directory
 - Elo knows the folders of common mods, such as `xaero` and `journeymap`. What it does not
   know is shared until the user separates it
@@ -13,9 +13,11 @@
 - `.mrpack` files that belong to the launcher are skipped
 - Shader ZIP installation does not install or configure Iris or OptiFine; Elo
   only uses that platform choice to resolve compatible provider versions
-- The check for addons still in use does not cover modpack files and adopted
-  files, whose dependencies are not recorded
-- Orphan cleanup cannot infer optional or external-addon relationships
+- What a mod needs is only known when the provider or its file says so. Elo names the mods
+  that it cannot read
+- Whether a config file, a data pack, or a script needs a mod is not known
+- Changing the loader of an instance does not change its addons
+- A modpack from a file is updated with another file, and it is not compared with Modrinth
 - Cached list status relies on portable file metadata fingerprints; destructive
   addon operations always bypass it and recalculate SHA-512
 - No native Windows support

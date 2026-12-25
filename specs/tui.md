@@ -55,11 +55,16 @@ The goal is to feel like a native program, and to guide the future GUI.
   An instance can also start as a copy of the current Minecraft, which shows what it found, or
   of another instance, from its page. The page also exports the instance, and first asks who the
   file is for, because that decides what goes in it.
+  The page of an instance also updates its addons and its modpack, looks for problems, recognizes
+  files added by hand, and undoes the last change. Only what has something to work with shows.
+- **Lists of results**, such as updates and problems, are dialogs with a table, the details of
+  the selected row below it, and the buttons that work for that row. In a list where several rows
+  can be chosen, `space` or a click marks one, and the button counts them.
 - **Addons** has a tab for each kind, the search, and the instance that receives them.
 - **Setup guide** is a window with one question at a time. A choice shows at once, such as
   a theme, but leaving the guide undoes it.
-- **Settings** has everything that applies to all of Elo: appearance, what each instance has
-  for itself, the Minecraft directory with the state of its links, and what Elo is. A choice applies at once. Its last page
+- **Settings** has everything that applies to all of Elo: appearance, which versions of addons
+  are offered, what each instance has for itself, the Minecraft directory with the state of its links, and what Elo is. A choice applies at once. Its last page
   updates and uninstalls Elo, and a new version also shows in the title of the menu.
 - **The window** is one, and everything opens inside it. The sidebar goes to a section,
   and has only symbols below 100 columns. The title tells the way, such as
@@ -122,6 +127,7 @@ The goal is to feel like a native program, and to guide the future GUI.
 | `-` `+` `x` | minimize, maximize, close |
 | `shift` + arrows, `ctrl` + arrows | move and resize the window |
 | `n` `o` `a` `delete` | new, open, activate or deactivate, and remove, in the lists |
+| `space` | mark a row, in the lists where several can be chosen |
 | `t` `?` `q` | theme, help, quit |
 
 ## Application
@@ -150,7 +156,9 @@ The goal is to feel like a native program, and to guide the future GUI.
 - A `panel` is the content of a page. An `overlay` is a question or form that takes
   all the input. Both answer input with a `response`, and only `App` acts on it.
 - A destructive question starts with the focus on cancel.
-- A form stays open, with what was typed, until its operation succeeds.
+- A form stays open, with what was typed, until its operation succeeds. A list of results
+  comes back when the question after it is cancelled.
+- When a change of addons was interrupted, Elo offers to undo it as soon as it opens.
 - The lists are read again when the terminal gets the focus, because files change
   outside of Elo.
 - Animations use the springs of Harmonica in `motion`. There are frames only while

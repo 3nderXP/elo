@@ -1,0 +1,115 @@
+# Addons and modpacks
+
+How Elo changes the addons of an instance without breaking what works. The commands are in
+[cli-contract.md](cli-contract.md) and the files in [storage.md](storage.md).
+
+## One plan for every change
+
+Installing, updating, removing, changing the Minecraft version, and updating a modpack
+follow the same steps, for every interface:
+
+1. `internal/addon` or `internal/modpack` works out the whole change and returns a plan.
+2. The interface shows the plan and asks.
+3. Every file is downloaded to a separate directory and checked by its SHA-512.
+4. The plan is checked again. If something changed after the question, nothing happens.
+5. `internal/history` moves the files and keeps what is needed to undo it.
+
+A plan MUST tell what else changes, what would stop working, and what Elo could not find
+out. It MUST NOT promise that something is safe when a requirement is unknown. When there is
+no solution, the default is to change nothing.
+
+## What mods say about themselves
+
+The provider names the projects that a release needs, but not the versions. Each mod file
+does, so `internal/manifest` reads it: `fabric.mod.json`, `quilt.mod.json`, `mods.toml`, and
+`neoforge.mods.toml`, also from the mods inside the file. Before a download, it reads only the
+parts of the file that it needs, with `Range` requests.
+
+`internal/lineup` joins the mods of an instance and finds what does not work together:
+missing, repeated, and incompatible mods, versions that do not serve, and files for another
+game or loader. A plan compares the lineup before and after, so it only speaks about problems
+that the change brings.
+
+- Each loader compares versions and writes ranges in its own way. A version or range that
+  Elo does not understand is unknown, never wrong.
+- The game, the loader, and what comes with them are not checked against an exact version,
+  because the launcher has them.
+
+The planner solves a problem by looking for another release of who is in it, among the five
+newest that fit. It changes each addon once, and never one that is pinned, changed by the
+user, or without a provider.
+
+## Who asked for an addon
+
+| Origin | Meaning | Leaves when nothing uses it |
+| --- | --- | --- |
+| `user` | installed or added by the user | never |
+| `modpack` | came with the modpack | never; the next version of the modpack decides |
+| `dependency` | another addon needs it | yes |
+
+Removing an addon also removes the dependencies that become unused, and tells which ones stay
+and who uses them. An addon is in use when a provider or the file of another mod says so. What
+was unused before the removal is not touched; the cleanup of unused addons finds it.
+
+## Updates
+
+- The verdict of an update is `safe`, `needs others`, or `breaks another`, from a plan of its
+  own.
+- "Update everything" leaves out what breaks something, and explains it. The addons of a
+  modpack wait for its next version, unless the user includes them.
+- An older release is never offered, except to an addon that is for another version of the
+  game, where any release that fits is better.
+- A pinned addon stays at its version, also when the modpack is updated. Changing the
+  Minecraft version replaces it, because it would not work.
+- Settings, controls, and worlds are never reset. The settings of a mod that changes are
+  copied to the history first, because the new version may write them in another way.
+
+The channels are `release`, `beta`, and `alpha`, and each one includes the more finished
+ones. An addon that is already less finished than the preferred channel keeps its own, and a
+project that only has a beta is still offered.
+
+## Changes of the Minecraft version
+
+Every addon gets a state, listed in the contract. New files may need something that the
+instance does not have, which is downloaded too. An addon is blocked only when something that
+it needs has nothing for the new version.
+
+## Files added by hand
+
+Elo identifies them by their SHA-512, which is all that it sends. A recognized file is managed
+from then on, without being moved. An installation manages a file that is already there when it
+is exactly the right one, and never downloads a mod that the user has in another file.
+
+## Undoing
+
+- The last five changes of each instance can be undone, one at a time, the newest first. The
+  next change deletes the oldest.
+- A change is written down before it starts. If something interrupts it, no other change is
+  accepted until it is undone, which the interface offers when it opens.
+- What the user changed afterwards is not lost: it gets a name that ends in `.previous`.
+- Worlds are not part of it. The question says that a world opened with newer mods may not
+  open with the old ones.
+- The files that a change replaced stay on the disk, and the list of changes shows their size.
+- A modpack that is installed over an instance, and what is edited outside of Elo, cannot be
+  undone.
+
+## Updating a modpack
+
+The update compares what the installed version brought, what the other one has, and what is
+in the instance. The instance remembers the first in `.elo-modpack.json`; without it, the
+installed version is downloaded again.
+
+| The user | The modpack | Result |
+| --- | --- | --- |
+| did nothing | changed, added, or removed the file | as in the modpack |
+| changed the file | did not change it | stays |
+| changed the file | changed it too | stays, and the plan says so |
+| removed the file | has it | stays out |
+| added an addon | does not have it | stays |
+
+- With `--replace-changed`, the modpack wins where both changed a file.
+- Worlds, `options.txt`, and the list of servers never change.
+- Without what the installed version brought, every different file counts as changed by the
+  user.
+- Another version of the loader is shown, because it is installed in the launcher.
+- An update stays on the same Minecraft version. A release for another one must be asked for.

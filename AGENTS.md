@@ -93,7 +93,7 @@ git diff --check
 - ❌ "Atomic switching" / "transactional" — activation links one path at a time, no journal
 - ❌ Content-addressed storage / dedup / hardlinks — don't exist
 - ❌ Java/Minecraft/loader installation — metadata only
-- ❌ Rollback command — doesn't exist
+- ❌ Rollback of an activation — only changes of addons and modpacks can be undone, the last five
 - ❌ JSON output — human-only
 
 ### Launchers — positioning
@@ -107,7 +107,7 @@ git diff --check
 ~/.elo/
 ├── config.conf          # MINECRAFT_PATH, ACTIVE_INSTANCE, OWN_PATHS, COMMON_PATHS, etc.
 ├── state.conf           # LINKED_*, ORIGINAL_*, MISSING_*
-├── instances/<name>/    # mods, resourcepacks, shaderpacks, config, saves, options.txt, servers.dat, instance.conf, addons.conf
+├── instances/<name>/    # mods, resourcepacks, shaderpacks, config, saves, options.txt, servers.dat, instance.conf, addons.conf, .elo-history, .elo-modpack.json
 ├── cache/addons/        # integrity (not blobs)
 └── backups/original/    # at-most-once, never overwritten
 ```
@@ -118,7 +118,8 @@ git diff --check
 | (no args) → interactive UI | `internal/tui` |
 | `init` | `internal/cli/init.go`, `internal/settings` |
 | `instances` | `internal/cli/instances.go`, `internal/instance`, `internal/link`, `internal/replica`, `internal/parcel` |
-| `addons` | `internal/cli/addons.go`, `internal/addon`, `internal/modpack` |
+| `addons` | `internal/cli/addon*.go`, `internal/addon`, `internal/manifest`, `internal/lineup`, `internal/history`; rules in `specs/addons.md` |
+| `instances update` | `internal/cli/modpack_update.go`, `internal/modpack` |
 | `files` | `internal/cli/files.go`, `internal/instance`, `internal/link` |
 | `status` | `internal/cli/status.go`, `internal/link` |
 | `update` / `uninstall` | `internal/cli`, `internal/update` |

@@ -146,7 +146,6 @@ A draft is invisible to `elo update`, so nobody receives a release without its f
 
 A release candidate, such as `v0.7.0-rc.1`, is tagged on `develop` and skips steps 3 to 5, so
 that `main` and the site change only with a stable version. `elo update` offers it to nobody.
-Before its tag, run the checks on macOS too: `gh workflow run ci.yml --ref develop`.
 
 Do not create tags locally. Do not tag a stable version before its release PR is merged.
 Published tags are immutable; corrections require a new version.

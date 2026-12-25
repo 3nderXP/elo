@@ -1825,14 +1825,17 @@ dd code {
   margin: 0;
 }
 
-/* 03: the relink stage */
+/* 03: the relink stage. A circuit that is always there, and only the active instance powers
+   it: the signal leaves the chest, runs along the wires, and lights a lamp in each folder. */
 
 .relink__stage {
+  --off: 0.15s;
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(60px, 0.7fr) minmax(0, 1.1fr);
   grid-template-rows: auto minmax(270px, 1fr);
   gap: 0.6rem 0;
   margin-top: 1.4rem;
+  isolation: isolate;
 }
 
 .relink__title {
@@ -1866,19 +1869,19 @@ dd code {
 }
 
 .relink__links {
+  position: relative;
   grid-column: 2;
   grid-row: 2;
-  width: 100%;
-  /* Zero intrinsic height: the viewBox ratio must not size the row. */
-  height: 0;
-  min-height: 100%;
-  overflow: visible;
 }
 
 .node {
   display: flex;
   align-items: center;
   gap: 0.9rem;
+}
+
+.node .slot,
+.node code {
   opacity: 0.35;
   transition: opacity 0.3s;
 }
@@ -1888,34 +1891,177 @@ dd code {
   margin-left: 3px;
 }
 
-.node::after {
-  content: "";
-  flex: 1;
-  height: 4px;
-  margin-right: -2px;
-  opacity: 0;
-  background: var(--grass-lit);
+/* Where each folder is, and how far the signal of each chest travels to it. */
+.row--1 { --y: 10%; --from-a: 1; --from-b: 3; }
+.row--2 { --y: 30%; --from-a: 1; --from-b: 1; }
+.row--3 { --y: 50%; --from-a: 2; --from-b: 0; }
+.row--4 { --y: 70%; --from-a: 3; --from-b: 1; }
+.row--5 { --y: 90%; --from-a: 4; --from-b: 3; }
+
+.circuit--a,
+.node--a { --chest: 16.67%; --power: var(--grass-lit); }
+.circuit--b,
+.node--b { --chest: 50%; --power: var(--sky-lit); }
+.circuit--bak,
+.node--bak { --chest: 83.33%; --power: var(--oak); }
+
+/* The wire has 6px. Without power it is a trail of dust. */
+.wire {
+  --current: current-right;
+  --angle: 90deg;
+  --unlit: inset(-3px 100% -3px 0);
+  position: absolute;
+  height: 6px;
+  margin-top: -3px;
+  background: repeating-linear-gradient(var(--angle), var(--edge-lit) 0 6px, var(--edge-dark) 6px 9px);
 }
 
-.node--b::after {
-  background: var(--sky-lit);
+.wire::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: repeating-linear-gradient(var(--angle), #FFF 0 9px, transparent 9px 54px) 0 0 / 54px 54px, var(--power);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--power) 28%, transparent);
+  clip-path: var(--unlit);
+  transition: clip-path var(--off);
 }
+
+.wire--start {
+  position: relative;
+  flex: 1;
+  margin-top: 0;
+}
+
+.wire--trunk {
+  top: var(--chest);
+  left: 0;
+  right: calc(50% - 3px);
+}
+
+.wire--branch {
+  top: var(--y);
+  left: calc(50% - 3px);
+  right: 0;
+}
+
+.wire--up,
+.wire--down {
+  --current: current-down;
+  --angle: 0deg;
+  left: calc(50% - 3px);
+  width: 6px;
+  height: auto;
+  margin-top: 0;
+}
+
+.wire--up {
+  --current: current-up;
+  --unlit: inset(100% -3px 0 -3px);
+  top: calc(10% - 3px);
+  bottom: calc(100% - var(--chest) - 3px);
+}
+
+.wire--down {
+  --unlit: inset(0 -3px 100% -3px);
+  top: calc(var(--chest) - 3px);
+  bottom: calc(10% - 3px);
+}
+
+/* The power goes on one wire after the other. */
+.wire--start { --wait: 0s; --time: 0.15s; }
+.wire--trunk { --wait: 0.15s; --time: 0.15s; }
+.wire--up,
+.wire--down { --wait: 0.3s; --time: 0.4s; }
+.wire--branch { --wait: calc(0.3s + var(--hop) * 0.1s); --time: 0.2s; }
+.circuit--a .wire--branch { --hop: var(--from-a); }
+.circuit--b .wire--branch { --hop: var(--from-b); }
+
+[data-step="2"] .circuit--a .wire::after,
+[data-step="2"] .node--a .wire::after,
+[data-step="3"] .circuit--b .wire::after,
+[data-step="3"] .node--b .wire::after {
+  clip-path: inset(-3px);
+  transition: clip-path var(--time) linear calc(var(--start, 0s) + var(--wait));
+  animation: var(--current) 0.9s linear infinite;
+}
+
+/* The files of the user go to the backup before the first link, and come back at the end. */
+.circuit--bak .wire::after,
+.node--bak .wire::after {
+  z-index: 2;
+  clip-path: inset(-3px);
+  opacity: 0;
+}
+
+[data-step="2"] .circuit--bak .wire::after,
+[data-step="2"] .node--bak .wire::after {
+  animation: var(--current) 0.45s linear 2 reverse, passage 0.9s;
+}
+
+[data-step="4"] .circuit--bak .wire::after,
+[data-step="4"] .node--bak .wire::after {
+  animation: var(--current) 0.45s linear 2, passage 0.9s;
+}
+
+[data-step="2"] .relink__stage {
+  --start: 0.7s;
+}
+
+[data-step="2"] .node--bak .slot {
+  animation: stored 0.3s 0.6s;
+}
+
+@keyframes current-right { to { background-position: 54px 0, 0 0; } }
+@keyframes current-down { to { background-position: 0 54px, 0 0; } }
+@keyframes current-up { to { background-position: 0 -54px, 0 0; } }
+@keyframes passage { 0%, 100% { opacity: 0; } 15%, 80% { opacity: 1; } }
+@keyframes stored { 50% { transform: scale(1.15); } }
 
 .relink__folders li {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   align-self: center;
-  justify-content: space-between;
-  gap: 0 0.8rem;
+  gap: 0 0.7rem;
   padding: 0.45rem 0.8rem;
   background: var(--well);
   box-shadow: inset 3px 3px 0 var(--edge-dark), inset -3px -3px 0 var(--edge-lit);
 }
 
+.lamp {
+  --light: var(--grass-lit);
+  position: relative;
+  width: 12px;
+  height: 12px;
+  border: 3px solid var(--edge-dark);
+  background: var(--edge-lit);
+}
+
+.lamp::before,
+.lamp::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--light);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--light) 45%, transparent);
+  opacity: 0;
+}
+
+.lamp::after {
+  --light: var(--sky-lit);
+}
+
+.relink__to {
+  display: grid;
+  margin-left: auto;
+  text-align: right;
+}
+
 .to {
-  display: none;
+  grid-area: 1 / 1;
   color: var(--dim);
+  opacity: 0;
 }
 
 .to--a {
@@ -1926,45 +2072,27 @@ dd code {
   color: var(--sky-lit);
 }
 
-.link path {
-  fill: none;
-  stroke: var(--grass-lit);
-  stroke-width: 4;
-  vector-effect: non-scaling-stroke;
-}
+/* A folder changes when the signal gets to it. */
+[data-step="2"] .relink__folders li { --arrival: calc(var(--start) + 0.5s + var(--from-a) * 0.1s); }
+[data-step="3"] .relink__folders li { --arrival: calc(0.5s + var(--from-b) * 0.1s); }
+[data-step="4"] .relink__folders li { --arrival: 0.7s; }
 
-.link {
-  clip-path: inset(-10% 110% -10% -10%);
-  transition: clip-path 0.5s ease-out;
-}
-
-.link--b path {
-  stroke: var(--sky-lit);
-}
-
-[data-step="1"] .node--a,
-[data-step="2"] .node--a,
-[data-step="2"] .node--bak,
-[data-step="3"] .node--a,
-[data-step="3"] .node--b,
-[data-step="3"] .node--bak,
-[data-step="4"] .node--a,
-[data-step="4"] .node--b,
-[data-step="2"] .node--a::after,
-[data-step="3"] .node--b::after {
-  opacity: 1;
-}
-
+[data-step="2"] .lamp::before,
+[data-step="3"] .lamp::after,
 [data-step="1"] .to--own,
 [data-step="2"] .to--a,
 [data-step="3"] .to--b,
 [data-step="4"] .to--own {
-  display: inline;
+  opacity: 1;
+  transition: opacity 0s var(--arrival, 0s);
 }
 
-[data-step="2"] .link--a,
-[data-step="3"] .link--b {
-  clip-path: inset(-10% -10% -10% -10%);
+[data-step="1"] .node--a > *,
+[data-step="2"] .node--a > *,
+[data-step="2"] .node--bak > *,
+[data-step="3"] .node > *,
+[data-step="4"] .node > * {
+  opacity: 1;
 }
 
 .relink__steps {
@@ -2431,10 +2559,14 @@ html.has-motion {
   }
 
   .node {
-    flex-direction: column;
-    align-items: flex-start;
-    justify-content: center;
-    gap: 0.3rem;
+    position: relative;
+    gap: 0;
+  }
+
+  .node code {
+    position: absolute;
+    top: calc(50% + 21px);
+    left: 0;
   }
 
   .node .slot {
@@ -2448,11 +2580,8 @@ html.has-motion {
     background-size: 224px 32px;
   }
 
-  .node::after {
-    display: none;
-  }
-
   .relink__folders li {
+    gap: 0 0.4rem;
     padding: 0.2rem 0.5rem;
   }
 

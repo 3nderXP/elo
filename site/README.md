@@ -173,6 +173,11 @@ sky and grass through dirt and stone to deepslate.
   beside a terminal (02), the relink stage (03), a bento grid (04), a crafting
   recipe (05), a sticky title with answers (06) and a full-height ending (07).
   Do not go back to seven equal panels.
+- **Relink stage:** a circuit made of `.wire` elements, with no SVG, so the pixels never
+  stretch. `motion.js` only sets `data-step`, and CSS does the rest: gold carries the
+  original files to the backup and back, and the color of the active instance runs from its
+  chest and lights the lamp of each folder. Keep one shared trunk; a line for each folder
+  becomes a tangle.
 - **Motion:** `assets/js/motion.js`, on self-hosted GSAP, ScrollTrigger and
   Lenis in `assets/vendor/`. It only enhances: the page must stay complete with
   the script blocked, with JavaScript off and under `prefers-reduced-motion`. A

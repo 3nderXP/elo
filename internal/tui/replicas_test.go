@@ -5,6 +5,9 @@ import (
 	"path/filepath"
 	"testing"
 
+	tea "charm.land/bubbletea/v2"
+
+	"github.com/3nderXP/elo/internal/i18n"
 	"github.com/3nderXP/elo/internal/instance"
 )
 
@@ -20,7 +23,7 @@ func TestCopyOfMinecraftIsShownBeforeItIsMade(t *testing.T) {
 	u := newUserWith(t)
 	u.fillMinecraft()
 	u.press("enter")
-	u.clickOn("⧉ Copy my Minecraft")
+	u.clickOn("⧉ My Minecraft")
 	u.requireSees("1.20.4", "quilt", "Files that Elo does not know", "Leave out")
 	u.write("mine")
 	u.press("tab", "tab", "tab", "tab", "enter")
@@ -41,7 +44,7 @@ func TestCopyOfMinecraftNeedsTheFilesOfTheUser(t *testing.T) {
 	u := newUserWith(t, "first")
 	u.fillMinecraft()
 	u.press("enter", "a", "enter")
-	u.clickOn("⧉ Copy my Minecraft")
+	u.clickOn("⧉ My Minecraft")
 	u.requireSees("Deactivate 'first' first")
 }
 
@@ -54,5 +57,16 @@ func TestDuplicateFromThePageOfTheInstance(t *testing.T) {
 	u.requireSees("Instance created: first-2")
 	if _, err := u.core.Library.Find("first-2"); err != nil {
 		t.Error(err)
+	}
+}
+
+func TestToolsKeepTheirNamesInAUsualTerminal(t *testing.T) {
+	for _, language := range []i18n.Language{i18n.English, i18n.BrazilianPortuguese} {
+		u := newUserWith(t)
+		u.do(u.app.translate(string(language)))
+		u.send(tea.WindowSizeMsg{Width: 110, Height: 32})
+		u.press("enter")
+		text := i18n.MessagesIn(language)
+		u.requireSees(text.Interface.Create, text.Replicas.MyMinecraft, text.Interface.FindModpack, text.Interface.Import)
 	}
 }

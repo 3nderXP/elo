@@ -94,7 +94,7 @@ func (o operations) importParcel(nameText, path string) tea.Cmd {
 		return asked{
 			title:    nameText,
 			question: text.ConfirmImport(nameText, o.text.Replicas.Size(opened.Size())) + "\n\n" + explain.Parcel(opened, o.text),
-			accept:   o.text.Interface.Create,
+			accept:   text.Import,
 			apply: o.work.watchAs(text.Extracting, func(ctx context.Context, report func(addon.Progress)) tea.Msg {
 				if err := planned.Apply(ctx, report); err != nil {
 					return failed{problem: err}

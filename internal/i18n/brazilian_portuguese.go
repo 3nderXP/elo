@@ -581,7 +581,9 @@ modificado nunca é tocado.`,
 		},
 	},
 	Replicas: ReplicaMessages{
+		MyMinecraft:   "Meu Minecraft",
 		FromMinecraft: "Copiar meu Minecraft",
+		Copy:          "Copiar",
 		Duplicate:     "Duplicar",
 		Copying:       "Copiando",
 
@@ -612,6 +614,7 @@ modificado nunca é tocado.`,
 	},
 	Exports: ExportMessages{
 		Export:     "Exportar",
+		Import:     "Importar",
 		Complete:   "Tudo, para mim (.elo)",
 		Modpack:    "Modpack, para outras pessoas (.mrpack)",
 		Exporting:  "Exportando",

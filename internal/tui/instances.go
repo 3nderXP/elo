@@ -91,7 +91,7 @@ func (p *instancesPanel) tools() []widget.Button {
 	text := p.text.Interface
 	return []widget.Button{
 		{ID: createButton, Symbol: createSymbol, Label: text.Create},
-		{ID: captureButton, Symbol: copySymbol, Label: p.text.Replicas.FromMinecraft},
+		{ID: captureButton, Symbol: copySymbol, Label: p.text.Replicas.MyMinecraft},
 		{ID: findPackButton, Symbol: searchSymbol, Label: text.FindModpack},
 		{ID: importFileButton, Symbol: fileSymbol, Label: text.Import},
 	}

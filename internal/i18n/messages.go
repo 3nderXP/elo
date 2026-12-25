@@ -333,7 +333,10 @@ type FileMessages struct {
 
 // ReplicaMessages are about instances made from .minecraft or from another instance.
 type ReplicaMessages struct {
+	// MyMinecraft is short, because it is beside other buttons.
+	MyMinecraft   string
 	FromMinecraft string
+	Copy          string
 	Duplicate     string
 	Copying       string
 
@@ -356,6 +359,7 @@ type ReplicaMessages struct {
 // ExportMessages are about files that take an instance somewhere else, and back.
 type ExportMessages struct {
 	Export     string
+	Import     string
 	Complete   string
 	Modpack    string
 	Exporting  string

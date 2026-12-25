@@ -581,7 +581,9 @@ changes. A modified file is never touched.`,
 		},
 	},
 	Replicas: ReplicaMessages{
+		MyMinecraft:   "My Minecraft",
 		FromMinecraft: "Copy my Minecraft",
+		Copy:          "Copy",
 		Duplicate:     "Duplicate",
 		Copying:       "Copying",
 
@@ -612,6 +614,7 @@ changes. A modified file is never touched.`,
 	},
 	Exports: ExportMessages{
 		Export:     "Export",
+		Import:     "Import",
 		Complete:   "Everything, for me (.elo)",
 		Modpack:    "Modpack, for other people (.mrpack)",
 		Exporting:  "Exporting",

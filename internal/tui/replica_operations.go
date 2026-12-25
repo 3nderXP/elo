@@ -55,7 +55,7 @@ func (o operations) askToCopy(nameText, notes string, plan func(instance.Name) (
 		return asked{
 			title:    nameText,
 			question: strings.Join(append(lines, "", text.OriginalsStay), "\n"),
-			accept:   o.text.Interface.Create,
+			accept:   text.Copy,
 			apply:    o.copy(planned),
 		}
 	}

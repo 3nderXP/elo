@@ -10,11 +10,11 @@
       home: { items: ["▦ Instances", "◈ Addons", "⚙ Settings", "? Help", "✕ Quit"], hint: "↑↓ choose · enter open · q quit" },
       instances: { title: "Your instances (2)", items: ["● cool-mine", "vanilla"], hint: "enter open · a activate · n new" },
       instance: {
-        title: "cool-mine",
+        title: "Instances › cool-mine",
         items: ["○ Deactivate", "+ Add addons", "↓ Add .mrpack file", "↻ Change version", "◩ Change icon", "≡ Remove unused addons", "✕ Remove instance"],
-        hint: "tab next area · enter confirm · esc close"
+        hint: "tab next area · enter confirm · esc back · i explain"
       },
-      settings: { title: "Settings", items: ["◐ Appearance", "▤ Minecraft", "? About"], hint: "tab next area · enter confirm · esc close" },
+      settings: { title: "Settings", items: ["◐ Appearance", "▤ Minecraft", "? About"], hint: "tab next area · enter confirm · esc back" },
       status: [
         "Minecraft: /home/steve/.minecraft",
         "Active instance: cool-mine",
@@ -23,18 +23,19 @@
         "resourcepacks    cool-mine            absent       ok",
         "shaderpacks      cool-mine            absent       ok",
         "config           cool-mine            backed_up    ok",
-        "saves            cool-mine            backed_up    ok"
+        "saves            cool-mine            backed_up    ok",
+        "options.txt      cool-mine            backed_up    ok"
       ]
     },
     "pt-BR": {
       home: { items: ["▦ Instâncias", "◈ Addons", "⚙ Configurações", "? Ajuda", "✕ Sair"], hint: "↑↓ escolhe · enter abre · q sai" },
       instances: { title: "Suas instâncias (2)", items: ["● cool-mine", "vanilla"], hint: "enter abre · a ativa · n nova" },
       instance: {
-        title: "cool-mine",
+        title: "Instâncias › cool-mine",
         items: ["○ Desativar", "+ Adicionar addons", "↓ Usar arquivo .mrpack", "↻ Mudar versão", "◩ Mudar ícone", "≡ Remover addons sem uso", "✕ Remover instância"],
-        hint: "tab muda de área · enter confirma · esc fecha"
+        hint: "tab muda de área · enter confirma · esc volta · i explica"
       },
-      settings: { title: "Configurações", items: ["◐ Aparência", "▤ Minecraft", "? Sobre"], hint: "tab muda de área · enter confirma · esc fecha" },
+      settings: { title: "Configurações", items: ["◐ Aparência", "▤ Minecraft", "? Sobre"], hint: "tab muda de área · enter confirma · esc volta" },
       status: [
         "Minecraft: /home/steve/.minecraft",
         "Instância ativa: cool-mine",
@@ -43,7 +44,8 @@
         "resourcepacks    cool-mine            não existia  ok",
         "shaderpacks      cool-mine            não existia  ok",
         "config           cool-mine            guardado     ok",
-        "saves            cool-mine            guardado     ok"
+        "saves            cool-mine            guardado     ok",
+        "options.txt      cool-mine            guardado     ok"
       ]
     }
   };

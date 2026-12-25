@@ -211,7 +211,8 @@ up while writing the copy, and each one is a trap:
 - **Do not promise a rollback command.** There is none
   (`specs/limitations.md`).
 - **Elo does not replace a launcher, and must not say it does.** It never
-  touches profiles, Java, accounts or the game. It relinks five folders inside
+  touches profiles, Java, accounts or the game. It relinks five folders
+  and a few settings files inside
   an existing `.minecraft`. The pitch is "keep your launcher", not "abandon
   your launcher".
 

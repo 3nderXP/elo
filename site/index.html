@@ -270,7 +270,7 @@
           <div class="def">
             <dt data-i18n="why.d1.t">Works with your launcher</dt>
             <dd class="def__icon" aria-hidden="true"><span class="slot"><span class="ico ico--terminal"></span></span></dd>
-            <dd data-i18n="why.d1.d">Most launchers don't manage modpacks — vanilla, Legacy Launcher, Shiginima just point at one folder. Prism, PolyMC, MultiMC use profiles. Elo works at the content layer, so you keep your launcher and just swap folder contents. Your <code>.minecraft</code> stays put; only folders inside become links.</dd>
+            <dd data-i18n="why.d1.d">Most launchers don't manage modpacks — vanilla, Legacy Launcher, Shiginima just point at one folder. Prism, PolyMC, MultiMC use profiles. Elo works at the content layer, so you keep your launcher and just swap folder contents. Your <code>.minecraft</code> stays put; only what belongs to a setup becomes a link.</dd>
           </div>
           <div class="def">
             <dt data-i18n="why.d2.t">Owns content, nothing else</dt>
@@ -280,7 +280,7 @@
           <div class="def">
             <dt data-i18n="why.d3.t">Switching is a relink</dt>
             <dd class="def__icon" aria-hidden="true"><span class="slot"><span class="ico ico--pickaxe"></span></span></dd>
-            <dd data-i18n="why.d3.d">Changing setups moves five symlinks. No copying, no duplicated worlds, no waiting on gigabytes to finish duplicating.</dd>
+            <dd data-i18n="why.d3.d">Changing setups moves a handful of symlinks. No copying, no duplicated worlds, no waiting on gigabytes to finish duplicating.</dd>
           </div>
           <div class="def">
             <dt data-i18n="why.d4.t">Knows if a file is still original</dt>
@@ -438,10 +438,11 @@ mods             cool-mine            absent       ok
 resourcepacks    cool-mine            absent       ok
 shaderpacks      cool-mine            absent       ok
 config           cool-mine            backed_up    ok
-saves            cool-mine            backed_up    ok</pre>
+saves            cool-mine            backed_up    ok
+options.txt      cool-mine            backed_up    ok</pre>
             </div>
           </div>
-          <p class="figure__note" data-i18n="sa.fig.note">Five managed folders, each one accounted for. <code>backed_up</code> means your original data is still in <code>~/.elo/backups/original</code>, ready for <code>elo instances reset</code>. A folder can also come back as <code>broken link</code>, <code>divergent link</code>, <code>missing link</code>, <code>instance mismatch</code>, <code>external symlink</code>, <code>real directory</code>, <code>unmanaged</code> or <code>saved by the game</code>.</p>
+          <p class="figure__note" data-i18n="sa.fig.note">Five folders, plus the files with your game settings and server list, each one accounted for. <code>backed_up</code> means your original data is still in <code>~/.elo/backups/original</code>, ready for <code>elo instances reset</code>. Each can also come back as <code>broken link</code>, <code>divergent link</code>, <code>missing link</code>, <code>instance mismatch</code>, <code>external symlink</code>, <code>real directory</code>, <code>unmanaged</code>, <code>saved by the game</code> or <code>shared until the next switch</code>.</p>
         </figure>
         </li>
       </ul>

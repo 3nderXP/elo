@@ -29,7 +29,7 @@ func TestInstanceIsExportedAndImported(t *testing.T) {
 	folder := t.TempDir()
 	u.openInstance()
 	u.clickOn("↑ Export")
-	u.requireSees("Everything, for me (.elo)", "For friends, works offline (.elo)", "Modpack, for other launchers (.mrpack)")
+	u.requireSees("Everything, for me (.elo)", "For friends (.elo)", "Modpack, for other launchers (.mrpack)")
 	u.press("enter")
 	u.requireSees("~/first.elo")
 	u.replaceText(20, folder)

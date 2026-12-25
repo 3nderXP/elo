@@ -79,11 +79,13 @@ func newDuplicateForm(text i18n.Messages, run operations, original instance.Name
 // newExportPicker asks who the file is for, because that decides what goes in it.
 func newExportPicker(text i18n.Messages, run operations, exported instance.Instance) *picker {
 	labels := text.Exports
-	return newPicker(labels.Export, []string{labels.Complete, labels.Modpack}, 0, func(position int) response {
-		if position == 0 {
-			return response{overlay: newCompleteExportForm(text, run, exported.Name)}
-		}
-		return response{overlay: newModpackExportForm(text, run, exported)}
+	forms := []func() *form{
+		func() *form { return newCompleteExportForm(text, run, exported.Name) },
+		func() *form { return newFriendsExportForm(text, run, exported.Name) },
+		func() *form { return newModpackExportForm(text, run, exported) },
+	}
+	return newPicker(labels.Export, []string{labels.Complete, labels.Friends, labels.Modpack}, 0, func(position int) response {
+		return response{overlay: forms[position]()}
 	})
 }
 
@@ -94,8 +96,31 @@ func newExportPathField(text i18n.Messages, name instance.Name, extension string
 func newCompleteExportForm(text i18n.Messages, run operations, name instance.Name) *form {
 	path := newExportPathField(text, name, parcel.Extension)
 	return newForm(text.Exports.Export, text.Workshop.Continue, text.Interface.Cancel, func(values []string) tea.Cmd {
-		return run.exportComplete(name, values[0])
+		return run.exportParcel(parcel.Order{Instance: name, Path: values[0], Audience: instance.Everything})
 	}, path).searchable(run.searchFolder(path, text.Exports.PathField))
+}
+
+func newFriendsExportForm(text i18n.Messages, run operations, name instance.Name) *form {
+	path := newExportPathField(text, name, parcel.Extension)
+	audience := newAudienceFields(text)
+	return newForm(text.Exports.Export, text.Workshop.Continue, text.Interface.Cancel, func([]string) tea.Cmd {
+		return run.exportParcel(parcel.Order{Instance: name, Path: path.value(), Audience: audience.chosen()})
+	}, path, audience.worlds, audience.personal).searchable(run.searchFolder(path, text.Exports.PathField))
+}
+
+// audienceFields leave out what is private until the user includes it.
+type audienceFields struct{ worlds, personal *choiceField }
+
+func newAudienceFields(text i18n.Messages) audienceFields {
+	labels, options := text.Exports, []string{text.Exports.LeaveOut, text.Exports.Include}
+	return audienceFields{
+		worlds:   &choiceField{description: description{labels.WorldsField, text.Tips.Worlds}, options: options},
+		personal: &choiceField{description: description{labels.PersonalField, text.Tips.Personal}, options: options},
+	}
+}
+
+func (f audienceFields) chosen() instance.Audience {
+	return instance.Audience{IncludesWorlds: f.worlds.chosen == 1, IncludesPersonal: f.personal.chosen == 1}
 }
 
 func newModpackExportForm(text i18n.Messages, run operations, exported instance.Instance) *form {
@@ -103,10 +128,8 @@ func newModpackExportForm(text i18n.Messages, run operations, exported instance.
 	path := newExportPathField(text, exported.Name, modpack.Extension)
 	version := newTextField(description{labels.PackVersionField, ""}, modpack.FirstVersion)
 	loader := newTextField(description{labels.LoaderVersionField, text.Tips.LoaderVersion}, run.loaderVersion(exported.Name))
-	options := []string{labels.LeaveOut, labels.Include}
-	worlds := &choiceField{description: description{labels.WorldsField, text.Tips.Worlds}, options: options}
-	personal := &choiceField{description: description{labels.PersonalField, text.Tips.Personal}, options: options}
-	fields := []field{path, version, worlds, personal}
+	audience := newAudienceFields(text)
+	fields := []field{path, version, audience.worlds, audience.personal}
 	if exported.Loader != instance.Vanilla {
 		fields = append(fields, loader)
 	}
@@ -114,7 +137,7 @@ func newModpackExportForm(text i18n.Messages, run operations, exported instance.
 		return run.exportModpack(modpack.Sharing{
 			Instance: exported.Name, Path: path.value(),
 			Version: strings.TrimSpace(version.value()), LoaderVersion: strings.TrimSpace(loader.value()),
-			IncludesWorlds: worlds.chosen == 1, IncludesPersonal: personal.chosen == 1,
+			Audience: audience.chosen(),
 		})
 	}, fields...).searchable(run.searchFolder(path, labels.PathField))
 }

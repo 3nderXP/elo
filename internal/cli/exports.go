@@ -15,10 +15,12 @@ import (
 )
 
 const exportExamples = `  elo instances export fabric-1_21 ~/fabric-1_21.elo
+  elo instances export fabric-1_21 ~/for-friends.elo --share
   elo instances export fabric-1_21 ~/fabric-1_21.mrpack --loader-version 0.16.5`
 
 type exportOptions struct {
 	sharing           modpack.Sharing
+	forFriends        bool
 	dryRun, assumeYes bool
 }
 
@@ -51,6 +53,7 @@ func (a App) newExportInstanceCommand() *cobra.Command {
 	flags, text := command.Flags(), a.Messages.Flags
 	flags.StringVar(&options.sharing.Version, "pack-version", "", text.PackVersion)
 	flags.StringVar(&options.sharing.LoaderVersion, "loader-version", "", text.LoaderVersion)
+	flags.BoolVar(&options.forFriends, "share", false, text.Share)
 	flags.BoolVar(&options.sharing.IncludesWorlds, "include-worlds", false, text.IncludeWorlds)
 	flags.BoolVar(&options.sharing.IncludesPersonal, "include-personal", false, text.IncludePersonal)
 	flags.BoolVar(&options.dryRun, "dry-run", false, text.DryRun)
@@ -71,22 +74,27 @@ func (a App) exportInstance(ctx context.Context, nameText, file string, options 
 	}
 	switch filepath.Ext(path) {
 	case parcel.Extension:
-		return a.exportComplete(ctx, name, path, options)
+		return a.exportParcel(ctx, name, path, options)
 	case modpack.Extension:
 		return a.exportModpack(ctx, name, path, options)
 	}
 	return unknownFormatError{path: file}
 }
 
-func (a App) exportComplete(ctx context.Context, name instance.Name, path string, options exportOptions) error {
-	if options.sharing != (modpack.Sharing{}) {
-		return onlyForModpacksError{}
+func (a App) exportParcel(ctx context.Context, name instance.Name, path string, options exportOptions) error {
+	audience := options.sharing.Audience
+	isForModpacks := options.sharing != modpack.Sharing{Audience: audience}
+	if isForModpacks || !options.forFriends && audience != (instance.Audience{}) {
+		return exportOptionError{}
 	}
-	planned, err := a.parcels().PlanExport(name, path)
+	if !options.forFriends {
+		audience = instance.Everything
+	}
+	planned, err := a.parcels().PlanExport(parcel.Order{Instance: name, Path: path, Audience: audience})
 	if err != nil {
 		return err
 	}
-	fmt.Fprintln(a.Console.Stdout, explain.CompleteExport(planned, a.Messages))
+	fmt.Fprintln(a.Console.Stdout, explain.ParcelExport(planned, a.Messages))
 	return a.write(ctx, planned, path, options)
 }
 

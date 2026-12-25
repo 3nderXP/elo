@@ -58,9 +58,8 @@ type Sharing struct {
 	Path     string
 	Version  string
 	// LoaderVersion replaces the one that Elo knows.
-	LoaderVersion    string
-	IncludesWorlds   bool
-	IncludesPersonal bool
+	LoaderVersion string
+	instance.Audience
 }
 
 // Export is a checked export that waits for the user's confirmation.
@@ -81,13 +80,7 @@ type Export struct {
 	exporter  Exporter
 }
 
-func (e Export) Size() int64 {
-	var total int64
-	for _, file := range e.overrides {
-		total += file.Size
-	}
-	return total
-}
+func (e Export) Size() int64 { return replica.SizeOf(e.overrides) }
 
 func (e Exporter) PlanExport(ctx context.Context, sharing Sharing) (Export, error) {
 	if err := storage.CheckNewFile(sharing.Path); err != nil {
@@ -153,7 +146,7 @@ func (e *Export) choose(ctx context.Context) error {
 			continue
 		}
 		folded := strings.ToLower(file.Path)
-		if !Accepts(file.Path) || seen[folded] || !e.includes(file.Root(), described.ExtraPaths) {
+		if !Accepts(file.Path) || seen[folded] || !e.Includes(file.Root(), described.ExtraPaths) {
 			e.LeftOut = appendMissing(e.LeftOut, file.Root())
 			continue
 		}
@@ -176,15 +169,6 @@ func isAddon(path string) bool {
 	_, err := addon.ParseFile(path)
 	name := strings.TrimSuffix(strings.ToLower(path), ".disabled")
 	return err == nil && (strings.HasSuffix(name, ".jar") || strings.HasSuffix(name, ".zip"))
-}
-
-// includes trusts the modpack that the instance came from about its own folders.
-func (e *Export) includes(root string, ofModpack []string) bool {
-	if root == "saves" {
-		return e.IncludesWorlds
-	}
-	isPersonal := instance.IsPersonal(root) && (instance.IsGameFile(root) || !slices.Contains(ofModpack, root))
-	return e.IncludesPersonal || !isPersonal
 }
 
 func (e *Export) link(ctx context.Context, addons []replica.File) error {
@@ -241,11 +225,11 @@ func (e Export) Apply(ctx context.Context, report func(addon.Progress)) error {
 	}
 	defer unlock()
 	return storage.WriteZip(e.Path, e.exporter.files.Move, func(archive *zip.Writer) error {
-		return e.fill(ctx, archive, addon.EachPercent(report))
+		return e.fill(archive, replica.NewMeter(ctx, e.Size(), report))
 	})
 }
 
-func (e Export) fill(ctx context.Context, archive *zip.Writer, report func(addon.Progress)) error {
+func (e Export) fill(archive *zip.Writer, meter *replica.Meter) error {
 	content, err := archive.Create(indexFile)
 	if err != nil {
 		return err
@@ -255,12 +239,8 @@ func (e Export) fill(ctx context.Context, archive *zip.Writer, report func(addon
 	if err := encoder.Encode(e.index); err != nil {
 		return err
 	}
-	for i, file := range e.overrides {
-		if err := ctx.Err(); err != nil {
-			return err
-		}
-		report(addon.Progress{Name: file.Root(), Done: i, Total: len(e.overrides)})
-		if _, err := file.AddTo(archive, overrideFolder+file.Path); err != nil {
+	for _, file := range e.overrides {
+		if err := file.AddTo(archive, overrideFolder+file.Path, meter); err != nil {
 			return err
 		}
 	}

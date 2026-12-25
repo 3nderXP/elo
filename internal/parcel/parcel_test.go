@@ -2,14 +2,15 @@ package parcel
 
 import (
 	"archive/zip"
+	"bytes"
 	"context"
-	"crypto/sha512"
-	"encoding/hex"
+	"crypto/rand"
 	"encoding/json"
 	"errors"
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -101,7 +102,7 @@ func TestInstanceGoesToAnotherComputer(t *testing.T) {
 		first.put("adventure", file, content)
 	}
 	path := filepath.Join(t.TempDir(), "adventure.elo")
-	planned, err := first.manager.PlanExport("adventure", path)
+	planned, err := first.manager.PlanExport(Order{Instance: "adventure", Path: path, Audience: instance.Everything})
 	first.must(err)
 	first.must(planned.Apply(t.Context(), ignoreProgress))
 
@@ -128,10 +129,10 @@ func TestExportNeverOverwrites(t *testing.T) {
 	c.must(c.library.Create("adventure", "", ""))
 	c.put("adventure", "mods/a.jar", "mod")
 	path := filepath.Join(t.TempDir(), "taken.elo")
-	planned, err := c.manager.PlanExport("adventure", path)
+	planned, err := c.manager.PlanExport(Order{Instance: "adventure", Path: path, Audience: instance.Everything})
 	c.must(err)
 	c.must(os.WriteFile(path, []byte("mine"), 0o644))
-	if _, err := c.manager.PlanExport("adventure", path); !errors.Is(err, storage.FileExistsError{Path: path}) {
+	if _, err := c.manager.PlanExport(Order{Instance: "adventure", Path: path, Audience: instance.Everything}); !errors.Is(err, storage.FileExistsError{Path: path}) {
 		t.Errorf("got %v", err)
 	}
 	if err := planned.Apply(t.Context(), ignoreProgress); err == nil {
@@ -158,7 +159,7 @@ func TestCancelledExportLeavesNothing(t *testing.T) {
 	c.put("adventure", "mods/a.jar", "mod")
 	c.put("adventure", "mods/b.jar", "mod")
 	directory := t.TempDir()
-	planned, err := c.manager.PlanExport("adventure", filepath.Join(directory, "adventure.elo"))
+	planned, err := c.manager.PlanExport(Order{Instance: "adventure", Path: filepath.Join(directory, "adventure.elo"), Audience: instance.Everything})
 	c.must(err)
 	ctx, cancel := context.WithCancel(t.Context())
 	if err := planned.Apply(ctx, func(addon.Progress) { cancel() }); !errors.Is(err, context.Canceled) {
@@ -172,13 +173,8 @@ type forged struct {
 	entries  map[string]string
 }
 
-func describe(path, content string) map[string]any {
-	sum := sha512.Sum512([]byte(content))
-	return map[string]any{"path": path, "size": len(content), "sha512": hex.EncodeToString(sum[:])}
-}
-
-func valid(files ...map[string]any) map[string]any {
-	return map[string]any{"format": 1, "name": "x", "minecraft": "1.21.1", "loader": "fabric", "files": files}
+func valid() map[string]any {
+	return map[string]any{"format": 1, "name": "x", "minecraft": "1.21.1", "loader": "fabric"}
 }
 
 func (f forged) write(t *testing.T) string {
@@ -215,25 +211,21 @@ func TestDangerousParcelsAreRefused(t *testing.T) {
 		return manifest
 	}
 	one := func(path string) forged {
-		return forged{valid(describe(path, "x")), map[string]string{"files/" + path: "x"}}
+		return forged{valid(), map[string]string{"files/" + path: "x"}}
 	}
-	mod := map[string]string{"files/mods/a.jar": "x"}
 	tests := map[string]forged{
 		"path outside":            one("../../escape"),
 		"absolute path":           one("/etc/escape"),
 		"path of Windows":         one("mods\\a.jar"),
 		"file of the launcher":    one("launcher_accounts.json"),
 		"own metadata":            one("instance.conf"),
-		"other content":           {valid(describe("mods/a.jar", "y")), mod},
-		"other size":              {valid(describe("mods/a.jar", "xx")), mod},
-		"missing file":            {valid(describe("mods/b.jar", "x")), map[string]string{}},
-		"file that is not listed": {valid(), mod},
+		"file beside the content": {valid(), map[string]string{"mods/a.jar": "x"}},
 		"line break in the name":  {with(valid(), "loader", "fabric\nACTIVE=x"), map[string]string{}},
 		"extra path of accounts":  {with(valid(), "extraPaths", []string{"launcher_accounts.json"}), map[string]string{}},
 		"extra path outside":      {with(valid(), "extraPaths", []string{"../x"}), map[string]string{}},
 		"no format":               {with(valid(), "format", 0), map[string]string{}},
 		"names that differ in case": {
-			valid(describe("mods/a.jar", "x"), describe("mods/A.jar", "x")),
+			valid(),
 			map[string]string{"files/mods/a.jar": "x", "files/mods/A.jar": "x"},
 		},
 	}
@@ -267,6 +259,56 @@ func TestWhatIsNotAParcel(t *testing.T) {
 	for _, wrong := range []string{path, filepath.Dir(path), filepath.Join(filepath.Dir(path), "missing.elo")} {
 		if _, err := Open(wrong); !errors.Is(err, InvalidParcelError{Path: wrong}) {
 			t.Errorf("got %v", err)
+		}
+	}
+}
+
+func TestDamageIsFound(t *testing.T) {
+	c := newComputer(t)
+	c.must(c.library.Create("adventure", "", ""))
+	random := make([]byte, 1000)
+	if _, err := rand.Read(random); err != nil {
+		t.Fatal(err)
+	}
+	c.put("adventure", "mods/a.jar", string(random))
+	path := filepath.Join(t.TempDir(), "adventure.elo")
+	planned, err := c.manager.PlanExport(Order{Instance: "adventure", Path: path})
+	c.must(err)
+	c.must(planned.Apply(t.Context(), ignoreProgress))
+
+	content, err := os.ReadFile(path)
+	c.must(err)
+	position := bytes.Index(content, random)
+	if position < 0 {
+		t.Fatal("compressed what does not get smaller")
+	}
+	content[position+500]++
+	c.must(os.WriteFile(path, content, 0o644))
+	if err := c.importFrom(path, "arrived"); !errors.Is(err, InvalidParcelError{Path: path}) {
+		t.Errorf("got %v", err)
+	}
+	c.requireInstances(1)
+}
+
+func TestFriendsDoNotReceiveWhatIsPrivate(t *testing.T) {
+	c := newComputer(t)
+	c.must(c.library.Create("adventure", "1.21.1", "fabric"))
+	for _, file := range []string{"mods/a.jar", "config/a.toml", "saves/world/level.dat", "options.txt", "servers.dat", "xaero/map"} {
+		c.put("adventure", file, "content")
+	}
+	path := filepath.Join(t.TempDir(), "friends.elo")
+	planned, err := c.manager.PlanExport(Order{Instance: "adventure", Path: path})
+	c.must(err)
+	slices.Sort(planned.LeftOut)
+	if want := []string{"options.txt", "saves", "servers.dat", "xaero"}; !slices.Equal(planned.LeftOut, want) {
+		t.Errorf("left out %v, want %v", planned.LeftOut, want)
+	}
+	c.must(planned.Apply(t.Context(), ignoreProgress))
+	c.must(c.importFrom(path, "arrived"))
+	c.requireContent("arrived", "mods/a.jar", "content")
+	for _, private := range []string{"saves/world", "options.txt", "servers.dat", "xaero"} {
+		if _, err := os.Lstat(c.path("arrived", private)); err == nil {
+			t.Errorf("%s was shared", private)
 		}
 	}
 }

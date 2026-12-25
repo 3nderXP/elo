@@ -85,8 +85,8 @@ use --version and --loader.`,
 			Summary: "Save an instance in a file",
 			Details: `The name of the file decides the format:
 
-  .elo     everything, including worlds and settings, to keep or to use in another
-           computer
+  .elo     the whole instance with its mods, which another computer imports without
+           internet. Use --share to send it to friends without your worlds and personal files
   .mrpack  a modpack for other people, which most launchers can open. Worlds and personal
            files stay out unless you include them
 
@@ -220,8 +220,9 @@ changes. A modified file is never touched.`,
 		IncludeUnknown:     "also copy the files that Elo does not know",
 		PackVersion:        "`version` of the modpack (default 1.0.0)",
 		LoaderVersion:      "`version` of the mod loader, when Elo does not know it",
-		IncludeWorlds:      "include the worlds in the modpack",
-		IncludePersonal:    "include your settings, servers, and maps in the modpack",
+		Share:              "make a .elo file for friends, without your worlds and personal files",
+		IncludeWorlds:      "include the worlds in what you share",
+		IncludePersonal:    "include your settings, servers, and maps in what you share",
 		Mode:               "what to do with existing directories: backup or replace",
 		ResetFirst:         "Restore the original directories first if the instance is active",
 		AddonType:          "addon `type`: mod, modpack, resourcepack, or shader",
@@ -617,7 +618,8 @@ changes. A modified file is never touched.`,
 		Export:     "Export",
 		Import:     "Import",
 		Complete:   "Everything, for me (.elo)",
-		Modpack:    "Modpack, for other people (.mrpack)",
+		Friends:    "For friends, works offline (.elo)",
+		Modpack:    "Modpack, for other launchers (.mrpack)",
 		Exporting:  "Exporting",
 		Extracting: "Importing",
 
@@ -638,7 +640,7 @@ changes. A modified file is never touched.`,
 			return "Not found on Modrinth, so they go inside: " + strings.Join(paths, ", ") + ". Check if their licenses let you share them."
 		},
 		LeftOut:         func(paths []string) string { return "Left out: " + strings.Join(paths, ", ") + "." },
-		CompleteWarning: "The file has your worlds, servers, and settings. For other people, export a modpack.",
+		CompleteWarning: "The file has your worlds, servers, and settings. To send it to somebody else, choose the export for friends.",
 		SettingsWarning: "The settings of mods may have passwords or addresses of private servers. Check them before you share.",
 
 		Confirm:   func(path, size string) string { return fmt.Sprintf("Save %s in %s?", size, path) },
@@ -987,7 +989,7 @@ Double click opens an item.`,
 		FileExists:       func(path string) string { return path + " already exists. Choose another name." },
 		FolderMissing:    func(path string) string { return "The folder " + path + " does not exist." },
 		UnknownFormat:    func(path string) string { return "The name '" + path + "' must end with .elo or .mrpack." },
-		OnlyForModpacks:  "--pack-version, --loader-version, --include-worlds, and --include-personal are only for .mrpack files.",
+		ExportOption:     "--pack-version and --loader-version are only for .mrpack files. With a .elo file, --include-worlds and --include-personal need --share.",
 		InvalidParcel:    func(path string) string { return path + " is damaged or is not an instance exported by Elo." },
 		NewerParcel:      "This file was made by a newer version of Elo. Update Elo and try again.",
 		PackNeedsVersion: "A modpack needs a Minecraft version. Choose Change version, or run 'elo instances version'.",

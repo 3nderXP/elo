@@ -62,9 +62,10 @@ type unknownFormatError struct {
 
 func (e unknownFormatError) Error() string { return "unknown format: " + e.path }
 
-type onlyForModpacksError struct{}
+// exportOptionError means that an option does not apply to a .elo file.
+type exportOptionError struct{}
 
-func (onlyForModpacksError) Error() string { return "the option only applies to modpacks" }
+func (exportOptionError) Error() string { return "the option does not apply to this export" }
 
 type migrateNeededError struct{}
 

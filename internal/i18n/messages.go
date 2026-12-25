@@ -113,6 +113,7 @@ type FlagMessages struct {
 	IncludeUnknown     string
 	PackVersion        string
 	LoaderVersion      string
+	Share              string
 	IncludeWorlds      string
 	IncludePersonal    string
 }
@@ -361,6 +362,7 @@ type ExportMessages struct {
 	Export     string
 	Import     string
 	Complete   string
+	Friends    string
 	Modpack    string
 	Exporting  string
 	Extracting string
@@ -676,7 +678,7 @@ type ErrorMessages struct {
 	FileExists         func(path string) string
 	FolderMissing      func(path string) string
 	UnknownFormat      func(path string) string
-	OnlyForModpacks    string
+	ExportOption       string
 	InvalidParcel      func(path string) string
 	NewerParcel        string
 	PackNeedsVersion   string

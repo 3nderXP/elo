@@ -2,13 +2,8 @@ package replica
 
 import (
 	"archive/zip"
-	"crypto/sha512"
-	"encoding/hex"
 	"io"
-	"path"
 	"path/filepath"
-	"slices"
-	"strings"
 
 	"github.com/3nderXP/elo/internal/instance"
 )
@@ -43,29 +38,33 @@ func (m Manager) FilesOf(name instance.Name) ([]File, error) {
 func (f File) Root() string { return f.entry.top() }
 
 // CopyTo fails when the file changed after it was listed.
-func (f File) CopyTo(destination io.Writer) error { return f.entry.copyContent(destination) }
-
-// AddTo puts the file in an archive and returns its SHA-512.
-func (f File) AddTo(archive *zip.Writer, name string) (hash string, err error) {
-	header := &zip.FileHeader{Name: name, Method: methodFor(name), Modified: f.entry.info.ModTime()}
-	destination, err := archive.CreateHeader(header)
-	if err != nil {
-		return "", err
-	}
-	sum := sha512.New()
-	if err := f.CopyTo(io.MultiWriter(destination, sum)); err != nil {
-		return "", err
-	}
-	return hex.EncodeToString(sum.Sum(nil)), nil
+func (f File) CopyTo(destination io.Writer) error {
+	return f.entry.read(func(content io.Reader) error {
+		_, err := io.Copy(destination, content)
+		return err
+	})
 }
 
-// methodFor does not waste time on what is already compressed.
-func methodFor(name string) uint16 {
-	compressed := []string{".jar", ".zip", ".png", ".jpg", ".ogg", ".mca", ".gz"}
-	if slices.Contains(compressed, strings.ToLower(path.Ext(name))) {
-		return zip.Store
+// AddTo puts the file in an archive.
+func (f File) AddTo(archive *zip.Writer, name string, meter *Meter) error {
+	method, err := methodFor(f.entry.source, f.Size)
+	if err != nil {
+		return err
 	}
-	return zip.Deflate
+	destination, err := archive.CreateHeader(&zip.FileHeader{Name: name, Method: method, Modified: f.entry.info.ModTime()})
+	if err != nil {
+		return err
+	}
+	return f.entry.copyContent(destination, meter)
+}
+
+// SizeOf is what the files need before they are compressed.
+func SizeOf(files []File) int64 {
+	var total int64
+	for _, file := range files {
+		total += file.Size
+	}
+	return total
 }
 
 // Summarize groups files by what is at the top of the instance.

@@ -30,14 +30,14 @@ func (o operations) exportPath(text string, name instance.Name, extension string
 	return path
 }
 
-func (o operations) exportComplete(name instance.Name, pathText string) tea.Cmd {
+func (o operations) exportParcel(order parcel.Order) tea.Cmd {
 	return func() tea.Msg {
-		path := o.exportPath(pathText, name, parcel.Extension)
-		planned, err := o.core.Parcels.PlanExport(name, path)
+		order.Path = o.exportPath(order.Path, order.Instance, parcel.Extension)
+		planned, err := o.core.Parcels.PlanExport(order)
 		if err != nil {
 			return failed{problem: err}
 		}
-		return o.askToExport(path, planned.Size(), explain.CompleteExport(planned, o.text), planned.Apply)
+		return o.askToExport(order.Path, planned.Size(), explain.ParcelExport(planned, o.text), planned.Apply)
 	}
 }
 

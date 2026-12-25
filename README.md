@@ -198,7 +198,8 @@ links, and deactivating removes them and restores the originals.
 | `elo instances capture <name>` | Create an instance from your current Minecraft |
 | `elo instances duplicate <instance> <name>` | Copy an instance, with its worlds |
 | `elo instances export <name> <file.elo>` | Save everything in a file, to keep or to use in another computer |
-| `elo instances export <name> <file.mrpack>` | Make a modpack for other people |
+| `elo instances export <name> <file.elo> --share` | Save it for friends, who import without internet |
+| `elo instances export <name> <file.mrpack>` | Make a modpack for other launchers |
 | `elo instances import <name> <file.mrpack\|file.elo\|id-or-slug>` | Create an instance from a modpack or a .elo file |
 | `elo instances version <name> <version>` | Change the Minecraft version, and migrate the addons with `--migrate` |
 | `elo instances activate <name>` | Activate an instance or switch to it |

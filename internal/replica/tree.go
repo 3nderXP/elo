@@ -111,21 +111,27 @@ func (t tree) items() []Item {
 	return items
 }
 
-func (t tree) copyTo(ctx context.Context, directory string, report func(addon.Progress)) error {
-	report = addon.EachPercent(report)
-	for i, next := range t {
-		if err := ctx.Err(); err != nil {
-			return err
+func (t tree) size() int64 {
+	var total int64
+	for _, found := range t {
+		if !found.info.IsDir() {
+			total += found.info.Size()
 		}
-		report(addon.Progress{Name: next.top(), Done: i, Total: len(t)})
-		if err := next.copyTo(filepath.Join(directory, next.path)); err != nil {
+	}
+	return total
+}
+
+func (t tree) copyTo(ctx context.Context, directory string, report func(addon.Progress)) error {
+	meter := NewMeter(ctx, t.size(), report)
+	for _, next := range t {
+		if err := next.copyTo(filepath.Join(directory, next.path), meter); err != nil {
 			return err
 		}
 	}
 	return nil
 }
 
-func (e entry) copyTo(destination string) error {
+func (e entry) copyTo(destination string, meter *Meter) error {
 	if e.info.IsDir() {
 		return os.MkdirAll(destination, 0o755)
 	}
@@ -137,20 +143,27 @@ func (e entry) copyTo(destination string) error {
 	if err != nil {
 		return err
 	}
-	if err := errors.Join(e.copyContent(file), file.Close()); err != nil {
+	if err := errors.Join(e.copyContent(file, meter), file.Close()); err != nil {
 		return err
 	}
 	return os.Chtimes(destination, e.info.ModTime(), e.info.ModTime())
 }
 
-// copyContent checks the file again, because a game that is open may write during the copy.
-func (e entry) copyContent(destination io.Writer) error {
+func (e entry) copyContent(destination io.Writer, meter *Meter) error {
+	return e.read(func(content io.Reader) error {
+		_, err := meter.Copy(e.top(), destination, content)
+		return err
+	})
+}
+
+// read checks the file again, because a game that is open may write meanwhile.
+func (e entry) read(use func(io.Reader) error) error {
 	file, err := os.Open(e.source)
 	if err != nil {
 		return err
 	}
 	defer file.Close()
-	if _, err := io.Copy(destination, file); err != nil {
+	if err := use(file); err != nil {
 		return err
 	}
 	now, err := os.Stat(e.source)

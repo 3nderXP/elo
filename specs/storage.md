@@ -75,15 +75,20 @@ version that the game replaced; see "Files that the game replaces" in `specs/lin
 
 ## Exported files
 
-A `.elo` file, from `internal/parcel`, is a zip with the files of an instance in `files/` and
-`elo-instance.json`: the format number, the name, the game, the modpack that it came from, the
-extra paths, and the size and SHA-512 of each file. A new format number is only for changes
-that older versions cannot read, which then ask for an update.
+A `.elo` file, from `internal/parcel`, has the addons themselves, so another computer imports
+it without internet. It is a zip with the files of an instance in `files/` and
+`elo-instance.json`: the format number, the name, the game, the modpack that it came from, and
+the extra paths. A new format number is only for changes that older versions cannot read, which
+then ask for an update.
 
-- An import accepts only the listed files, with safe paths that an instance can have, and
-  never a file of the launcher. Names that differ only in letter case are refused.
-- Sizes are checked before anything is extracted, and the hashes during the extraction.
-- An export leaves out, and shows, the names that would not work on every system.
+- What does not get smaller is stored as it is. Mods, textures, and worlds are already
+  compressed, and `internal/replica` finds that out from a sample of each file.
+- An import accepts only safe paths that an instance can have, and never a file of the
+  launcher. Names that differ only in letter case are refused.
+- Names and sizes are checked before anything is extracted. The checksums of the zip find
+  damage during the extraction.
+- An export leaves out, and shows, the names that would not work on every system. The one for
+  friends also leaves out worlds and personal files, unless the user includes them.
 
 A `.mrpack` export asks Modrinth which addons it has, by sending only their SHA-512. The ones
 that it has become links, and the others go inside, with a warning about their licenses.

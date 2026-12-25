@@ -3,7 +3,6 @@ package parcel
 import (
 	"encoding/json"
 	"io"
-	"regexp"
 	"slices"
 	"strings"
 	"unicode"
@@ -22,8 +21,6 @@ const (
 // ownRecords are files of Elo that go along with the instance.
 var ownRecords = []string{"addons.conf", "icon.png"}
 
-var validHash = regexp.MustCompile("^[0-9a-f]{128}$")
-
 // manifest describes a parcel. Newer versions of Elo may add fields without a new format.
 type manifest struct {
 	Format        int           `json:"format"`
@@ -33,7 +30,6 @@ type manifest struct {
 	LoaderVersion string        `json:"loaderVersion,omitempty"`
 	Modpack       packedModpack `json:"modpack,omitzero"`
 	ExtraPaths    []string      `json:"extraPaths,omitempty"`
-	Files         []packedFile  `json:"files"`
 }
 
 type packedModpack struct {
@@ -41,12 +37,6 @@ type packedModpack struct {
 	Version       string `json:"version"`
 	Source        string `json:"source"`
 	SourceVersion string `json:"sourceVersion"`
-}
-
-type packedFile struct {
-	Path   string `json:"path"`
-	Size   int64  `json:"size"`
-	SHA512 string `json:"sha512"`
 }
 
 func newManifest(name instance.Name, described instance.Imported) manifest {
@@ -87,14 +77,6 @@ func (m manifest) check() error {
 			return modpack.UnsafePathError{Path: path}
 		}
 	}
-	for _, file := range m.Files {
-		if !accepts(file.Path) {
-			return modpack.UnsafePathError{Path: file.Path}
-		}
-		if file.Size < 0 || !validHash.MatchString(file.SHA512) {
-			return errInvalid
-		}
-	}
 	return nil
 }
 
@@ -102,23 +84,27 @@ func accepts(path string) bool {
 	return slices.Contains(ownRecords, path) || modpack.Accepts(path)
 }
 
-func (m manifest) describe() instance.Imported {
+func (m manifest) target() instance.Target {
+	return instance.Target{Version: instance.MinecraftVersion(m.Minecraft), Loader: instance.Loader(m.Loader)}
+}
+
+func (m manifest) describe(files []packedFile) instance.Imported {
 	return instance.Imported{
-		Target:        instance.Target{Version: instance.MinecraftVersion(m.Minecraft), Loader: instance.Loader(m.Loader)},
+		Target:        m.target(),
 		LoaderVersion: m.LoaderVersion,
 		Modpack:       m.Modpack.Name,
 		Version:       m.Modpack.Version,
 		Source:        m.Modpack.Source,
 		SourceVersion: m.Modpack.SourceVersion,
-		ExtraPaths:    m.extraPaths(),
+		ExtraPaths:    m.extraPaths(files),
 	}
 }
 
 // extraPaths also has what only the settings of the other computer kept separate.
-func (m manifest) extraPaths() []string {
+func (m manifest) extraPaths(files []packedFile) []string {
 	paths := slices.Clone(m.ExtraPaths)
-	for _, file := range m.Files {
-		root, _, _ := strings.Cut(file.Path, "/")
+	for _, file := range files {
+		root := file.root()
 		isKnown := instance.Ownerships{}.Of(root) == instance.Own
 		if !slices.Contains(ownRecords, root) && modpack.IsExtra(root) && !isKnown {
 			paths = append(paths, root)

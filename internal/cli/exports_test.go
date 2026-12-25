@@ -32,10 +32,13 @@ func TestExportAndImport(t *testing.T) {
 	}
 	s.mustRun(t, "instances", "export", "first", pack, "--loader-version", "0.16.5", "--yes")
 
+	s.mustRun(t, "instances", "export", "first", filepath.Join(t.TempDir(), "friends.elo"), "--share", "--include-worlds", "--yes")
+
 	refused := map[string][]string{
 		"already exists":            {"instances", "export", "first", complete, "--yes"},
 		"must end with":             {"instances", "export", "first", "first.zip", "--yes"},
-		"only for .mrpack":          {"instances", "export", "first", complete + ".elo", "--include-worlds"},
+		"need --share":              {"instances", "export", "first", complete + ".elo", "--include-worlds"},
+		"only for .mrpack":          {"instances", "export", "first", complete + ".elo", "--share", "--pack-version", "2"},
 		"Tell the version of":       {"instances", "export", "first", pack + ".mrpack"},
 		"Instance 'second' already": {"instances", "import", "second", complete, "--yes"},
 	}

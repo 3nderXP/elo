@@ -97,7 +97,7 @@ func TestExportIncludesWhatTheUserWants(t *testing.T) {
 	w.create("1.21.1", "vanilla")
 	w.fill()
 	planned, err := w.exporter(host{}).PlanExport(t.Context(), modpack.Sharing{
-		Instance: adventure, Path: filepath.Join(t.TempDir(), "adventure.mrpack"), IncludesWorlds: true, IncludesPersonal: true,
+		Instance: adventure, Path: filepath.Join(t.TempDir(), "adventure.mrpack"), Audience: instance.Everything,
 	})
 	if err != nil || len(planned.LeftOut) > 0 {
 		t.Errorf("left out %v, %v", planned.LeftOut, err)

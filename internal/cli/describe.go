@@ -20,7 +20,7 @@ func describe(err error, messages i18n.Messages) string {
 		explain.When(func(addonOrFileError) string { return text.AddonOrFile }),
 		explain.When(func(providerNotAllowedError) string { return text.ProviderNotAllowed }),
 		explain.When(func(e unknownFormatError) string { return text.UnknownFormat(e.path) }),
-		explain.When(func(onlyForModpacksError) string { return text.OnlyForModpacks }),
+		explain.When(func(exportOptionError) string { return text.ExportOption }),
 		explain.When(func(versionNeededError) string { return text.VersionNeeded }),
 		explain.When(func(migrateNeededError) string { return text.MigrateNeeded }),
 		explain.When(func(e migrationFailedError) string { return text.MigrationFailed(e.backup) }),

@@ -104,17 +104,8 @@ type Progress struct {
 	Name  string
 	Done  int
 	Total int
-}
-
-// EachPercent leaves out the progress that nobody would notice.
-func EachPercent(report func(Progress)) func(Progress) {
-	shown := -1
-	return func(reached Progress) {
-		if percent := 100 * reached.Done / max(1, reached.Total); percent != shown {
-			shown = percent
-			report(reached)
-		}
-	}
+	// IsPercent means that Done is not a count.
+	IsPercent bool
 }
 
 // Apply downloads and checks everything before it changes the instance.

@@ -6,18 +6,23 @@ import (
 	"unicode/utf8"
 
 	"github.com/3nderXP/elo/internal/i18n"
+	"github.com/3nderXP/elo/internal/instance"
 	"github.com/3nderXP/elo/internal/modpack"
 	"github.com/3nderXP/elo/internal/parcel"
 	"github.com/3nderXP/elo/internal/replica"
 )
 
-// CompleteExport lists what a file with everything will have.
-func CompleteExport(planned parcel.Export, text i18n.Messages) string {
+// ParcelExport lists what a .elo file will have.
+func ParcelExport(planned parcel.Export, text i18n.Messages) string {
 	lines := []string{contents(planned.Items, text)}
 	if len(planned.LeftOut) > 0 {
 		lines = append(lines, text.Exports.LeftOut(planned.LeftOut))
 	}
-	return strings.Join(append(lines, text.Exports.CompleteWarning), "\n")
+	warning := text.Exports.SettingsWarning
+	if planned.Audience == instance.Everything {
+		warning = text.Exports.CompleteWarning
+	}
+	return strings.Join(append(lines, warning), "\n")
 }
 
 // ModpackExport lists what other people will receive.

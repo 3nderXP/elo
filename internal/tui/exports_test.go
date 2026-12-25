@@ -29,7 +29,7 @@ func TestInstanceIsExportedAndImported(t *testing.T) {
 	folder := t.TempDir()
 	u.openInstance()
 	u.clickOn("↑ Export")
-	u.requireSees("Everything, for me (.elo)", "Modpack, for other people (.mrpack)")
+	u.requireSees("Everything, for me (.elo)", "For friends, works offline (.elo)", "Modpack, for other launchers (.mrpack)")
 	u.press("enter")
 	u.requireSees("~/first.elo")
 	u.replaceText(20, folder)
@@ -56,7 +56,7 @@ func TestModpackIsExported(t *testing.T) {
 	folder := t.TempDir()
 	u.openInstance()
 	u.clickOn("↑ Export")
-	u.press("down", "enter")
+	u.press("down", "down", "enter")
 	u.requireSees("Version of the modpack", "Worlds", "Personal files", "Version of the mod loader")
 	u.replaceText(20, folder)
 	u.press("tab", "tab", "tab", "tab", "tab", "enter")
@@ -69,4 +69,18 @@ func TestModpackIsExported(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(folder, "first.mrpack")); err != nil {
 		t.Error(err)
 	}
+}
+
+func TestInstanceIsExportedForFriends(t *testing.T) {
+	u := newUserWith(t, "first")
+	u.addMod("first")
+	u.openInstance()
+	u.clickOn("↑ Export")
+	u.press("down", "enter")
+	u.requireSees("Worlds", "Personal files", "Leave out")
+	u.replaceText(20, t.TempDir())
+	u.press("tab", "tab", "tab", "enter")
+	u.requireSees("mods  3 B  1 file", "The settings of mods may have passwords")
+	u.press("enter")
+	u.requireSees("Saved in")
 }

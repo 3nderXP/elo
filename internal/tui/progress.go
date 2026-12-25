@@ -18,7 +18,7 @@ type progressed struct {
 func (p progressed) draw(palette theme.Palette, title, cancel string, width int) widget.Block {
 	return widget.ProgressDialog{
 		Title:    title,
-		Progress: widget.Progress{Label: p.Name, Done: p.Done, Total: p.Total},
+		Progress: widget.Progress{Label: p.Name, Done: p.Done, Total: p.Total, IsPercent: p.IsPercent},
 		Cancel:   widget.Button{ID: cancelButton, Label: cancel, Focused: true},
 	}.Draw(palette, width)
 }

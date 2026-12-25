@@ -85,7 +85,8 @@ os seus mods pedem ou, sem mods, da última vez que você jogou, a não ser que 
 			Summary: "Salvar uma instância em um arquivo",
 			Details: `O nome do arquivo decide o formato:
 
-  .elo     tudo, inclusive mundos e ajustes, para guardar ou usar em outro computador
+  .elo     a instância inteira com os mods, que outro computador importa sem internet.
+           Use --share para mandar a amigos sem seus mundos e arquivos pessoais
   .mrpack  um modpack para outras pessoas, que a maioria dos launchers abre. Mundos e
            arquivos pessoais ficam de fora, a não ser que você inclua
 
@@ -220,8 +221,9 @@ modificado nunca é tocado.`,
 		IncludeUnknown:     "copia também os arquivos que o Elo não conhece",
 		PackVersion:        "`versão` do modpack (padrão 1.0.0)",
 		LoaderVersion:      "`versão` do loader, quando o Elo não souber",
-		IncludeWorlds:      "inclui os mundos no modpack",
-		IncludePersonal:    "inclui seus ajustes, servidores e mapas no modpack",
+		Share:              "cria um arquivo .elo para amigos, sem seus mundos e arquivos pessoais",
+		IncludeWorlds:      "inclui os mundos no que você compartilha",
+		IncludePersonal:    "inclui seus ajustes, servidores e mapas no que você compartilha",
 		Mode:               "o que fazer com as pastas que já existem: backup ou replace",
 		ResetFirst:         "Antes de remover, devolve as pastas originais se a instância estiver ativa",
 		AddonType:          "`tipo` do addon: mod, modpack, resourcepack ou shader",
@@ -617,7 +619,8 @@ modificado nunca é tocado.`,
 		Export:     "Exportar",
 		Import:     "Importar",
 		Complete:   "Tudo, para mim (.elo)",
-		Modpack:    "Modpack, para outras pessoas (.mrpack)",
+		Friends:    "Para amigos, sem internet (.elo)",
+		Modpack:    "Modpack, para outros launchers (.mrpack)",
 		Exporting:  "Exportando",
 		Extracting: "Importando",
 
@@ -638,7 +641,7 @@ modificado nunca é tocado.`,
 			return "Não estão no Modrinth, então vão dentro do arquivo: " + strings.Join(paths, ", ") + ". Veja se as licenças deixam você compartilhar."
 		},
 		LeftOut:         func(paths []string) string { return "Ficam de fora: " + strings.Join(paths, ", ") + "." },
-		CompleteWarning: "O arquivo tem seus mundos, servidores e ajustes. Para outras pessoas, exporte um modpack.",
+		CompleteWarning: "O arquivo tem seus mundos, servidores e ajustes. Para mandar a alguém, escolha a exportação para amigos.",
 		SettingsWarning: "As configurações dos mods podem ter senhas ou endereços de servidores privados. Confira antes de compartilhar.",
 
 		Confirm:   func(path, size string) string { return fmt.Sprintf("Salvar %s em %s?", size, path) },
@@ -983,11 +986,11 @@ Clique duas vezes para abrir um item.`,
 		NothingToCopy: func(path string) string {
 			return "Não há mods, mundos nem ajustes para copiar em " + path + "."
 		},
-		VersionNeeded:   "O Elo não descobriu qual versão você joga. Use --version e --loader.",
-		FileExists:      func(path string) string { return path + " já existe. Escolha outro nome." },
-		FolderMissing:   func(path string) string { return "A pasta " + path + " não existe." },
-		UnknownFormat:   func(path string) string { return "O nome '" + path + "' precisa terminar com .elo ou .mrpack." },
-		OnlyForModpacks: "--pack-version, --loader-version, --include-worlds e --include-personal servem só para arquivos .mrpack.",
+		VersionNeeded: "O Elo não descobriu qual versão você joga. Use --version e --loader.",
+		FileExists:    func(path string) string { return path + " já existe. Escolha outro nome." },
+		FolderMissing: func(path string) string { return "A pasta " + path + " não existe." },
+		UnknownFormat: func(path string) string { return "O nome '" + path + "' precisa terminar com .elo ou .mrpack." },
+		ExportOption:  "--pack-version e --loader-version servem só para arquivos .mrpack. Com um arquivo .elo, --include-worlds e --include-personal precisam de --share.",
 		InvalidParcel: func(path string) string {
 			return path + " está danificado ou não é uma instância exportada pelo Elo."
 		},

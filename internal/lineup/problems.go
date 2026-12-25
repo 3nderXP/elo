@@ -149,15 +149,28 @@ func (l Lineup) judge(member *reading, relation manifest.Relation, offers map[st
 	return problem.withWrongVersion(others)
 }
 
+// alsoServed has the older versions that Forge and NeoForge also accept, from the
+// VersionSupportMatrix of their loaders.
+var alsoServed = map[string][]string{
+	"1.16.4": {"1.16.3"},
+	"1.16.5": {"1.16.3", "1.16.4"},
+	"1.19.2": {"1.19.1"},
+	"1.21.1": {"1.21"},
+}
+
 // isAnotherGame ignores snapshots, which each loader names in its own way.
 func (l Lineup) isAnotherGame(accepts manifest.Range) bool {
 	isRelease := l.game.Version != "" && strings.Trim(l.game.Version, "0123456789.") == ""
-	return isRelease && accepts.Accepts(l.game.Version) == manifest.No
+	served := []string{l.game.Version}
+	if l.game.Loader == manifest.Forge || l.game.Loader == manifest.NeoForge {
+		served = append(served, alsoServed[l.game.Version]...)
+	}
+	return isRelease && !slices.ContainsFunc(served, func(version string) bool { return accepts.Accepts(version) != manifest.No })
 }
 
 func (p Problem) withIncompatible(others []offer) (Problem, bool) {
 	for _, other := range others {
-		if other.member.ID != p.Member.ID && p.Accepts.Accepts(other.version) == manifest.Yes {
+		if other.member.ID != p.Member.ID && other.isServing(p.Accepts) == manifest.Yes {
 			p.Kind, p.Other, p.Found = Incompatible, other.member.Member, other.version
 			return p, true
 		}
@@ -169,7 +182,7 @@ func (p Problem) withIncompatible(others []offer) (Problem, bool) {
 // loader chooses it.
 func (p Problem) withWrongVersion(others []offer) (Problem, bool) {
 	for _, other := range others {
-		if p.Accepts.Accepts(other.version) != manifest.No {
+		if other.isServing(p.Accepts) != manifest.No {
 			return Problem{}, false
 		}
 	}

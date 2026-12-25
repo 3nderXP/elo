@@ -115,6 +115,27 @@ func TestConnectorOpensFabricMods(t *testing.T) {
 	requireProblems(t, lineup.New(neoforge, append(members, forge(t, "connector"))).Problems())
 }
 
+func TestLoadersAcceptSomeOlderGames(t *testing.T) {
+	made := lineup.Member{ID: "jei", Name: "jei", Contents: contents(t, "META-INF/neoforge.mods.toml", `
+[[mods]]
+modId = "jei"
+version = "1.0"
+[[dependencies.jei]]
+modId = "minecraft"
+type = "required"
+versionRange = "[1.21,1.21.1)"`)}
+	requireProblems(t, lineup.New(lineup.Game{Version: "1.21.1", Loader: "neoforge"}, []lineup.Member{made}).Problems())
+	requireProblems(t, lineup.New(lineup.Game{Version: "1.21.4", Loader: "neoforge"}, []lineup.Member{made}).Problems(), "wrong game: jei minecraft ")
+}
+
+func TestVersionThatCannotBeReadIsNotBlamed(t *testing.T) {
+	menu := fabric(t, "menu", "1", `, "depends": {"api": ">=1"}, "breaks": {"api": ">=2"}`)
+	mods := lineup.New(game, []lineup.Member{menu, fabric(t, "api", "1", "")})
+	unread := lineup.Member{ID: "api.jar", Name: "api"}
+	requireProblems(t, mods.WithUnread(unread).Problems())
+	requireProblems(t, mods.With(unread).Problems(), "missing: menu api ")
+}
+
 func TestUnknownGameHasNoProblems(t *testing.T) {
 	members := []lineup.Member{fabric(t, "early", "1", `, "depends": {"minecraft": ">=1.22", "absent": "*"}`), forge(t, "create")}
 	requireProblems(t, lineup.New(lineup.Game{}, members).Problems())

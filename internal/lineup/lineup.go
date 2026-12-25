@@ -35,6 +35,8 @@ type reading struct {
 	Member
 	manifest manifest.Manifest
 	isKnown  bool
+	// isGuessed means that the mods are the ones of the previous version of the file.
+	isGuessed bool
 }
 
 func New(game Game, members []Member) Lineup {
@@ -57,6 +59,37 @@ func (l Lineup) With(member Member) Lineup {
 	return changed
 }
 
+// WithUnread replaces a member by a version that could not be read. It is expected to bring
+// the same mods, in versions that nobody knows.
+func (l Lineup) WithUnread(member Member) Lineup {
+	changed := l.With(member)
+	at := slices.IndexFunc(l.members, func(existing reading) bool { return existing.ID == member.ID })
+	if at < 0 {
+		return changed
+	}
+	guessed := &changed.members[len(changed.members)-1]
+	guessed.isGuessed = true
+	guessed.manifest = manifest.Manifest{Mods: withoutRelations(l.members[at].manifest.Mods), Carried: l.members[at].manifest.Carried}
+	return changed
+}
+
+func withoutRelations(mods []manifest.Mod) []manifest.Mod {
+	alone := slices.Clone(mods)
+	for i := range alone {
+		alone[i].Relations = nil
+	}
+	return alone
+}
+
+// For returns the same members in another game.
+func (l Lineup) For(game Game) Lineup {
+	members := make([]Member, len(l.members))
+	for i, existing := range l.members {
+		members[i] = existing.Member
+	}
+	return New(game, members)
+}
+
 func (l Lineup) Without(id string) Lineup {
 	l.members = slices.DeleteFunc(slices.Clone(l.members), func(existing reading) bool { return existing.ID == id })
 	return l
@@ -71,6 +104,13 @@ func (l Lineup) Knows(id string) bool {
 type offer struct {
 	member  *reading
 	version string
+}
+
+func (o offer) isServing(accepts manifest.Range) manifest.Answer {
+	if o.member.isGuessed && !accepts.IsAny() {
+		return manifest.Unknown
+	}
+	return accepts.Accepts(o.version)
 }
 
 // offers has who brings each mod.

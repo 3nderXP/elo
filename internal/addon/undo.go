@@ -1,6 +1,8 @@
 package addon
 
 import (
+	"slices"
+
 	"github.com/3nderXP/elo/internal/history"
 	"github.com/3nderXP/elo/internal/instance"
 )
@@ -26,7 +28,7 @@ func (m Manager) History(name instance.Name) ([]history.Point, error) {
 // computer turns off. It must be undone before another one.
 func (m Manager) IsInterrupted(name instance.Name) bool {
 	points, err := m.history.Points(m.directory(name))
-	return err == nil && len(points) > 0 && points[0].IsInterrupted
+	return err == nil && slices.ContainsFunc(points, func(point history.Point) bool { return point.IsInterrupted })
 }
 
 // Undo is the checked undoing of the last change.
@@ -57,6 +59,6 @@ func (u Undo) Apply() error {
 		if !current.At.Equal(u.At) {
 			return HistoryChangedError{}
 		}
-		return u.manager.history.Undo(current.Point)
+		return u.manager.history.Undo(current.Point, restorers)
 	})
 }

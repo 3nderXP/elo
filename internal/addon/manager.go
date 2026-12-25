@@ -15,7 +15,7 @@ import (
 // Files changes files. Move must never overwrite. Lock must fail when another process
 // has the lock.
 type Files interface {
-	Move(source, destination string) error
+	history.Files
 	Lock(path string) (unlock func() error, err error)
 }
 

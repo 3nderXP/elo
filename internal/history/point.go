@@ -12,9 +12,8 @@ import (
 	"path/filepath"
 	"slices"
 	"strconv"
+	"strings"
 	"time"
-
-	"github.com/3nderXP/elo/internal/storage"
 )
 
 // mostPoints is how many changes can be undone. Older ones are deleted by the next change.
@@ -42,6 +41,9 @@ func (k Keeper) Points(directory string) ([]Point, error) {
 	}
 	var points []Point
 	for _, entry := range slices.Backward(entries) {
+		if !isPoint(entry) {
+			continue
+		}
 		point, err := readPoint(directory, filepath.Join(parent, entry.Name()))
 		// Without a record, the change stopped before it touched the instance.
 		if errors.Is(err, fs.ErrNotExist) {
@@ -53,6 +55,11 @@ func (k Keeper) Points(directory string) ([]Point, error) {
 		points = append(points, point)
 	}
 	return points, nil
+}
+
+// isPoint leaves out what file managers write, and what waits to be deleted.
+func isPoint(entry fs.DirEntry) bool {
+	return entry.IsDir() && !strings.HasPrefix(entry.Name(), ".")
 }
 
 func readPoint(directory, path string) (Point, error) {
@@ -113,9 +120,50 @@ func forgetOld(points []Point) error {
 	}
 	var problems error
 	for _, point := range points[mostPoints-1:] {
-		problems = errors.Join(problems, os.RemoveAll(point.path))
+		problems = errors.Join(problems, point.forget())
 	}
 	return problems
+}
+
+// forgottenPrefix marks a point that is not needed anymore.
+const forgottenPrefix = ".forgotten-"
+
+// forget gives the point another name first. A deletion can stop halfway, and half a point
+// cannot be undone.
+func (p Point) forget() error {
+	forgotten := filepath.Join(filepath.Dir(p.path), forgottenPrefix+filepath.Base(p.path))
+	if err := os.Rename(p.path, forgotten); err != nil {
+		return err
+	}
+	deleteForgotten(filepath.Dir(p.path))
+	return nil
+}
+
+// deleteForgotten ignores errors: what cannot be deleted is only wasted space.
+func deleteForgotten(parent string) {
+	entries, _ := os.ReadDir(parent)
+	for _, entry := range entries {
+		if strings.HasPrefix(entry.Name(), forgottenPrefix) {
+			_ = os.RemoveAll(filepath.Join(parent, entry.Name()))
+		}
+	}
+}
+
+// nextOrder does not trust the clock, which may go back.
+func nextOrder(parent string) (int, error) {
+	entries, err := os.ReadDir(parent)
+	if err != nil {
+		return 0, err
+	}
+	last := 0
+	for _, entry := range entries {
+		number, _, _ := strings.Cut(strings.TrimPrefix(entry.Name(), forgottenPrefix), "-")
+		order, err := strconv.Atoi(number)
+		if err == nil {
+			last = max(last, order)
+		}
+	}
+	return last + 1, nil
 }
 
 func (p Point) inInstance(path string) string {
@@ -138,6 +186,9 @@ type Reversal struct {
 func (p Point) Reversal() (Reversal, error) {
 	reversal := Reversal{Point: p}
 	for _, placed := range p.record.Placed {
+		if p.isUntouched(placed.Path) || !hasFolder(p.inInstance(placed.Path)) {
+			continue
+		}
 		hash, exists, err := hashOf(p.inInstance(placed.Path))
 		if err != nil {
 			return reversal, err
@@ -176,109 +227,6 @@ func (p Point) differs(copied string) (bool, error) {
 		}
 	}
 	return !bytes.Equal(now, before), err
-}
-
-// Undo can be repeated after an interruption. The caller must have the lock.
-func (k Keeper) Undo(point Point) error {
-	if err := errors.Join(point.write(false), point.takeBackEdits(), k.takeBackNames(point)); err != nil {
-		return err
-	}
-	for _, placed := range point.record.Placed {
-		if err := k.withdraw(point.inInstance(placed.Path), placed.SHA512); err != nil {
-			return err
-		}
-		removeEmptyParents(point.directory, placed.Path)
-	}
-	for _, removed := range point.record.Removed {
-		if err := k.bringBack(point.in(filesFolder, removed), point.inInstance(removed)); err != nil {
-			return err
-		}
-	}
-	for _, copied := range point.record.Copied {
-		differs, err := point.differs(copied)
-		if err != nil {
-			return err
-		}
-		if !differs {
-			continue
-		}
-		if err := k.bringBack(point.in(copiesFolder, copied), point.inInstance(copied)); err != nil {
-			return err
-		}
-	}
-	if err := point.restoreDocuments(); err != nil {
-		return err
-	}
-	return os.RemoveAll(point.path)
-}
-
-// withdraw deletes a file that can be downloaded again, and keeps one that changed.
-func (k Keeper) withdraw(path, expected string) error {
-	hash, exists, err := hashOf(path)
-	if err != nil || !exists {
-		return err
-	}
-	if hash != expected {
-		return k.setAside(path)
-	}
-	return os.Remove(path)
-}
-
-func (k Keeper) bringBack(kept, destination string) error {
-	if _, err := os.Lstat(kept); errors.Is(err, fs.ErrNotExist) {
-		return nil
-	}
-	if err := k.setAside(destination); err != nil {
-		return err
-	}
-	if err := os.MkdirAll(filepath.Dir(destination), 0o755); err != nil {
-		return err
-	}
-	return k.files.Move(kept, destination)
-}
-
-// setAside gives a file the name that Elo also uses for what the game replaces.
-func (k Keeper) setAside(path string) error {
-	if _, err := os.Lstat(path); errors.Is(err, fs.ErrNotExist) {
-		return nil
-	}
-	free := path + ".previous"
-	for number := 2; ; number++ {
-		if _, err := os.Lstat(free); errors.Is(err, fs.ErrNotExist) {
-			return k.files.Move(path, free)
-		}
-		free = path + ".previous-" + strconv.Itoa(number)
-	}
-}
-
-// removeEmptyParents keeps the first folder, which may be one that every instance has.
-func removeEmptyParents(directory, path string) {
-	parent := filepath.Dir(filepath.FromSlash(path))
-	for filepath.Dir(parent) != "." {
-		if err := os.Remove(filepath.Join(directory, parent)); err != nil {
-			return
-		}
-		parent = filepath.Dir(parent)
-	}
-}
-
-// restoreDocuments keeps what other commands wrote after the change.
-func (p Point) restoreDocuments() error {
-	for _, kept := range p.record.Documents {
-		before, beforeErr := storage.ReadDocument(p.in(beforeFolder, kept.Name))
-		after, afterErr := storage.ReadDocument(p.in(afterFolder, kept.Name))
-		current, err := storage.ReadDocument(p.inInstance(kept.Name))
-		if errors.Is(err, fs.ErrNotExist) {
-			continue
-		}
-		if err := errors.Join(beforeErr, afterErr, err); err != nil {
-			return err
-		}
-		if err := errors.Join(current.Revert(before, after, kept.Lists), current.Write(p.inInstance(kept.Name))); err != nil {
-			return err
-		}
-	}
-	return nil
 }
 
 func hashOf(path string) (hash string, exists bool, err error) {

@@ -47,6 +47,27 @@ func TestSafeUpdateCanBeUndone(t *testing.T) {
 	requireError[addon.NothingToUndoError](t, err)
 }
 
+func TestUndoKeepsLaterChoices(t *testing.T) {
+	w := newWorld(t)
+	w.release("sodium", "0.5", "")
+	w.install("sodium")
+	w.release("lithium", "1.0", "")
+	w.install("lithium")
+	w.release("sodium", "0.6", "")
+	w.apply(w.planUpdate("sodium"))
+	for _, id := range []string{"sodium", "lithium"} {
+		if err := w.manager.PinRecord(pack, addon.NewKey("modrinth", id), true); err != nil {
+			t.Fatal(err)
+		}
+	}
+	w.undo()
+	w.requireFiles("lithium-1.0.jar", "sodium-0.5.jar")
+	installed, err := w.manager.List(pack)
+	if err != nil || len(installed) != 2 || !installed[0].IsPinned || !installed[1].IsPinned {
+		t.Errorf("addons are %+v, %v", installed, err)
+	}
+}
+
 func TestUpdateBringsWhatItNeeds(t *testing.T) {
 	w := newWorld(t)
 	w.release("api", "1.0", "")

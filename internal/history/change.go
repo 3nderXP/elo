@@ -4,9 +4,11 @@ package history
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"time"
 
 	"github.com/3nderXP/elo/internal/storage"
@@ -88,9 +90,12 @@ type InterruptedError struct{ Instance string }
 
 func (e InterruptedError) Error() string { return "a change was interrupted in " + e.Instance }
 
-// Files moves files. Move must never overwrite.
+// Files changes files. Move must never overwrite, and SettleMove must finish or undo a Move
+// that was interrupted. SyncDirectory makes sure that new names are on the disk.
 type Files interface {
 	Move(source, destination string) error
+	SettleMove(source, destination string) error
+	SyncDirectory(path string) error
 }
 
 // Keeper makes changes. The caller must have the lock.
@@ -109,7 +114,7 @@ func (k Keeper) Apply(directory string, change Change) error {
 	if err != nil {
 		return err
 	}
-	if len(points) > 0 && points[0].IsInterrupted {
+	if slices.ContainsFunc(points, func(point Point) bool { return point.IsInterrupted }) {
 		return InterruptedError{Instance: filepath.Base(directory)}
 	}
 	point, err := k.prepare(directory, change)
@@ -117,8 +122,8 @@ func (k Keeper) Apply(directory string, change Change) error {
 		return errors.Join(err, os.RemoveAll(point.path))
 	}
 	moves := moves{files: k.files}
-	if err := moves.carryOut(point, change); err != nil {
-		return errors.Join(err, point.takeBackEdits(), moves.takeBack(), point.restoreDocuments(), os.RemoveAll(point.path))
+	if err := moves.carryOut(point); err != nil {
+		return errors.Join(err, moves.giveUp(point))
 	}
 	if err := point.write(true); err != nil {
 		return err
@@ -132,14 +137,19 @@ func (k Keeper) prepare(directory string, change Change) (Point, error) {
 	if err := os.MkdirAll(parent, 0o755); err != nil {
 		return Point{}, err
 	}
-	at := k.now().UTC()
-	path, err := os.MkdirTemp(parent, at.Format("20060102T150405.000000Z")+"-*")
+	deleteForgotten(parent)
+	order, err := nextOrder(parent)
 	if err != nil {
+		return Point{}, err
+	}
+	at := k.now().UTC()
+	path := filepath.Join(parent, fmt.Sprintf("%06d-%s", order, at.Format("20060102T150405Z")))
+	if err := os.Mkdir(path, 0o755); err != nil {
 		return Point{}, err
 	}
 	point := Point{directory: directory, path: path, Summary: change.Summary, At: at, record: record{
 		Summary: change.Summary, At: at,
-		Removed: change.Removed, Placed: change.Placed, Copied: change.Copied,
+		Removed: present(directory, change.Removed), Placed: change.Placed, Copied: change.Copied,
 		Renamed: change.Renamed, Edited: change.Edited, Documents: change.Documents,
 	}}
 	for _, document := range change.Documents {
@@ -152,7 +162,20 @@ func (k Keeper) prepare(directory string, change Change) (Point, error) {
 			return point, err
 		}
 	}
-	return point, point.write(false)
+	// The record must survive a power cut that happens after the first move.
+	return point, errors.Join(point.write(false), k.files.SyncDirectory(path), k.files.SyncDirectory(parent))
+}
+
+// present leaves out what does not exist, so an undo knows that the rest must come back.
+func present(directory string, paths []string) []string {
+	var found []string
+	for _, path := range paths {
+		_, err := os.Lstat(filepath.Join(directory, filepath.FromSlash(path)))
+		if err == nil && !slices.Contains(found, path) {
+			found = append(found, path)
+		}
+	}
+	return found
 }
 
 func (p Point) keepDocument(document Document) error {
@@ -188,10 +211,10 @@ type moves struct {
 	done  [][2]string
 }
 
-func (m *moves) carryOut(point Point, change Change) error {
+func (m *moves) carryOut(point Point) error {
+	change := point.record
 	for _, removed := range change.Removed {
-		err := m.move(point.inInstance(removed), point.in(filesFolder, removed))
-		if err != nil && !errors.Is(err, fs.ErrNotExist) {
+		if err := m.move(point.inInstance(removed), point.in(filesFolder, removed)); err != nil {
 			return err
 		}
 	}
@@ -217,6 +240,14 @@ func (m *moves) carryOut(point Point, change Change) error {
 		}
 	}
 	return nil
+}
+
+// giveUp keeps the record when something could not go back, because it still can later.
+func (m *moves) giveUp(point Point) error {
+	if err := errors.Join(point.takeBackEdits(), m.takeBack(), point.restoreDocuments(nil)); err != nil {
+		return err
+	}
+	return point.forget()
 }
 
 func (m *moves) move(source, destination string) error {

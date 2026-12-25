@@ -103,12 +103,18 @@ func readRegistry(path string) (registry, error) {
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return registry{}, err
 	}
+	read := registryFrom(document)
+	read.path = path
+	return read, nil
+}
+
+func registryFrom(document storage.Document) registry {
 	values := document.Values()
-	read := registry{path: path, document: document}
+	read := registry{document: document}
 	for _, key := range splitKeys(values[keyAddons]) {
 		read.records = append(read.records, recordFrom(values, key))
 	}
-	return read, nil
+	return read
 }
 
 func recordFrom(values map[string]string, key Key) Record {

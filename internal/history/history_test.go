@@ -69,7 +69,7 @@ func (p *place) last() history.Point {
 
 func (p *place) undo() {
 	p.t.Helper()
-	if err := p.keeper.Undo(p.last()); err != nil {
+	if err := p.keeper.Undo(p.last(), nil); err != nil {
 		p.t.Fatal(err)
 	}
 }

@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"io"
 	"strings"
 	"testing"
 
@@ -42,7 +43,6 @@ func TestHelpGoesToStdout(t *testing.T) {
 		args []string
 		want string
 	}{
-		"no arguments":   {nil, "Minecraft instance manager"},
 		"help command":   {[]string{"help"}, "Minecraft instance manager"},
 		"help flag":      {[]string{"--help"}, "Minecraft instance manager"},
 		"short flag":     {[]string{"-h"}, "Minecraft instance manager"},
@@ -62,6 +62,38 @@ func TestHelpGoesToStdout(t *testing.T) {
 				t.Errorf("stderr = %q, want it empty", got.stderr)
 			}
 		})
+	}
+}
+
+func TestNoArgumentsOpenTheInterfaceOnlyInATerminal(t *testing.T) {
+	for _, terminal := range []bool{true, false} {
+		app := App{
+			Messages: i18n.MessagesIn(i18n.English),
+			Console: Console{
+				Input:        fakeInput{terminal: true},
+				Stdout:       io.Discard,
+				Stderr:       io.Discard,
+				ShowsScreens: terminal,
+			},
+		}
+		opened := false
+		app.OpenInterface = func() error { opened = true; return nil }
+		code := app.Run(nil)
+		if opened != terminal || (code == exitOK) != terminal {
+			t.Errorf("terminal = %v: opened = %v, exit code = %d", terminal, opened, code)
+		}
+	}
+}
+
+func TestInitWithoutAPathOpensTheGuide(t *testing.T) {
+	opened := false
+	app := App{
+		Messages:  i18n.MessagesIn(i18n.English),
+		Console:   Console{Input: fakeInput{terminal: true}, Stdout: io.Discard, Stderr: io.Discard, ShowsScreens: true},
+		OpenGuide: func() error { opened = true; return nil },
+	}
+	if code := app.Run([]string{"init"}); code != exitOK || !opened {
+		t.Errorf("opened = %v, exit code = %d", opened, code)
 	}
 }
 

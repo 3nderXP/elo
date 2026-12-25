@@ -31,6 +31,39 @@ type confirmationNeededError struct {
 
 func (e confirmationNeededError) Error() string { return "confirmation needed: " + e.question }
 
+// terminalNeededError reports that the interactive interface has nowhere to open.
+type terminalNeededError struct{}
+
+func (terminalNeededError) Error() string { return "a terminal is needed" }
+
+// stillRequiredError reports an addon that others need, when nobody can answer whether
+// to remove it anyway.
+type stillRequiredError struct{}
+
+func (stillRequiredError) Error() string { return "other addons require it" }
+
+type addonOrFileError struct{}
+
+func (addonOrFileError) Error() string { return "provide an addon or a file" }
+
+type providerNotAllowedError struct{}
+
+func (providerNotAllowedError) Error() string { return "--provider does not apply to a local file" }
+
+type migrateNeededError struct{}
+
+func (migrateNeededError) Error() string { return "--remove-incompatible needs --migrate" }
+
+type migrationFailedError struct {
+	backup string
+}
+
+func (e migrationFailedError) Error() string { return "migration failed; backup in " + e.backup }
+
+type inconsistentError struct{}
+
+func (inconsistentError) Error() string { return "links do not match the records" }
+
 type cancelledError struct {
 	message string
 }

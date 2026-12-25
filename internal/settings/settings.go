@@ -2,10 +2,13 @@
 package settings
 
 import (
+	"cmp"
 	"errors"
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
+	"strings"
 
 	"github.com/3nderXP/elo/internal/storage"
 )
@@ -16,11 +19,15 @@ const (
 	keyManagedFolders    = "MANAGED_FOLDERS"
 	keyPreferredProvider = "PREFERRED_PROVIDER"
 
-	defaultManagedFolders = "mods resourcepacks shaderpacks config saves"
+	defaultManagedFolders = "mods resourcepacks shaderpacks config " + SavesFolder
 	defaultProvider       = "modrinth"
 )
 
+// SavesFolder has the worlds of the user, so it is always managed.
+const SavesFolder = "saves"
+
 type Settings struct {
+	file     string
 	document storage.Document
 }
 
@@ -29,17 +36,69 @@ func Load(home storage.Home) (Settings, error) {
 	if errors.Is(err, fs.ErrNotExist) {
 		return Settings{}, NotInitializedError{}
 	}
-	return Settings{document: document}, err
+	return Settings{file: home.ConfigFile(), document: document}, err
 }
 
 func (s Settings) ActiveInstance() string {
 	return s.document.Value(keyActiveInstance)
 }
 
+func SetActiveInstance(home storage.Home, name string) error {
+	return change(home, keyActiveInstance, name)
+}
+
+func (s Settings) PreferredProvider() string {
+	return cmp.Or(s.document.Value(keyPreferredProvider), defaultProvider)
+}
+
+func SetPreferredProvider(home storage.Home, name string) error {
+	return change(home, keyPreferredProvider, name)
+}
+
+// SetMinecraftDirectory changes the directory that Elo manages, and returns its real
+// path. The caller must have the lock and know that nothing is managed in the old one.
+func SetMinecraftDirectory(home storage.Home, path string) (string, error) {
+	path, err := usableDirectory(home, path)
+	if err != nil {
+		return "", err
+	}
+	return path, change(home, keyMinecraftPath, path)
+}
+
+func change(home storage.Home, key, value string) error {
+	current, err := Load(home)
+	if err != nil {
+		return err
+	}
+	if err := current.document.Set(key, value); err != nil {
+		return err
+	}
+	return current.document.Write(current.file)
+}
+
+func (s Settings) MinecraftDirectory() (string, error) {
+	path := s.document.Value(keyMinecraftPath)
+	if path == "" {
+		return "", MinecraftPathMissingError{File: s.file}
+	}
+	if info, err := os.Stat(path); err != nil || !info.IsDir() {
+		return "", DirectoryNotFoundError{Path: path}
+	}
+	return path, nil
+}
+
+func (s Settings) ManagedFolders() []string {
+	folders := strings.Fields(cmp.Or(s.document.Value(keyManagedFolders), defaultManagedFolders))
+	if slices.Contains(folders, SavesFolder) {
+		return folders
+	}
+	return append(folders, SavesFolder)
+}
+
 // Initialize prepares Elo to manage an existing Minecraft directory and returns
 // the directory's real path.
 func Initialize(home storage.Home, minecraftPath string) (string, error) {
-	minecraftPath, err := realDirectory(minecraftPath)
+	minecraftPath, err := usableDirectory(home, minecraftPath)
 	if err != nil {
 		return "", err
 	}
@@ -57,7 +116,23 @@ func Initialize(home storage.Home, minecraftPath string) (string, error) {
 	return minecraftPath, config.Write(home.ConfigFile())
 }
 
+// usableDirectory refuses a directory that shares files with Elo's own.
+func usableDirectory(home storage.Home, path string) (string, error) {
+	path, err := realDirectory(path)
+	if err != nil {
+		return "", err
+	}
+	if storage.Overlap(path, string(home)) {
+		return "", storage.OverlapError{Path: path, Other: string(home)}
+	}
+	return path, nil
+}
+
 func realDirectory(path string) (string, error) {
+	path, err := expandHome(path)
+	if err != nil {
+		return "", err
+	}
 	info, err := os.Stat(path)
 	if err != nil || !info.IsDir() {
 		return "", DirectoryNotFoundError{Path: path}
@@ -67,6 +142,17 @@ func realDirectory(path string) (string, error) {
 		return "", err
 	}
 	return filepath.EvalSymlinks(absolute)
+}
+
+// expandHome does what a shell does with an unquoted "~", because a path typed in
+// the interactive interface never goes through a shell.
+func expandHome(path string) (string, error) {
+	rest, found := strings.CutPrefix(path, "~")
+	if !found || (rest != "" && !os.IsPathSeparator(rest[0])) {
+		return path, nil
+	}
+	home, err := os.UserHomeDir()
+	return filepath.Join(home, rest), err
 }
 
 func initialConfig(minecraftPath string) (storage.Document, error) {

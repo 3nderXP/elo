@@ -1,0 +1,280 @@
+package tui
+
+import (
+	"errors"
+	"sync"
+	"sync/atomic"
+	"time"
+
+	tea "charm.land/bubbletea/v2"
+
+	"github.com/3nderXP/elo/internal/addon"
+	"github.com/3nderXP/elo/internal/explain"
+	"github.com/3nderXP/elo/internal/i18n"
+	"github.com/3nderXP/elo/internal/icon"
+	"github.com/3nderXP/elo/internal/instance"
+	"github.com/3nderXP/elo/internal/link"
+	"github.com/3nderXP/elo/internal/modpack"
+	"github.com/3nderXP/elo/internal/settings"
+	"github.com/3nderXP/elo/internal/storage"
+)
+
+// Core is what the interface uses from the rest of Elo.
+type Core struct {
+	Home    storage.Home
+	Library instance.Library
+	Links   link.Manager
+	Addons  addon.Manager
+	// Modpacks imports and installs modpacks.
+	Modpacks  modpack.Manager
+	Icons     icon.Cache
+	Portraits icon.Portraits
+	Program   Program
+	Files     FilePicker
+}
+
+// operations are commands of Bubble Tea: they run outside the main loop, so the
+// screen never freezes, and answer with one of the messages below.
+type operations struct {
+	core  Core
+	text  i18n.Messages
+	work  *work
+	saves *saves
+}
+
+type (
+	loaded struct {
+		request        int
+		instances      []listedInstance
+		libraryProblem error
+		status         link.Status
+		statusProblem  error
+		// selected is an instance that was just created.
+		selected instance.Name
+		// opened has the instance of the open window. Its name is empty when there is none.
+		opened openedInstance
+	}
+	// listedInstance has what the list shows about an instance.
+	listedInstance struct {
+		instance.Instance
+		contents instance.Contents
+		addons   map[addon.Key]bool // the ones that Elo manages and are in place
+		// iconChosenAt is zero without an image of the user.
+		iconChosenAt time.Time
+	}
+	openedInstance struct {
+		listedInstance
+		modpack string
+		addons  []addon.Installed
+		problem error
+	}
+	setupNeeded struct{}
+	// asked waits for the user to accept what was planned.
+	asked struct {
+		title       string
+		question    string
+		accept      string
+		destructive bool
+		apply       tea.Cmd
+		dismiss     tea.Cmd // runs when the user does not accept
+		another     alternative
+	}
+	// alternative is a riskier way to accept, which asks again. It has no label when there
+	// is none.
+	alternative struct {
+		label string
+		ask   tea.Cmd
+	}
+	finished struct {
+		heading string // "Done!" when empty
+		notice  string
+		created instance.Name
+		// installed has the addons whose icons are worth keeping for later.
+		installed []addon.Key
+	}
+	failed struct {
+		problem error
+		advice  string
+	}
+)
+
+// load reads everything that the windows show, with the addons of one instance.
+func (o operations) load(request int, opened, selected instance.Name) tea.Cmd {
+	return func() tea.Msg {
+		instances, err := o.core.Library.List()
+		if _, missing := errors.AsType[settings.NotInitializedError](err); missing {
+			return setupNeeded{}
+		}
+		data := loaded{request: request, libraryProblem: err, selected: selected}
+		for _, found := range instances {
+			// The page of the instance explains a problem with its addons.
+			present, _ := o.core.Addons.Present(found.Name)
+			listed := listedInstance{
+				Instance:     found,
+				addons:       present,
+				contents:     o.core.Library.Contents(found.Name),
+				iconChosenAt: o.core.Portraits.ChosenAt(found.Name),
+			}
+			data.instances = append(data.instances, listed)
+			if found.Name == opened {
+				data.opened = o.inspect(listed)
+			}
+		}
+		data.status, data.statusProblem = o.core.Links.Status()
+		return data
+	}
+}
+
+func (o operations) inspect(listed listedInstance) openedInstance {
+	opened := openedInstance{listedInstance: listed, modpack: o.core.Library.ModpackName(listed.Name)}
+	opened.addons, opened.problem = o.core.Addons.List(listed.Name)
+	return opened
+}
+
+func attempt(work func() error, notice string) tea.Cmd {
+	return func() tea.Msg {
+		if err := work(); err != nil {
+			return failed{problem: err}
+		}
+		return finished{notice: notice}
+	}
+}
+
+func (o operations) changeMinecraft(path string) tea.Cmd {
+	return func() tea.Msg {
+		changed, err := o.core.Links.ChangeMinecraft(path)
+		if err != nil {
+			return failed{problem: err}
+		}
+		return finished{notice: o.text.Settings.DirectoryChanged(changed)}
+	}
+}
+
+// saves keeps quick changes in order: only the last one has to reach the disk.
+type saves struct {
+	mutex sync.Mutex
+	last  atomic.Int64
+}
+
+// savePreferences says nothing when it works, because the change is already visible.
+// During the first setup there is nowhere to save them.
+func (o operations) savePreferences(chosen settings.Preferences) tea.Cmd {
+	number := o.saves.last.Add(1)
+	return func() tea.Msg {
+		o.saves.mutex.Lock()
+		defer o.saves.mutex.Unlock()
+		if number != o.saves.last.Load() {
+			return nil
+		}
+		err := o.core.Links.SavePreferences(chosen)
+		if _, isEarly := errors.AsType[settings.NotInitializedError](err); err == nil || isEarly {
+			return nil
+		}
+		return failed{problem: err}
+	}
+}
+
+func (o operations) create(nameText string, version instance.MinecraftVersion, loader instance.Loader) tea.Cmd {
+	return func() tea.Msg {
+		name, err := instance.ParseName(nameText)
+		if err != nil {
+			return failed{problem: err}
+		}
+		if err := o.core.Library.Create(name, version, loader); err != nil {
+			return failed{problem: err}
+		}
+		return finished{notice: o.text.Instances.Created(nameText), created: name}
+	}
+}
+
+func (o operations) activate(name instance.Name) tea.Cmd {
+	return func() tea.Msg {
+		activation, err := o.core.Links.PlanActivation(name, link.Backup)
+		if err != nil {
+			return failed{problem: err}
+		}
+		apply := attempt(activation.Apply, o.text.Interface.Activated(string(name)))
+		question := explain.ActivationQuestion(activation, o.text.Instances)
+		if len(activation.Ignored) > 0 {
+			question += "\n\n" + o.text.Instances.IgnoredPaths(activation.Ignored)
+		}
+		if question == "" {
+			return apply()
+		}
+		return asked{
+			title: string(name), question: question, accept: o.text.Interface.Activate, apply: apply,
+			another: o.offerReplacement(name),
+		}
+	}
+}
+
+// offerReplacement is for who does not want the files that an activation would keep.
+func (o operations) offerReplacement(name instance.Name) alternative {
+	activation, err := o.core.Links.PlanActivation(name, link.Replace)
+	if err != nil || len(activation.Deletes()) == 0 {
+		return alternative{}
+	}
+	return alternative{label: o.text.Interface.DeleteMine, ask: func() tea.Msg {
+		return asked{
+			title:       string(name),
+			question:    o.text.Interface.ConfirmReplacement(string(name), activation.Deletes()),
+			accept:      o.text.Interface.DeleteMine,
+			destructive: true,
+			apply:       attempt(activation.Apply, o.text.Interface.Activated(string(name))),
+		}
+	}}
+}
+
+func (o operations) deactivate() tea.Msg {
+	reset, err := o.core.Links.PlanReset()
+	if err != nil {
+		return failed{problem: err}
+	}
+	if !reset.IsNeeded() {
+		return finished{notice: o.text.Instances.NothingToReset}
+	}
+	return asked{
+		title:    o.text.Interface.Deactivate,
+		question: o.text.Instances.ConfirmReset,
+		accept:   o.text.Interface.Deactivate,
+		apply:    attempt(reset.Apply, o.text.Instances.Reset),
+	}
+}
+
+func (o operations) remove(name instance.Name) tea.Cmd {
+	return func() tea.Msg {
+		question := asked{
+			title:       string(name),
+			question:    o.text.Interface.ConfirmRemoval(string(name)),
+			accept:      o.text.Interface.Remove,
+			destructive: true,
+		}
+		removal, err := o.core.Links.PlanRemoval(name)
+		work := removal.Apply
+		if _, inUse := errors.AsType[instance.ActiveError](err); inUse {
+			question.question = o.text.Interface.ConfirmRemovalInUse(string(name))
+			work, err = o.planResetAndRemoval(name)
+		}
+		if err != nil {
+			return failed{problem: err}
+		}
+		question.apply = attempt(work, o.text.Instances.Removed(string(name)))
+		return question
+	}
+}
+
+// The reset is planned before the question, so that accepting it cannot deactivate
+// an instance that became active later.
+func (o operations) planResetAndRemoval(name instance.Name) (work func() error, err error) {
+	reset, err := o.core.Links.PlanReset()
+	return func() error {
+		if err := reset.Apply(); err != nil {
+			return err
+		}
+		removal, err := o.core.Links.PlanRemoval(name)
+		if err != nil {
+			return err
+		}
+		return removal.Apply()
+	}, err
+}

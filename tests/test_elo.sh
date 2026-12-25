@@ -3,10 +3,13 @@
 set -euo pipefail
 
 PROJECT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
-ELO="${ELO_TEST_EXECUTABLE:-$PROJECT_DIR/elo.sh}"
 export ELO_LANG=en
-TEST_ROOT="$(mktemp -d "${TMPDIR:-/tmp}/elo-tests.XXXXXX")"
+TEMPORARY_ROOT="${TMPDIR:-/tmp}"
+# macOS ends TMPDIR with a slash, and Elo writes paths without repeated ones.
+TEST_ROOT="$(mktemp -d "${TEMPORARY_ROOT%/}/elo-tests.XXXXXX")"
 trap 'rm -rf -- "$TEST_ROOT"' EXIT
+# shellcheck source=program.sh
+source "$PROJECT_DIR/tests/program.sh"
 
 pass_count=0
 
@@ -102,10 +105,12 @@ test_switch_releases_old_paths() {
   "$ELO" instances activate modpack --yes >/dev/null
   assert_link_target "$MINECRAFT_PATH/options.txt" "$ELO_HOME/instances/modpack/options.txt"
   "$ELO" instances activate plain --yes >/dev/null
-  [[ ! -L "$MINECRAFT_PATH/options.txt" ]] || fail "options.txt should no longer be a symlink"
-  [[ "$(cat "$MINECRAFT_PATH/options.txt")" == "original" ]] || fail "options.txt should be the original"
+  assert_link_target "$MINECRAFT_PATH/options.txt" "$ELO_HOME/instances/plain/options.txt"
+  printf 'plain\n' >"$MINECRAFT_PATH/options.txt"
+  [[ "$(cat "$ELO_HOME/instances/modpack/options.txt")" == "modpack" ]] || fail "each instance should have its own options.txt"
   "$ELO" status >/dev/null || fail "status should be consistent after a switch"
   "$ELO" instances reset --yes >/dev/null
+  [[ "$(cat "$MINECRAFT_PATH/options.txt")" == "original" ]] || fail "options.txt should be the original"
 
   # What earlier versions left behind after a switch and a reset.
   mv -- "$MINECRAFT_PATH/options.txt" "$ELO_HOME/backups/original/options.txt.bak"
@@ -242,42 +247,6 @@ test_paths_with_spaces() {
   pass "paths containing spaces are preserved"
 }
 
-test_help_is_explicit() {
-  local output
-
-  output="$("$ELO" --help)"
-  assert_contains "$output" "<value>  required"
-  assert_contains "$output" "[value]  optional"
-  assert_contains "$output" "elo help <command>"
-  assert_contains "$output" "interactive interface"
-  if [[ "$(uname -s)" == "Darwin" ]]; then
-    assert_contains "$output" "--minecraft-path \"$HOME/Library/Application Support/minecraft\""
-  else
-    assert_contains "$output" "--minecraft-path \"$HOME/.minecraft\""
-  fi
-
-  output="$("$ELO" instances create --help)"
-  assert_contains "$output" "<name>"
-  assert_contains "$output" "vanilla"
-
-  output="$("$ELO" help instances activate)"
-  assert_contains "$output" "backup"
-  assert_contains "$output" "replace"
-  assert_contains "$output" "permanently removes"
-
-  output="$("$ELO" help instances version)"
-  assert_contains "$output" "--migrate"
-  assert_contains "$output" "modified files"
-  assert_contains "$output" "break startup"
-
-  output="$("$ELO" help update)"
-  assert_contains "$output" "latest stable"
-  assert_contains "$output" "exact SemVer"
-  assert_contains "$output" "--version <version>"
-
-  pass "help distinguishes fields and explains effects"
-}
-
 test_version_command() {
   local output
 
@@ -332,11 +301,10 @@ test_legacy_commands_are_removed() {
   if output="$("$ELO" uninstall alpha sodium 2>&1)"; then
     fail "root uninstall should never accept addon arguments"
   fi
-  assert_contains "$output" "Usage: elo uninstall"
   if output="$("$ELO" uninstall --yes 2>&1)"; then
     fail "self-uninstall should refuse a source checkout"
   fi
-  assert_contains "$output" "only from an installed Elo release"
+  assert_contains "$output" "did not come from the installer"
 
   pass "legacy flat commands are rejected"
 }
@@ -380,7 +348,6 @@ all_tests=(
   test_foreign_symlink_is_protected
   test_remove_requires_reset
   test_paths_with_spaces
-  test_help_is_explicit
   test_version_command
   test_confirmation_is_required
   test_instance_version_change

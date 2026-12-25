@@ -1,15 +1,17 @@
 # Current limitations
 
-- No concurrent-process lock or transaction journal
+- No transaction journal
 - No user-facing rollback command
 - One configured `.minecraft` directory
-- Root instance files and pack-managed trees (`options.txt`, `servers.dat`,
-  `icon.png`, `data`, `defaultconfigs`, `kubejs`, `scripts`) are tracked per
-  instance through `MANAGED_PATHS`; transient logs, caches, crash reports and
-  screenshots remain unmanaged
+- Beside the standard folders, every instance has only the files of the game, such as
+  `options.txt` and `servers.dat`. What some mods write elsewhere, such as the maps in
+  `xaero`, is shared
+- Trees that a modpack brings (`icon.png`, `data`, `defaultconfigs`, `kubejs`, `scripts`)
+  are tracked per instance through `MANAGED_PATHS`; transient logs, caches, crash
+  reports and screenshots remain unmanaged
 - Modrinth only; no CurseForge provider or provider authentication
 - No automatic loader installation
-- `.mrpack` overrides outside the supported managed paths are skipped
+- `.mrpack` files that belong to the launcher are skipped
 - Shader ZIP installation does not install or configure Iris or OptiFine; Elo
   only uses that platform choice to resolve compatible provider versions
 - The check for addons still in use does not cover modpack files and adopted
@@ -21,6 +23,3 @@
 - Custom terminal executables must support direct, `--`, or `-e` program
   invocation
 - Human-oriented output only; no JSON
-- Shell-level integration and interactive delegation tests; no exhaustive
-  per-module unit suite
-- The Bash version is English-only

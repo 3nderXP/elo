@@ -6,12 +6,12 @@ elo/
 ├── cmd/elo-gallery/    preview of the interface, for developers
 ├── internal/           Go packages, listed in architecture.md
 ├── go.mod, go.sum
+├── .goreleaser.yaml    files of each release
 ├── install.sh          installer
-├── elo.sh, lib/        Bash version, frozen until v0.7.0
-├── tests/              Bash test suites
+├── tests/              shell suites that test the executable
 ├── assets/branding/    brand artwork
 ├── site/               website
-├── scripts/            website build tools
+├── scripts/            website build tools and checks of release files
 ├── specs/              normative contracts
 ├── skills/             LLM knowledge
 ├── .github/workflows/  automation
@@ -31,7 +31,7 @@ dependency, and no tracking. It MUST resolve every asset through relative
 paths, because Netlify serves nothing above the selected root, so brand
 artwork used by the website is copied into `site/assets/img/`. The website terminal
 palette MUST stay aligned with the interactive theme colors in
-`lib/interactive.sh`, and its ASCII wordmark MUST be the byte-exact content of
+`internal/tui/theme`, and its ASCII wordmark MUST be the byte-exact content of
 `assets/branding/elo.asc`.
 
 New packages require one responsibility, tests, and an architecture update.

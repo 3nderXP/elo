@@ -1,10 +1,12 @@
 package instance
 
 import (
+	"cmp"
 	"errors"
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -20,6 +22,7 @@ const (
 	keyLoader           = "LOADER"
 	keyCreatedAt        = "CREATED_AT"
 	keyNotes            = "NOTES"
+	keyManagedPaths     = "MANAGED_PATHS"
 )
 
 var contentFolders = []string{"mods", "resourcepacks", "shaderpacks", "config", "saves"}
@@ -34,6 +37,7 @@ func NewLibrary(home storage.Home, now func() time.Time) Library {
 	return Library{home: home, now: now}
 }
 
+// Create makes an empty instance. The version and the loader may be left empty.
 func (l Library) Create(name Name, version MinecraftVersion, loader Loader) error {
 	if _, err := settings.Load(l.home); err != nil {
 		return err
@@ -64,8 +68,8 @@ func (l Library) newMetadata(name Name, version MinecraftVersion, loader Loader)
 	var metadata storage.Document
 	err := errors.Join(
 		metadata.Set(keyName, string(name)),
-		metadata.Set(keyMinecraftVersion, string(version)),
-		metadata.Set(keyLoader, string(loader)),
+		metadata.Set(keyMinecraftVersion, string(cmp.Or(version, UnknownVersion))),
+		metadata.Set(keyLoader, string(cmp.Or(loader, Vanilla))),
 		metadata.Set(keyCreatedAt, l.now().UTC().Format(time.RFC3339)),
 		metadata.Set(keyNotes, ""),
 	)
@@ -74,7 +78,7 @@ func (l Library) newMetadata(name Name, version MinecraftVersion, loader Loader)
 
 func fill(directory string, metadata storage.Document) error {
 	for _, folder := range contentFolders {
-		if err := os.Mkdir(filepath.Join(directory, folder), 0o755); err != nil {
+		if err := os.MkdirAll(filepath.Join(directory, folder), 0o755); err != nil {
 			return err
 		}
 	}
@@ -94,7 +98,7 @@ func (l Library) List() ([]Instance, error) {
 
 	var instances []Instance
 	for _, entry := range entries {
-		if strings.HasPrefix(entry.Name(), ".") || !l.contains(Name(entry.Name())) {
+		if strings.HasPrefix(entry.Name(), ".") || !l.isDirectory(Name(entry.Name())) {
 			continue
 		}
 		instance, err := l.read(Name(entry.Name()))
@@ -107,8 +111,13 @@ func (l Library) List() ([]Instance, error) {
 	return instances, nil
 }
 
+// MetadataFile is the path of the file that describes an instance.
+func (l Library) MetadataFile(name Name) string {
+	return filepath.Join(l.home.InstanceDirectory(string(name)), metadataFile)
+}
+
 func (l Library) read(name Name) (Instance, error) {
-	metadata, err := storage.ReadDocument(filepath.Join(l.home.InstanceDirectory(string(name)), metadataFile))
+	metadata, err := storage.ReadDocument(l.MetadataFile(name))
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return Instance{}, err
 	}
@@ -116,43 +125,92 @@ func (l Library) read(name Name) (Instance, error) {
 		Name:             name,
 		MinecraftVersion: MinecraftVersion(metadata.Value(keyMinecraftVersion)),
 		Loader:           Loader(metadata.Value(keyLoader)),
+		ModpackSource:    metadata.Value(keyModpackSource),
 	}, nil
 }
 
-// contains accepts a link to a directory, which users may create to keep an
+// Find returns one instance, or fails with NotFoundError.
+func (l Library) Find(name Name) (Instance, error) {
+	current, err := settings.Load(l.home)
+	if err != nil {
+		return Instance{}, err
+	}
+	if !l.Contains(name) {
+		return Instance{}, NotFoundError{Name: name}
+	}
+	found, err := l.read(name)
+	found.Active = string(name) == current.ActiveInstance()
+	return found, err
+}
+
+// Contains requires the exact name. On disks that ignore letter case, another
+// spelling would open the same directory without being recognized as active.
+func (l Library) Contains(name Name) bool {
+	entries, err := os.ReadDir(l.home.InstancesDirectory())
+	return err == nil && l.isDirectory(name) && slices.ContainsFunc(entries, func(entry fs.DirEntry) bool {
+		return entry.Name() == string(name)
+	})
+}
+
+// isDirectory accepts a link to a directory, which users may create to keep an
 // instance on another disk.
-func (l Library) contains(name Name) bool {
+func (l Library) isDirectory(name Name) bool {
 	info, err := os.Stat(l.home.InstanceDirectory(string(name)))
 	return err == nil && info.IsDir()
 }
 
-// Removal is a checked removal that waits for the user's confirmation.
-type Removal struct {
-	directories []string
+// AreSame tells whether two names lead to the same directory.
+func (l Library) AreSame(first, second Name) bool {
+	if first == second {
+		return true
+	}
+	firstInfo, firstErr := os.Stat(l.home.InstanceDirectory(string(first)))
+	secondInfo, secondErr := os.Stat(l.home.InstanceDirectory(string(second)))
+	return firstErr == nil && secondErr == nil && os.SameFile(firstInfo, secondInfo)
 }
 
-func (l Library) PlanRemoval(name Name) (Removal, error) {
-	current, err := settings.Load(l.home)
-	if err != nil {
-		return Removal{}, err
+// ManagedPaths returns the paths outside the standard folders that belong to an
+// instance, such as the options.txt of a modpack.
+func (l Library) ManagedPaths(name Name) ([]string, error) {
+	metadata, err := storage.ReadDocument(l.MetadataFile(name))
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return nil, err
 	}
-	if !l.contains(name) {
-		return Removal{}, NotFoundError{Name: name}
-	}
-	if current.ActiveInstance() == string(name) {
-		return Removal{}, ActiveError{Name: name}
-	}
-	return Removal{directories: []string{
-		l.home.InstanceDirectory(string(name)),
-		l.home.AddonCacheDirectory(string(name)),
-	}}, nil
+	return splitPaths(metadata.Value(keyManagedPaths)), nil
 }
 
-func (r Removal) Apply() error {
-	for _, directory := range r.directories {
-		if err := os.RemoveAll(directory); err != nil {
-			return err
-		}
+func splitPaths(text string) []string {
+	return slices.DeleteFunc(strings.Split(text, ","), func(path string) bool { return path == "" })
+}
+
+// Contents tells how many things an instance has.
+type Contents struct {
+	Mods          int
+	ResourcePacks int
+	Shaders       int
+	Worlds        int
+}
+
+// Contents counts what can be read, because it only informs the user.
+func (l Library) Contents(name Name) Contents {
+	count := func(folder string) int {
+		entries, _ := os.ReadDir(filepath.Join(l.home.InstanceDirectory(string(name)), folder))
+		visible := slices.DeleteFunc(entries, func(entry fs.DirEntry) bool { return strings.HasPrefix(entry.Name(), ".") })
+		return len(visible)
 	}
-	return nil
+	return Contents{
+		Mods:          count("mods"),
+		ResourcePacks: count("resourcepacks"),
+		Shaders:       count("shaderpacks"),
+		Worlds:        count("saves"),
+	}
+}
+
+// Remove deletes an instance for good. It does not know about links: link.Manager
+// refuses to remove an instance that is in use.
+func (l Library) Remove(name Name) error {
+	return errors.Join(
+		os.RemoveAll(l.home.InstanceDirectory(string(name))),
+		os.RemoveAll(l.home.AddonCacheDirectory(string(name))),
+	)
 }

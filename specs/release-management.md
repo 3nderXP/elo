@@ -42,20 +42,25 @@ merging, or discarding work automatically.
 
 Use an appropriate prefix such as `feature/`, `fix/`, or `docs/`. If the
 current branch is not `develop`, the LLM MUST ask the user what to do before
-switching, pulling, rebasing, or editing. It must not silently reuse the current
-branch or infer permission to return to `develop`. Release and hotfix work that
+switching, pulling, rebasing, or editing, unless it is the branch of the day, which
+continues until its pull request. It must not silently reuse any other branch or infer
+permission to return to `develop`. Release and hotfix work that
 needs a different base therefore requires explicit user direction before the
 LLM changes repository state.
 
 ## Pull requests
 
-One pull request per issue, merged as soon as it is approved and its checks pass.
-Avoid stacking them. Each one has:
+Gather the work of the day in one branch, with one commit for each subject. Validate it
+locally, and open a single pull request when the whole set is stable. Every pull request costs
+minutes of checks, so a small change never gets its own, except an urgent fix.
+
+While the checks run, go on with other work instead of waiting for them. Merge as soon as
+they pass. Each pull request has:
 
 - a Conventional Commits title, which becomes the squash commit;
 - the sections of `.github/pull_request_template.md`, without the empty ones;
 - an assignee, the type and `area:` labels, and the milestone of its issue;
-- `Closes #N` when it finishes the issue, or `Part of #N` when it does not.
+- `Closes #N` for each issue it finishes, and `Part of #N` for the others.
 
 [Project tracking](project-tracking.md) defines how issues and the board follow the
 work.
@@ -99,7 +104,7 @@ A release versions the CLI, and the CLI is defined by `specs/cli-contract.md`:
 its commands, flags, output, exit codes and on-disk layout. The tag is the
 release. A merge is not.
 
-- A PR touching `elo.sh`, `lib/`, `install.sh`, `tests/`, or
+- A PR touching `cmd/`, `internal/`, `install.sh`, or
   `specs/cli-contract.md` changes the contract and therefore requires a SemVer
   release with a tag, as usual.
 - A PR touching only `site/`, `assets/branding/`, `scripts/inject-*.py`,
@@ -131,12 +136,23 @@ an older release — the version shown to users and the version recorded in
 3. Open `develop → main`.
 4. Run all required checks.
 5. Use a normal merge commit.
-6. Open **Releases → Draft a new release**.
-7. Use the version for both tag and title, e.g. `v0.1.0`.
-8. Create the tag against the exact release commit on `main`.
-9. Publish English release notes.
+6. Create the tag, e.g. `v0.7.0`, against the exact release commit on `main`:
 
-Do not create tags locally or tag commits before the release PR is merged.
+   ```bash
+   gh api repos/3nderXP/elo/git/refs -f ref=refs/tags/v0.7.0 -f sha=<commit>
+   ```
+
+7. Wait for the `Release files` workflow. It leaves a draft release with one archive
+   for each system and architecture and their `checksums.txt`.
+8. In the draft, use the version as the title, write English release notes, and
+   publish. Tags such as `v0.7.0-rc.1` are already marked as pre-release.
+
+A draft is invisible to `elo update`, so nobody receives a release without its files.
+
+A release candidate, such as `v0.7.0-rc.1`, is tagged on `develop` and skips steps 3 to 5, so
+that `main` and the site change only with a stable version. `elo update` offers it to nobody.
+
+Do not create tags locally. Do not tag a stable version before its release PR is merged.
 Published tags are immutable; corrections require a new version.
 
 ## Release steps after tagging
@@ -169,13 +185,9 @@ intentional.
 ## Release validation
 
 ```bash
-bash -n install.sh elo.sh lib/*.sh tests/*.sh
-./tests/test_elo.sh
-./tests/test_provider.sh
-./tests/test_addon_cache.sh
-./tests/test_mrpack.sh
-./tests/test_install.sh
-./tests/test_interactive.sh
+bash -n install.sh tests/*.sh
+go vet ./... && go test ./...
+for suite in tests/test_*.sh; do "$suite"; done
 ```
 
 Validate modified skills, review changes since the previous tag, verify English
@@ -185,6 +197,20 @@ Before tagging, confirm the release is a CLI release: if the diff against the
 previous tag is limited to `site/`, `assets/branding/`, `scripts/inject-*.py`,
 `AGENTS.md` and documentation, close the release draft and delete the tag
 instead of publishing a version the CLI did not earn.
+
+### Release files
+
+[GoReleaser](https://goreleaser.com) builds them from `.goreleaser.yaml`. The names of
+the archives have no version, because the installer builds them. `install.sh` goes along,
+because the site and the README download it from the newest release. Test a change without
+a tag:
+
+```bash
+goreleaser release --clean --snapshot
+./scripts/check-release-files.sh
+```
+
+Pull requests that touch this configuration run the same two commands.
 
 ## Reproducible installation
 

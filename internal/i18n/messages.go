@@ -6,20 +6,51 @@ type Messages struct {
 	Flags        FlagMessages
 	Prefixes     PrefixMessages
 	Confirmation ConfirmationMessages
+	Program      ProgramMessages
 	Setup        SetupMessages
 	Instances    InstanceMessages
+	Addons       AddonMessages
+	Modpacks     ModpackMessages
+	Migration    MigrationMessages
+	Status       StatusMessages
+	Interface    InterfaceMessages
+	Workshop     WorkshopMessages
+	Tips         TipMessages
+	Settings     SettingsMessages
+	Guide        GuideMessages
+	Browser      BrowserMessages
 	Errors       ErrorMessages
 }
 
 type CommandMessages struct {
-	Root           CommandHelp
-	Help           CommandHelp
-	Version        CommandHelp
-	Init           CommandHelp
-	Instances      CommandHelp
-	CreateInstance CommandHelp
-	ListInstances  CommandHelp
-	RemoveInstance CommandHelp
+	Root             CommandHelp
+	Help             CommandHelp
+	Version          CommandHelp
+	Init             CommandHelp
+	Instances        CommandHelp
+	CreateInstance   CommandHelp
+	ListInstances    CommandHelp
+	RemoveInstance   CommandHelp
+	InstanceIcon     CommandHelp
+	ActivateInstance CommandHelp
+	ResetInstances   CommandHelp
+	Status           CommandHelp
+	Addons           CommandHelp
+	SearchAddons     CommandHelp
+	InstallAddon     CommandHelp
+	ListAddons       CommandHelp
+	AdoptAddon       CommandHelp
+	RemoveAddon      CommandHelp
+	Provider         CommandHelp
+	ShowProvider     CommandHelp
+	ListProviders    CommandHelp
+	SetProvider      CommandHelp
+	ImportInstance   CommandHelp
+	ChangeVersion    CommandHelp
+	Update           CommandHelp
+	Uninstall        CommandHelp
+	Setup            CommandHelp
+	Launch           CommandHelp
 }
 
 // CommandHelp has the line shown in lists of commands and the full explanation.
@@ -40,12 +71,35 @@ type HelpMessages struct {
 
 // FlagMessages mark the name of the expected value with backquotes.
 type FlagMessages struct {
-	Help             string
-	Version          string
-	Yes              string
-	MinecraftPath    string
-	MinecraftVersion string
-	Loader           string
+	Help               string
+	Version            string
+	Yes                string
+	MinecraftPath      string
+	MinecraftVersion   string
+	Loader             string
+	Mode               string
+	ResetFirst         string
+	AddonType          string
+	Instance           string
+	Provider           string
+	Limit              string
+	Platform           string
+	DryRun             string
+	File               string
+	RemoveOrphans      string
+	RemoveIcon         string
+	Force              string
+	Migrate            string
+	RemoveIncompatible string
+	ReleaseVersion     string
+	Purge              string
+	InstallFolder      string
+	CommandFolder      string
+	Repository         string
+	InstalledVersion   string
+	Terminal           string
+	ConfigureShortcut  string
+	NoShortcut         string
 }
 
 type PrefixMessages struct {
@@ -58,6 +112,41 @@ type ConfirmationMessages struct {
 	Hint     string
 	Accepted []string
 	NeedsYes func(question string) string
+}
+
+// ProgramMessages are about Elo itself: how it is installed, updated, and removed.
+type ProgramMessages struct {
+	ChooseTerminal  string
+	ChoiceHint      string
+	OtherTerminal   string
+	TerminalCommand string
+	WithoutShortcut string
+	Installed       func(version, command string) string
+	ShortcutCreated func(path string) string
+	ShortcutFailed  func(cause string) string
+	NotInSearchPath func(folder string) string
+
+	UpToDate        func(version string) string
+	ConfirmUpdate   func(current, version string) string
+	UpdateCancelled string
+	Downloading     func(version string) string
+
+	Update           string
+	LookForUpdate    string
+	RestartsAfter    string
+	WhereToUpdate    string
+	Uninstall        string
+	DeleteEverything string
+	UpdateTo         func(version string) string
+	Available        func(version string) string
+
+	NoDataFound        func(home string) string
+	ConfirmUninstall   func(home string) string
+	ConfirmPurge       func(home string) string
+	UninstallCancelled string
+	Uninstalled        func(home string) string
+	Purged             string
+	LeftBehind         func(folder string) string
 }
 
 type SetupMessages struct {
@@ -73,27 +162,462 @@ type InstanceMessages struct {
 	None             string
 	Created          func(name string) string
 	Removed          func(name string) string
+	IconChosen       func(name string) string
+	IconRemoved      func(name string) string
 	ConfirmRemoval   func(name string) string
 	RemovalCancelled string
+
+	Activated           func(name string) string
+	ConfirmActivation   func(name string) string
+	ConfirmSwitch       func(previous, name string) string
+	ConfirmReplacement  func(name string, paths []string) string
+	ActivationCancelled string
+	IgnoredPaths        func(paths []string) string
+
+	Reset          string
+	NothingToReset string
+	ConfirmReset   string
+	ResetCancelled string
+}
+
+type AddonMessages struct {
+	IDColumn        string
+	SlugColumn      string
+	TypeColumn      string
+	NameColumn      string
+	DownloadsColumn string
+	SourceColumn    string
+	VersionColumn   string
+	StateColumn     string
+	FileColumn      string
+	KindColumn      string
+	ActionColumn    string
+	NoneFound       string
+	NoneInstalled   string
+
+	Managed  string
+	Modified string
+	Missing  string
+	External string
+
+	Requested  string
+	Dependency string
+	Download   string
+	Keep       string
+	Reuse      string
+	Collide    string
+
+	Plan             func(addon, instance string) string
+	ConfirmInstall   func(addon, instance string) string
+	InstallCancelled string
+	LacksLoader      func(instance string) string
+	Downloading      ProgressText
+	Reused           func(file string) string
+	Installed        func(name, file string) string
+
+	ConfirmAdoption   func(file string) string
+	AdoptionCancelled string
+	Adopted           func(file string) string
+
+	Dependents        func(name string) string
+	ConfirmDependents string
+	ConfirmRemoval    func(name string) string
+	RemovalCancelled  string
+	Removed           func(name string) string
+	OrphansKept       string
+	NoOrphans         string
+	Orphans           string
+	ConfirmOrphans    func(count int) string
+	OrphansRemoved    func(count int) string
+	CleanupCancelled  string
+	KeptOrphan        func(reason string) string
+
+	Preferred         func(provider string) string
+	Providers         string
+	ConfirmProvider   func(provider string) string
+	ProviderCancelled string
+}
+
+// ProgressText describes one of several downloads.
+type ProgressText func(name string, number, total, percent int) string
+
+type ModpackMessages struct {
+	Plan           string
+	PackLabel      string
+	InstanceLabel  string
+	MinecraftLabel string
+	LoaderLabel    string
+	DownloadsLabel string
+	OptionalLabel  string
+
+	Fetching           func(name string) string
+	Confirm            func(instance string) string
+	Progress           ProgressText
+	NotEmpty           func(instance string) string
+	Extras             func(paths []string) string
+	Ignored            func(paths []string) string
+	ServerFilesIgnored string
+	ActivateAgain      func(instance string) string
+	Installed          func(instance string) string
+	LoaderNotInstalled func(loader, minecraft string) string
+}
+
+type MigrationMessages struct {
+	Upgrade   string
+	Downgrade string
+	Change    string
+
+	Update      string
+	Restore     string
+	Keep        string
+	Unavailable string
+	Blocked     string
+	Unmanaged   string
+	Modified    string
+	Collision   string
+	External    string
+
+	StateColumn   string
+	CurrentColumn string
+	TargetColumn  string
+	Analysis      string
+
+	AlreadyThere               func(version string) string
+	Warning                    func(relation, from, to string) string
+	ConfirmChange              func(instance, version string) string
+	ChangeCancelled            string
+	OnlyVersionChanged         func(version string) string
+	ConfirmMigration           func(instance, version string) string
+	ConfirmMigrationAndRemoval func(instance, version string) string
+	MigrationCancelled         string
+	Migrated                   func(version, backup string) string
+}
+
+type StatusMessages struct {
+	Minecraft      func(path string) string
+	ActiveInstance func(name string) string
+	FolderColumn   string
+	LinkColumn     string
+	OriginalColumn string
+	StateColumn    string
+	Originals      OriginalMessages
+	States         StateMessages
+}
+
+type OriginalMessages struct {
+	BackedUp string
+	Absent   string
+	Removed  string
+}
+
+type StateMessages struct {
+	Linked           string
+	BrokenLink       string
+	DivergentLink    string
+	MissingLink      string
+	InstanceMismatch string
+	ExternalLink     string
+	RealDirectory    string
+	Unmanaged        string
+	Rewritten        string
+	Shared           string
+}
+
+// TipMessages explain what is not clear by its name alone.
+type TipMessages struct {
+	Activate       string
+	Deactivate     string
+	Import         string
+	AddModpackFile string
+	ChangeVersion  string
+	CleanUp        string
+	ImageFile      string
+	AddonStates    string
+	NewInstance    string
+	AddHere        string
+	StatusTable    string
+	Name           string
+	Version        string
+	Loader         string
+	PackFile       string
+	Platform       string
+	Policy         string
+	MinecraftPath  string
+}
+
+// SettingsMessages are the texts of the window with the choices of the user.
+type SettingsMessages struct {
+	Appearance string
+	Minecraft  string
+	About      string
+
+	Theme             string
+	ThemePurpose      string
+	Language          string
+	LanguagePurpose   string
+	SystemLanguage    string
+	Animations        string
+	AnimationsPurpose string
+	Icons             string
+	IconsPurpose      string
+	On                string
+	Off               string
+
+	ChangeDirectory  string
+	DirectoryField   string
+	DirectoryChanged func(path string) string
+
+	VersionLabel string
+	DataLabel    string
+	ProjectLabel string
+	AboutText    string
+}
+
+// GuideMessages are the questions of the first start. The language and the theme use the
+// texts of the settings.
+type GuideMessages struct {
+	Title            string
+	Terminal         string
+	TerminalPurpose  string
+	Minecraft        string
+	MinecraftPurpose string
+	Next             string
+	Back             string
+	Skip             string
+	Finish           string
+	Saved            string
+}
+
+// WorkshopMessages are the texts of the window of an instance.
+type WorkshopMessages struct {
+	About    string
+	Actions  string
+	Selected string
+	Addons   func(count int) string
+	NoAddons string
+
+	AddAddons      string
+	AddModpackFile string
+	ChangeVersion  string
+	CleanUp        string
+	ChangeIcon     string
+	AnotherImage   string
+	DefaultIcon    string
+	ImageField     string
+	Adopt          string
+	DownloadAgain  string
+	Continue       string
+
+	FileLabel   string
+	AddedByHand string
+	ChosenByYou string
+	NotNeeded   string
+	NeededBy    func(names string) string
+
+	ConfirmAdoption string
+	ModifiedWarning string
+	OnlyCopyWarning string
+
+	PathField        string
+	NewVersionField  string
+	PolicyField      string
+	MigrateAddons    string
+	MigrateAndRemove string
+	KeepAddons       string
+}
+
+// BrowserMessages are the texts of the search for addons.
+type BrowserMessages struct {
+	Search        string
+	Kind          string
+	Target        string
+	PlatformField string
+
+	Mods          string
+	ResourcePacks string
+	Shaders       string
+	Modpacks      string
+	Mod           string
+	ResourcePack  string
+	Shader        string
+	AnyVersion    string
+
+	Results      func(shown, total int) string
+	Searching    string
+	Downloads    func(count string) string
+	ChooseTarget string
+
+	Install        string
+	NewInstance    string
+	AddHere        string
+	ConfirmInstall func(instance string) string
+	Installed      func(name, instance string) string
+	// AlreadyInstalled marks what the instance has, and InPlace explains it.
+	AlreadyInstalled string
+	InPlace          func(kind, name, version, instance string) string
+}
+
+// InterfaceMessages has the text that only the interactive interface shows.
+type InterfaceMessages struct {
+	Instances string
+	Addons    string
+	Settings  string
+	Help      string
+	Quit      string
+
+	HomeHints      string
+	InstancesHints string
+	WindowHints    string
+	AreaHints      string
+	DialogHints    string
+	// TipHint follows the others when what has the focus can be explained.
+	TipHint string
+
+	Idle    string
+	Playing func(name string) string
+	// TooSmall asks for a larger terminal, in columns and rows.
+	TooSmall func(neededWidth, neededHeight, width, height int) string
+	// DeleteMine activates without keeping the files that are in the way.
+	DeleteMine         string
+	ConfirmReplacement func(name string, paths []string) string
+	Browse             string
+	Attention          func(name string) string
+
+	Working     string
+	Downloading string
+	Cancelled   string
+	HelpText    string
+	Done        string
+	Problem     string
+
+	Activate       string
+	Create         string
+	Open           string
+	Import         string
+	RemoveInstance string
+	Deactivate     string
+	Remove         string
+	Cancel         string
+	Accept         string
+	Save           string
+
+	RestoreOriginals string
+	Activated        func(name string) string
+
+	Active             string
+	Inactive           string
+	SituationLabel     string
+	VersionLabel       string
+	LoaderLabel        string
+	ModsLabel          string
+	ResourcePacksLabel string
+	ShadersLabel       string
+	WorldsLabel        string
+
+	NewInstance  string
+	NameField    string
+	VersionField string
+	LoaderField  string
+
+	Library             func(count int) string
+	FindModpack         string
+	EmptyLibrary        string
+	ConfirmRemoval      func(name string) string
+	ConfirmRemovalInUse func(name string) string
 }
 
 type ErrorMessages struct {
-	UnknownCommand      func(name string) string
-	UnexpectedArgument  func(argument string) string
-	MissingArgument     func(argument string) string
-	UnknownFlag         func(flag string) string
-	InvalidFlagSyntax   func(flag string) string
-	InvalidFlagValue    func(flag, value string) string
-	MissingFlagValue    func(flag string) string
-	MissingFlag         func(flag string) string
-	NewlineInValue      string
-	NotInitialized      string
-	AlreadyInitialized  func(home string) string
-	DirectoryNotFound   func(path string) string
-	InvalidInstanceName string
-	InstanceExists      func(name string) string
-	InstanceNotFound    func(name string) string
-	InstanceActive      func(name string) string
+	NotInstalled      string
+	SystemUnsupported string
+	OccupiedPath      func(path string) string
+	TerminalNotFound  func(command string) string
+	InvalidVersion    func(text string) string
+	InvalidRepository func(text string) string
+	ReleaseNotFound   func(version string) string
+	CorruptRelease    func(file string) string
+	ReleasesFailed    func(cause string) string
+	UpdateFailed      func(cause string) string
+	UnsafeHome        func(path string) string
+	DataInside        func(path string) string
+
+	UnknownCommand          func(name string) string
+	UnexpectedArgument      func(argument string) string
+	MissingArgument         func(argument string) string
+	UnknownFlag             func(flag string) string
+	InvalidFlagSyntax       func(flag string) string
+	InvalidFlagValue        func(flag, value string) string
+	MissingFlagValue        func(flag string) string
+	MissingFlag             func(flag string) string
+	NewlineInValue          string
+	TerminalNeeded          string
+	NotInitialized          string
+	AlreadyInitialized      func(home string) string
+	DirectoryNotFound       func(path string) string
+	InvalidInstanceName     string
+	InvalidMinecraftVersion string
+	InstanceExists          func(name string) string
+	InstanceNotFound        func(name string) string
+	InstanceActive          func(name string) string
+
+	NoMinecraftPath    func(file string) string
+	InvalidManagedPath func(path string) string
+	InvalidMode        string
+	ForeignLink        func(path, target string) string
+	ReplacedLink       func(path string) string
+	UnexpectedFile     func(path string) string
+	BlockedParent      func(path string) string
+	BackupExists       func(path, backup string) string
+	BackupMissing      func(path, backup string) string
+	UnknownOriginal    func(path, original string) string
+	ChangedMeanwhile   func(path string) string
+	Overlap            func(path, other string) string
+	MinecraftChanged   func(recorded, configured string) string
+	InterruptedMove    func(path, aside string) string
+	LinksUnsupported   func(directory, cause string) string
+	StillManaging      string
+	Busy               string
+	PartialReset       string
+	Incomplete         func(cause string) string
+	Inconsistent       string
+
+	InvalidAddonType     string
+	InvalidPlatform      string
+	InvalidLimit         string
+	InvalidAddonPath     string
+	UnknownProvider      func(name string) string
+	ProviderFailed       func(provider, cause string) string
+	ProjectNotFound      func(text string) string
+	NoCompatibleRelease  func(name string) string
+	ShaderPlatformNeeded string
+	PlatformNotAllowed   string
+	UnsupportedAddonType func(name, kind string) string
+	Collision            func(files []string) string
+	CorruptDownload      func(name string) string
+	AddonChanged         func(file string) string
+	AddonNotInstalled    func(text string) string
+	NotRegularFile       func(file string) string
+	AlreadyManaged       func(file string) string
+	AddonModified        func(file string) string
+	InvalidRegistryEntry func(key string) string
+	StillRequired        string
+	AddonOrFile          string
+	Interrupted          string
+	// Crashed follows the technical details that the interface prints.
+	Crashed string
+
+	FileNotFound           func(path string) string
+	NotAnImage             func(path string) string
+	ImageTooLarge          func(path string, side int) string
+	InvalidModpack         func(path string) string
+	InvalidModpackIndex    string
+	UnsafeModpackPath      func(path string) string
+	UnsupportedModpackPath func(path string) string
+	UntrustedAddress       func(address string) string
+	NotAModpack            func(name string) string
+	IncompatibleModpack    func(required, instance, current string) string
+	MigrateNeeded          string
+	ProviderNotAllowed     string
+	MigrationFailed        func(backup string) string
 }
 
 var catalogs = map[Language]Messages{

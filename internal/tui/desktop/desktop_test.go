@@ -17,38 +17,40 @@ func newDesktop() *Desktop {
 	content := func(theme.Palette, image.Point, bool) widget.Block {
 		return widget.Block{Text: "row", Targets: []widget.Target{{ID: "row", Area: image.Rect(0, 0, 3, 1)}}}
 	}
-	desktop := New(
+	desktop := New(false,
 		&Window{ID: "back", Title: "back", Content: content},
 		&Window{ID: "front", Title: "front", Content: content},
 	)
 	desktop.Resize(image.Pt(80, 24))
 	desktop.Place("back", image.Rect(0, 0, 30, 10))
 	desktop.Place("front", image.Rect(20, 5, 50, 15))
+	desktop.Open("back", image.Rectangle{})
+	desktop.Open("front", image.Rectangle{})
 	return desktop
 }
 
 func (d *Desktop) heights() []int {
 	var heights []int
-	for _, layer := range d.Layers(palette) {
-		heights = append(heights, lipgloss.Height(layer.GetContent()))
+	for _, layer := range d.Draw(palette, true) {
+		heights = append(heights, lipgloss.Height(layer.Block.Text))
 	}
 	return heights
 }
 
 func TestClickFocusesTheWindowInFront(t *testing.T) {
 	desktop := newDesktop()
-	desktop.Click(palette, image.Pt(25, 7))
+	desktop.Click(palette, image.Pt(25, 7), false)
 	if got := desktop.Focused(); got != "front" {
 		t.Errorf("the overlap focused %q", got)
 	}
-	desktop.Click(palette, image.Pt(5, 5))
+	desktop.Click(palette, image.Pt(5, 5), false)
 	if got := desktop.Focused(); got != "back" {
 		t.Errorf("the window behind was not focused: %q", got)
 	}
 }
 
 func TestClickReturnsTargetsOfTheContent(t *testing.T) {
-	target, hit := newDesktop().Click(palette, image.Pt(2, 2))
+	target, hit := newDesktop().Click(palette, image.Pt(2, 2), false)
 	if !hit || target.ID != "row" {
 		t.Errorf("got %+v, %v", target, hit)
 	}
@@ -56,23 +58,24 @@ func TestClickReturnsTargetsOfTheContent(t *testing.T) {
 
 func TestClickOutsideDoesNothing(t *testing.T) {
 	desktop := newDesktop()
-	if _, hit := desktop.Click(palette, image.Pt(79, 23)); hit || desktop.Focused() != "front" {
+	if _, hit := desktop.Click(palette, image.Pt(79, 23), false); hit || desktop.Focused() != "front" {
 		t.Error("clicking the background changed something")
 	}
 }
 
 func TestControlsWork(t *testing.T) {
-	const minimize, maximize, closing = 40, 43, 46
-	click := func(d *Desktop, x int) { d.Click(palette, image.Pt(x, 6)) }
+	const minimize, maximize, closing = 37, 40, 43
+	click := func(d *Desktop, x int) { d.Click(palette, image.Pt(x, 6), false) }
 
 	desktop := newDesktop()
 	click(desktop, minimize)
-	if got := desktop.heights()[1]; got != 3 {
-		t.Errorf("minimized height = %d, want 3", got)
+	if len(desktop.heights()) != 1 || !desktop.IsRunning("front") || desktop.Focused() != "back" {
+		t.Error("minimizing did not hide the window and focus the next one")
 	}
-	click(desktop, minimize)
-	if got := desktop.heights()[1]; got != 10 {
-		t.Errorf("height after minimizing twice = %d, want 10", got)
+	desktop.FocusNext()
+	desktop.FocusNext()
+	if desktop.Focused() != "front" || desktop.heights()[1] != 10 {
+		t.Errorf("focused = %q, heights = %v", desktop.Focused(), desktop.heights())
 	}
 	click(desktop, maximize)
 	if got := desktop.heights()[1]; got != 24 {
@@ -81,12 +84,81 @@ func TestControlsWork(t *testing.T) {
 
 	desktop = newDesktop()
 	click(desktop, closing)
-	if len(desktop.heights()) != 1 || desktop.Focused() != "back" {
-		t.Error("closing did not hide the window and focus the next one")
+	if len(desktop.heights()) != 1 || desktop.IsRunning("front") {
+		t.Error("closing did not hide the window")
 	}
-	desktop.Restore()
-	if len(desktop.heights()) != 2 {
-		t.Error("the window was not restored")
+	desktop.Open("front", image.Rectangle{})
+	if len(desktop.heights()) != 2 || desktop.Focused() != "front" {
+		t.Error("the window did not open again")
+	}
+}
+
+func TestDoubleClickOnTheTitleMaximizes(t *testing.T) {
+	desktop := newDesktop()
+	desktop.Click(palette, image.Pt(25, 6), true)
+	if got := desktop.heights()[1]; got != 24 {
+		t.Errorf("height = %d, want 24", got)
+	}
+}
+
+func TestDragging(t *testing.T) {
+	tests := map[string]struct {
+		from, to image.Point
+		want     image.Rectangle
+	}{
+		"title bar":     {image.Pt(25, 6), image.Pt(15, 3), image.Rect(10, 2, 40, 12)},
+		"off screen":    {image.Pt(25, 6), image.Pt(200, 90), image.Rect(50, 14, 80, 24)},
+		"right edge":    {image.Pt(49, 10), image.Pt(59, 20), image.Rect(20, 5, 60, 15)},
+		"bottom corner": {image.Pt(49, 14), image.Pt(59, 19), image.Rect(20, 5, 60, 20)},
+		"left edge":     {image.Pt(20, 10), image.Pt(10, 10), image.Rect(10, 5, 50, 15)},
+		"top edge":      {image.Pt(30, 5), image.Pt(30, 1), image.Rect(20, 1, 50, 15)},
+		"too small":     {image.Pt(49, 14), image.Pt(0, 0), image.Rect(20, 5, 20+smallest.X, 5+smallest.Y)},
+	}
+	for name, test := range tests {
+		t.Run(name, func(t *testing.T) {
+			desktop := newDesktop()
+			desktop.Click(palette, test.from, false)
+			desktop.Drag(test.to)
+			desktop.Drop()
+			desktop.Drag(image.Pt(1, 1))
+			if got := desktop.top().Area; got != test.want {
+				t.Errorf("area = %v, want %v", got, test.want)
+			}
+			desktop.Place("front", image.Rect(0, 0, 40, 10))
+			if got := desktop.top().Area; got != test.want {
+				t.Errorf("a suggested place moved it to %v", got)
+			}
+		})
+	}
+}
+
+func TestKeyboardArrangesWindowsToo(t *testing.T) {
+	desktop := newDesktop()
+	desktop.Move(image.Pt(-5, -1))
+	desktop.ResizeWindow(image.Pt(10, 2))
+	if got, want := desktop.top().Area, image.Rect(15, 4, 55, 16); got != want {
+		t.Errorf("area = %v, want %v", got, want)
+	}
+}
+
+func TestAnimatedWindowsGrowFromTheirOrigin(t *testing.T) {
+	desktop := newDesktop()
+	desktop.animated = true
+	desktop.Close()
+	for desktop.IsMoving() {
+		desktop.Step()
+	}
+	origin := image.Rect(5, 5, 45, 6)
+	desktop.Open("front", origin)
+	if got := desktop.top().motion.Current(); got != origin {
+		t.Errorf("started at %v", got)
+	}
+	for desktop.IsMoving() {
+		desktop.Draw(palette, true)
+		desktop.Step()
+	}
+	if got := desktop.top().motion.Current(); got != desktop.top().Area {
+		t.Errorf("stopped at %v", got)
 	}
 }
 
@@ -114,8 +186,8 @@ func TestPlaceKeepsWindowsInside(t *testing.T) {
 }
 
 func TestFocusedWindowIsMarked(t *testing.T) {
-	layers := newDesktop().Layers(palette)
-	if !strings.Contains(layers[1].GetContent(), "◆") || strings.Contains(layers[0].GetContent(), "◆") {
+	layers := newDesktop().Draw(palette, true)
+	if !strings.Contains(layers[1].Block.Text, "◆") || strings.Contains(layers[0].Block.Text, "◆") {
 		t.Error("only the window in front should be marked")
 	}
 }

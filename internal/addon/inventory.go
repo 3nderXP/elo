@@ -1,0 +1,110 @@
+package addon
+
+import (
+	"errors"
+	"io/fs"
+	"os"
+	"path/filepath"
+
+	"github.com/3nderXP/elo/internal/instance"
+)
+
+type State string
+
+const (
+	Managed  State = "managed"
+	Modified State = "modified"
+	Missing  State = "missing"
+	// External is a file that Elo does not manage.
+	External State = "external"
+)
+
+// Installed is an addon of an instance. An external one has only a name and a file.
+type Installed struct {
+	Record
+	State State
+}
+
+// List returns the managed addons and then the external files.
+func (m Manager) List(name instance.Name) ([]Installed, error) {
+	registered, err := m.registry(name)
+	if err != nil {
+		return nil, err
+	}
+	known := integrityOf(m, name)
+	var list []Installed
+	for _, record := range registered.records {
+		state, err := known.state(record, m.directory(name))
+		if err != nil {
+			return nil, err
+		}
+		list = append(list, Installed{Record: record, State: state})
+	}
+	// Without the saved hashes the next list is only slower.
+	_ = known.save()
+
+	external, err := externalFiles(registered, m.directory(name))
+	return append(list, external...), err
+}
+
+// Present returns the addons that Elo manages and whose files are in place. Unlike List, it
+// does not check their content, so it is fast enough for every instance at once.
+func (m Manager) Present(name instance.Name) (map[Key]bool, error) {
+	registered, err := m.registry(name)
+	if err != nil {
+		return nil, err
+	}
+	present := make(map[Key]bool, len(registered.records))
+	for _, record := range registered.records {
+		present[record.Key] = record.isPresent(m.directory(name))
+	}
+	return present, nil
+}
+
+func (r Record) isPresent(directory string) bool {
+	return r.File.isValid() && exists(r.File.in(directory))
+}
+
+func integrityOf(m Manager, name instance.Name) integrity {
+	return readIntegrity(m.home.AddonCacheDirectory(string(name)))
+}
+
+func (i *integrity) state(record Record, directory string) (State, error) {
+	if !record.File.isValid() {
+		return Missing, nil
+	}
+	path := record.File.in(directory)
+	regular, err := isRegular(path)
+	if err != nil || !regular {
+		return Missing, err
+	}
+	hash, err := i.hash(record.Key, path)
+	if err != nil {
+		return "", err
+	}
+	if hash != record.SHA512 {
+		return Modified, nil
+	}
+	return Managed, nil
+}
+
+func externalFiles(registered registry, directory string) ([]Installed, error) {
+	managed := map[File]bool{}
+	for _, record := range registered.records {
+		managed[record.File] = true
+	}
+	var external []Installed
+	for _, kind := range installable {
+		entries, err := os.ReadDir(filepath.Join(directory, kind.folder()))
+		if err != nil && !errors.Is(err, fs.ErrNotExist) {
+			return nil, err
+		}
+		for _, entry := range entries {
+			file := File{Type: kind, Name: entry.Name()}
+			if entry.Type().IsRegular() && !managed[file] {
+				external = append(external, Installed{Record: Record{Name: file.Name, File: file}, State: External})
+			}
+		}
+	}
+	return external, nil
+}

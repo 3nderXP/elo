@@ -4,15 +4,157 @@ The interface looks like the website: a Minecraft landscape with the windows of 
 small operating system over it.
 
 ```text
+internal/tui           the application: windows, forms, questions, and input
 internal/tui/theme     colors, by purpose
-internal/tui/widget    window, button, list, table, dialog, toast, progress
+internal/tui/widget    window, button, tabs, list, table, cards, grid, options, dialog, form
 internal/tui/scene     the landscape
-internal/tui/desktop   position, focus, and controls of the windows
+internal/tui/desktop   position, size, focus, and controls of the windows
+internal/tui/motion    animation of areas of the screen
 internal/tui/gallery   every widget with sample content, for developers
 ```
 
 See every widget and theme with `go run ./cmd/elo-gallery`. It is not part of the
 installed program.
+
+`elo` without arguments opens the application in a terminal. The first run opens the setup
+guide.
+
+## Frames
+
+`internal/tui/widget/frame.go` draws every frame. Its material tells what a window is for:
+
+- `Banner`, for the menu and the window, follows `assets/branding/banner-frame.png`: thin
+  stone with a dark outline, held by corners of wood. The corners are larger than the stone
+  and carved, with light from above and from the left, which gives depth.
+- `Wood` is a board, for dialogs.
+- `Stone`, for notices, is thin and has no title bar, because a heavy frame hides a short
+  text.
+
+Windows with fewer than 32 rows have thinner stone below, with a lower corner that is still
+whole. Very narrow ones have no corners. Each theme has its own wood.
+
+## Any terminal
+
+- Everything works with the keyboard alone. The focus has a symbol besides its color, for
+  terminals without colors.
+- Below 48×16 the interface asks for a larger terminal, and ignores every key except
+  `ctrl+c`, because the user would not see what they do.
+- The terminal goes back to normal after `ctrl+c`, a signal, a closed connection, or a
+  defect. A defect prints its details and asks the user to report it.
+- Over SSH and inside tmux, colors follow what the terminal announces.
+
+## Experience
+
+The goal is to feel like a native program, and to guide the future GUI.
+
+- **Home** is the title screen: the main menu, alone, and which instance the game is
+  using, with its icon. It is the first item of the menu, and opens the
+  instance in the window, which grows from there while the menu stays behind. It is part of the background and has no window controls.
+- **Instances** is the library: what adds instances is above, the instances are tiles,
+  and the selected one is beside them with what can be done to it. `enter` opens it.
+- **Addons** has a tab for each kind, the search, and the instance that receives them.
+- **Setup guide** is a window with one question at a time. A choice shows at once, such as
+  a theme, but leaving the guide undoes it.
+- **Settings** has everything that applies to all of Elo: appearance, the Minecraft
+  directory with the state of its links, and what Elo is. A choice applies at once. Its last page
+  updates and uninstalls Elo, and a new version also shows in the title of the menu.
+- **The window** is one, and everything opens inside it. The sidebar goes to a section,
+  and has only symbols below 100 columns. The title tells the way, such as
+  `Instances › fabric`. `esc` returns one page, and closes the window at the first one.
+  It has minimize, maximize, and close, moves by the title bar, resizes by any edge, and
+  maximizes with a double click.
+- **Dialogs** open over the window only for what interrupts: a question, a form, progress,
+  or a problem. They have only close. Never open another window for a page.
+- The window grows from the button that opened it and returns to it when closed, so it
+  is clear where it came from. The clouds move slowly, and rest while the terminal does
+  not have the focus or a window hides them. The settings turn every animation off, and
+  `ELO_MOTION=off` does it for one run.
+- The window covers almost the whole screen, and all of it below 100 columns. Pages are
+  divided into areas with titles. The area with the focus has another color and `▸`. A
+  page below 70 columns shows one area at a time.
+- A double click on a row opens it.
+- The search shows what is popular before anything is typed, and loads more results
+  while the user scrolls.
+- The search marks what the chosen instance already has. Installing it again downloads
+  nothing, and the notice says so.
+- Long downloads show their progress and can be cancelled, which changes nothing.
+- The taskbar has the window and the keys that work at that moment.
+- A window shows a list and what the selected item has. Its buttons are only the
+  actions that make sense for that item, such as Activate or Deactivate.
+- Only what is not clear by its name has a tip: the `i` key, the `i` in the title bar, or
+  the `i` in a row. The `i` and its hint in the taskbar appear only while the focus is on
+  something with a tip. Explain a consequence or a term that the name does not tell, such
+  as Activate or Remove unused addons. Never explain an obvious menu, such as Appearance
+  or Search. Forms show the tip of the field below it.
+- A form with a path has a button that opens the file window of the system, where there is
+  one: `zenity` or `kdialog` on Linux, and what comes with macOS and Windows. A path can
+  also be typed, or dropped on the terminal, which writes it with quotes or escapes.
+- Buttons have half a row of their face above and below the label, so it stays centered,
+  and the shadow after it. They are lower only where space is short.
+- Addons and instances have icons, drawn with block characters by `picture`. The list
+  appears at once with default icons, and the real ones replace them as they arrive.
+  Without colors, with the icons off (in the settings or by `ELO_ICONS=off`), or where
+  few would fit, it is a list of names.
+- The icon of an instance is the image that the user chose, then the one of its modpack,
+  and then a block that differs between instances.
+- An icon has the largest size of `iconSizes` that fits: the subject of a window has a
+  large one, and an item of a list a smaller one. Icons MUST be recognizable, so a list
+  shows fewer rows instead of tiny icons.
+- Buttons and actions have a symbol from `symbols.go` before the label. Where the labels
+  do not fit, only the symbols stay. The same action has the same symbol everywhere, and
+  a symbol takes one column, so emojis are not allowed.
+- What is under the mouse is brighter. The wheel scrolls what is under the mouse without
+  changing the selection, and the scroll bar can be dragged.
+- A problem and the button that solves it are in the same place.
+- After an action, a notice tells the result and what to do next.
+
+| Keys | Action |
+| --- | --- |
+| `↑` `↓` `←` `→` `enter` | choose and confirm |
+| `tab` `shift+tab` | next and previous area or field, and the sidebar |
+| `i` | explain what has the focus, when it has a tip |
+| `page up` `page down` | ten rows |
+| `esc` | go back or cancel |
+| `-` `+` `x` | minimize, maximize, close |
+| `shift` + arrows, `ctrl` + arrows | move and resize the window |
+| `n` `o` `a` `delete` | new, open, activate or deactivate, and remove, in the lists |
+| `t` `?` `q` | theme, help, quit |
+
+## Application
+
+- `App.furnish` makes every panel in the current language. When the language changes, it
+  makes them again and the open page stays.
+- `operations.savePreferences` writes in order, so an older choice never replaces a newer
+  one.
+- The program draws only when something changed. Mouse movements over the same target are
+  ignored.
+- Only the files that end with `operations.go` call the core. Each operation is a Bubble
+  Tea command, so it runs outside the main loop, and answers with a message:
+  `asked` waits for the user, `finished` and `failed` tell the result.
+- `work` has the operation that is running. Its `watch` delivers the progress one
+  message at a time. However the program ends, `work.end` cancels the operation, waits
+  for it, and deletes unfinished files. Operations MUST use `work.context`.
+- Only the answer of the last load and of the last search counts, because a slow one
+  may arrive after a newer.
+- During an operation the interface ignores every other key and shows that it is
+  working. Interrupting is safe because the core continues or undoes what
+  was started.
+- `shift+tab` always undoes `tab`.
+- A panel with several areas implements `divided`, and one with a text field implements
+  `typist`, so letters are typed instead of being shortcuts.
+- `pages.go` has the navigation: `trail` is the pages that the user went through.
+- A `panel` is the content of a page. An `overlay` is a question or form that takes
+  all the input. Both answer input with a `response`, and only `App` acts on it.
+- A destructive question starts with the focus on cancel.
+- A form stays open, with what was typed, until its operation succeeds.
+- The lists are read again when the terminal gets the focus, because files change
+  outside of Elo.
+- Animations use the springs of Harmonica in `motion`. There are frames only while
+  something moves, and they follow the clock, so a slow terminal skips frames.
+- A frame must take less than 16 ms. Check with
+  `go test ./internal/tui -run XXX -bench Draw`.
+- Tests press keys and click on the real application over the real core, in
+  temporary directories. They look for text on the screen and for files on disk.
 
 ## Themes
 
@@ -30,8 +172,7 @@ installed program.
   text comes from `internal/i18n`.
 - Focus and selection are also shown with symbols, so `NO_COLOR` hides nothing.
 - Everything that can be clicked can also be done with the keyboard.
-- Windows have a title bar with minimize, maximize, and close on the right, and the
-  controls always work. Dialogs and toasts have only close.
+- Window controls are on the right of the title bar and always work.
 - A widget that reacts to the mouse returns its targets with its text. Containers
   move the targets together with the content.
 - Measure text with `lipgloss.Width`, never `len`.

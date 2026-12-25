@@ -3,12 +3,17 @@
 package cli
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"time"
 
+	"github.com/3nderXP/elo/internal/addon"
+	"github.com/3nderXP/elo/internal/explain"
 	"github.com/3nderXP/elo/internal/i18n"
 	"github.com/3nderXP/elo/internal/instance"
+	"github.com/3nderXP/elo/internal/link"
+	"github.com/3nderXP/elo/internal/modpack"
 	"github.com/3nderXP/elo/internal/storage"
 )
 
@@ -23,7 +28,17 @@ type App struct {
 	Messages i18n.Messages
 	Home     storage.Home
 	Now      func() time.Time
-	Console  Console
+	Files    link.Files
+	// Providers has the public catalogs of addons.
+	Providers addon.Providers
+	// ModpackHost has the files of modpacks.
+	ModpackHost modpack.Host
+	Console     Console
+	Program     Program
+	// OpenInterface runs the interactive interface until the user leaves.
+	OpenInterface func() error
+	// OpenGuide does the same, starting with the questions of the first setup.
+	OpenGuide func() error
 }
 
 // Run executes one command and returns the process exit code.
@@ -33,16 +48,18 @@ func (a App) Run(args []string) int {
 	root.SetOut(a.Console.Stdout)
 	root.SetErr(a.Console.Stderr)
 
-	err := root.Execute()
+	err := root.ExecuteContext(context.Background())
 	if err == nil {
 		return exitOK
 	}
 	if cancelled, ok := errors.AsType[cancelledError](err); ok {
-		fmt.Fprintln(a.Console.Stderr, a.Messages.Prefixes.Warning, cancelled.message)
+		a.warn(cancelled.message)
 		return exitFailure
 	}
 
-	fmt.Fprintln(a.Console.Stderr, a.Messages.Prefixes.Error, describe(err, a.Messages))
+	for _, problem := range explain.Separate(err) {
+		fmt.Fprintln(a.Console.Stderr, a.Messages.Prefixes.Error, describe(problem, a.Messages))
+	}
 
 	if unknown, ok := errors.AsType[unknownCommandError](err); ok {
 		fmt.Fprintln(a.Console.Stderr, a.Messages.Help.SeeCommands(unknown.parent))
@@ -55,8 +72,16 @@ func (a App) library() instance.Library {
 	return instance.NewLibrary(a.Home, a.Now)
 }
 
+func (a App) links() link.Manager {
+	return link.NewManager(a.Home, a.library(), a.Files)
+}
+
 func (a App) inform(text string) {
 	fmt.Fprintln(a.Console.Stdout, a.Messages.Prefixes.Info, text)
+}
+
+func (a App) warn(text string) {
+	fmt.Fprintln(a.Console.Stderr, a.Messages.Prefixes.Warning, text)
 }
 
 // confirm returns nil only when the user, or --yes, accepted the question.

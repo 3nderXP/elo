@@ -4,3 +4,5 @@
 go.mod text eol=lf
 go.sum text eol=lf
 assets/branding/*.asc -whitespace
+# Embedded in the program, where another line ending would break the drawing.
+assets/branding/elo.asc text eol=lf

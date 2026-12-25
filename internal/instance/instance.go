@@ -5,8 +5,14 @@ import "regexp"
 
 const (
 	UnknownVersion MinecraftVersion = "unknown"
+	UnknownLoader  Loader           = "unknown"
 	Vanilla        Loader           = "vanilla"
 )
+
+// CommonLoaders returns the loaders to suggest. An instance accepts any other.
+func CommonLoaders() []Loader {
+	return []Loader{Vanilla, "fabric", "forge", "neoforge", "quilt"}
+}
 
 type (
 	Name             string
@@ -19,6 +25,13 @@ type Instance struct {
 	MinecraftVersion MinecraftVersion
 	Loader           Loader
 	Active           bool
+	// ModpackSource is the key of the modpack in its provider. It is empty when the
+	// instance came from a file or has no modpack.
+	ModpackSource string
+}
+
+func (i Instance) Target() Target {
+	return Target{Version: i.MinecraftVersion, Loader: i.Loader}
 }
 
 // The name becomes a directory, so it must not be able to form another path.

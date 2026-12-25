@@ -2,377 +2,284 @@
 
 set -euo pipefail
 
-unset ELO_APPLICATIONS_DIR ELO_TERMINAL ELO_GUM_FORCE_INSTALL
-unset ELO_GUM_REPOSITORY ELO_GUM_VERSION ELO_REPOSITORY ELO_REF
+unset ELO_TERMINAL ELO_REPOSITORY ELO_REF ELO_INSTALL_DIR ELO_BIN_DIR ELO_INSTALL_DELEGATED
+PROJECT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
+TEMPORARY_ROOT="${TMPDIR:-/tmp}"
+TEST_ROOT="$(mktemp -d "${TEMPORARY_ROOT%/}/elo-install-tests.XXXXXX")"
+TEST_ROOT="$(cd -- "$TEST_ROOT" && pwd -P)"
+trap 'rm -rf -- "$TEST_ROOT"' EXIT
 
-PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
-TEST_ROOT="$(mktemp -d "${TMPDIR:-/tmp}/elo-install-tests.XXXXXX")"
-trap 'rm -rf "$TEST_ROOT"' EXIT
-export HOME="$TEST_ROOT/home"
-mkdir -p "$HOME"
-export XDG_DATA_HOME="$TEST_ROOT/xdg data"
-export ELO_APPLICATIONS_DIR="$XDG_DATA_HOME/applications"
-
-INSTALL_DIR="$TEST_ROOT/install root"
-BIN_DIR="$TEST_ROOT/bin"
-COMMAND="$BIN_DIR/elo"
-SYSTEM_PATH="$PATH"
-FAKE_BIN="$TEST_ROOT/fake-bin"
-FAKE_REMOTE="$TEST_ROOT/remote"
-FAKE_CURL_LOG="$TEST_ROOT/curl.log"
-export FAKE_REMOTE FAKE_CURL_LOG
-export PATH="$BIN_DIR:$FAKE_BIN:$SYSTEM_PATH"
-TERMINAL_LOG="$TEST_ROOT/terminal.log"
-OPEN_LOG="$TEST_ROOT/open.log"
-export TERMINAL_LOG
-export OPEN_LOG
-export TERM_PROGRAM=kitty
-
-mkdir -p "$FAKE_BIN"
-cat >"$FAKE_BIN/gum" <<'EOF'
-#!/usr/bin/env bash
-if [[ "${1:-}" == "choose" ]]; then
-  for option in "$@"; do
-    if [[ "$option" == "Kitty" ]]; then
-      printf 'Kitty\n'
-      exit 0
-    fi
-  done
-fi
-exit 0
-EOF
-chmod +x "$FAKE_BIN/gum"
-cat >"$FAKE_BIN/kitty" <<'EOF'
-#!/usr/bin/env bash
-printf '%s\n' "$@" >"$TERMINAL_LOG"
-EOF
-chmod +x "$FAKE_BIN/kitty"
-cat >"$FAKE_BIN/warp-terminal" <<'EOF'
-#!/usr/bin/env bash
-printf '%s\n' "$@" >"$OPEN_LOG"
-EOF
-cat >"$FAKE_BIN/xdg-open" <<'EOF'
-#!/usr/bin/env bash
-printf '%s\n' "$@" >"$OPEN_LOG"
-EOF
-chmod +x "$FAKE_BIN/warp-terminal" "$FAKE_BIN/xdg-open"
-cat >"$FAKE_BIN/open" <<'EOF'
-#!/usr/bin/env bash
-printf '%s\n' "$@" >"$OPEN_LOG"
-EOF
-chmod +x "$FAKE_BIN/open"
-
-fail() {
-  printf 'not ok - %s\n' "$1" >&2
-  exit 1
+fail() { printf 'not ok - %s\n' "$1" >&2; exit 1; }
+assert_file() { [[ -f "$1" ]] || fail "missing file: $1"; }
+assert_absent() { [[ ! -e "$1" && ! -L "$1" ]] || fail "unexpected path: $1"; }
+assert_line() { grep -Fx -- "$2" "$1" >/dev/null || fail "missing line in $1: $2"; }
+assert_version() {
+  local found
+  found="$("$COMMAND" --version)"
+  [[ "$found" == "Elo $1" ]] || fail "expected Elo $1, found $found"
 }
 
-assert_release_count() {
-  local expected="$1"
-  local count=0 release
+case "$(uname -s)" in Darwin) SYSTEM=darwin ;; *) SYSTEM=linux ;; esac
+case "$(uname -m)" in arm64 | aarch64) MACHINE=arm64 ;; *) MACHINE=amd64 ;; esac
+ARCHIVE="elo_${SYSTEM}_$MACHINE.tar.gz"
+REMOTE="$TEST_ROOT/remote"
+FAKE_BIN="$TEST_ROOT/fake bin"
+export REMOTE
+mkdir -p "$FAKE_BIN" "$REMOTE/scripts"
 
-  for release in "$INSTALL_DIR"/releases/*; do
-    [[ -d "$release" && ! -L "$release" ]] || continue
-    [[ "$(basename "$release")" =~ ^[0-9]{14}-[0-9]+$ ]] || continue
-    count=$((count + 1))
-  done
-  [[ "$count" == "$expected" ]] ||
-    fail "expected $expected retained releases, found $count"
+checksum() {
+  if command -v sha256sum >/dev/null 2>&1; then sha256sum "$1"; else shasum -a 256 "$1"; fi
 }
 
-"$PROJECT_DIR/install.sh" \
-  --source "$PROJECT_DIR" \
-  --install-dir "$INSTALL_DIR" \
-  --bin-dir "$BIN_DIR" >/dev/null
-
-[[ -L "$INSTALL_DIR/current" ]] || fail "current should be a symlink"
-[[ -L "$COMMAND" ]] || fail "the elo command should be a symlink"
-[[ -x "$COMMAND" ]] || fail "the elo command should be executable"
-[[ -f "$INSTALL_DIR/current/assets/branding/elo.asc" ]] ||
-  fail "the installed release should include the terminal logo"
-[[ -f "$INSTALL_DIR/current/assets/branding/shortcut-icon.png" ]] ||
-  fail "the installed release should include the shortcut icon"
-cmp "$PROJECT_DIR/assets/branding/elo.asc" \
-  "$INSTALL_DIR/current/assets/branding/elo.asc" >/dev/null ||
-  fail "the installer should preserve the terminal logo byte for byte"
-grep -F "BIN_DIR=$BIN_DIR" "$INSTALL_DIR/install.conf" >/dev/null ||
-  fail "installer should persist the command directory for updates"
-SHORTCUT="$ELO_APPLICATIONS_DIR/elo.desktop"
-if [[ ! -f "$SHORTCUT" ]]; then
-  printf 'diagnostic: expected shortcut: %s\n' "$SHORTCUT" >&2
-  printf 'diagnostic: install.conf follows\n' >&2
-  sed -n '1,20p' "$INSTALL_DIR/install.conf" >&2 || true
-  fail "installer should create an application shortcut"
-fi
-grep -Fx 'X-Elo-Managed=true' "$SHORTCUT" >/dev/null ||
-  fail "shortcut should be marked as installer-managed"
-grep -F "TERMINAL_COMMAND=$FAKE_BIN/kitty" "$INSTALL_DIR/install.conf" >/dev/null ||
-  fail "installer should persist the detected terminal"
-"$INSTALL_DIR/current/lib/launcher.sh"
-grep -Fx "$INSTALL_DIR/current/elo.sh" "$TERMINAL_LOG" >/dev/null ||
-  fail "shortcut launcher should open Elo in the selected terminal"
-
-awk -F= '$1 !~ /^(SHORTCUT_ENABLED|SHORTCUT_PATH|TERMINAL_ID|TERMINAL_COMMAND|TERMINAL_MODE|WARP_CONFIG_PATH)$/ { print }' \
-  "$INSTALL_DIR/install.conf" >"$INSTALL_DIR/install.conf.legacy"
-mv "$INSTALL_DIR/install.conf.legacy" "$INSTALL_DIR/install.conf"
-rm "$SHORTCUT"
-"$PROJECT_DIR/install.sh" --source "$PROJECT_DIR" \
-  --install-dir "$INSTALL_DIR" --bin-dir "$BIN_DIR" >/dev/null
-[[ -f "$SHORTCUT" ]] || fail "legacy installations should receive shortcut setup"
-grep -F 'SHORTCUT_ENABLED=1' "$INSTALL_DIR/install.conf" >/dev/null ||
-  fail "legacy shortcut migration should persist its result"
-
-output="$("$COMMAND" --help)"
-[[ "$output" == *"Elo — Minecraft instance manager"* ]] ||
-  fail "the installed command did not display help"
-
-ELO_HOME="$TEST_ROOT/data" "$COMMAND" help instances activate >/dev/null
-
-first_release="$(readlink "$INSTALL_DIR/current")"
-"$PROJECT_DIR/install.sh" \
-  --source "$PROJECT_DIR" \
-  --install-dir "$INSTALL_DIR" \
-  --bin-dir "$BIN_DIR" >/dev/null
-second_release="$(readlink "$INSTALL_DIR/current")"
-
-[[ "$first_release" != "$second_release" ]] ||
-  fail "reinstalling should activate a new release"
-"$COMMAND" --help >/dev/null ||
-  fail "the command should remain functional after reinstalling"
-
-"$PROJECT_DIR/install.sh" --source "$PROJECT_DIR" \
-  --install-dir "$INSTALL_DIR" --bin-dir "$BIN_DIR" --no-shortcut >/dev/null
-[[ ! -e "$SHORTCUT" ]] || fail "--no-shortcut should remove the managed shortcut"
-
-"$PROJECT_DIR/install.sh" --source "$PROJECT_DIR" \
-  --install-dir "$INSTALL_DIR" --bin-dir "$BIN_DIR" \
-  --configure-shortcut >/dev/null
-[[ -f "$SHORTCUT" ]] || fail "--configure-shortcut should recreate the shortcut"
-
-"$PROJECT_DIR/install.sh" --source "$PROJECT_DIR" \
-  --install-dir "$INSTALL_DIR" --bin-dir "$BIN_DIR" \
-  --terminal warp-terminal >/dev/null
-WARP_CONFIG="$XDG_DATA_HOME/warp-terminal/launch_configurations/elo-cli.yaml"
-[[ -f "$WARP_CONFIG" ]] || fail "Warp selection should create a launch configuration"
-"$INSTALL_DIR/current/lib/launcher.sh"
-grep -Fx 'warp://launch/Elo%20CLI' "$OPEN_LOG" >/dev/null ||
-  fail "Warp launcher should open Elo's launch configuration URI"
-
-"$PROJECT_DIR/install.sh" --source "$PROJECT_DIR" \
-  --install-dir "$INSTALL_DIR" --bin-dir "$BIN_DIR" --terminal kitty >/dev/null
-[[ -f "$SHORTCUT" ]] || fail "terminal override should recreate the shortcut"
-[[ ! -e "$WARP_CONFIG" ]] || fail "changing terminals should remove Elo's Warp configuration"
-
-MAC_INSTALL_DIR="$TEST_ROOT/mac install root"
-MAC_BIN_DIR="$TEST_ROOT/mac bin"
-MAC_APPLICATIONS_DIR="$TEST_ROOT/mac applications"
-MAC_SHORTCUT="$MAC_APPLICATIONS_DIR/Elo.app"
-cat >"$FAKE_BIN/uname" <<'EOF'
-#!/usr/bin/env bash
-printf 'Darwin\n'
-EOF
-chmod +x "$FAKE_BIN/uname"
-ELO_APPLICATIONS_DIR="$MAC_APPLICATIONS_DIR" "$PROJECT_DIR/install.sh" \
-  --source "$PROJECT_DIR" --install-dir "$MAC_INSTALL_DIR" \
-  --bin-dir "$MAC_BIN_DIR" >/dev/null
-[[ -d "$MAC_SHORTCUT" ]] || fail "macOS installation should create Elo.app"
-[[ -x "$MAC_SHORTCUT/Contents/MacOS/Elo" ]] ||
-  fail "macOS application bundle should contain an executable"
-[[ -f "$MAC_SHORTCUT/Contents/Info.plist" ]] ||
-  fail "macOS application bundle should contain Info.plist"
-grep -Fx 'Managed by the Elo installer.' \
-  "$MAC_SHORTCUT/Contents/Resources/.elo-managed" >/dev/null ||
-  fail "macOS application bundle should be marked as installer-managed"
-grep -F '<string>io.github.3nderxp.elo</string>' \
-  "$MAC_SHORTCUT/Contents/Info.plist" >/dev/null ||
-  fail "macOS application bundle should define Elo's bundle identifier"
-"$MAC_SHORTCUT/Contents/MacOS/Elo"
-sed -n '1p' "$OPEN_LOG" | grep -Fx -- '-a' >/dev/null ||
-  fail "macOS launcher should use open's application option"
-sed -n '2p' "$OPEN_LOG" | grep -Fx 'Terminal' >/dev/null ||
-  fail "macOS launcher should select Apple Terminal"
-sed -n '3p' "$OPEN_LOG" | grep -Fx "$MAC_INSTALL_DIR/current/elo.sh" >/dev/null ||
-  fail "macOS launcher should open Elo's active command"
-ELO_APPLICATIONS_DIR="$MAC_APPLICATIONS_DIR" "$PROJECT_DIR/install.sh" \
-  --source "$PROJECT_DIR" --install-dir "$MAC_INSTALL_DIR" \
-  --bin-dir "$MAC_BIN_DIR" --no-shortcut >/dev/null
-[[ ! -e "$MAC_SHORTCUT" ]] ||
-  fail "--no-shortcut should remove the installer-managed macOS application"
-rm "$FAKE_BIN/uname"
-
-printf 'ok 1 - local installation creates and updates a working command\n'
-
-mkdir -p "$FAKE_REMOTE/v1.2.3" "$FAKE_REMOTE/v2.0.0-rc.1"
-cp "$PROJECT_DIR/install.sh" "$FAKE_REMOTE/v1.2.3/install.sh"
-cp "$PROJECT_DIR/elo.sh" "$FAKE_REMOTE/v1.2.3/elo.sh"
-cp -R "$PROJECT_DIR/lib" "$FAKE_REMOTE/v1.2.3/lib"
-cp -R "$PROJECT_DIR/assets" "$FAKE_REMOTE/v1.2.3/assets"
-cp "$PROJECT_DIR/install.sh" "$FAKE_REMOTE/v2.0.0-rc.1/install.sh"
-cp "$PROJECT_DIR/elo.sh" "$FAKE_REMOTE/v2.0.0-rc.1/elo.sh"
-cp -R "$PROJECT_DIR/lib" "$FAKE_REMOTE/v2.0.0-rc.1/lib"
-cp -R "$PROJECT_DIR/assets" "$FAKE_REMOTE/v2.0.0-rc.1/assets"
+# Publishes a version in the place that the fake curl reads.
+publish() {
+  local version="$1" folder="$REMOTE/$1" program="$TEST_ROOT/build/$1"
+  mkdir -p "$folder" "$program" "$REMOTE/scripts/$version"
+  (cd "$PROJECT_DIR" && go build -ldflags "-X main.version=$version" -o "$program/elo" ./cmd/elo)
+  tar -czf "$folder/$ARCHIVE" -C "$program" elo
+  (cd "$folder" && checksum "$ARCHIVE" >checksums.txt)
+  cp "$PROJECT_DIR/install.sh" "$REMOTE/scripts/$version/install.sh"
+}
 
 cat >"$FAKE_BIN/curl" <<'EOF'
 #!/usr/bin/env bash
 set -euo pipefail
-
-output=""
-write_url=0
-url=""
-while (($# > 0)); do
-  case "$1" in
-    -o)
-      output="$2"
-      shift 2
-      ;;
-    -w)
-      write_url=1
-      shift 2
-      ;;
-    -*)
-      shift
-      ;;
-    *)
-      url="$1"
-      shift
-      ;;
-  esac
-done
-
-printf '%s\n' "$url" >>"$FAKE_CURL_LOG"
-if ((write_url == 1)); then
-  printf 'https://github.com/3nderXP/elo/releases/tag/v1.2.3\n'
-  exit 0
-fi
-
-path="${url#https://raw.githubusercontent.com/3nderXP/elo/}"
-ref="${path%%/*}"
-file="${path#*/}"
-cp "$FAKE_REMOTE/$ref/$file" "$output"
-EOF
-chmod +x "$FAKE_BIN/curl"
-
-mkdir -p "$INSTALL_DIR/releases/user-data"
-stable_release="$(readlink "$INSTALL_DIR/current")"
-"$COMMAND" update --yes >/dev/null 2>&1
-[[ "$(readlink "$INSTALL_DIR/current")" != "$stable_release" ]] ||
-  fail "stable update should activate a new release"
-[[ -d "$INSTALL_DIR/releases/user-data" ]] ||
-  fail "update should preserve unknown release-directory entries"
-grep -F '/releases/latest' "$FAKE_CURL_LOG" >/dev/null ||
-  fail "default update should resolve the latest stable release"
-grep -F '/v1.2.3/install.sh' "$FAKE_CURL_LOG" >/dev/null ||
-  fail "default update should install the resolved stable release"
-assert_release_count 2
-
-printf 'ok 2 - update installs the latest stable release\n'
-
-: >"$FAKE_CURL_LOG"
-"$COMMAND" update --version 2.0.0-rc.1 --yes >/dev/null 2>&1
-grep -F '/v2.0.0-rc.1/install.sh' "$FAKE_CURL_LOG" >/dev/null ||
-  fail "selected pre-release should be installed"
-if grep -F '/releases/latest' "$FAKE_CURL_LOG" >/dev/null; then
-  fail "selected version should not resolve the latest stable release"
-fi
-assert_release_count 2
-
-printf 'ok 3 - update accepts a pre-release and retains two releases\n'
-
-SELF_HOME="$TEST_ROOT/self-data"
-SELF_MINECRAFT="$TEST_ROOT/self-minecraft"
-mkdir -p "$SELF_MINECRAFT/mods"
-printf 'original\n' >"$SELF_MINECRAFT/mods/original.txt"
-ELO_HOME="$SELF_HOME" "$COMMAND" init --minecraft-path "$SELF_MINECRAFT" >/dev/null
-ELO_HOME="$SELF_HOME" "$COMMAND" instances create alpha >/dev/null
-ELO_HOME="$SELF_HOME" "$COMMAND" instances activate alpha --yes >/dev/null
-ELO_HOME="$SELF_HOME" "$COMMAND" uninstall --yes >/dev/null
-[[ ! -e "$COMMAND" && ! -L "$COMMAND" ]] ||
-  fail "self-uninstall should remove the Elo command"
-[[ ! -e "$SHORTCUT" ]] ||
-  fail "self-uninstall should remove the installer-managed shortcut"
-[[ -d "$SELF_HOME/instances/alpha" ]] ||
-  fail "self-uninstall should preserve instance data by default"
-[[ -f "$SELF_MINECRAFT/mods/original.txt" ]] ||
-  fail "self-uninstall should restore original Minecraft directories"
-[[ -x "$FAKE_BIN/gum" ]] ||
-  fail "self-uninstall should preserve externally supplied Gum"
-
-printf 'ok 4 - self-uninstall restores links and preserves data by default\n'
-
-GUM_ROOT="$TEST_ROOT/gum-install"
-GUM_BIN="$GUM_ROOT/bin"
-GUM_FAKE_BIN="$GUM_ROOT/fake-bin"
-GUM_REMOTE="$GUM_ROOT/remote"
-GUM_INSTALL_DIR="$GUM_ROOT/elo"
-mkdir -p "$GUM_BIN" "$GUM_FAKE_BIN" "$GUM_REMOTE"
-gum_os="$(uname -s)"
-case "$(uname -m)" in
-  x86_64 | amd64) gum_arch="x86_64" ;;
-  arm64 | aarch64) gum_arch="arm64" ;;
-  armv7l | armv7) gum_arch="armv7" ;;
-  *) fail "unsupported test architecture" ;;
-esac
-GUM_ASSET="gum_0.17.0_${gum_os}_${gum_arch}.tar.gz"
-GUM_ARCHIVE_DIR="${GUM_ASSET%.tar.gz}"
-mkdir -p "$GUM_REMOTE/archive/$GUM_ARCHIVE_DIR"
-cat >"$GUM_REMOTE/archive/$GUM_ARCHIVE_DIR/gum" <<'EOF'
-#!/usr/bin/env bash
-printf 'gum test fixture\n'
-EOF
-chmod +x "$GUM_REMOTE/archive/$GUM_ARCHIVE_DIR/gum"
-tar -czf "$GUM_REMOTE/$GUM_ASSET" -C "$GUM_REMOTE/archive" "$GUM_ARCHIVE_DIR"
-if command -v sha256sum >/dev/null 2>&1; then
-  gum_hash="$(sha256sum "$GUM_REMOTE/$GUM_ASSET")"
-else
-  gum_hash="$(shasum -a 256 "$GUM_REMOTE/$GUM_ASSET")"
-fi
-printf '%s  %s\n' "${gum_hash%% *}" "$GUM_ASSET" >"$GUM_REMOTE/checksums.txt"
-export GUM_REMOTE
-cat >"$GUM_FAKE_BIN/curl" <<'EOF'
-#!/usr/bin/env bash
-set -euo pipefail
-output=""
-url=""
+output="" format="" address=""
 while (($# > 0)); do
   case "$1" in
     -o) output="$2"; shift 2 ;;
+    -w) format="$2"; shift 2 ;;
     -*) shift ;;
-    *) url="$1"; shift ;;
+    *) address="$1"; shift ;;
   esac
 done
-cp "$GUM_REMOTE/${url##*/}" "$output"
+case "$address" in
+  */releases/latest)
+    printf 'https://github.com/3nderXP/elo/releases/tag/%s\n' "$(cat "$REMOTE/newest")"
+    exit
+    ;;
+  https://github.com/3nderXP/elo/releases/download/*) file="$REMOTE/${address#*/download/}" ;;
+  https://raw.githubusercontent.com/3nderXP/elo/*) file="$REMOTE/scripts/${address#*3nderXP/elo/}" ;;
+  *) exit 6 ;;
+esac
+status=200
+if [[ -f "$file" ]]; then cp "$file" "$output"; else status=404; fi
+[[ -z "$format" ]] || printf '%s\n' "$status"
+[[ "$status" == 200 || -n "$format" ]]
 EOF
-chmod +x "$GUM_FAKE_BIN/curl"
+cat >"$FAKE_BIN/kitty" <<'EOF'
+#!/usr/bin/env bash
+printf '%s\n' "$@" >"$TERMINAL_LOG"
+EOF
+cp "$FAKE_BIN/kitty" "$FAKE_BIN/warp-terminal"
+chmod +x "$FAKE_BIN"/*
+export TERMINAL_LOG="$TEST_ROOT/terminal.log"
+export PATH="$FAKE_BIN:$PATH"
+export ELO_LANG=en
+# Answers must never come from the terminal of whoever runs the tests.
+export TERM_PROGRAM=kitty
+# HOME changes for each test, and Go would download everything again.
+GOPATH="$(go env GOPATH)" GOCACHE="$(go env GOCACHE)" GOMODCACHE="$(go env GOMODCACHE)"
+export GOPATH GOCACHE GOMODCACHE
 
-PATH="$GUM_FAKE_BIN:$SYSTEM_PATH" ELO_GUM_FORCE_INSTALL=1 \
-  "$PROJECT_DIR/install.sh" --source "$PROJECT_DIR" \
-  --install-dir "$GUM_INSTALL_DIR" --bin-dir "$GUM_BIN" >/dev/null
-GUM_PRIVATE="$(awk -F= '$1 == "GUM_PATH" { print $2 }' "$GUM_INSTALL_DIR/install.conf")"
-[[ -f "$GUM_PRIVATE" && ! -L "$GUM_PRIVATE" && -x "$GUM_PRIVATE" ]] ||
-  fail "installer should create a private Gum executable"
-[[ ! -e "$GUM_BIN/gum" && ! -L "$GUM_BIN/gum" ]] ||
-  fail "installer should not expose Gum as a global command"
-[[ "$("$GUM_PRIVATE")" == "gum test fixture" ]] ||
-  fail "installed Gum command should execute the verified artifact"
+publish v9.0.0
+publish v9.1.0
+printf 'v9.0.0\n' >"$REMOTE/newest"
 
-printf 'ok 5 - installer downloads and verifies Gum in user space\n'
+use_new_home() {
+  export HOME="$TEST_ROOT/$1 home"
+  export XDG_DATA_HOME="$HOME/data"
+  export ELO_HOME="$HOME/.elo"
+  export ELO_APPLICATIONS_DIR="$HOME/applications"
+  INSTALL_DIR="$XDG_DATA_HOME/elo"
+  BIN_DIR="$HOME/.local/bin"
+  COMMAND="$BIN_DIR/elo"
+  MINECRAFT="$HOME/.minecraft"
+  SHORTCUT="$ELO_APPLICATIONS_DIR/elo.desktop"
+  LAUNCHER="$INSTALL_DIR/current/elo"
+  [[ "$SYSTEM" != darwin ]] || SHORTCUT="$ELO_APPLICATIONS_DIR/Elo.app"
+  mkdir -p "$MINECRAFT/mods"
+  printf 'original\n' >"$MINECRAFT/mods/original.txt"
+}
 
-mkdir -p "$GUM_ROOT/data"
-mkdir -p "$GUM_ROOT/minecraft"
-ELO_HOME="$GUM_ROOT/data" "$GUM_BIN/elo" init \
-  --minecraft-path "$GUM_ROOT/minecraft" >/dev/null
-ln -s "$GUM_PRIVATE" "$GUM_BIN/gum"
-ELO_HOME="$GUM_ROOT/data" "$GUM_BIN/elo" uninstall --purge --yes >/dev/null
-[[ ! -e "$GUM_BIN/elo" && ! -L "$GUM_BIN/elo" ]] ||
-  fail "self-uninstall should remove the Elo command"
-[[ -f "$GUM_BIN/gum" && ! -L "$GUM_BIN/gum" && -x "$GUM_BIN/gum" ]] ||
-  fail "self-uninstall should preserve a legacy global Gum command"
-[[ "$("$GUM_BIN/gum")" == "gum test fixture" ]] ||
-  fail "preserved legacy Gum should remain functional"
-[[ ! -e "$GUM_INSTALL_DIR" ]] ||
-  fail "self-uninstall should remove the installation root"
-[[ ! -e "$GUM_ROOT/data" ]] ||
-  fail "self-uninstall --purge should remove ELO_HOME"
+install_elo() { "$PROJECT_DIR/install.sh" "$@" </dev/null; }
 
-printf 'ok 6 - purge removes private Gum and preserves legacy global Gum\n'
-printf '1..6\n'
+count_releases() {
+  find "$INSTALL_DIR/releases" -mindepth 1 -maxdepth 1 -name '[0-9]*' | wc -l | tr -d ' '
+}
+
+# The last version in Bash, as its installer leaves it. Its code comes from the tag.
+make_bash_installation() {
+  local release="$INSTALL_DIR/releases/20260101000000-1"
+  mkdir -p "$release" "$BIN_DIR" "$ELO_APPLICATIONS_DIR" "$INSTALL_DIR/tools/gum-0.17.0"
+  git -C "$PROJECT_DIR" archive v0.6.3 elo.sh lib assets | tar -x -C "$release" ||
+    fail "this test needs the tag: git fetch origin tag v0.6.3"
+  printf '#!/usr/bin/env bash\nprintf "gum\\n"\n' >"$INSTALL_DIR/tools/gum-0.17.0/gum"
+  chmod +x "$INSTALL_DIR/tools/gum-0.17.0/gum"
+  ln -s "$release" "$INSTALL_DIR/current"
+  ln -s "$INSTALL_DIR/current/elo.sh" "$COMMAND"
+  cat >"$INSTALL_DIR/install.conf" <<EOF
+REPOSITORY=3nderXP/elo
+BIN_DIR=$BIN_DIR
+GUM_PATH=$INSTALL_DIR/tools/gum-0.17.0/gum
+SHORTCUT_ENABLED=1
+SHORTCUT_PATH=$ELO_APPLICATIONS_DIR/elo.desktop
+TERMINAL_ID=kitty
+TERMINAL_COMMAND=$FAKE_BIN/kitty
+TERMINAL_MODE=direct
+WARP_CONFIG_PATH=
+CURRENT_VERSION=v0.6.3
+EOF
+  printf '[Desktop Entry]\nExec="%s"\nX-Elo-Managed=true\n' \
+    "$INSTALL_DIR/current/lib/launcher.sh" >"$ELO_APPLICATIONS_DIR/elo.desktop"
+}
+
+test_first_installation() {
+  use_new_home first
+  install_elo >/dev/null 2>&1
+  assert_version v9.0.0
+  assert_file "$INSTALL_DIR/current/assets/branding/shortcut-icon.png"
+  assert_line "$INSTALL_DIR/install.conf" "BIN_DIR=$BIN_DIR"
+  assert_line "$INSTALL_DIR/install.conf" "CURRENT_VERSION=v9.0.0"
+  [[ -e "$SHORTCUT" ]] || fail "the shortcut was not created"
+  "$COMMAND" launch
+  # The terminal in use comes first, except on macOS, where TERM_PROGRAM decides too.
+  assert_line "$TERMINAL_LOG" "$LAUNCHER"
+}
+
+# The script comes through a pipe, as in the command of the README.
+test_guide_opens_only_for_who_arrives() {
+  local install='cat "$0" | bash'
+  use_new_home guide
+  python3 "$PROJECT_DIR/tests/in_terminal.py" "Setup guide" bash -c "$install" "$PROJECT_DIR/install.sh" ||
+    fail "the first installation should open the guide"
+  assert_absent "$ELO_HOME/config.conf"
+  if python3 "$PROJECT_DIR/tests/in_terminal.py" "Setup guide" bash -c "$install" "$PROJECT_DIR/install.sh" 2>/dev/null; then
+    fail "another installation should not open the guide"
+  fi
+}
+
+test_shortcut_choices() {
+  install_elo --no-shortcut >/dev/null 2>&1
+  assert_absent "$SHORTCUT"
+  install_elo >/dev/null 2>&1
+  assert_absent "$SHORTCUT"
+  install_elo --terminal warp-terminal >/dev/null 2>&1
+  local warp="$XDG_DATA_HOME/warp-terminal/launch_configurations/elo-cli.yaml"
+  assert_file "$warp"
+  "$COMMAND" launch
+  assert_line "$TERMINAL_LOG" 'warp://launch/Elo%20CLI'
+  install_elo --configure-shortcut --terminal kitty >/dev/null 2>&1
+  assert_absent "$warp"
+  [[ "$(count_releases)" == 2 ]] || fail "old releases should be deleted"
+}
+
+test_bash_version_updates_to_go() {
+  use_new_home upgrade
+  make_bash_installation
+  mkdir -p "$INSTALL_DIR/releases/user-data"
+  ln -s "$INSTALL_DIR/tools/gum-0.17.0/gum" "$BIN_DIR/gum"
+  "$COMMAND" init --minecraft-path "$MINECRAFT" >/dev/null
+  "$COMMAND" instances create alpha >/dev/null
+  printf 'world\n' >"$ELO_HOME/instances/alpha/saves/world.txt"
+  "$COMMAND" instances activate alpha --yes >/dev/null 2>&1
+
+  "$COMMAND" update --yes >/dev/null 2>&1 || fail "the Bash version could not update"
+  assert_version v9.0.0
+  "$COMMAND" status >/dev/null || fail "the links should still be right"
+  assert_file "$MINECRAFT/saves/world.txt"
+  assert_file "$ELO_HOME/backups/original/mods.bak/original.txt"
+  [[ -d "$INSTALL_DIR/releases/user-data" ]] || fail "unknown folders should be kept"
+  [[ -d "$INSTALL_DIR/releases/20260101000000-1" ]] || fail "the previous release should be kept"
+  assert_file "$INSTALL_DIR/tools/gum-0.17.0/gum"
+}
+
+test_gum_leaves_with_the_last_bash_release() {
+  install_elo --ref v9.1.0 >/dev/null 2>&1
+  assert_absent "$INSTALL_DIR/releases/20260101000000-1"
+  assert_absent "$INSTALL_DIR/tools"
+  [[ "$("$BIN_DIR/gum")" == gum ]] || fail "the shared Gum command should still work"
+  install_elo --ref v9.0.0 >/dev/null 2>&1
+}
+
+test_old_shortcuts_still_open() {
+  rm -f "$TERMINAL_LOG"
+  "$INSTALL_DIR/current/lib/launcher.sh"
+  assert_line "$TERMINAL_LOG" "$LAUNCHER"
+  "$INSTALL_DIR/current/elo.sh" --version >/dev/null || fail "current/elo.sh should still work"
+}
+
+test_corrupt_download_changes_nothing() {
+  local before after
+  before="$(readlink "$INSTALL_DIR/current")"
+  cp "$REMOTE/v9.1.0/$ARCHIVE" "$TEST_ROOT/good.tar.gz"
+  printf 'corrupt' >>"$REMOTE/v9.1.0/$ARCHIVE"
+  if install_elo --ref v9.1.0 >/dev/null 2>&1; then fail "a corrupt download was accepted"; fi
+  after="$(readlink "$INSTALL_DIR/current")"
+  [[ "$before" == "$after" ]] || fail "the previous version should stay in use"
+  assert_version v9.0.0
+  mv "$TEST_ROOT/good.tar.gz" "$REMOTE/v9.1.0/$ARCHIVE"
+}
+
+test_foreign_files_are_kept() {
+  use_new_home foreign
+  mkdir -p "$BIN_DIR"
+  printf 'mine\n' >"$COMMAND"
+  if install_elo >/dev/null 2>&1; then fail "a foreign command was replaced"; fi
+  assert_line "$COMMAND" mine
+  assert_absent "$INSTALL_DIR/current"
+}
+
+test_older_version_uses_its_own_script() {
+  use_new_home older
+  mkdir -p "$REMOTE/scripts/v0.6.3"
+  printf 'printf "%%s\\n" "$@" >"$HOME/arguments"\n' >"$REMOTE/scripts/v0.6.3/install.sh"
+  install_elo --ref v0.6.3 --no-shortcut >/dev/null
+  assert_line "$HOME/arguments" v0.6.3
+  assert_line "$HOME/arguments" --no-shortcut
+  if install_elo --ref v0.0.1 >/dev/null 2>&1; then fail "a missing version was accepted"; fi
+}
+
+test_uninstall_keeps_instances() {
+  use_new_home upgrade
+  "$COMMAND" uninstall --yes >/dev/null 2>&1
+  assert_absent "$COMMAND"
+  assert_absent "$SHORTCUT"
+  assert_absent "$INSTALL_DIR/current"
+  [[ -d "$INSTALL_DIR/releases/user-data" ]] || fail "unknown folders should be kept"
+  assert_file "$MINECRAFT/mods/original.txt"
+  assert_file "$ELO_HOME/instances/alpha/saves/world.txt"
+  [[ "$("$BIN_DIR/gum")" == gum ]] || fail "the shared Gum command should still work"
+}
+
+test_purge_deletes_instances() {
+  use_new_home first
+  "$COMMAND" init --minecraft-path "$MINECRAFT" >/dev/null
+  "$COMMAND" instances create alpha >/dev/null
+  "$COMMAND" uninstall --purge --yes >/dev/null
+  assert_absent "$COMMAND"
+  assert_absent "$INSTALL_DIR"
+  assert_absent "$ELO_HOME"
+  assert_file "$MINECRAFT/mods/original.txt"
+}
+
+tests=(
+  test_first_installation
+  test_guide_opens_only_for_who_arrives
+  test_shortcut_choices
+  test_bash_version_updates_to_go
+  test_gum_leaves_with_the_last_bash_release
+  test_old_shortcuts_still_open
+  test_corrupt_download_changes_nothing
+  test_foreign_files_are_kept
+  test_older_version_uses_its_own_script
+  test_uninstall_keeps_instances
+  test_purge_deletes_instances
+)
+number=0
+for name in "${tests[@]}"; do
+  "$name"
+  number=$((number + 1))
+  printf 'ok %d - %s\n' "$number" "$name"
+done
+printf '1..%d\n' "$number"

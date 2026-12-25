@@ -1,0 +1,45 @@
+name: Release files
+
+# A version tag builds the files and leaves them in a draft release. Pull requests that
+# change how it works build everything without publishing.
+on:
+  push:
+    tags: ["v*"]
+  pull_request:
+    paths:
+      - .goreleaser.yaml
+      - .github/workflows/release.yml
+      - scripts/check-release-files.sh
+
+permissions:
+  contents: read
+
+jobs:
+  files:
+    name: Release files
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - name: Build without publishing
+        uses: goreleaser/goreleaser-action@v7
+        with:
+          version: "~> v2"
+          args: release --clean --snapshot
+      - name: Check the files
+        run: ./scripts/check-release-files.sh
+      - name: Build and leave a draft release
+        if: github.event_name == 'push'
+        uses: goreleaser/goreleaser-action@v7
+        with:
+          version: "~> v2"
+          args: release --clean
+        env:
+          GITHUB_TOKEN: ${{ github.token }}

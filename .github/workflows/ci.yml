@@ -39,24 +39,20 @@ jobs:
       - run: go vet ./...
       - run: go test ./...
       - run: go build ./cmd/elo
-      - name: Shared tests already ported
+      - name: Scripts
+        if: runner.os != 'Windows'
+        run: bash -n install.sh tests/*.sh
+      - name: Commands
         if: runner.os != 'Windows'
         env:
           ELO_TEST_EXECUTABLE: ${{ github.workspace }}/elo
-        run: ./tests/test_elo.sh test_version_command test_instance_records
-
-  bash:
-    name: Bash
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v7
-      - name: Syntax
-        run: bash -n install.sh elo.sh lib/*.sh tests/*.sh
-      - name: Tests
         run: |
-          for suite in tests/*.sh; do
-            echo "::group::$suite"
-            "$suite"
-            echo "::endgroup::"
-          done
+          ./tests/test_elo.sh
+          ./tests/test_provider.sh
+          ./tests/test_mrpack.sh
+      - name: Installer
+        if: runner.os != 'Windows'
+        run: |
+          # Its code is what the test updates from.
+          git fetch --depth 1 origin tag v0.6.3
+          ./tests/test_install.sh

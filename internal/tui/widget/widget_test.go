@@ -48,10 +48,10 @@ func TestWindowKeepsItsSize(t *testing.T) {
 func TestWindowControlsAreOnTheRight(t *testing.T) {
 	window := Window{Title: "elo", Size: image.Pt(30, 6)}.Draw(palette, Text(""))
 	bar := strings.Split(plain(window), "\n")[1]
-	if !strings.HasSuffix(bar, " -  +  x  ▐") {
+	if !strings.HasSuffix(bar, " -  +  x  ▀▀▀▀") {
 		t.Errorf("title bar = %q", bar)
 	}
-	for x, want := range map[int]string{3: TitleBar, 20: MinimizeButton, 23: MaximizeButton, 26: CloseButton} {
+	for x, want := range map[int]string{6: TitleBar, 17: MinimizeButton, 20: MaximizeButton, 23: CloseButton} {
 		if target, _ := window.TargetAt(image.Pt(x, 1)); target.ID != want {
 			t.Errorf("target at %d = %q, want %q", x, target.ID, want)
 		}
@@ -76,6 +76,39 @@ func TestTargetsFollowTheirContentIntoTheWindow(t *testing.T) {
 	t.Error("the button was not drawn")
 }
 
+func TestCornersAreNeverCut(t *testing.T) {
+	low := frame{palette: palette, focused: true, width: 40, height: 10}.bottom()
+	corner := frame{palette: palette, focused: true}.corner(lowCarving[0], lowCarving[1])
+	if !strings.HasPrefix(low.Text, corner) || !strings.HasSuffix(low.Text, corner) {
+		t.Error("a frame with one row below does not have whole corners")
+	}
+}
+
+func TestNoticesAndDialogsFillTheirWidth(t *testing.T) {
+	for width := 20; width < 50; width += 7 {
+		notice := Toast{Heading: "Done!", Message: "Your choices were saved."}.Draw(palette, width)
+		requireSize(t, notice, image.Pt(width, lipgloss.Height(notice.Text)))
+		dialog := Dialog{Title: "elo", Message: "Continue?"}.Draw(palette, image.Pt(width, 20))
+		requireSize(t, dialog, image.Pt(width, lipgloss.Height(dialog.Text)))
+	}
+}
+
+func TestNoticesHaveTheSameMarginOnEverySide(t *testing.T) {
+	const width = 30
+	lines := strings.Split(plain(Toast{Heading: "Done!", Message: strings.Repeat("x", 100)}.Draw(palette, width)), "\n")
+	last := len(lines) - 1
+	for _, y := range []int{1, last - 1} {
+		if strings.Trim(lines[y], "▐▌ ") != "" {
+			t.Errorf("row %d is not a margin: %q", y, lines[y])
+		}
+	}
+	text := strings.Trim(lines[3], "▐▌")
+	left := len(text) - len(strings.TrimLeft(text, " "))
+	if right := len(text) - len(strings.TrimRight(text, " ")); left != 2 || right != left {
+		t.Errorf("margins are %d and %d: %q", left, right, text)
+	}
+}
+
 func TestFocusIsVisibleWithoutColors(t *testing.T) {
 	idle := plain(Button{Label: "Play"}.Draw(palette))
 	focused := plain(Button{Label: "Play", Focused: true}.Draw(palette))
@@ -91,7 +124,7 @@ func TestFocusIsVisibleWithoutColors(t *testing.T) {
 }
 
 func TestListScrollsToTheCursor(t *testing.T) {
-	list := List{ID: "list"}
+	list := List{ID: "list", Cursor: &Cursor{}}
 	for i := range 20 {
 		list.Items = append(list.Items, Item{Title: fmt.Sprintf("item %02d", i)})
 	}
@@ -101,7 +134,7 @@ func TestListScrollsToTheCursor(t *testing.T) {
 		want     string
 	}{{0, "item 00"}, {4, "item 04"}, {12, "item 12"}, {99, "item 19"}, {3, "item 03"}, {-5, "item 00"}}
 	for _, test := range tests {
-		list.Cursor.MoveTo(test.position, len(list.Items), size.Y)
+		list.Cursor.MoveTo(test.position, len(list.Items))
 		block := list.Draw(palette, size, true)
 		requireSize(t, block, size)
 		if !strings.Contains(plain(block), "▸ "+test.want) {
@@ -111,8 +144,8 @@ func TestListScrollsToTheCursor(t *testing.T) {
 }
 
 func TestRowTargetsKnowTheirIndex(t *testing.T) {
-	list := List{ID: "list", Items: make([]Item, 20)}
-	list.Cursor.MoveTo(12, 20, 5)
+	list := List{ID: "list", Items: make([]Item, 20), Cursor: &Cursor{}}
+	list.Cursor.MoveTo(12, 20)
 	target, _ := list.Draw(palette, image.Pt(20, 5), true).TargetAt(image.Pt(2, 0))
 	if target.ID != "list" || target.Index != 8 {
 		t.Errorf("got %+v, want row 8 of list", target)
@@ -121,16 +154,16 @@ func TestRowTargetsKnowTheirIndex(t *testing.T) {
 
 func TestEmptyListAndTable(t *testing.T) {
 	var cursor Cursor
-	cursor.MoveBy(1, 0, 5)
+	cursor.MoveBy(1, 0)
 	if cursor.Position() != 0 {
 		t.Errorf("position = %d, want 0", cursor.Position())
 	}
-	List{}.Draw(palette, image.Pt(20, 5), true)
-	Table{Columns: []string{"NAME"}}.Draw(palette, image.Pt(20, 5), true)
+	List{Cursor: &cursor}.Draw(palette, image.Pt(20, 5), true)
+	Table{Columns: []string{"NAME"}, Cursor: &cursor}.Draw(palette, image.Pt(20, 5), true)
 }
 
 func TestTableAlignsColumns(t *testing.T) {
-	table := Table{Columns: []string{"NAME", "VERSÃO"}, Rows: [][]string{{"alpha", "1.21"}, {"instância", "1.20"}}}
+	table := Table{Cursor: &Cursor{}, Columns: []string{"NAME", "VERSÃO"}, Rows: [][]string{{"alpha", "1.21"}, {"instância", "1.20"}}}
 	want := "  NAME       VERSÃO     \n────────────────────────\n▸ alpha      1.21       \n  instância  1.20       "
 	if got := plain(table.Draw(palette, image.Pt(24, 4), true)); got != want {
 		t.Errorf("got:\n%s\nwant:\n%s", got, want)

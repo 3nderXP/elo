@@ -5,3 +5,6 @@ import _ "embed"
 
 //go:embed elo.asc
 var Wordmark string
+
+//go:embed shortcut-icon.png
+var ShortcutIcon []byte

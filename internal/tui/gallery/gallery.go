@@ -3,8 +3,11 @@
 package gallery
 
 import (
+	"fmt"
 	"image"
+	"strconv"
 	"strings"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
@@ -12,6 +15,8 @@ import (
 
 	"github.com/3nderXP/elo/assets/branding"
 	"github.com/3nderXP/elo/internal/tui/desktop"
+	"github.com/3nderXP/elo/internal/tui/motion"
+	"github.com/3nderXP/elo/internal/tui/picture"
 	"github.com/3nderXP/elo/internal/tui/scene"
 	"github.com/3nderXP/elo/internal/tui/theme"
 	"github.com/3nderXP/elo/internal/tui/widget"
@@ -21,13 +26,14 @@ const (
 	menuWindow     = "menu"
 	tableWindow    = "table"
 	controlsWindow = "controls"
+	optionsWindow  = "options"
 
 	menuList      = "menu-list"
 	instanceTable = "instance-table"
 	confirmButton = "confirm"
 	cancelButton  = "cancel"
 
-	hints = " tab window · ↑↓ row · ←→ button · t theme · d dialog · n toast · - min · + max · x close · r restore · q quit"
+	hints = " tab window · ↑↓ row · ←→ button · t theme · d dialog · f form · n toast · - min · + max · x close · r restore · q quit"
 
 	progressTotal = 20
 )
@@ -39,13 +45,16 @@ type Gallery struct {
 	profile colorprofile.Profile
 	desktop *desktop.Desktop
 
-	landscape string
+	landscape *lipgloss.Canvas
 
 	menu     widget.List
 	table    widget.Table
+	tiles    widget.Cursor
+	options  widget.Cursor
 	button   int
 	progress int
 
+	formOpen     bool
 	dialogOpen   bool
 	dialogButton int
 	toastOpen    bool
@@ -60,15 +69,28 @@ func New() *Gallery {
 		progress:  13,
 		toastOpen: true,
 	}
-	g.desktop = desktop.New(
+	g.desktop = desktop.New(true,
 		&desktop.Window{ID: tableWindow, Title: "instances", Content: g.drawTable},
 		&desktop.Window{ID: controlsWindow, Title: "controls", Content: g.drawControls},
+		&desktop.Window{ID: optionsWindow, Title: "tabs, options, and tiles", Content: g.drawOptions},
 		&desktop.Window{ID: menuWindow, Title: "elo", Content: g.drawMenu},
 	)
 	return g
 }
 
-func (g *Gallery) Init() tea.Cmd { return nil }
+func (g *Gallery) openWindows() {
+	for _, window := range []string{optionsWindow, tableWindow, controlsWindow, menuWindow} {
+		g.desktop.Open(window, image.Rectangle{})
+	}
+}
+
+func (g *Gallery) Init() tea.Cmd { return nextFrame() }
+
+type frame struct{}
+
+func nextFrame() tea.Cmd {
+	return tea.Tick(motion.Frame, func(time.Time) tea.Msg { return frame{} })
+}
 
 func (g *Gallery) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 	switch message := message.(type) {
@@ -79,6 +101,13 @@ func (g *Gallery) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 		g.drawLandscape()
 	case tea.KeyPressMsg:
 		return g, g.press(message.String())
+	case frame:
+		g.desktop.Step()
+		return g, nextFrame()
+	case tea.MouseMotionMsg:
+		g.desktop.Drag(image.Pt(message.X, message.Y))
+	case tea.MouseReleaseMsg:
+		g.desktop.Drop()
 	case tea.MouseClickMsg:
 		g.click(image.Pt(message.X, message.Y))
 	case tea.MouseWheelMsg:
@@ -95,13 +124,15 @@ func (g *Gallery) resize(size image.Point) {
 	g.desktop.Place(menuWindow, image.Rect(2, 1, 44, 20))
 	g.desktop.Place(tableWindow, image.Rect(size.X-62, 2, size.X-2, 13))
 	g.desktop.Place(controlsWindow, image.Rect(size.X-62, 14, size.X-14, 24))
+	g.desktop.Place(optionsWindow, image.Rect(2, 21, 60, 46))
+	g.openWindows()
 	g.drawLandscape()
 }
 
 func (g *Gallery) drawLandscape() {
-	g.landscape = ""
+	g.landscape = nil
 	if g.profile >= colorprofile.ANSI256 {
-		g.landscape = scene.Draw(g.themes[g.theme].Scene, g.size)
+		g.landscape = scene.Draw(g.themes[g.theme].Scene, g.size, 0)
 	}
 }
 
@@ -118,9 +149,10 @@ func (g *Gallery) press(key string) tea.Cmd {
 		"-":     g.desktop.Minimize,
 		"+":     g.desktop.Maximize,
 		"x":     g.desktop.Close,
-		"r":     g.desktop.Restore,
+		"r":     g.openWindows,
 		"t":     g.nextTheme,
 		"d":     func() { g.dialogOpen = true },
+		"f":     func() { g.formOpen = !g.formOpen },
 		"n":     func() { g.toastOpen = !g.toastOpen },
 		"up":    func() { g.move(-1) },
 		"down":  func() { g.move(1) },
@@ -155,9 +187,12 @@ func (g *Gallery) advance() {
 func (g *Gallery) move(delta int) {
 	switch g.desktop.Focused() {
 	case menuWindow:
-		g.menu.Cursor.MoveBy(delta, len(g.menu.Items), g.menuHeight())
+		g.menu.Cursor.MoveBy(delta, len(g.menu.Items))
 	case tableWindow:
-		g.table.Cursor.MoveBy(delta, len(g.table.Rows), g.tableHeight())
+		g.table.Cursor.MoveBy(delta, len(g.table.Rows))
+	case optionsWindow:
+		g.options.MoveBy(delta, len(sampleOptions))
+		g.tiles.MoveBy(delta, sampleTiles)
 	}
 }
 
@@ -180,15 +215,15 @@ func (g *Gallery) click(point image.Point) {
 		g.toastOpen = target.ID != widget.CloseButton
 		return
 	}
-	target, hit := g.desktop.Click(g.palette(), point)
+	target, hit := g.desktop.Click(g.palette(), point, false)
 	if !hit {
 		return
 	}
 	switch target.ID {
 	case menuList:
-		g.menu.Cursor.MoveTo(target.Index, len(g.menu.Items), g.menuHeight())
+		g.menu.Cursor.MoveTo(target.Index, len(g.menu.Items))
 	case instanceTable:
-		g.table.Cursor.MoveTo(target.Index, len(g.table.Rows), g.tableHeight())
+		g.table.Cursor.MoveTo(target.Index, len(g.table.Rows))
 	default:
 		g.clickButton(target.ID)
 	}
@@ -224,23 +259,23 @@ func (g *Gallery) draw() string {
 	if g.size.X == 0 || g.size.Y == 0 {
 		return ""
 	}
-	layers := []*lipgloss.Layer{lipgloss.NewLayer(g.landscape)}
-	layers = append(layers, g.desktop.Layers(g.palette())...)
+	screen := g.desktop.Draw(g.palette(), !g.dialogOpen && !g.formOpen)
 	if g.toastOpen {
-		layers = append(layers, layerAt(g.drawToast()))
+		screen = append(screen, placed(g.drawToast()))
+	}
+	if g.formOpen {
+		screen = append(screen, placed(g.drawForm()))
 	}
 	if g.dialogOpen {
-		layers = append(layers, layerAt(g.drawDialog()))
+		screen = append(screen, placed(g.drawDialog()))
 	}
-	layers = append(layers, lipgloss.NewLayer(g.drawHints()).Y(g.size.Y-1))
-	for z, layer := range layers {
-		layer.Z(z)
-	}
-	return lipgloss.NewCanvas(g.size.X, g.size.Y).Compose(lipgloss.NewCompositor(layers...)).Render()
+	hints := widget.Text(g.drawHints())
+	screen = append(screen, placed(hints, areaOf(hints, image.Pt(0, g.size.Y-1))))
+	return widget.Compose(g.size, g.landscape, image.Rectangle{}, screen...)
 }
 
-func layerAt(block widget.Block, area image.Rectangle) *lipgloss.Layer {
-	return lipgloss.NewLayer(block.Text).X(area.Min.X).Y(area.Min.Y)
+func placed(block widget.Block, area image.Rectangle) widget.Placed {
+	return widget.Placed{Block: block, Area: area}
 }
 
 func (g *Gallery) drawHints() string {
@@ -250,7 +285,7 @@ func (g *Gallery) drawHints() string {
 }
 
 func (g *Gallery) drawToast() (widget.Block, image.Rectangle) {
-	toast := widget.Toast{Title: "elo", Heading: "Instance activated!", Message: "cool-mine is ready to play."}.Draw(g.palette(), 34)
+	toast := widget.Toast{Heading: "Instance activated!", Message: "cool-mine is ready to play."}.Draw(g.palette(), 34)
 	return toast, areaOf(toast, g.size.Sub(image.Pt(35, lipgloss.Height(toast.Text)+2)))
 }
 
@@ -260,9 +295,15 @@ func (g *Gallery) drawDialog() (widget.Block, image.Rectangle) {
 		Message: "Permanently remove instance 'cool-mine'?\nIts mods, settings, and worlds are deleted.",
 		Buttons: []widget.Button{{ID: cancelButton, Label: "Cancel"}, {ID: confirmButton, Label: "Remove"}},
 		Focused: g.dialogButton,
-	}.Draw(g.palette(), min(54, g.size.X))
+	}.Draw(g.palette(), image.Pt(min(54, g.size.X), g.size.Y))
 	size := image.Pt(lipgloss.Width(dialog.Text), lipgloss.Height(dialog.Text))
 	return dialog, areaOf(dialog, g.size.Sub(size).Div(2))
+}
+
+func (g *Gallery) drawForm() (widget.Block, image.Rectangle) {
+	form := sampleForm.Draw(g.palette(), image.Pt(min(54, g.size.X), g.size.Y))
+	size := image.Pt(lipgloss.Width(form.Text), lipgloss.Height(form.Text))
+	return form, areaOf(form, g.size.Sub(size).Div(2))
 }
 
 func areaOf(block widget.Block, corner image.Point) image.Rectangle {
@@ -284,7 +325,8 @@ func (g *Gallery) drawMenu(palette theme.Palette, size image.Point, focused bool
 func (g *Gallery) menuHeight() int { return len(g.menu.Items) }
 
 func (g *Gallery) drawTable(palette theme.Palette, size image.Point, focused bool) widget.Block {
-	return g.table.Draw(palette, size, focused)
+	area := widget.Area{Title: "Instances", Size: size, Focused: focused}
+	return area.Draw(palette, g.table.Draw(palette, area.ContentSize(), focused))
 }
 
 func (g *Gallery) tableHeight() int { return 6 }
@@ -293,8 +335,28 @@ func (g *Gallery) drawControls(palette theme.Palette, size image.Point, _ bool) 
 	progress := widget.Progress{Label: "Downloading mods", Done: g.progress, Total: progressTotal}
 	return widget.Stack(
 		widget.Text(""),
-		widget.Buttons(palette, g.button, sampleButtons...),
+		widget.Buttons(palette, widget.Tall, g.button, sampleButtons...),
 		widget.Text(""),
 		progress.Draw(palette, size.X),
+	)
+}
+
+func (g *Gallery) drawOptions(palette theme.Palette, size image.Point, focused bool) widget.Block {
+	const optionsHeight = 6
+	options := widget.Options{Items: sampleOptions, Cursor: &g.options}
+	grid := widget.Grid{Picture: image.Pt(12, 6), Cursor: &g.tiles}
+	for i := range sampleTiles {
+		grid.Items = append(grid.Items, widget.Tile{
+			Title: fmt.Sprintf("Instance %d", i+1), Detail: "1.21.1 · fabric",
+			Picture: func() string {
+				return picture.Draw(picture.ForInstance(strconv.Itoa(i)), grid.Picture, palette.Panel)
+			},
+		})
+	}
+	return widget.Stack(
+		sampleTabs.Draw(palette, size.X, focused),
+		widget.Text(""),
+		options.Draw(palette, image.Pt(size.X, optionsHeight), focused),
+		grid.Draw(palette, image.Pt(size.X, max(0, size.Y-widget.TabsHeight-optionsHeight-1)), focused),
 	)
 }

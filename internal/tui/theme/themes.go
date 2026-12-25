@@ -1,10 +1,29 @@
 package theme
 
-import "charm.land/lipgloss/v2"
+import (
+	"slices"
+	"strings"
+
+	"charm.land/lipgloss/v2"
+)
 
 // All lists the themes in the order they are offered. The first is the default.
 func All() []Theme {
 	return []Theme{Overworld, Nether, End}
+}
+
+// Named ignores letter case, and returns the default for an unknown name.
+func Named(name string) Theme {
+	themes := All()
+	at := slices.IndexFunc(themes, func(offered Theme) bool { return strings.EqualFold(offered.Name, name) })
+	return themes[max(0, at)]
+}
+
+// After returns the theme that follows another, to try all of them.
+func After(name string) Theme {
+	themes, current := All(), Named(name).Name
+	at := slices.IndexFunc(themes, func(offered Theme) bool { return offered.Name == current })
+	return themes[(at+1)%len(themes)]
 }
 
 // People recognize the window controls by color, so every theme shares them.
@@ -26,6 +45,9 @@ var basic = Palette{
 	Stone:     lipgloss.BrightBlack,
 	StoneLit:  lipgloss.White,
 	StoneDark: lipgloss.Black,
+	Wood:      lipgloss.Yellow,
+	WoodLit:   lipgloss.BrightYellow,
+	WoodDark:  lipgloss.Black,
 	Controls: Controls{
 		Minimize: lipgloss.BrightYellow,
 		Maximize: lipgloss.BrightGreen,
@@ -48,6 +70,9 @@ var Overworld = Theme{
 		Stone:     lipgloss.Color("#5E5855"),
 		StoneLit:  lipgloss.Color("#A9A4A1"),
 		StoneDark: lipgloss.Color("#2B2826"),
+		Wood:      lipgloss.Color("#8F6239"),
+		WoodLit:   lipgloss.Color("#C6925C"),
+		WoodDark:  lipgloss.Color("#4A3020"),
 		Controls:  trafficLights,
 	},
 	Scene: Scene{
@@ -73,6 +98,9 @@ var Nether = Theme{
 		Stone:     lipgloss.Color("#5A3A3C"),
 		StoneLit:  lipgloss.Color("#A77672"),
 		StoneDark: lipgloss.Color("#1C0D0E"),
+		Wood:      lipgloss.Color("#7A3A4A"),
+		WoodLit:   lipgloss.Color("#B5606E"),
+		WoodDark:  lipgloss.Color("#3A161F"),
 		Controls:  trafficLights,
 	},
 	Scene: Scene{
@@ -98,6 +126,9 @@ var End = Theme{
 		Stone:     lipgloss.Color("#4C4160"),
 		StoneLit:  lipgloss.Color("#9486AE"),
 		StoneDark: lipgloss.Color("#140F1D"),
+		Wood:      lipgloss.Color("#8C6A94"),
+		WoodLit:   lipgloss.Color("#C3A0C6"),
+		WoodDark:  lipgloss.Color("#43304C"),
 		Controls:  trafficLights,
 	},
 	Scene: Scene{

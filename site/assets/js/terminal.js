@@ -1,520 +1,252 @@
-(function () {
+(() => {
   "use strict";
 
-  var ROOT = "root";
-  var LAUNCH = "elo";
+  const LAUNCH = "elo";
+  const REDUCED = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  var MENUS = {
-    root: ["Instances", "Addons", "System", "Help", "Exit"],
-    Instances: [
-      "Create instance",
-      "Import modpack",
-      "Change instance version",
-      "Activate instance",
-      "Reset managed links",
-      "List instances",
-      "Remove instance",
-      "Back"
-    ],
-    Addons: [
-      "Search addons",
-      "Install addon",
-      "List addons",
-      "Adopt external addon",
-      "Remove addon",
-      "Provider settings",
-      "Back"
-    ],
-    System: ["Status", "Update Elo", "Uninstall Elo", "Back"],
-    Loader: ["fabric", "neoforge", "forge", "quilt", "vanilla"]
-  };
-
-var OUTPUTS = {
-    status: {
-      cmd: "elo status",
-      exit: 1,
-      lines: [
-        "Minecraft: ~/.minecraft",
+  // Transcribed from the program, in each language. See "Accuracy rules" in site/README.md.
+  const TEXT = {
+    en: {
+      home: { items: ["▦ Instances", "◈ Addons", "⚙ Settings", "? Help", "✕ Quit"], hint: "↑↓ choose · enter open · q quit" },
+      instances: { title: "Your instances (2)", items: ["● cool-mine", "vanilla"], hint: "enter open · a activate · n new" },
+      instance: {
+        title: "Instances › cool-mine",
+        items: ["○ Deactivate", "+ Add addons", "↓ Add .mrpack file", "↻ Change version", "◩ Change icon", "≡ Remove unused addons", "✕ Remove instance"],
+        hint: "tab next area · enter confirm · esc back · i explain"
+      },
+      settings: { title: "Settings", items: ["◐ Appearance", "▤ Minecraft", "? About"], hint: "tab next area · enter confirm · esc back" },
+      status: [
+        "Minecraft: /home/steve/.minecraft",
         "Active instance: cool-mine",
         "FOLDER           LINK                 ORIGINAL     STATE",
-        "mods             cool-mine            backed_up    ok",
-        "resourcepacks    cool-mine            backed_up    ok",
-        "shaderpacks      cool-mine            backed_up    missing link",
-        "config           cool-mine            backed_up    divergent link",
-        "saves            cool-mine            backed_up    ok"
+        "mods             cool-mine            absent       ok",
+        "resourcepacks    cool-mine            absent       ok",
+        "shaderpacks      cool-mine            absent       ok",
+        "config           cool-mine            backed_up    ok",
+        "saves            cool-mine            backed_up    ok",
+        "options.txt      cool-mine            backed_up    ok"
       ]
     },
-    install: {
-      cmd: "elo addons install cool-mine sodium --yes",
-      exit: 0,
-      lines: [
-        "info: Addon progress: 0/1 (0%): sodium-fabric-0.8.13+mc1.21.1.jar",
-        "info: Addon progress: 1/1 (100%): sodium-fabric-0.8.13+mc1.21.1.jar",
-        "info: Installed: Sodium (sodium-fabric-0.8.13+mc1.21.1.jar)"
-      ]
-    },
-    collision: {
-      cmd: "elo addons install cool-mine modmenu --yes",
-      exit: 1,
-      lines: [
-        "error: Resolve addon file collisions before installation."
+    "pt-BR": {
+      home: { items: ["▦ Instâncias", "◈ Addons", "⚙ Configurações", "? Ajuda", "✕ Sair"], hint: "↑↓ escolhe · enter abre · q sai" },
+      instances: { title: "Suas instâncias (2)", items: ["● cool-mine", "vanilla"], hint: "enter abre · a ativa · n nova" },
+      instance: {
+        title: "Instâncias › cool-mine",
+        items: ["○ Desativar", "+ Adicionar addons", "↓ Usar arquivo .mrpack", "↻ Mudar versão", "◩ Mudar ícone", "≡ Remover addons sem uso", "✕ Remover instância"],
+        hint: "tab muda de área · enter confirma · esc volta · i explica"
+      },
+      settings: { title: "Configurações", items: ["◐ Aparência", "▤ Minecraft", "? Sobre"], hint: "tab muda de área · enter confirma · esc volta" },
+      status: [
+        "Minecraft: /home/steve/.minecraft",
+        "Instância ativa: cool-mine",
+        "PASTA            LINK                 ORIGINAL     ESTADO",
+        "mods             cool-mine            não existia  ok",
+        "resourcepacks    cool-mine            não existia  ok",
+        "shaderpacks      cool-mine            não existia  ok",
+        "config           cool-mine            guardado     ok",
+        "saves            cool-mine            guardado     ok",
+        "options.txt      cool-mine            guardado     ok"
       ]
     }
   };
 
-  var CHILDREN = {
-    Instances: "Instances",
-    Addons: "Addons",
-    System: "System",
-    "Instances/Create instance": "Loader",
-    "Instances/Back": "pop",
-    "Addons/Back": "pop",
-    "System/Back": "pop"
+  // What enter opens, by the position of the item. The other items only exist in the program.
+  const OPENS = {
+    home: { 0: "instances", 2: "settings" },
+    instances: { 0: "instance" }
   };
+  const QUIT = 4;
 
-  var TOUR = [
+  const COMMANDS = { "elo status": "status" };
+
+  const TOUR = [
     { wait: 700 },
-    { type: LAUNCH, speed: 130 },
-    { wait: 500 },
-    { enter: true, wait: 800 },
-    { down: 2, wait: 240 },
-    { enter: true, wait: 700 },
-    { out: "status", wait: 2200 },
-    { back: true, wait: 600 },
-    { up: 1, wait: 200 },
-    { enter: true, wait: 700 },
-    { down: 1, wait: 220 },
-    { enter: true, wait: 700 },
-    { out: "collision", wait: 1800 },
-    { back: true, wait: 500 },
-    { up: 1, wait: 200 },
-    { enter: true, wait: 700 },
-    { down: 3, wait: 220 },
-    { enter: true, wait: 460 },
-    { esc: true, wait: 700 },
-    { enter: true, wait: 700 },
-    { enter: true, wait: 1400 }
+    { type: LAUNCH, wait: 500 },
+    { press: "Enter", wait: 900 },
+    { press: "Enter", wait: 900 },
+    { press: "Enter", wait: 700 },
+    { press: "ArrowDown", wait: 260 },
+    { press: "ArrowDown", wait: 260 },
+    { press: "ArrowDown", wait: 900 },
+    { press: "Escape", wait: 500 },
+    { press: "Escape", wait: 500 },
+    { press: "ArrowDown", wait: 240 },
+    { press: "ArrowDown", wait: 300 },
+    { press: "Enter", wait: 1000 },
+    { press: "Escape", wait: 500 },
+    { press: "q", wait: 700 },
+    { type: "elo status", wait: 500 },
+    { press: "Enter", wait: 3200 },
+    { press: "Escape", wait: 2500 }
   ];
+  const TYPING_SPEED = 110;
 
-  var REDUCED = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function initTerminal(root) {
+    const find = (name) => root.querySelector(`[data-tui-${name}]`);
+    const [screen, menu, title, command, live, hint, output, replay] =
+      ["screen", "menu", "title", "cmd", "live", "hint", "out", "replay"].map(find);
 
-  function $(sel, root) {
-    return (root || document).querySelector(sel);
-  }
+    let typed = "";
+    let result = null;
+    let windows = [];
+    let timer = 0;
 
-  function initTui(root) {
-    var screen = $("[data-tui-screen]", root);
-    var menu = $("[data-tui-menu]", root);
-    var title = $("[data-tui-title]", root);
-    var cmdOut = $("[data-tui-cmd]", root);
-    var stateOut = $("[data-tui-state]", root);
-    var live = $("[data-tui-live]", root);
-    var replayBtn = $("[data-tui-replay]", root);
-    var outEl = $("[data-tui-out]", root);
-    if (!screen || !menu) return;
+    const text = () => TEXT[document.documentElement.lang] || TEXT.en;
+    const current = () => windows[windows.length - 1];
 
-    var stack = [{ id: ROOT, index: 0 }];
-    var phase = "prompt";
-    var cmd = "";
-    var timers = [];
-    var playing = false;
-    var lastHit = -1;
-    var tourIndex = 0;
-
-    function current() {
-      return stack[stack.length - 1];
+    function draw() {
+      const open = current();
+      command.textContent = typed;
+      menu.hidden = !open;
+      title.hidden = !open || !text()[open.id].title;
+      output.hidden = !result;
+      output.textContent = result ? text()[result].join("\n") : "";
+      hint.textContent = text()[open ? open.id : "home"].hint;
+      hint.style.visibility = open ? "" : "hidden";
+      if (open) drawWindow(open);
     }
 
-    function items() {
-      return MENUS[current().id] || [];
+    function drawWindow({ id, index }) {
+      const { items, title: name } = text()[id];
+      title.textContent = name || "";
+      menu.replaceChildren(...items.map((label, i) => {
+        const item = document.createElement("li");
+        item.id = `tui-o${i}`;
+        item.className = "menu__item";
+        item.classList.toggle("is-selected", i === index);
+        item.setAttribute("role", "option");
+        item.setAttribute("aria-selected", String(i === index));
+        item.textContent = label;
+        return item;
+      }));
+      menu.setAttribute("aria-activedescendant", `tui-o${index}`);
+      live.textContent = items[index];
     }
 
-    function renderPrompt() {
-      if (cmdOut) cmdOut.textContent = cmd;
-      if (menu) menu.hidden = true;
-      if (title) title.hidden = true;
-      if (outEl) outEl.hidden = true;
+    function run() {
+      if (typed.trim() === LAUNCH) windows = [{ id: "home", index: 0 }];
+      result = COMMANDS[typed.trim()] || null;
+      if (result) live.textContent = text()[result].join("\n");
     }
 
-    function renderMenu() {
-      var list = items();
-      var frame = current();
-      var active = frame.index;
-
-      if (cmdOut) cmdOut.textContent = cmd;
-      if (menu) menu.hidden = false;
-      if (outEl) outEl.hidden = true;
-
-      while (menu.children.length > list.length) {
-        menu.removeChild(menu.lastChild);
-      }
-      while (menu.children.length < list.length) {
-        var li = document.createElement("li");
-        li.className = "menu__item";
-        li.setAttribute("role", "option");
-        li.id = "tui-o" + menu.children.length;
-        menu.appendChild(li);
-      }
-
-      list.forEach(function (label, i) {
-        var li = menu.children[i];
-        var on = i === active;
-        li.textContent = label;
-        li.classList.toggle("is-selected", on);
-        li.setAttribute("aria-selected", on ? "true" : "false");
-        if (on && i !== lastHit) {
-          li.classList.remove("is-hit");
-          void li.offsetWidth;
-          li.classList.add("is-hit");
-        }
-      });
-
-      lastHit = active;
-      menu.setAttribute("aria-activedescendant", "tui-o" + active);
-
-      var where = frame.id === ROOT ? "main menu" : frame.id;
-      if (title) {
-        title.hidden = frame.id === ROOT;
-        title.textContent = frame.id;
-      }
-      if (stateOut) {
-        stateOut.textContent = where + " \u00b7 " + (active + 1) + "/" + list.length;
-      }
-      if (live) {
-        live.textContent = where + ": " + list[active];
-      }
+    function leave() {
+      windows = [];
+      result = null;
+      typed = "";
     }
 
-    function showOutput(name) {
-      var out = OUTPUTS[name];
-      if (!out || !outEl) return;
-      phase = "out";
-      if (cmdOut) cmdOut.textContent = out.cmd;
-      if (menu) menu.hidden = true;
-      if (title) title.hidden = true;
-      if (outEl) {
-        outEl.hidden = false;
-        outEl.textContent = out.lines.join("\n");
-      }
-      if (stateOut) {
-        stateOut.textContent = out.cmd + " \u00b7 exit " + out.exit;
-      }
-      if (live) {
-        live.textContent = out.cmd + " \u00b7 exit " + out.exit;
-      }
+    function choose() {
+      const { id, index } = current();
+      const next = OPENS[id] && OPENS[id][index];
+      if (next) windows.push({ id: next, index: 0 });
+      if (id === "home" && index === QUIT) leave();
     }
 
-    function hideOutput() {
-      if (phase !== "out") return;
-      phase = "menu";
-      renderMenu();
+    function select(index) {
+      const open = current();
+      const { length } = text()[open.id].items;
+      open.index = (index + length) % length;
     }
 
-    function renderMenu() {
-      var list = items();
-      var frame = current();
-      var active = frame.index;
+    const inMenu = {
+      Enter: choose,
+      Escape: () => windows.length > 1 && windows.pop(),
+      ArrowUp: () => select(current().index - 1),
+      ArrowDown: () => select(current().index + 1),
+      Home: () => select(0),
+      End: () => select(-1),
+      q: leave
+    };
 
-      if (cmdOut) cmdOut.textContent = cmd;
-      if (menu) menu.hidden = false;
+    const inPrompt = {
+      Enter: run,
+      Escape: leave,
+      Backspace: () => { typed = typed.slice(0, -1); }
+    };
 
-      while (menu.children.length > list.length) {
-        menu.removeChild(menu.lastChild);
-      }
-      while (menu.children.length < list.length) {
-        var li = document.createElement("li");
-        li.className = "menu__item";
-        li.setAttribute("role", "option");
-        li.id = "tui-o" + menu.children.length;
-        menu.appendChild(li);
-      }
-
-      list.forEach(function (label, i) {
-        var li = menu.children[i];
-        var on = i === active;
-        li.textContent = label;
-        li.classList.toggle("is-selected", on);
-        li.setAttribute("aria-selected", on ? "true" : "false");
-        if (on && i !== lastHit) {
-          li.classList.remove("is-hit");
-          void li.offsetWidth;
-          li.classList.add("is-hit");
-        }
-      });
-
-      lastHit = active;
-      menu.setAttribute("aria-activedescendant", "tui-o" + active);
-
-      var where = frame.id === ROOT ? "main menu" : frame.id;
-      if (title) {
-        title.hidden = frame.id === ROOT;
-        title.textContent = frame.id;
-      }
-      if (stateOut) {
-        stateOut.textContent = where + " · " + (active + 1) + "/" + list.length;
-      }
-      if (live) {
-        live.textContent = where + ": " + list[active];
-      }
+    // Returns whether the terminal has a use for the key.
+    function press(key) {
+      const action = (current() ? inMenu : inPrompt)[key];
+      const isText = !current() && key.length === 1;
+      if (!action && !isText) return false;
+      if (result) leave();
+      if (action) action();
+      if (isText) typed += key;
+      draw();
+      return true;
     }
 
-    function paint() {
-      if (phase === "menu") renderMenu();
-      else renderPrompt();
-    }
-
-    function move(delta) {
-      if (phase !== "menu") return;
-      var frame = current();
-      var list = items();
-      frame.index = (frame.index + delta + list.length) % list.length;
-      renderMenu();
-    }
-
-    function jump(where) {
-      if (phase !== "menu") return;
-      var frame = current();
-      frame.index = where === "home" ? 0 : items().length - 1;
-      renderMenu();
-    }
-
-    function pop() {
-      if (phase !== "menu") return;
-      if (stack.length > 1) stack.pop();
-      renderMenu();
-    }
-
-    function openMenu() {
-      stack = [{ id: ROOT, index: 0 }];
-      lastHit = -1;
-      phase = "menu";
-      renderMenu();
-    }
-
-    function closeMenu() {
-      phase = "prompt";
-      cmd = "";
-      lastHit = -1;
-      renderPrompt();
-    }
-
-    function activate() {
-      if (phase === "prompt") {
-        if (cmd.trim() !== LAUNCH) return;
-        openMenu();
-        return;
-      }
-      var frame = current();
-      var label = items()[frame.index];
-      var target = (frame.id === ROOT ? "" : frame.id + "/") + label;
-      var next = CHILDREN[target];
-      if (next === "pop") {
-        pop();
-        return;
-      }
-      if (next) {
-        stack.push({ id: next, index: 0 });
-        renderMenu();
-        return;
-      }
-      if (label === "Exit") closeMenu();
-    }
-
-    function clearTimers() {
-      timers.forEach(clearTimeout);
-      timers = [];
-    }
-
-    function later(fn, ms) {
-      timers.push(setTimeout(fn, ms));
-    }
-
-    function typeCommand(text, speed, done) {
-      cmd = "";
-      renderPrompt();
-      var i = 0;
-      (function step() {
-        if (i >= text.length) {
-          done();
-          return;
-        }
-        cmd += text.charAt(i);
-        renderPrompt();
-        i += 1;
-        later(step, speed);
-      })();
-    }
-
-    function halt() {
-      clearTimers();
-      playing = false;
+    function stop() {
+      clearTimeout(timer);
       root.classList.remove("is-playing");
-      if (stateOut) {
-        stateOut.textContent = phase === "menu" ? stateOut.textContent : stateOut.dataset.idle;
+    }
+
+    function type(letters, done) {
+      if (!letters) {
+        done();
+        return;
       }
+      press(letters[0]);
+      timer = setTimeout(type, TYPING_SPEED, letters.slice(1), done);
+    }
+
+    function follow(step) {
+      if (step === TOUR.length) {
+        play();
+        return;
+      }
+      const { type: letters = "", press: key, wait } = TOUR[step];
+      type(letters, () => {
+        if (key) press(key);
+        timer = setTimeout(follow, wait, step + 1);
+      });
     }
 
     function play() {
-      clearTimers();
-      playing = true;
+      stop();
+      leave();
+      draw();
       root.classList.add("is-playing");
-      stack = [{ id: ROOT, index: 0 }];
-      phase = "prompt";
-      cmd = "";
-      lastHit = -1;
-      renderPrompt();
-
-      tourIndex = 0;
-      (function next() {
-        if (tourIndex >= TOUR.length) {
-          later(restartTour, 2500);
-          return;
-        }
-        var step = TOUR[tourIndex];
-        tourIndex += 1;
-        if (step.type) {
-          typeCommand(step.type, step.speed, function () {
-            later(next, step.wait || 0);
-          });
-          return;
-        }
-        if (step.out) {
-          showOutput(step.out);
-          later(next, step.wait || 0);
-          return;
-        }
-        if (step.back) {
-          hideOutput();
-          later(next, step.wait || 0);
-          return;
-        }
-        if (step.down) {
-          for (var d = 0; d < step.down; d += 1) move(1);
-        }
-        if (step.up) {
-          for (var u = 0; u < step.up; u += 1) move(-1);
-        }
-        if (step.enter) activate();
-        if (step.esc) pop();
-        later(next, step.wait || 0);
-      })();
+      follow(0);
     }
 
-    function restartTour() {
-      if (!playing) return;
-      play();
-    }
-
-    function onKey(event) {
+    screen.addEventListener("keydown", (event) => {
       if (event.metaKey || event.ctrlKey || event.altKey) return;
-      var key = event.key;
-
-      if (key === "Enter") {
-        event.preventDefault();
-        halt();
-        activate();
-      } else if (key === "ArrowDown" || key === "j") {
-        event.preventDefault();
-        halt();
-        move(1);
-      } else if (key === "ArrowUp" || key === "k") {
-        event.preventDefault();
-        halt();
-        move(-1);
-      } else if (key === "Escape") {
-        event.preventDefault();
-        halt();
-        if (phase === "out") {
-          hideOutput();
-        } else {
-          pop();
-        }
-      } else if (key === "Home") {
-        event.preventDefault();
-        halt();
-        jump("home");
-      } else if (key === "End") {
-        event.preventDefault();
-        halt();
-        jump("end");
-      } else if (key === "Backspace") {
-        if (phase !== "prompt") return;
-        event.preventDefault();
-        halt();
-        cmd = cmd.slice(0, -1);
-        renderPrompt();
-      } else if (key.length === 1) {
-        if (phase !== "prompt") return;
-        event.preventDefault();
-        halt();
-        cmd += key;
-        renderPrompt();
-      } else {
-        return;
-      }
-
-      if (stateOut && phase === "prompt") {
-        stateOut.textContent = stateOut.dataset.idle;
-      }
-    }
-
-    screen.addEventListener("keydown", onKey);
-    screen.addEventListener("focus", function () {
-      root.classList.add("is-focused");
+      stop();
+      if (press(event.key)) event.preventDefault();
     });
-    screen.addEventListener("blur", function () {
-      root.classList.remove("is-focused");
+    screen.addEventListener("focus", () => root.classList.add("is-focused"));
+    screen.addEventListener("blur", () => root.classList.remove("is-focused"));
+    menu.addEventListener("click", (event) => {
+      const item = event.target.closest(".menu__item");
+      if (!item) return;
+      stop();
+      select([...menu.children].indexOf(item));
+      press("Enter");
     });
-    menu.addEventListener("click", function (event) {
-      var li = event.target.closest(".menu__item");
-      if (!li || menu.hidden) return;
-      halt();
-      current().index = Array.prototype.indexOf.call(menu.children, li);
-      activate();
+    replay.addEventListener("click", () => {
+      play();
+      screen.focus();
     });
-
-    if (replayBtn) {
-      replayBtn.addEventListener("click", function () {
-        play();
-        screen.focus();
-      });
-    }
-
-    if (stateOut) stateOut.dataset.idle = stateOut.textContent;
-    closeMenu();
+    document.addEventListener("elo:lang", draw);
 
     if (REDUCED) {
-      cmd = LAUNCH;
-      openMenu();
+      typed = LAUNCH;
+      run();
+      draw();
       return;
     }
-
-    if ("IntersectionObserver" in window) {
-      var seen = false;
-      var observer = new IntersectionObserver(
-        function (entries) {
-          if (seen) return;
-          if (!entries[0].isIntersecting) return;
-          seen = true;
-          observer.disconnect();
-          play();
-        },
-        { threshold: 0.6 }
-      );
-      observer.observe(root);
-    } else {
+    draw();
+    const observer = new IntersectionObserver((entries) => {
+      if (!entries[0].isIntersecting) return;
+      observer.disconnect();
       play();
-    }
+    }, { threshold: 0.6 });
+    observer.observe(root);
   }
 
-  function init() {
-    var roots = document.querySelectorAll("[data-tui]");
-    Array.prototype.forEach.call(roots, initTui);
-  }
-
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", init);
-  } else {
-    init();
-  }
+  // Deferred scripts run in order, so the language is already chosen on DOMContentLoaded.
+  document.addEventListener("DOMContentLoaded", () => {
+    document.querySelectorAll("[data-tui]").forEach(initTerminal);
+  });
 })();

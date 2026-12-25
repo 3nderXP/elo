@@ -1,0 +1,38 @@
+# yaml-language-server: $schema=https://goreleaser.com/static/schema.json
+version: 2
+project_name: elo
+
+builds:
+  - main: ./cmd/elo
+    env:
+      - CGO_ENABLED=0
+    goos: [linux, darwin, windows]
+    goarch: [amd64, arm64]
+    flags: [-trimpath]
+    ldflags: ["-s -w -X main.version={{ .Tag }}"]
+    # The same commit always gives the same files.
+    mod_timestamp: "{{ .CommitTimestamp }}"
+
+archives:
+  # The installer builds this name, so it has no version.
+  - name_template: "elo_{{ .Os }}_{{ .Arch }}"
+    formats: [tar.gz]
+    format_overrides:
+      - goos: windows
+        formats: [zip]
+    files: [LICENSE, README.md]
+
+checksum:
+  name_template: checksums.txt
+
+changelog:
+  disable: true
+
+release:
+  # A person writes the notes and publishes. Until then nobody updates to it.
+  draft: true
+  use_existing_draft: true
+  mode: keep-existing
+  prerelease: auto
+  extra_files:
+    - glob: ./install.sh

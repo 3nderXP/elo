@@ -4,8 +4,13 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 )
+
+// LinkedKeyPrefix starts the keys of the state file that tell which instance a
+// path is linked to.
+const LinkedKeyPrefix = "LINKED_"
 
 type NewlineInValueError struct{}
 
@@ -38,6 +43,19 @@ func (d Document) Value(key string) string {
 	return ""
 }
 
+// Values returns every pair. It suits files with many keys, where looking for each one
+// would read the lines again and again.
+func (d Document) Values() map[string]string {
+	values := make(map[string]string, len(d.lines))
+	for _, line := range d.lines {
+		key, value, found := strings.Cut(line, "=")
+		if _, repeated := values[key]; found && !repeated {
+			values[key] = unquote(value)
+		}
+	}
+	return values
+}
+
 func (d *Document) Set(key, value string) error {
 	if strings.Contains(value, "\n") {
 		return NewlineInValueError{}
@@ -56,15 +74,33 @@ func (d *Document) Set(key, value string) error {
 	return nil
 }
 
-// Write replaces the file in one step, so a reader never sees half of it.
-func (d Document) Write(path string) error {
+func (d *Document) Unset(key string) {
+	d.lines = slices.DeleteFunc(d.lines, func(line string) bool {
+		return strings.HasPrefix(line, key+"=")
+	})
+}
+
+func (d Document) Keys() []string {
+	var keys []string
+	for _, line := range d.lines {
+		if key, _, found := strings.Cut(line, "="); found {
+			keys = append(keys, key)
+		}
+	}
+	return keys
+}
+
+func (d Document) Write(path string) error { return WriteFile(path, []byte(d.text())) }
+
+// WriteFile replaces the file in one step, so a reader never sees half of it.
+func WriteFile(path string, content []byte) error {
 	temporary, err := os.CreateTemp(filepath.Dir(path), filepath.Base(path)+".tmp.*")
 	if err != nil {
 		return err
 	}
 	defer os.Remove(temporary.Name())
 
-	_, writeErr := temporary.WriteString(d.text())
+	_, writeErr := temporary.Write(content)
 	if err := errors.Join(writeErr, temporary.Sync(), temporary.Close()); err != nil {
 		return err
 	}

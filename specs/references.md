@@ -29,9 +29,9 @@ major version checks that the links still describe it.
 | Bubble Tea | [README](https://raw.githubusercontent.com/charmbracelet/bubbletea/main/README.md), [examples](https://raw.githubusercontent.com/charmbracelet/bubbletea/main/examples/README.md) | [upgrade guide](https://raw.githubusercontent.com/charmbracelet/bubbletea/main/UPGRADE_GUIDE_V2.md) | [pkg.go.dev](https://pkg.go.dev/charm.land/bubbletea/v2) |
 | Lip Gloss | [README](https://raw.githubusercontent.com/charmbracelet/lipgloss/main/README.md) | [upgrade guide](https://raw.githubusercontent.com/charmbracelet/lipgloss/main/UPGRADE_GUIDE_V2.md) | [pkg.go.dev](https://pkg.go.dev/charm.land/lipgloss/v2) |
 | Bubbles | [README](https://raw.githubusercontent.com/charmbracelet/bubbles/main/README.md) | [upgrade guide](https://raw.githubusercontent.com/charmbracelet/bubbles/main/UPGRADE_GUIDE_V2.md) | [pkg.go.dev](https://pkg.go.dev/charm.land/bubbles/v2) |
+| Harmonica | [README](https://raw.githubusercontent.com/charmbracelet/harmonica/master/README.md) | | [pkg.go.dev](https://pkg.go.dev/github.com/charmbracelet/harmonica) |
 | colorprofile | [README](https://raw.githubusercontent.com/charmbracelet/colorprofile/main/README.md) | | |
 | VHS (screenshots) | [README](https://raw.githubusercontent.com/charmbracelet/vhs/main/README.md) | | |
-| Gum (Bash version) | [README](https://raw.githubusercontent.com/charmbracelet/gum/main/README.md) | | |
 
 Elo uses version 2 of these modules. Most examples on the internet are for version
 1, which has other import paths and another `View`.
@@ -45,6 +45,9 @@ Also: [NO_COLOR](https://no-color.org/).
   [API](https://pkg.go.dev/github.com/spf13/cobra)
 - pflag: [README](https://raw.githubusercontent.com/spf13/pflag/master/README.md)
 - x/term: [API](https://pkg.go.dev/golang.org/x/term)
+- x/sync: [errgroup](https://pkg.go.dev/golang.org/x/sync/errgroup)
+- x/image: [draw](https://pkg.go.dev/golang.org/x/image/draw),
+  [webp](https://pkg.go.dev/golang.org/x/image/webp)
 
 ## Go
 
@@ -57,6 +60,7 @@ Also: [NO_COLOR](https://no-color.org/).
 ## Modrinth
 
 - [API](https://docs.modrinth.com/api/)
+- [Modrinth API](https://docs.modrinth.com/api/), with its limit of requests
 - [`.mrpack` format](https://support.modrinth.com/en/articles/8802351-modrinth-modpack-format-mrpack)
 
 ## Website
@@ -69,6 +73,7 @@ Also: [NO_COLOR](https://no-color.org/).
 
 - GitHub Actions: [checkout](https://raw.githubusercontent.com/actions/checkout/main/README.md),
   [setup-go](https://raw.githubusercontent.com/actions/setup-go/main/README.md)
-- GoReleaser, planned in #46: [index for LLMs](https://goreleaser.com/llms.txt)
+- GoReleaser: [index for LLMs](https://goreleaser.com/llms.txt),
+  [action](https://raw.githubusercontent.com/goreleaser/goreleaser-action/master/README.md)
 - [Conventional Commits](https://raw.githubusercontent.com/conventional-commits/conventionalcommits.org/master/content/v1.0.0/index.md)
 - [Semantic Versioning](https://raw.githubusercontent.com/semver/semver/master/semver.md)

@@ -33,8 +33,8 @@ elo addons install fabric sodium  # Install a compatible addon
 - [Why use Elo?](#why-use-elo)
 - [Requirements](#supported-systems-and-requirements)
 - [Installation](#install-elo)
-- [Guided quick start](#quick-start-guided-interface)
-- [Command-line quick start](#quick-start-direct-commands)
+- [The interface](#quick-start-the-interface)
+- [Commands](#quick-start-direct-commands)
 - [Command reference](#command-reference)
 - [Safety model](#safety-model)
 - [Troubleshooting](#troubleshooting)
@@ -47,41 +47,29 @@ configuration. Elo keeps each setup in its own directory, so a Fabric profile,
 a modpack, and a clean vanilla setup do not need to share the same files.
 
 - Create isolated Minecraft instances without depending on a launcher.
-- Switch mods, resource packs, shaders, and configuration together.
-- Search and install compatible projects from Modrinth.
-- Resolve and install required addon dependencies.
+- Switch mods, resource packs, shaders, configuration, and worlds together.
+- Search and install compatible projects and modpacks from Modrinth.
+- Install the addons that another one needs, and remove them when nothing uses them.
 - Detect modified, missing, and external addon files.
-- Preserve original `.minecraft` directories before managing them.
-- Use an interactive menu or script-friendly commands.
+- Preserve the original `.minecraft` directories before managing them.
+- Use windows with the keyboard or the mouse, or script-friendly commands.
+- English and Brazilian Portuguese.
 - Update or uninstall Elo without `sudo`.
 
 ## Supported systems and requirements
 
-Elo currently supports Linux and macOS. Native Windows is not supported.
+Elo runs on Linux and macOS, on 64-bit Intel, AMD, and ARM processors. Native Windows is
+not supported yet.
 
-You need:
-
-- an existing Minecraft directory;
-- Bash;
-- `curl` for installation, updates, and downloads;
-- `jq` for Modrinth and addon-management commands;
-- `tar` and either `sha256sum` or `shasum` when the installer needs to download
-  Gum.
+You need an existing Minecraft directory. Elo is a single program and needs nothing
+else. The installer uses `curl`, `tar`, `awk`, and `sha256sum` or `shasum`, which these
+systems usually have.
 
 Elo does not install Minecraft, Java, mod loaders, or launcher profiles. Create
 the Minecraft version and loader you intend to use before installing addons for
 that instance.
 
-Common Minecraft locations are:
-
-```text
-Linux:  ~/.minecraft
-macOS:  ~/Library/Application Support/minecraft
-```
-
 ## Install Elo
-
-Run the official installer:
 
 ```bash
 curl -fsSL https://github.com/3nderXP/elo/releases/latest/download/install.sh | bash
@@ -89,365 +77,174 @@ curl -fsSL https://github.com/3nderXP/elo/releases/latest/download/install.sh | 
 
 The installer:
 
-- installs releases under `~/.local/share/elo`;
-- creates the `elo` command under `~/.local/bin`;
-- provisions a private copy of Gum for the interactive interface;
-- uses Gum to choose a detected terminal and creates a Linux or macOS application shortcut;
-- validates downloaded scripts and the Gum archive;
-- never uses `sudo` or changes the system package manager;
-- does not touch `.minecraft` or create runtime data.
+- downloads Elo for your system and refuses a file that does not match its checksum;
+- installs it under `~/.local/share/elo`, with the `elo` command in `~/.local/bin`;
+- creates a shortcut in the menu of the system, which opens the terminal in use;
+- opens the setup guide the first time;
+- never uses `sudo`, and does not touch `.minecraft`.
 
-On the first interactive Linux or macOS installation, choose one of the detected
-terminals, provide another terminal executable, or skip the shortcut. The
-choice affects only the application-menu shortcut; `elo` remains usable from
-every terminal. For unattended installation, use `--terminal <command>` or
-`--no-shortcut`. Interactive reinstalls and updates show the terminal choice
-again; unattended runs preserve the existing choice. Use
-`--configure-shortcut` to request setup explicitly.
+Use `--terminal <command>` to choose the terminal of the shortcut, or `--no-shortcut`:
 
-On Linux, the shortcut is installed in the desktop application directory. On
-macOS, Elo creates `~/Applications/Elo.app` and uses Apple Terminal by default.
+```bash
+curl -fsSL https://github.com/3nderXP/elo/releases/latest/download/install.sh | bash -s -- --no-shortcut
+```
 
 If the installer warns that `~/.local/bin` is not in `PATH`, add this line to
-your shell configuration (`~/.bashrc`, `~/.zshrc`, or equivalent):
+your shell configuration (`~/.bashrc`, `~/.zshrc`, or equivalent) and open a new terminal:
 
 ```bash
 export PATH="$HOME/.local/bin:$PATH"
 ```
 
-Open a new terminal or reload the file, for example:
+### Coming from v0.6 or earlier
 
-```bash
-source ~/.bashrc
-```
+Run `elo update`. Your instances, the active one, and your settings stay as they are. Elo no
+longer needs `jq`, `unzip`, or Gum, and removes its private copy of Gum in a later update.
+`elo update --version v0.6.3` goes back to the previous version.
 
-Confirm the installation:
-
-```bash
-elo --help
-```
-
-## Quick start: guided interface
-
-This is the easiest path if you are not familiar with terminal applications.
-
-### 1. Initialize Elo
-
-Tell Elo where Minecraft stores its files:
-
-```bash
-elo init --minecraft-path "$HOME/.minecraft"
-```
-
-On macOS, the usual command is:
-
-```bash
-elo init --minecraft-path "$HOME/Library/Application Support/minecraft"
-```
-
-Initialization only saves the path. It does not move or delete Minecraft
-files.
-
-### 2. Open the interface
+## Quick start: the interface
 
 ```bash
 elo
 ```
 
-Use the arrow keys to move, Enter to select, and the interface prompts to
-confirm changes. The header shows the installed version (or `development`
-outside an installed release) in a small badge and checks GitHub for a newer
-stable release, flagging one when available.
+The first time, if the installer did not do it already, a guide asks for the language, the theme, the terminal of the shortcut, and
+where your Minecraft is. Every question has a suggestion, so you can press Enter until the
+end. Nothing is saved before the last step.
 
-### 3. Create an instance
+1. Open **Instances** and choose **New instance**, with a name, the Minecraft version, and
+   the loader. Or choose **Find a modpack** to start from one of Modrinth, or
+   **Import file** for a `.mrpack` of yours.
+2. Press Enter on the instance and choose **Add addons**. The search shows only what works
+   in it, and the list of what will be installed appears before anything is downloaded.
+3. Choose **Activate**. Your own files are kept, and come back when you deactivate it.
+4. Open Minecraft in your usual launcher, with the same version and loader.
 
-Choose **Instances**, then **Create instance**, and provide:
+| Keys | Action |
+| --- | --- |
+| arrows and Enter | choose and confirm |
+| Tab and Shift+Tab | next and previous area |
+| `i` | explain what is selected, when the title bar has an `i` |
+| `?` | help |
+| Esc | close or cancel |
 
-- a short name, such as `fabric-1_21`;
-- the Minecraft version, such as `1.21.1`;
-- the loader, such as `fabric`, `neoforge`, `forge`, `quilt`, or `vanilla`.
-
-### 4. Activate it
-
-Choose **Instances**, then **Activate instance**, and select the
-instance. Keep the recommended backup mode unless you deliberately want to
-delete existing managed directories. On first activation, Elo backs up those
-directories and connects `.minecraft` to the selected instance.
-
-To create the instance from a local Modrinth modpack instead, choose
-**Import modpack**, select the `.mrpack`, and provide an instance name.
-
-### 5. Search and install addons
-
-Choose **Addons**, then **Search addons**. Enter a query such as `sodium` and
-optionally select its type, compatibility instance, provider, and result limit.
-Search results and other guided lists show 10 items per page with
-**First**/**Previous**/**Next**/**Last** navigation. Search retrieves provider
-pages on demand, so the chosen page size does not limit the total matching
-results. Native Gum tables give instance, addon, provider, and search lists one
-consistent layout. Gum keeps the last navigation action selected between page
-renders.
-Direct commands continue to print complete lists without interactive
-pagination.
-The interface shows a loading animation while it prepares a new list. Addon
-validation is lazy: the current page is checked first, the next page loads in
-the background, and visited pages remain cached for instant navigation.
-Starting another list refreshes the temporary cache.
-
-When adopting an external addon or removing one by its exact path, choose its
-category and select the file in Gum's directory browser. The browser starts in
-the corresponding instance addon directory, while Elo's existing safety checks
-still validate the final selection.
-
-Integrity results also persist by instance. Unchanged files reuse their cached
-status, while new, missing, or metadata-changed files are validated directly.
-Removal commands always recalculate the current hash before deleting a managed
-addon.
-
-To install a result, choose **Addons**, then **Install addon**, select the
-instance, then choose a provider project or local `.mrpack` file. Provider
-modpacks are downloaded through the Modrinth API. You may preview the plan with
-dry-run mode or continue with installation and confirmation. Elo recommends an
-empty instance when installing a modpack and warns when the selected instance
-already contains files.
-The local file picker starts at your home directory and supports normal folder
-navigation.
-
-The guided interface also exposes addon listing, external-file adoption, both
-removal forms, provider settings, instance reset and removal, status, updates,
-self-uninstallation, and command-specific help.
+Everything also works with the mouse: windows move, resize, minimize, and maximize.
+**Settings** has the theme, the language, the Minecraft directory, updates, and the guide.
 
 ## Quick start: direct commands
-
-The same workflow can be completed without the menu:
 
 ```bash
 elo init --minecraft-path "$HOME/.minecraft"
 
-elo instances create fabric-1_21 \
-  --version 1.21.1 \
-  --loader fabric
-
-elo instances import potato-edition "./Potato Edition.mrpack"
-
-elo instances activate fabric-1_21
+elo instances create fabric-1_21 --version 1.21.1 --loader fabric
 elo addons search sodium --instance fabric-1_21
 elo addons install fabric-1_21 sodium
-elo addons install fabric-1_21 fabulously-optimized
-elo addons install fabric-1_21 "./Potato Edition.mrpack"
-elo addons list fabric-1_21
+elo instances activate fabric-1_21
 elo status
 ```
 
-State-changing commands ask for confirmation. Add `--yes` only in deliberate
-automation:
-
-```bash
-elo instances activate fabric-1_21 --yes
-```
+On macOS, the directory is usually `~/Library/Application Support/minecraft`.
 
 ## How instances work
 
-Runtime data is stored under `~/.elo`:
+Every instance is a directory with its own files:
 
 ```text
-~/.elo/
-├── config.conf
-├── state.conf
-├── backups/original/
-└── instances/
-    └── fabric-1_21/
-        ├── instance.conf
-        ├── addons.conf
-        ├── mods/
-        ├── resourcepacks/
-        ├── shaderpacks/
-        └── config/
+~/.elo/instances/fabric-1_21/
+├── mods/
+├── resourcepacks/
+├── shaderpacks/
+├── config/
+├── saves/
+├── options.txt
+└── servers.dat
 ```
 
-When an instance is active, Elo uses symbolic links to expose its folders
-inside `.minecraft`. The default activation mode backs up real directories
-before replacing them with Elo-owned links.
+Settings, keys, and the server list belong to each instance: a new one starts with a copy
+of the ones in use.
 
-Switching instances changes those links. Resetting removes Elo-owned links and
-restores the original directories.
+When an instance is active, Elo uses symbolic links to show these files inside
+`.minecraft`. By default, what was there is backed up first. Switching instances changes the
+links, and deactivating removes them and restores the originals.
 
 ## Command reference
+
+`elo help <command>` explains each one, with every option.
 
 ### Global commands
 
 | Command | Purpose |
 | --- | --- |
-| `elo` | Open the interactive interface |
-| `elo init --minecraft-path <path>` | Configure the Minecraft directory |
+| `elo` | Open the interface |
+| `elo init [--minecraft-path <path>]` | Choose the Minecraft directory, or open the guide |
 | `elo status` | Diagnose links, backups, and the active instance |
-| `elo update` | Install the latest stable Elo release |
-| `elo uninstall` | Remove Elo while preserving instance data |
-| `elo version` (`--version`, `-v`) | Print the installed Elo version |
-| `elo help [command] [subcommand]` | Show detailed help |
+| `elo update` | Install the newest stable version |
+| `elo uninstall` | Remove Elo and keep the instances |
+| `elo version` (`--version`, `-v`) | Print the installed version |
 
 ### Instance commands
 
 | Command | Purpose |
 | --- | --- |
 | `elo instances create <name>` | Create an instance |
-| `elo instances import <name> <file.mrpack>` | Install a local Modrinth modpack |
-| `elo instances version <name> <version>` | Change version and analyze/migrate addons |
-| `elo instances activate <name>` | Activate or switch to an instance |
-| `elo instances list` | List instances, versions, loaders, and active state |
-| `elo instances reset` | Stop management and restore original directories |
-| `elo instances remove <name>` | Permanently remove an instance |
+| `elo instances import <name> <file.mrpack\|id-or-slug>` | Create an instance from a modpack |
+| `elo instances version <name> <version>` | Change the Minecraft version, and migrate the addons with `--migrate` |
+| `elo instances activate <name>` | Activate an instance or switch to it |
+| `elo instances list` | List instances, versions, loaders, and the active one |
+| `elo instances icon <name> <image>` | Choose the icon of an instance |
+| `elo instances reset` | Deactivate and restore the original folders |
+| `elo instances remove <name>` | Delete an instance |
 
-Create with explicit metadata:
-
-```bash
-elo instances create neoforge-1_21 \
-  --version 1.21.1 \
-  --loader neoforge
-```
-
-Preview or perform a version migration:
-
-```bash
-elo instances version amazing-vanilla 26.1.2 --dry-run
-elo instances version amazing-vanilla 26.1.2 --migrate
-```
-
-Elo classifies compatible, updateable, unavailable, modified, colliding, and
-external addons before confirmation. Migrated files are downloaded and
-verified first; replaced files and metadata remain in a timestamped recovery
-backup under the instance's `.elo-migrations` directory.
-
-Activation uses safe backup mode by default:
-
-```bash
-elo instances activate neoforge-1_21
-```
-
-`--mode replace` permanently removes real destination directories instead of
-backing them up. Use it only when that data is intentionally disposable.
-
-An active instance cannot be removed unless its links are reset first:
-
-```bash
-elo instances remove neoforge-1_21 --reset
-```
+`activate --mode replace` permanently deletes the folders that are in the way, instead of
+keeping them. Use it only when that data does not matter.
 
 ### Addon commands
 
 | Command | Purpose |
 | --- | --- |
-| `elo addons search <query>` | Search provider projects |
-| `elo addons install <instance> <id-or-slug|file.mrpack>` | Install an addon or Modrinth modpack |
+| `elo addons search <query>` | Search projects |
+| `elo addons install <instance> <id-or-slug\|file.mrpack>` | Install an addon or a modpack |
 | `elo addons list <instance>` | Report managed, modified, missing, and external files |
-| `elo addons adopt <instance> <path>` | Register an existing external file |
-| `elo addons remove <instance> <id-or-slug>` | Remove a managed addon |
-| `elo addons provider` | Show or configure the preferred provider |
+| `elo addons adopt <instance> <path>` | Let Elo take care of a file that you added |
+| `elo addons remove <instance> <id-or-slug>` | Remove an addon |
+| `elo addons provider` | Show or choose the preferred provider |
 
-Search by addon type:
+`install --dry-run` and `instances version --dry-run` show the plan and change nothing.
+Shaders need `--platform iris` or `--platform optifine`, because that is not the mod loader.
 
-```bash
-elo addons search complementary \
-  --type shader \
-  --instance fabric-1_21
-```
+Elo never overwrites an addon with different content. A file with the same name and the
+exact content is reused, and anything else stops the installation.
 
-Supported search types are `mod`, `resourcepack`, and `shader`. Modrinth is the
-default and currently the only provider. Instance loaders such as Fabric and
-NeoForge filter mods only; shader and resource-pack searches still use the
-instance's Minecraft version without inheriting its mod loader.
+### For scripts
 
-Preview installation without changing files:
-
-```bash
-elo addons install fabric-1_21 sodium --dry-run
-```
-
-Shader installation requires an explicit platform choice:
-
-```bash
-elo addons install fabric-1_21 psx-core --platform iris --dry-run
-```
-
-The interactive interface asks for Iris or OptiFine after detecting a shader.
-This choice is per installation because the instance mod loader and the shader
-platform describe different compatibility layers.
-
-Elo never overwrites an existing addon with different or unverifiable content.
-If an unregistered file has the exact expected filename and SHA-512 hash, Elo
-reuses and registers it. Otherwise, installation stops with a collision.
-
-Register a manually downloaded file:
-
-```bash
-elo addons adopt fabric-1_21 mods/example.jar
-```
-
-The path must point directly inside `mods`, `resourcepacks`, or `shaderpacks`.
-
-Remove an addon and offer removal of dependencies that no remaining managed
-addon requires:
-
-```bash
-elo addons remove fabric-1_21 sodium --remove-orphans
-```
-
-Review orphan proposals carefully. Elo cannot infer optional dependencies or
-whether an external addon uses the same dependency.
+Commands that change something ask first, and `--yes` answers for you. Set `ELO_LANG=en` to
+always read the output in English. `ELO_HOME` uses another directory for the data of Elo.
 
 ## Safety model
 
 Elo treats Minecraft data as user-owned data:
 
-- Original directories are backed up at most once and are never overwritten.
-- External or divergent symbolic links are not removed.
-- Addon files are verified before reuse or identifier-based removal.
-- Modified files require an explicit `--file` path for removal.
-- Destructive actions require confirmation unless `--yes` is supplied.
-- Reset failures preserve recovery state instead of discarding it.
+- Original folders are backed up at most once, and a backup is never overwritten.
+- Links that Elo did not create are not removed.
+- Downloads are checked before they are used.
+- A modified addon is removed only by its exact path, with `--file`.
+- An addon that others need is removed only after another question, or with `--force`.
+- A failed deactivation keeps what is needed to recover.
 - Tests use temporary directories and never access real Minecraft data.
 
-Before changing links, close Minecraft and any launcher process that may be
-writing to the managed folders.
+Close Minecraft before switching instances.
 
-## Update Elo
-
-Install the latest stable release:
+## Update and uninstall
 
 ```bash
-elo update
+elo update                     # newest stable version
+elo update --version v0.6.3    # an exact version
+elo uninstall                  # restore Minecraft, remove Elo, and keep ~/.elo
+elo uninstall --purge          # delete the instances and their worlds too
 ```
 
-Install an exact version, including a pre-release:
-
-```bash
-elo update --version v0.4.0
-```
-
-After a successful update, Elo retains the active and immediately previous
-releases for recovery and removes older installer-managed releases. Updating
-from System > Update Elo in the interactive interface restarts Elo in place
-afterward, so the new release is active immediately without reopening the
-interface manually.
-
-## Uninstall Elo
-
-Restore original Minecraft directories and remove the application while
-preserving instances and downloaded content under `~/.elo`:
-
-```bash
-elo uninstall
-```
-
-Permanently remove Elo and initialized data:
-
-```bash
-elo uninstall --purge
-```
-
-`--purge` refuses unsafe paths such as `/` and `$HOME`. Gum is private to the
-Elo installation, so uninstalling Elo does not remove a system Gum installation
-or affect other applications.
+The interface tells when there is a new version, and updates and uninstalls in
+**Settings > About**. The previous version stays on the disk for recovery.
 
 ## Troubleshooting
 
@@ -459,116 +256,50 @@ Ensure `~/.local/bin` is in `PATH`:
 export PATH="$HOME/.local/bin:$PATH"
 ```
 
-### `jq is required`
+### An addon has a collision
 
-Install `jq` with your operating system's package manager. Instance switching
-does not require `jq`; Modrinth and addon-registry operations do.
+There is a file with the same name and different content. Look at it with
+`elo addons list <instance>`, and move or remove it before trying again.
 
-### An addon reports `collision`
+### Links or backups look wrong
 
-Elo found a file with the expected name but different or unverifiable content.
-Inspect it with:
+`elo status` tells what is missing, broken, or not from Elo. Read it before running
+`elo instances reset`.
 
-```bash
-elo addons list <instance>
-```
+### The interface looks wrong in my terminal
 
-Move, rename, or explicitly remove the conflicting file before trying again.
-Elo will not overwrite it automatically.
-
-### Links or backups look incorrect
-
-Run:
-
-```bash
-elo status
-```
-
-The command reports missing, broken, divergent, or externally managed links.
-Use `elo instances reset` only after reviewing the diagnosis.
-
-### Test a local checkout without publishing it
-
-From the repository root:
-
-```bash
-./install.sh --source .
-```
-
-For an isolated installation:
-
-```bash
-TEST_DIR="$(mktemp -d)"
-
-./install.sh \
-  --source . \
-  --install-dir "$TEST_DIR/elo" \
-  --bin-dir "$TEST_DIR/bin"
-
-PATH="$TEST_DIR/bin:$PATH" \
-ELO_HOME="$TEST_DIR/data" \
-"$TEST_DIR/bin/elo"
-```
-
-A `--source` install records its version as `development` (unless `--ref` is
-also given explicitly), since a local checkout is not tied to a published
-release.
-
-After testing, remove the isolated files:
-
-```bash
-rm -rf "$TEST_DIR"
-```
+`ELO_ICONS=off` hides the pictures and `ELO_MOTION=off` stops the animations. Both are also in
+**Settings > Appearance**.
 
 ## Known limitations
 
-- One configured `.minecraft` directory at a time.
-- Modrinth is the only addon provider.
+- One `.minecraft` directory at a time.
+- Modrinth is the only provider.
+- Addons are not updated one by one yet. Changing the version of an instance migrates them.
 - Minecraft, Java, loaders, and launcher profiles are not installed.
 - Native Windows is not supported.
-- There is no concurrent-process lock or transaction journal.
-- Output is human-oriented; JSON output is not available.
-- The CLI is currently English-only.
+- There is no JSON output.
 
 ## Contributing and development
 
-Clone the repository and run Elo directly from the checkout:
-
-```bash
-./elo.sh --help
-```
-
-Elo is being rewritten in Go, under `cmd/` and `internal/`. With Go 1.26 or newer:
+With Go 1.26 or newer:
 
 ```bash
 go run ./cmd/elo --help
 go test ./...
 ```
 
-The Bash version is frozen and receives only critical fixes. See the
-[roadmap](https://github.com/3nderXP/elo/issues/65) and
-[code style](specs/code-style.md) before contributing.
-
-Run the Bash validation commands:
+`./install.sh --source .` builds and installs a checkout. For an isolated installation:
 
 ```bash
-bash -n install.sh elo.sh lib/*.sh tests/*.sh
-./tests/test_elo.sh
-./tests/test_provider.sh
-./tests/test_addon_cache.sh
-./tests/test_install.sh
-./tests/test_interactive.sh
-git diff --check
+TEST_DIR="$(mktemp -d)"
+./install.sh --source . --no-shortcut --install-dir "$TEST_DIR/elo" --bin-dir "$TEST_DIR/bin"
+ELO_HOME="$TEST_DIR/data" "$TEST_DIR/bin/elo"
 ```
 
-Tests create isolated temporary roots and clean them after execution.
-
-Project documentation:
-
-- [Technical specifications](specs/README.md)
-- [Development rules](specs/development-rules.md)
-- [CLI contract](specs/cli-contract.md)
-- [Release workflow](specs/release-management.md)
+Before contributing, see the [roadmap](https://github.com/3nderXP/elo/issues/65),
+[code style](specs/code-style.md), and [testing](specs/testing.md). All
+[technical specifications](specs/README.md) are in `specs/`.
 
 ## License
 

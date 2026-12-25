@@ -5,6 +5,7 @@ package widget
 import (
 	"image"
 	"image/color"
+	"slices"
 	"strings"
 
 	"charm.land/lipgloss/v2"
@@ -22,27 +23,43 @@ type Target struct {
 	ID    string
 	Index int
 	Area  image.Rectangle
+	// Scroll is what a scroll bar or a scroll area moves.
+	Scroll *Scroll
+}
+
+// MovedBy puts a target where its block is.
+func (t Target) MovedBy(offset image.Point) Target {
+	t.Area = t.Area.Add(offset)
+	return t
 }
 
 func Text(text string) Block {
 	return Block{Text: text}
 }
 
-// TargetAt returns the topmost target at a point.
+// TargetAt returns the topmost target at a point that a click can use.
 func (b Block) TargetAt(point image.Point) (Target, bool) {
 	for i := len(b.Targets) - 1; i >= 0; i-- {
-		if point.In(b.Targets[i].Area) {
+		if b.Targets[i].ID != ScrollArea && point.In(b.Targets[i].Area) {
 			return b.Targets[i], true
 		}
 	}
 	return Target{}, false
 }
 
+// Find returns the target with an identity at a point, even one below others.
+func (b Block) Find(id string, point image.Point) (Target, bool) {
+	at := slices.IndexFunc(b.Targets, func(target Target) bool { return target.ID == id && point.In(target.Area) })
+	if at < 0 {
+		return Target{}, false
+	}
+	return b.Targets[at], true
+}
+
 func (b Block) targetsMovedBy(offset image.Point) []Target {
 	moved := make([]Target, len(b.Targets))
 	for i, target := range b.Targets {
-		target.Area = target.Area.Add(offset)
-		moved[i] = target
+		moved[i] = target.MovedBy(offset)
 	}
 	return moved
 }
@@ -64,49 +81,91 @@ func Stack(blocks ...Block) Block {
 // Row places blocks from left to right, with a gap between them.
 func Row(gap int, blocks ...Block) Block {
 	var row Block
+	var lines rowLines
 	x := 0
-	for i, block := range blocks {
-		if i > 0 {
-			row.Text = lipgloss.JoinHorizontal(lipgloss.Top, row.Text, strings.Repeat(" ", gap))
+	for _, block := range blocks {
+		if x > 0 {
 			x += gap
 		}
-		row.Text = lipgloss.JoinHorizontal(lipgloss.Top, row.Text, block.Text)
 		row.Targets = append(row.Targets, block.targetsMovedBy(image.Pt(x, 0))...)
-		x += lipgloss.Width(block.Text)
+		x = lines.add(x, block.Text)
 	}
+	row.Text = strings.Join(lines.texts, "\n")
 	return row
+}
+
+// rowLines remembers the width of each line, because measuring text takes most of the
+// time of a frame.
+type rowLines struct {
+	texts  []string
+	widths []int
+}
+
+// add puts a text at a column, and returns the width of the result.
+func (r *rowLines) add(column int, text string) int {
+	widest := column
+	i := 0
+	for line := range strings.SplitSeq(text, "\n") {
+		if i == len(r.texts) {
+			r.texts, r.widths = append(r.texts, ""), append(r.widths, 0)
+		}
+		width := column + widthOf(line)
+		r.texts[i] += strings.Repeat(" ", column-r.widths[i]) + line
+		r.widths[i] = width
+		widest = max(widest, width)
+		i++
+	}
+	return widest
+}
+
+// Reveal keeps only the middle lines of a block, for a window that is opening.
+func Reveal(block Block, height int) Block {
+	lines := strings.Split(block.Text, "\n")
+	hidden := max(0, len(lines)-max(1, height))
+	first := hidden / 2
+	return Block{Text: strings.Join(lines[first:len(lines)-(hidden-first)], "\n")}
+}
+
+func indent(text string, width int) string {
+	margin := strings.Repeat(" ", width)
+	return margin + strings.ReplaceAll(text, "\n", "\n"+margin)
 }
 
 // Centered places a block in the middle of a wider line.
 func Centered(width int, block Block) Block {
-	margin := max(0, (width-lipgloss.Width(block.Text))/2)
+	margin := max(0, (width-widthOf(block.Text))/2)
 	return Block{
-		Text:    lipgloss.NewStyle().MarginLeft(margin).Render(block.Text),
+		Text:    indent(block.Text, margin),
 		Targets: block.targetsMovedBy(image.Pt(margin, 0)),
 	}
 }
 
 // fit makes one line exactly this wide.
 func fit(line string, width int) string {
+	missing := width - widthOf(line)
+	if missing >= 0 {
+		return line + strings.Repeat(" ", missing)
+	}
 	line = ansi.Truncate(line, max(0, width), "…")
-	return line + strings.Repeat(" ", max(0, width-lipgloss.Width(line)))
+	return line + strings.Repeat(" ", max(0, width-widthOf(line)))
 }
 
-// paint cuts or extends text to a size and gives the colors to every cell that
-// has none. Coloring the text directly would leave holes after inner styles.
+// paint cuts or extends text to a size and gives the colors to everything that has
+// none. Inner styles end with a reset, so the colors start again after each one.
 func paint(text string, size image.Point, foreground, background color.Color) string {
-	canvas := lipgloss.NewCanvas(size.X, size.Y)
-	canvas.Compose(lipgloss.NewLayer(text))
-	for y := range size.Y {
-		for x := range size.X {
-			cell := canvas.CellAt(x, y)
-			if cell.Style.Bg == nil {
-				cell.Style.Bg = background
-			}
-			if cell.Style.Fg == nil {
-				cell.Style.Fg = foreground
-			}
+	colors, reset, _ := strings.Cut(lipgloss.NewStyle().Foreground(foreground).Background(background).Render(" "), " ")
+	source := strings.Split(text, "\n")
+	lines := make([]string, size.Y)
+	for i := range lines {
+		line := ""
+		if i < len(source) {
+			line = source[i]
 		}
+		line = fit(line, size.X)
+		if colors != "" {
+			line = colors + strings.ReplaceAll(line, reset, reset+colors) + reset
+		}
+		lines[i] = line
 	}
-	return canvas.Render()
+	return strings.Join(lines, "\n")
 }

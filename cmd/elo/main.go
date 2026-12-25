@@ -1,13 +1,29 @@
 package main
 
 import (
+	"cmp"
 	"fmt"
 	"os"
+	"runtime"
 	"time"
 
+	"golang.org/x/term"
+
+	"github.com/3nderXP/elo/assets/branding"
+	"github.com/3nderXP/elo/internal/addon"
 	"github.com/3nderXP/elo/internal/cli"
+	"github.com/3nderXP/elo/internal/github"
 	"github.com/3nderXP/elo/internal/i18n"
+	"github.com/3nderXP/elo/internal/icon"
+	"github.com/3nderXP/elo/internal/instance"
+	"github.com/3nderXP/elo/internal/link"
+	"github.com/3nderXP/elo/internal/modpack"
+	"github.com/3nderXP/elo/internal/modrinth"
+	"github.com/3nderXP/elo/internal/platform"
+	"github.com/3nderXP/elo/internal/settings"
 	"github.com/3nderXP/elo/internal/storage"
+	"github.com/3nderXP/elo/internal/tui"
+	"github.com/3nderXP/elo/internal/update"
 )
 
 // Set at build time with -ldflags "-X main.version=v1.2.3".
@@ -19,16 +35,102 @@ func main() {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
+	preferences := settings.PreferencesIn(home)
+	messages := i18n.MessagesIn(i18n.Choose(os.Getenv, preferences.Language, platform.SystemLanguage()))
+	client := modrinth.NewClient(version, cmp.Or(os.Getenv("ELO_MODRINTH_API"), modrinth.Address))
+	library := instance.NewLibrary(home, time.Now)
+	providers := addon.Providers{modrinth.Name: client}
+	addons := addon.NewManager(home, library, providers, platform.Files{}, time.Now)
+	core := tui.Core{
+		Home:      home,
+		Library:   library,
+		Links:     link.NewManager(home, library, platform.Files{}),
+		Addons:    addons,
+		Modpacks:  modpack.NewManager(home, library, addons, client, platform.Files{}),
+		Icons:     icon.NewCache(home, icon.Catalogs{modrinth.Name: client}, time.Now),
+		Portraits: icon.NewPortraits(home, library, platform.Files{}),
+		Program:   newInstalledProgram(newProgram()),
+		Files:     platform.NewFilePicker(),
+	}
+	interactive := newInterface(core, messages, preferences)
 	app := cli.App{
-		Version:  version,
-		Messages: i18n.MessagesIn(i18n.Detect(os.Getenv)),
-		Home:     home,
-		Now:      time.Now,
+		Version:     version,
+		Messages:    messages,
+		Home:        home,
+		Now:         time.Now,
+		Files:       platform.Files{},
+		Providers:   providers,
+		ModpackHost: client,
 		Console: cli.Console{
-			Input:  cli.FileInput{File: os.Stdin},
-			Stdout: os.Stdout,
-			Stderr: os.Stderr,
+			Input:        cli.FileInput{File: os.Stdin},
+			Stdout:       os.Stdout,
+			Stderr:       os.Stderr,
+			ShowsScreens: term.IsTerminal(int(os.Stdout.Fd())),
 		},
+		Program:       newProgram(),
+		OpenInterface: interactive.Run,
+		OpenGuide:     interactive.RunGuide,
 	}
 	os.Exit(app.Run(os.Args[1:]))
+}
+
+func newProgram() cli.Program {
+	return cli.Program{
+		Executable: os.Executable,
+		Icon:       branding.ShortcutIcon,
+		System:     runtime.GOOS + "_" + runtime.GOARCH,
+		CanInstall: platform.CanInstall,
+		SearchPath: os.Getenv("PATH"),
+		Releases:   github.NewReleases(version, cmp.Or(os.Getenv("ELO_GITHUB"), github.Address)),
+		Runner:     platform.Programs{},
+		Desktop:    platform.NewDesktop(),
+		OpenIn:     platform.OpenIn,
+	}
+}
+
+func newInstalledProgram(program cli.Program) tui.Program {
+	executable, err := program.Executable()
+	if err != nil {
+		return tui.Program{}
+	}
+	installed, err := update.Locate(executable)
+	if err != nil {
+		return tui.Program{}
+	}
+	return tui.Program{
+		IsInstalled:  true,
+		Installation: installed,
+		Updater: update.Updater{
+			Installation: installed,
+			Releases:     program.Releases,
+			Runner:       platform.QuietPrograms{},
+			System:       program.System,
+		},
+		Desktop: program.Desktop,
+		Restart: func() error { return platform.Become(installed.Program()) },
+	}
+}
+
+func newInterface(core tui.Core, messages i18n.Messages, preferences settings.Preferences) *tui.App {
+	return tui.New(tui.Options{
+		Version:            version,
+		Messages:           messages,
+		MessagesIn:         messagesIn,
+		Core:               core,
+		SuggestedMinecraft: platform.DefaultMinecraftDirectory(),
+		Preferences:        preferences,
+		WithoutMotion:      os.Getenv("ELO_MOTION") == "off",
+		WithoutIcons:       os.Getenv("ELO_ICONS") == "off",
+		AsksPreferences:    !settings.HasPreferences(core.Home),
+		OpenKeyboard:       platform.OpenKeyboard,
+	})
+}
+
+// messagesIn follows a choice of the user even where ELO_LANG is set, or the choice would
+// seem to do nothing.
+func messagesIn(language string) i18n.Messages {
+	if language == "" {
+		return i18n.MessagesIn(i18n.Detect(os.Getenv, platform.SystemLanguage()))
+	}
+	return i18n.MessagesIn(i18n.Language(language))
 }

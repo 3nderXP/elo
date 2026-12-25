@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/3nderXP/elo/internal/history"
 	"github.com/3nderXP/elo/internal/storage"
 )
 
@@ -95,18 +96,27 @@ func (l Library) publish(name Name, prepared string, metadata storage.Document) 
 // instance decides its target. The caller must have the lock.
 func (l Library) AddModpack(name Name, imported Imported, isFirstContent bool) error {
 	return l.change(name, func(metadata *storage.Document) error {
-		extra := slices.Concat(splitPaths(metadata.Value(keyManagedPaths)), imported.ExtraPaths)
-		slices.Sort(extra)
-		imported.ExtraPaths = slices.Compact(extra)
+		imported.addPathsOf(*metadata)
 		if err := imported.describe(metadata); err != nil || !isFirstContent {
 			return err
 		}
-		return errors.Join(
-			metadata.Set(keyMinecraftVersion, string(imported.Target.Version)),
-			metadata.Set(keyLoader, string(imported.Target.Loader)),
-			imported.describeLoader(metadata),
-		)
+		return imported.describeTarget(metadata)
 	})
+}
+
+// addPathsOf keeps the paths that the instance already has.
+func (i *Imported) addPathsOf(metadata storage.Document) {
+	paths := slices.Concat(splitPaths(metadata.Value(keyManagedPaths)), i.ExtraPaths)
+	slices.Sort(paths)
+	i.ExtraPaths = slices.Compact(paths)
+}
+
+func (i Imported) describeTarget(metadata *storage.Document) error {
+	return errors.Join(
+		metadata.Set(keyMinecraftVersion, string(i.Target.Version)),
+		metadata.Set(keyLoader, string(i.Target.Loader)),
+		i.describeLoader(metadata),
+	)
 }
 
 // ModpackName is empty when the instance has no modpack, or when it cannot be read.
@@ -117,23 +127,52 @@ func (l Library) ModpackName(name Name) string {
 
 // SetVersion does not touch the addons. The caller must have the lock.
 func (l Library) SetVersion(name Name, version MinecraftVersion) error {
-	return l.change(name, func(metadata *storage.Document) error {
+	return l.change(name, setVersion(version))
+}
+
+func setVersion(version MinecraftVersion) func(*storage.Document) error {
+	return func(metadata *storage.Document) error {
 		// Each version of the game may need another one.
 		metadata.Unset(keyLoaderVersion)
 		return metadata.Set(keyMinecraftVersion, string(version))
-	})
+	}
 }
 
 func (l Library) change(name Name, edit func(*storage.Document) error) error {
-	path := l.MetadataFile(name)
-	metadata, err := storage.ReadDocument(path)
+	metadata, err := l.edited(name, edit)
+	if err != nil {
+		return err
+	}
+	return metadata.Write(l.MetadataFile(name))
+}
+
+func (l Library) edited(name Name, edit func(*storage.Document) error) (storage.Document, error) {
+	metadata, err := storage.ReadDocument(l.MetadataFile(name))
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
-		return err
+		return storage.Document{}, err
 	}
-	if err := edit(&metadata); err != nil {
-		return err
-	}
-	return metadata.Write(path)
+	err = edit(&metadata)
+	return metadata, err
+}
+
+// WithVersion returns what SetVersion would write, for a change that can be undone.
+func (l Library) WithVersion(name Name, version MinecraftVersion) (history.Document, error) {
+	metadata, err := l.edited(name, setVersion(version))
+	return asDocument(metadata), err
+}
+
+// WithModpack returns the metadata after another version of the modpack takes the place of
+// the current one.
+func (l Library) WithModpack(name Name, imported Imported) (history.Document, error) {
+	metadata, err := l.edited(name, func(metadata *storage.Document) error {
+		imported.addPathsOf(*metadata)
+		return errors.Join(imported.describe(metadata), imported.describeTarget(metadata))
+	})
+	return asDocument(metadata), err
+}
+
+func asDocument(metadata storage.Document) history.Document {
+	return history.Document{Name: metadataFile, After: metadata, Lists: []string{keyManagedPaths}}
 }
 
 // Describe returns what is recorded about an instance.

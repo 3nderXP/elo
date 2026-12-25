@@ -13,6 +13,7 @@ import (
 	"github.com/3nderXP/elo/internal/explain"
 	"github.com/3nderXP/elo/internal/i18n"
 	"github.com/3nderXP/elo/internal/instance"
+	"github.com/3nderXP/elo/internal/modpack"
 	"github.com/3nderXP/elo/internal/tui/theme"
 	"github.com/3nderXP/elo/internal/tui/widget"
 )
@@ -24,6 +25,7 @@ const (
 	removeAddonButton = "remove-addon"
 	adoptButton       = "adopt"
 	restoreAddon      = "restore-addon"
+	pinButton         = "pin"
 
 	// A smaller window shows one area at a time.
 	widthForAreas  = 70
@@ -75,12 +77,32 @@ func (p *instancePanel) show(data loaded) {
 		p.area, p.actions, p.addons, p.button = actionsArea, widget.Cursor{}, widget.Cursor{}, 0
 	}
 	selected, _ := p.selected()
+	action := p.labelOfAction()
 	p.opened = data.opened
+	p.keepAction(action)
 	row := slices.IndexFunc(p.opened.addons, func(found addon.Installed) bool { return found.File == selected.File })
 	if row >= 0 {
 		p.addons.MoveTo(row, len(p.opened.addons))
 	}
 	p.moveAddons(0)
+}
+
+func (p *instancePanel) labelOfAction() string {
+	actions := p.actionsOfInstance()
+	if p.actions.Position() >= len(actions) {
+		return ""
+	}
+	return actions[p.actions.Position()].label
+}
+
+// keepAction follows an action that changed its position. When it is gone, another one must
+// not be under a key that the user presses again, so the focus goes to the first.
+func (p *instancePanel) keepAction(label string) {
+	actions := p.actionsOfInstance()
+	position := slices.IndexFunc(actions, func(offered action) bool { return offered.label == label })
+	if label != "" {
+		p.actions.MoveTo(position, len(actions))
+	}
 }
 
 // clear makes sure that nothing acts on the last instance while another loads.
@@ -114,9 +136,12 @@ func (p *instancePanel) actionsOfInstance() []action {
 	if p.opened.Active {
 		first = action{deactivateSymbol, text.Interface.Deactivate, tips.Deactivate, operation(p.run.deactivate)}
 	}
-	return []action{
+	actions := []action{
 		first,
 		{createSymbol, text.Workshop.AddAddons, "", func() response { return response{effect: browse(browseRequested{target: name})} }},
+	}
+	actions = append(actions, p.actionsOfAddons()...)
+	return append(actions, []action{
 		{fileSymbol, text.Workshop.AddModpackFile, tips.AddModpackFile, func() response { return response{overlay: newPackFileForm(text, p.run, name)} }},
 		{repeatSymbol, text.Workshop.ChangeVersion, tips.ChangeVersion, func() response {
 			return response{overlay: newVersionForm(text, p.run, p.opened.Instance)}
@@ -126,7 +151,44 @@ func (p *instancePanel) actionsOfInstance() []action {
 		{exportSymbol, text.Exports.Export, tips.Export, func() response { return response{overlay: newExportPicker(text, p.run, p.opened.Instance)} }},
 		{cleanSymbol, text.Workshop.CleanUp, tips.CleanUp, operation(p.run.cleanUp(name))},
 		{closeSymbol, text.Interface.RemoveInstance, "", operation(p.run.remove(name))},
+	}...)
+}
+
+// actionsOfAddons are only the ones that have something to work with.
+func (p *instancePanel) actionsOfAddons() []action {
+	text, tips, name := p.text.Workshop, p.text.Tips, p.opened.Name
+	isIn := func(states ...addon.State) bool {
+		return slices.ContainsFunc(p.opened.addons, func(installed addon.Installed) bool { return slices.Contains(states, installed.State) })
 	}
+	operation := func(work tea.Cmd) func() response {
+		return func() response { return response{operation: work} }
+	}
+	var actions []action
+	if isIn(addon.Managed) {
+		actions = append(actions, action{repeatSymbol, text.UpdateAddons, tips.UpdateAddons, operation(p.run.findUpdates(name))})
+	}
+	if p.opened.modpack.Modpack != "" {
+		actions = append(actions, action{packSymbol, text.UpdateModpack, tips.UpdateModpack, p.updateModpack})
+	}
+	if len(p.opened.addons) > 0 {
+		actions = append(actions, action{searchSymbol, text.CheckProblems, tips.CheckProblems, operation(p.run.check(name))})
+	}
+	if isIn(addon.External) {
+		actions = append(actions, action{acceptSymbol, text.Recognize, tips.Recognize, operation(p.run.recognize(name))})
+	}
+	if p.opened.canUndo {
+		actions = append(actions, action{restoreSymbol, text.UndoLast, tips.UndoLast, operation(p.run.undo(name))})
+	}
+	return actions
+}
+
+// updateModpack asks for a file when the modpack did not come from a provider.
+func (p *instancePanel) updateModpack() response {
+	name := p.opened.Name
+	if !modpack.IsFromProvider(p.opened.modpack) {
+		return response{overlay: newPackUpdateForm(p.text, p.run, name)}
+	}
+	return response{operation: p.run.updatePack(modpack.UpdateOrder{Instance: name})}
 }
 
 // changeIcon asks what to do only when there is something to undo.
@@ -164,6 +226,13 @@ func (p *instancePanel) buttons() []widget.Button {
 	if selected.State == addon.Missing && !selected.Key.IsLocal() {
 		return []widget.Button{{ID: restoreAddon, Symbol: repeatSymbol, Label: p.text.Workshop.DownloadAgain}, remove}
 	}
+	if selected.State == addon.Managed && !selected.Key.IsLocal() {
+		pin := widget.Button{ID: pinButton, Symbol: pinSymbol, Label: p.text.Workshop.Pin}
+		if selected.IsPinned {
+			pin.Label = p.text.Workshop.Unpin
+		}
+		return []widget.Button{pin, remove}
+	}
 	return []widget.Button{remove}
 }
 
@@ -190,13 +259,14 @@ func (p *instancePanel) draw(palette theme.Palette, size image.Point, focused bo
 // drawSide has the instance above what can be done with it. The icon takes what is left.
 func (p *instancePanel) drawSide(palette theme.Palette, size image.Point, focused bool) widget.Block {
 	const border, gap = 2, 1
-	actions := len(p.actionsOfInstance()) + border
+	const leastFacts = 5
+	actions := min(len(p.actionsOfInstance())+border, max(size.Y/2, size.Y-factsHeight))
 	inside := widget.Area{Size: image.Pt(size.X, size.Y-actions)}.ContentSize()
 	facts := factsHeight
 	if icon, fits := p.icons.largest(image.Pt(inside.X, inside.Y-factsHeight+border-gap)); fits {
 		facts += icon.Y + gap
 	}
-	facts = min(facts, size.Y-actions)
+	facts = min(facts, max(leastFacts, size.Y-actions))
 	return widget.Stack(
 		p.drawFacts(palette, image.Pt(size.X, facts)),
 		p.drawActions(palette, image.Pt(size.X, size.Y-facts), focused),
@@ -215,7 +285,7 @@ func (p *instancePanel) drawOneArea(palette theme.Palette, size image.Point, foc
 }
 
 func (p *instancePanel) drawFacts(palette theme.Palette, size image.Point) widget.Block {
-	area := widget.Area{Title: cmp.Or(p.opened.modpack, p.text.Workshop.About), Size: size}
+	area := widget.Area{Title: cmp.Or(p.opened.modpack.Modpack, p.text.Workshop.About), Size: size}
 	space := area.ContentSize()
 	content := factsOf(p.opened.listedInstance, p.text, palette, space.X)
 	const gap = 1
@@ -256,7 +326,7 @@ func (p *instancePanel) drawAddons(palette theme.Palette, size image.Point, focu
 	table := widget.Table{ID: addonTable, Columns: []string{columns.NameColumn, columns.VersionColumn, columns.StateColumn}}
 	for _, installed := range p.opened.addons {
 		table.Rows = append(table.Rows, []string{
-			installed.Name, cmp.Or(installed.ReleaseNumber, "-"), explain.AddonState(installed.State, columns),
+			installed.Name, cmp.Or(installed.ReleaseNumber, "-"), explain.InstalledState(installed, columns),
 		})
 	}
 	table.Cursor = &p.addons
@@ -278,10 +348,10 @@ func (p *instancePanel) drawCards(palette theme.Palette, cards widget.Cards, siz
 
 // warning leaves out the state of most addons, so that the others stand out.
 func (p *instancePanel) warning(installed addon.Installed) string {
-	if installed.State == addon.Managed {
+	if installed.State == addon.Managed && !installed.IsPinned {
 		return ""
 	}
-	return explain.AddonState(installed.State, p.text.Addons)
+	return explain.InstalledState(installed, p.text.Addons)
 }
 
 func (p *instancePanel) drawSelected(palette theme.Palette, size image.Point, focused bool) widget.Block {
@@ -320,7 +390,7 @@ func (p *instancePanel) describeInWords(palette theme.Palette, selected addon.In
 	labels := p.text.Workshop
 	facts := widget.Facts{
 		{Label: p.text.Settings.VersionLabel, Value: cmp.Or(selected.ReleaseNumber, "-")},
-		{Label: p.text.Interface.SituationLabel, Value: explain.AddonState(selected.State, p.text.Addons)},
+		{Label: p.text.Interface.SituationLabel, Value: explain.InstalledState(selected, p.text.Addons)},
 		{Label: labels.FileLabel, Value: selected.File.String()},
 	}
 	reason := lipgloss.NewStyle().Foreground(palette.Muted).Width(width).Render(p.reason(selected))
@@ -341,10 +411,11 @@ func (p *instancePanel) reason(selected addon.Installed) string {
 	if len(dependents) > 0 {
 		return p.text.Workshop.NeededBy(strings.Join(dependents, ", "))
 	}
-	if selected.IsDependency {
-		return p.text.Workshop.NotNeeded
-	}
-	return p.text.Workshop.ChosenByYou
+	return map[addon.Origin]string{
+		addon.Chosen:      p.text.Workshop.ChosenByYou,
+		addon.FromModpack: p.text.Workshop.FromModpack,
+		addon.Needed:      p.text.Workshop.NotNeeded,
+	}[selected.Origin]
 }
 
 func (p *instancePanel) press(key string) response {
@@ -421,6 +492,8 @@ func (p *instancePanel) choose(button string) response {
 	switch button {
 	case removeAddonButton:
 		return response{operation: p.run.removeAddon(name, selected)}
+	case pinButton:
+		return response{operation: p.run.pin(name, selected)}
 	case adoptButton:
 		return response{operation: p.run.adopt(name, selected.File)}
 	case restoreAddon:

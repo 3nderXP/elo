@@ -16,7 +16,7 @@ const (
 	off = "off"
 )
 
-// Preferences are how the user likes the interface.
+// Preferences are the choices that the interface applies at once.
 type Preferences struct {
 	// Language is a code such as "pt-BR". Empty follows the system.
 	Language string
@@ -24,6 +24,8 @@ type Preferences struct {
 	Theme    string
 	Animated bool
 	Icons    bool
+	// Channel is empty until the user chooses one.
+	Channel string
 }
 
 // PreferencesIn returns the defaults for what was never chosen or cannot be read,
@@ -35,6 +37,7 @@ func PreferencesIn(home storage.Home) Preferences {
 		Theme:    current.document.Value(keyTheme),
 		Animated: current.document.Value(keyAnimations) != off,
 		Icons:    current.document.Value(keyIcons) != off,
+		Channel:  current.PreferredChannel(),
 	}
 }
 
@@ -56,6 +59,7 @@ func SetPreferences(home storage.Home, chosen Preferences) error {
 		current.document.Set(keyTheme, chosen.Theme),
 		current.document.Set(keyAnimations, switched(chosen.Animated)),
 		current.document.Set(keyIcons, switched(chosen.Icons)),
+		current.document.Set(keyPreferredChannel, chosen.Channel),
 	)
 	if err != nil {
 		return err

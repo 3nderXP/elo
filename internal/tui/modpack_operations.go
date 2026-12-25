@@ -175,14 +175,10 @@ func (o operations) confirmMigration(planned addon.Migration, policy addonPolicy
 
 func (o operations) migrate(planned addon.Migration, removeIncompatible bool) tea.Cmd {
 	return o.work.watch(func(ctx context.Context, report func(addon.Progress)) tea.Msg {
-		backup, err := planned.Apply(ctx, removeIncompatible, report)
-		if err != nil && backup != "" {
-			return failed{problem: err, advice: o.text.Errors.MigrationFailed(backup)}
-		}
-		if err != nil {
+		if err := planned.Apply(ctx, removeIncompatible, report); err != nil {
 			return failed{problem: err}
 		}
-		return finished{notice: o.text.Migration.Migrated(string(planned.To), backup)}
+		return finished{notice: o.text.Migration.Migrated(string(planned.To)) + " " + o.text.Workshop.CanUndo}
 	})
 }
 

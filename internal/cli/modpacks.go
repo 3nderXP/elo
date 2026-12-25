@@ -23,7 +23,7 @@ func (a App) modpacks() modpack.Manager {
 }
 
 func (a App) newImportInstanceCommand() *cobra.Command {
-	var provider string
+	var provider, version string
 	var assumeYes bool
 	command := &cobra.Command{
 		Use:     "import <name> <file.mrpack|file.elo|id-or-slug>",
@@ -32,15 +32,17 @@ func (a App) newImportInstanceCommand() *cobra.Command {
 		Example: importExamples,
 		Args:    requireAll("<name>", "<file.mrpack|file.elo|id-or-slug>"),
 		RunE: func(command *cobra.Command, args []string) error {
-			return a.importInstance(command.Context(), args[0], args[1], provider, assumeYes)
+			order := modpack.Order{Modpack: args[1], Provider: provider, Release: version}
+			return a.importInstance(command.Context(), args[0], order, assumeYes)
 		},
 	}
 	command.Flags().StringVar(&provider, "provider", "", a.Messages.Flags.Provider)
+	command.Flags().StringVar(&version, "pack-version", "", a.Messages.Flags.OtherPackVersion)
 	command.Flags().BoolVar(&assumeYes, "yes", false, a.Messages.Flags.Yes)
 	return command
 }
 
-func (a App) importInstance(ctx context.Context, nameText, requested, provider string, assumeYes bool) error {
+func (a App) importInstance(ctx context.Context, nameText string, order modpack.Order, assumeYes bool) error {
 	name, err := instance.ParseName(nameText)
 	if err != nil {
 		return err
@@ -49,13 +51,12 @@ func (a App) importInstance(ctx context.Context, nameText, requested, provider s
 	if err := a.library().CheckAvailable(name); err != nil {
 		return err
 	}
-	if filepath.Ext(requested) == parcel.Extension {
-		if provider != "" {
+	if filepath.Ext(order.Modpack) == parcel.Extension {
+		if isForAProvider(order) {
 			return providerNotAllowedError{}
 		}
-		return a.importParcel(ctx, name, requested, assumeYes)
+		return a.importParcel(ctx, name, order.Modpack, assumeYes)
 	}
-	order := modpack.Order{Modpack: requested, Provider: provider}
 	return a.withPack(ctx, order, func(ctx context.Context, pack modpack.Pack) error {
 		installation, err := a.modpacks().PlanImport(name, pack)
 		if err != nil {
@@ -70,12 +71,15 @@ func isModpackFile(text string) bool {
 	return strings.HasSuffix(text, modpack.Extension) || strings.ContainsAny(text, "/"+string(filepath.Separator))
 }
 
+// isForAProvider finds options that a file does not have.
+func isForAProvider(order modpack.Order) bool { return order.Provider != "" || order.Release != "" }
+
 // withPack opens a file, or downloads the modpack and discards it at the end.
 func (a App) withPack(ctx context.Context, order modpack.Order, use func(context.Context, modpack.Pack) error) error {
 	ctx, stop := stopWhenAsked(ctx)
 	defer stop()
 	isFile := isModpackFile(order.Modpack)
-	if isFile && order.Provider != "" {
+	if isFile && isForAProvider(order) {
 		return providerNotAllowedError{}
 	}
 	if isFile {

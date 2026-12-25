@@ -29,13 +29,22 @@ func (w *world) planMigration() addon.Migration {
 	return planned
 }
 
-func (w *world) migrate(removeIncompatible bool) (backup string) {
+func (w *world) migrate(removeIncompatible bool) {
 	w.t.Helper()
-	backup, err := w.planMigration().Apply(w.t.Context(), removeIncompatible, ignoreProgress)
+	if err := w.planMigration().Apply(w.t.Context(), removeIncompatible, ignoreProgress); err != nil {
+		w.t.Fatal(err)
+	}
+}
+
+func (w *world) undo() {
+	w.t.Helper()
+	planned, err := w.manager.PlanUndo(pack)
+	if err == nil {
+		err = planned.Apply()
+	}
 	if err != nil {
 		w.t.Fatal(err)
 	}
-	return backup
 }
 
 // requireFates compares "name fate" of every addon.
@@ -82,12 +91,12 @@ func (w *world) publishBoth() {
 	}
 }
 
-func TestMigrationReplacesTheAddonsAndKeepsABackup(t *testing.T) {
+func TestMigrationReplacesTheAddonsAndCanBeUndone(t *testing.T) {
 	w := newWorld(t)
 	w.publishBoth()
 	w.install("sodium")
 	w.requireFates("API update", "SODIUM update")
-	backup := w.migrate(false)
+	w.migrate(false)
 
 	w.requireVersion(newVersion)
 	w.requireStates("SODIUM managed", "API managed")
@@ -95,24 +104,18 @@ func TestMigrationReplacesTheAddonsAndKeepsABackup(t *testing.T) {
 	w.requireAbsent("mods/sodium.jar")
 	w.requireNoStaging()
 
-	if filepath.Dir(backup) != w.path(".elo-migrations") {
-		t.Errorf("backup is in %s", backup)
-	}
-	requireFile(t, filepath.Join(backup, "files", "mod", "sodium.jar"), "sodium.jar")
-	requireFile(t, filepath.Join(backup, "files", "mod", "api.jar"), "api.jar")
-	requireFile(t, filepath.Join(backup, "target-version"), newVersion+"\n")
-	requireFile(t, filepath.Join(backup, "instance.conf"), "MINECRAFT_VERSION="+oldVersion)
-	requireFile(t, filepath.Join(backup, "addons.conf"), "modrinth:sodium_version_id=sodium-"+oldVersion)
-
 	removal, err := w.manager.PlanRemoval(pack, "", "api")
 	if err != nil || len(removal.Dependents) != 1 {
 		t.Errorf("dependents are %v, %v", removal.Dependents, err)
 	}
+
+	w.undo()
+	w.requireUnchanged()
 }
 
 func (w *world) requireNoStaging() {
 	w.t.Helper()
-	if left, _ := filepath.Glob(w.path(".elo-migration-stage-*")); len(left) > 0 {
+	if left, _ := filepath.Glob(w.path(".elo-download-*")); len(left) > 0 {
 		w.t.Errorf("left behind: %q", left)
 	}
 }
@@ -150,9 +153,10 @@ func TestMigrationRemovesOnlyWhatIsIncompatible(t *testing.T) {
 	}
 	w.write("mods/changed.jar", "changed by the user")
 	w.write("mods/external.jar", "external")
-	backup := w.migrate(true)
+	w.migrate(true)
 	w.requireStates("ANY managed", "CHANGED modified", "external.jar external")
-	requireFile(t, filepath.Join(backup, "files", "mod", "old.jar"), "old.jar")
+	w.undo()
+	requireFile(t, w.path("mods/old.jar"), "old.jar")
 }
 
 func TestMigrationKeepsIncompatibleAddonsByDefault(t *testing.T) {
@@ -169,9 +173,8 @@ func TestFailedDownloadChangesNothing(t *testing.T) {
 	w.publishBoth()
 	w.install("sodium")
 	w.catalog.corrupt = "sodium-new.jar"
-	backup, err := w.planMigration().Apply(t.Context(), false, ignoreProgress)
-	if err == nil || backup != "" {
-		t.Errorf("backup %q, error %v", backup, err)
+	if err := w.planMigration().Apply(t.Context(), false, ignoreProgress); err == nil {
+		t.Error("the corrupt file was accepted")
 	}
 	w.requireUnchanged()
 }
@@ -208,7 +211,7 @@ func TestFailureInTheMiddlePutsEverythingBack(t *testing.T) {
 		w.install("sodium")
 		w.manager = addon.NewManager(w.home, instance.NewLibrary(w.home, time.Now),
 			addon.Providers{"modrinth": w.catalog}, breakingFiles{movesLeft: &moves}, time.Now)
-		if _, err := w.planMigration().Apply(t.Context(), false, ignoreProgress); err == nil {
+		if err := w.planMigration().Apply(t.Context(), false, ignoreProgress); err == nil {
 			t.Fatal("the migration should fail")
 		}
 		w.requireUnchanged()
@@ -221,7 +224,7 @@ func TestMigrationAsksAgainWhenTheInstanceChanges(t *testing.T) {
 	w.install("sodium")
 	planned := w.planMigration()
 	w.write("mods/sodium.jar", "changed by the user")
-	_, err := planned.Apply(t.Context(), false, ignoreProgress)
+	err := planned.Apply(t.Context(), false, ignoreProgress)
 	requireError[addon.ChangedError](t, err)
 	requireFile(t, w.path("mods/sodium.jar"), "changed by the user")
 	w.requireVersion(oldVersion)
@@ -236,7 +239,9 @@ func TestVersionCanChangeAlone(t *testing.T) {
 	}
 	w.requireVersion(newVersion)
 	requireFile(t, w.path("mods/sodium.jar"), "sodium.jar")
-	w.requireAbsent(".elo-migrations")
+	if points, err := w.manager.History(pack); err != nil || len(points) != 1 {
+		t.Errorf("only the installation can be undone, not %v, %v", points, err)
+	}
 }
 
 func TestDeletedProjectDoesNotBlockTheOthers(t *testing.T) {
@@ -252,6 +257,7 @@ func TestIdenticalFileOfAnotherAddonIsACollision(t *testing.T) {
 	w.publishBoth()
 	w.install("api")
 	w.write("mods/api-new.jar", "api-new.jar")
+	w.catalog.isOffline = true
 	w.adopt("mods/api-new.jar")
 	w.requireFates("API collision", "api-new.jar unmanaged")
 }
@@ -272,22 +278,9 @@ func TestAddonChangedDuringTheQuestionIsNotRemoved(t *testing.T) {
 	w.install("old")
 	planned := w.planMigration()
 	w.write("mods/old.jar", "changed by the user")
-	_, err := planned.Apply(t.Context(), true, ignoreProgress)
+	err := planned.Apply(t.Context(), true, ignoreProgress)
 	requireError[addon.ChangedError](t, err)
 	requireFile(t, w.path("mods/old.jar"), "changed by the user")
-}
-
-func TestInterruptedMigrationCanBeRepeated(t *testing.T) {
-	w := newWorld(t)
-	w.catalog.publishFor(oldVersion, addon.Mod, "api", "api.jar")
-	w.install("api")
-	w.catalog.publishFor(newVersion, addon.Mod, "api", "api.jar")
-	w.catalog.changeContent("api-"+newVersion, "new content")
-	w.write("mods/api.jar", "new content")
-	w.requireFates("API update")
-	w.migrate(false)
-	w.requireStates("API managed")
-	requireFile(t, w.path("mods/api.jar"), "new content")
 }
 
 func TestCancelledMigrationChangesNothing(t *testing.T) {
@@ -297,7 +290,7 @@ func TestCancelledMigrationChangesNothing(t *testing.T) {
 	planned := w.planMigration()
 	ctx, cancel := context.WithCancel(t.Context())
 	cancel()
-	if _, err := planned.Apply(ctx, false, ignoreProgress); !errors.Is(err, context.Canceled) {
+	if err := planned.Apply(ctx, false, ignoreProgress); !errors.Is(err, context.Canceled) {
 		t.Errorf("error is %v", err)
 	}
 	w.requireUnchanged()
@@ -310,4 +303,43 @@ func TestVersionMustLookLikeOne(t *testing.T) {
 		requireError[instance.InvalidVersionError](t, err)
 		requireError[instance.InvalidVersionError](t, w.manager.ChangeVersion(pack, version))
 	}
+}
+
+func TestMigrationBringsWhatTheNewFilesNeed(t *testing.T) {
+	w := newWorld(t)
+	w.catalog.publishFor(oldVersion, addon.Mod, "menu", "menu.jar")
+	w.catalog.publishFor(newVersion, addon.Mod, "menu", "menu-new.jar", project("text"))
+	w.catalog.publish(addon.Mod, "text", "text.jar", project("words"))
+	w.catalog.publish(addon.Mod, "words", "words.jar", project("text"))
+	w.install("menu")
+	w.requireFates("MENU update", "TEXT add", "WORDS add")
+	w.migrate(false)
+	w.requireStates("MENU managed", "TEXT managed", "WORDS managed")
+	if removal, err := w.manager.PlanRemoval(pack, "", "menu"); err != nil || len(removal.Unused) != 2 {
+		t.Errorf("unused are %v, %v", removal.Unused, err)
+	}
+	w.undo()
+	w.requireStates("MENU managed")
+	w.requireAbsent("mods/text.jar")
+}
+
+func TestMigrationBringsNothingForABlockedAddon(t *testing.T) {
+	w := newWorld(t)
+	w.catalog.publishFor(oldVersion, addon.Mod, "menu", "menu.jar")
+	w.catalog.publishFor(newVersion, addon.Mod, "menu", "menu-new.jar", project("text"), project("old"))
+	w.catalog.publish(addon.Mod, "text", "text.jar")
+	w.catalog.publishFor(oldVersion, addon.Mod, "old", "old.jar")
+	w.install("menu")
+	w.requireFates("MENU blocked")
+}
+
+func TestMigrationUsesWhatTheUserCopied(t *testing.T) {
+	w := newWorld(t)
+	w.release("menu", "1", "")
+	w.catalog.supports["menu@1"] = oldVersion
+	w.install("menu")
+	w.release("text", "2", "")
+	w.release("menu", "2", "", project("text"))
+	w.write("mods/copied.jar", jar(t, "text", "1", ""))
+	w.requireFates("MENU update", "copied.jar external")
 }

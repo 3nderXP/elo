@@ -2,6 +2,7 @@ package addon
 
 import (
 	"context"
+	"slices"
 )
 
 // Found is a project with its newest compatible release.
@@ -18,13 +19,9 @@ func (m Manager) Find(ctx context.Context, order Order) (Found, error) {
 	if err != nil {
 		return Found{}, err
 	}
-	var needs Needs
-	if order.Instance != "" {
-		target, err := m.library.Find(order.Instance)
-		if err != nil {
-			return Found{}, err
-		}
-		needs = needsOf(target)
+	needs, err := m.needsFor(order)
+	if err != nil {
+		return Found{}, err
 	}
 	project, err := provider.Project(ctx, order.Addon)
 	if err != nil {
@@ -34,10 +31,55 @@ func (m Manager) Find(ctx context.Context, order Order) (Found, error) {
 	if err != nil {
 		return Found{}, err
 	}
-	if len(releases) == 0 {
-		return Found{}, NoCompatibleReleaseError{Name: project.Name}
+	release, err := m.choose(order, project, releases)
+	if err != nil {
+		return Found{}, err
 	}
-	return Found{Key: NewKey(source, project.ID), Project: project, Release: releases[0], provider: provider}, nil
+	return Found{Key: NewKey(source, project.ID), Project: project, Release: release, provider: provider}, nil
+}
+
+func (m Manager) needsFor(order Order) (Needs, error) {
+	if order.Instance == "" || order.Release != "" {
+		return Needs{}, nil
+	}
+	target, err := m.library.Find(order.Instance)
+	return needsOf(target), err
+}
+
+func (m Manager) choose(order Order, project Project, releases []Release) (Release, error) {
+	if len(releases) == 0 {
+		return Release{}, NoCompatibleReleaseError{Name: project.Name}
+	}
+	if order.Release == "" {
+		channel, err := m.channel(order.Channel)
+		return channel.firstOf(releases), err
+	}
+	at := slices.IndexFunc(releases, func(release Release) bool {
+		return release.ID == order.Release || release.Number == order.Release
+	})
+	if at < 0 {
+		return Release{}, ReleaseNotFoundError{Name: project.Name, Release: order.Release}
+	}
+	return releases[at], nil
+}
+
+// Compare tells whether the release is newer than another one, and completes it with what
+// it changes. A release that the provider does not have anymore counts as older.
+func (f Found) Compare(ctx context.Context, other string) (completed Found, isNewer bool, err error) {
+	releases, err := f.provider.Releases(ctx, []string{f.Release.ID, other})
+	if err != nil {
+		return f, false, err
+	}
+	isNewer = true
+	for _, release := range releases {
+		if release.ID == other {
+			isNewer = f.Release.isAfter(release)
+		}
+		if release.ID == f.Release.ID {
+			f.Release = release
+		}
+	}
+	return f, isNewer, nil
 }
 
 // Download saves the file of the release, if it is exactly what the provider described.

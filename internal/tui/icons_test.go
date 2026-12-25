@@ -23,18 +23,6 @@ import (
 	"github.com/3nderXP/elo/internal/storage"
 )
 
-// Projects answers what the icons need. Without contents, the shop is offline.
-func (s *shop) Projects(context.Context, []string) ([]addon.Project, error) {
-	if s.problem != nil {
-		return nil, errors.New("offline")
-	}
-	projects := make([]addon.Project, len(s.projects))
-	for i, result := range s.projects {
-		projects[i] = result.Project
-	}
-	return projects, nil
-}
-
 // paintIcon gives an icon of one color to a project.
 func (s *shop) paintIcon(t *testing.T, project string, painted color.Color) {
 	t.Helper()

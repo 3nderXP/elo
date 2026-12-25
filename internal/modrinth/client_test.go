@@ -60,20 +60,29 @@ func TestSearchFiltersByFacets(t *testing.T) {
 
 func TestReleaseHasThePrimaryFileAndRequiredDependencies(t *testing.T) {
 	client, last := serve(t, http.StatusOK, `[{"id":"V1","project_id":"AAAA","version_number":"1.0","loaders":["fabric"],
+		"version_type":"beta","date_published":"2026-01-02T03:04:05Z","game_versions":["1.21.1"],
+		"changelog":"# News\u001b[31m\r\n  - faster\n",
 		"files":[{"url":"https://x/sources.jar","filename":"sources.jar","primary":false,"hashes":{"sha512":"aa"}},
-		         {"url":"https://x/mod.jar","filename":"mod.jar","primary":true,"hashes":{"sha512":"bb"}}],
+		         {"url":"https://x/mod.jar","filename":"mod.jar","size":7,"primary":true,"hashes":{"sha512":"bb"}}],
 		"dependencies":[{"project_id":"BBBB","version_id":null,"dependency_type":"required"},
 		                {"project_id":null,"version_id":"V2","dependency_type":"required"},
 		                {"project_id":null,"version_id":null,"dependency_type":"required"},
-		                {"project_id":"CCCC","version_id":null,"dependency_type":"optional"}]}]`)
+		                {"project_id":"CCCC","version_id":null,"dependency_type":"optional"},
+		                {"project_id":"DDDD","version_id":null,"dependency_type":"incompatible"},
+		                {"project_id":"EEEE","version_id":null,"dependency_type":"embedded"}]}]`)
 	releases, err := client.CompatibleReleases(t.Context(), addon.Project{ID: "AAAA"}, addon.Needs{MinecraftVersion: "1.21.1"})
 	if err != nil {
 		t.Fatal(err)
 	}
 	want := []addon.Release{{
 		ID: "V1", ProjectID: "AAAA", Number: "1.0", Loaders: []string{"fabric"},
-		File:         addon.RemoteFile{Name: "mod.jar", Address: "https://x/mod.jar", SHA512: "bb"},
+		Channel: addon.Beta, PublishedAt: time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC),
+		Changelog: "# News[31m\n  - faster", MinecraftVersions: []string{"1.21.1"},
+		File:         addon.RemoteFile{Name: "mod.jar", Address: "https://x/mod.jar", SHA512: "bb", Size: 7},
 		Dependencies: []addon.Dependency{{ProjectID: "BBBB"}, {ReleaseID: "V2"}},
+		Optional:     []addon.Dependency{{ProjectID: "CCCC"}},
+		Incompatible: []addon.Dependency{{ProjectID: "DDDD"}},
+		Embedded:     []addon.Dependency{{ProjectID: "EEEE"}},
 	}}
 	if !reflect.DeepEqual(releases, want) {
 		t.Errorf("releases are %+v, want %+v", releases, want)
@@ -104,6 +113,25 @@ func TestFailuresTellTheProvider(t *testing.T) {
 			_, err := client.Releases(t.Context(), []string{"V1"})
 			if _, ok := errors.AsType[addon.ProviderError](err); !ok {
 				t.Errorf("error is %v", err)
+			}
+		})
+	}
+}
+
+func TestPartOfAFile(t *testing.T) {
+	const content = "0123456789"
+	for name, answer := range map[string]http.HandlerFunc{
+		"server with parts": func(writer http.ResponseWriter, request *http.Request) {
+			http.ServeContent(writer, request, "mod.jar", time.Time{}, strings.NewReader(content))
+		},
+		"server without parts": func(writer http.ResponseWriter, _ *http.Request) { io.WriteString(writer, content) },
+	} {
+		t.Run(name, func(t *testing.T) {
+			server := httptest.NewServer(answer)
+			defer server.Close()
+			part, err := modrinth.NewClient("v1", server.URL).ReadPart(t.Context(), server.URL+"/mod.jar", 3, 4)
+			if err != nil || string(part) != "3456" {
+				t.Errorf("part is %q, %v", part, err)
 			}
 		})
 	}

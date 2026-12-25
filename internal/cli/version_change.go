@@ -3,7 +3,6 @@ package cli
 import (
 	"cmp"
 	"context"
-	"errors"
 	"fmt"
 	"slices"
 
@@ -117,14 +116,12 @@ func (a App) migrate(ctx context.Context, migration addon.Migration, options mig
 	}
 	ctx, stop := stopWhenAsked(ctx)
 	defer stop()
-	backup, err := migration.Apply(ctx, options.removeIncompatible, a.progressReporter(a.Messages.Addons.Downloading))
+	err := migration.Apply(ctx, options.removeIncompatible, a.progressReporter(a.Messages.Addons.Downloading))
 	a.endProgress()
-	if err != nil && backup != "" {
-		return errors.Join(err, migrationFailedError{backup: backup})
-	}
 	if err != nil {
 		return err
 	}
-	a.inform(text.Migrated(string(migration.To), backup))
+	a.inform(text.Migrated(string(migration.To)))
+	a.inform(a.Messages.Addons.CanUndo)
 	return nil
 }

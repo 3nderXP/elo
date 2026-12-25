@@ -1,0 +1,202 @@
+package tui
+
+import (
+	"bytes"
+	"os"
+	"path/filepath"
+	"testing"
+
+	tea "charm.land/bubbletea/v2"
+
+	"github.com/3nderXP/elo/internal/addon"
+	"github.com/3nderXP/elo/internal/settings"
+)
+
+// install does what the user would do in the search.
+func (u *user) install(name, project string) {
+	u.Helper()
+	u.do(u.app.run.work.begin(u.app.run.install(addon.Order{Instance: "pack", Addon: project})))
+	u.press("enter")
+	u.requireFile(name, "mods/"+project+".jar", true)
+}
+
+// publishUpdate adds a newer version of a mod.
+func (u *user) publishUpdate(project, file string, needed ...string) {
+	u.shop.contents[file] = contentOf(file)
+	u.shop.release(project, "2.0", file, needed...)
+}
+
+func TestUpdateWhatWasChosen(t *testing.T) {
+	u := newUserWith(t, "pack")
+	u.install("pack", "sodium")
+	u.publishUpdate("sodium", "sodium-2.jar", "api", "extra")
+	u.shop.publish(addon.Mod, "extra", "extra.jar")
+	u.openInstance()
+	u.clickOn("Update addons")
+	u.requireSees("[✓] SODIUM", "changes others", "1.0 → 2.0", "SODIUM also changes: EXTRA 1.0", "Update 1")
+
+	u.press("space")
+	u.requireSees("[ ] SODIUM")
+	u.requireHides("Update 1")
+	u.clickOn("[ ] SODIUM")
+	u.press("right", "enter")
+	u.requireSees("Everything about 2.0")
+	u.press("enter")
+	u.requireSees("[✓] SODIUM", "▸ What is new ◂")
+
+	u.press("left", "enter")
+	u.requireSees("SODIUM 1.0 → 2.0", "EXTRA 1.0 · download")
+	u.press("esc")
+	u.requireSees("[✓] SODIUM")
+	u.press("enter", "enter")
+	u.requireSees("Addons updated: 2")
+	u.requireFile("pack", "mods/sodium.jar", false)
+	u.requireFile("pack", "mods/sodium-2.jar", true)
+
+	u.clickOn("Undo last change")
+	u.requireSees("Undo the last change (updated SODIUM", "Worlds do not go back.")
+	u.press("enter")
+	u.requireSees("Undone: updated SODIUM")
+	u.requireFile("pack", "mods/sodium.jar", true)
+	u.requireFile("pack", "mods/sodium-2.jar", false)
+	u.requireFile("pack", "mods/extra.jar", false)
+}
+
+func TestPinnedAddonIsNotOffered(t *testing.T) {
+	u := newUserWith(t, "pack")
+	u.install("pack", "api")
+	u.publishUpdate("api", "api-2.jar")
+	u.openInstance()
+	u.press("tab", "enter")
+	u.requireSees("API stays at 1.0.", "pinned")
+	u.clickOn("Update addons")
+	u.requireSees("Every addon is up to date.", "Pinned, so they stay: API")
+	u.press("tab", "enter")
+	u.clickOn("Update addons")
+	u.requireSees("[✓] API")
+}
+
+func TestRemoveOnlyTheAddon(t *testing.T) {
+	u := newUserWith(t, "pack")
+	u.install("pack", "sodium")
+	u.openInstance()
+	u.press("tab", "delete")
+	u.clickOn("Only this one")
+	u.requireFile("pack", "mods/sodium.jar", false)
+	u.requireFile("pack", "mods/api.jar", true)
+}
+
+func TestProblemsHaveAFix(t *testing.T) {
+	u := newUserWith(t, "pack")
+	u.install("pack", "api")
+	u.openInstance()
+	u.clickOn("Check for problems")
+	u.requireSees("No problems found.")
+	if err := os.Remove(u.path("pack", "mods/api.jar")); err != nil {
+		t.Fatal(err)
+	}
+	u.clickOn("Check for problems")
+	u.requireSees("Problems found: 1", "missing", "The file of API is gone.", "Install API again.", "Download again")
+	u.press("enter", "enter")
+	u.requireFile("pack", "mods/api.jar", true)
+}
+
+func TestActivationWarnsAboutProblems(t *testing.T) {
+	u := newUserWith(t, "pack")
+	u.install("pack", "api")
+	if err := os.Remove(u.path("pack", "mods/api.jar")); err != nil {
+		t.Fatal(err)
+	}
+	u.press("enter", "a")
+	u.requireSees("'pack' has problems", "opening: 1.", "See problems")
+	u.press("right", "enter")
+	u.requireSees("The file of API is gone.")
+	u.press("esc", "a", "enter")
+	if u.active() != "pack" {
+		t.Error("the warning kept the instance from being activated")
+	}
+}
+
+func TestRecognizeFilesAddedByHand(t *testing.T) {
+	u := newUserWith(t, "pack")
+	u.addByHand("pack", "mods/api.jar")
+	u.addByHand("pack", "mods/mine.jar")
+	u.openInstance()
+	u.clickOn("Recognize files")
+	u.requireSees("API", "Not found at the provider", "mine.jar")
+	u.press("enter")
+	u.requireSees("Files that Elo manages now: 1", "Update addons")
+	u.clickOn("Recognize files")
+	u.requireSees("There is nothing new to recognize.")
+}
+
+func TestModpackIsUpdated(t *testing.T) {
+	u := newUserWith(t)
+	u.shop.publishPack(t, "a.jar", "b.jar")
+	path := filepath.Join(t.TempDir(), "adventure.mrpack")
+	writePack := func() {
+		if err := os.WriteFile(path, []byte(u.shop.contents["adventure.mrpack"]), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	writePack()
+	u.do(u.app.run.work.begin(u.app.run.importFile("adventure", path)))
+	u.press("enter")
+	u.addByHand("adventure", "mods/mine.jar")
+
+	u.shop.packVersion = "3.0"
+	u.shop.publishPack(t, "b.jar", "c.jar")
+	writePack()
+	u.openInstance()
+	u.clickOn("Update modpack")
+	u.requireSees("Path of the .mrpack file")
+	u.send(tea.PasteMsg{Content: path})
+	u.press("enter", "enter")
+	u.requireSees("Adventure: 2.0 → 3.0", "Added: 1", "c.jar", "Removed: 1", "a.jar")
+	u.press("enter")
+	for file, exists := range map[string]bool{"a.jar": false, "b.jar": true, "c.jar": true, "mine.jar": true} {
+		u.requireFile("adventure", "mods/"+file, exists)
+	}
+}
+
+func TestInterruptedChangeIsOfferedOnce(t *testing.T) {
+	u := newUserWith(t, "pack")
+	u.install("pack", "api")
+	records, err := filepath.Glob(u.path("pack", ".elo-history/*/change.json"))
+	if err != nil || len(records) != 1 {
+		t.Fatalf("records are %q, %v", records, err)
+	}
+	content, err := os.ReadFile(records[0])
+	if err == nil {
+		err = os.WriteFile(records[0], bytes.Replace(content, []byte("true"), []byte("false"), 1), 0o644)
+	}
+	if err != nil {
+		t.Fatal(err)
+	}
+	u.do(u.app.load())
+	u.requireSees("A change in 'pack' stopped in the middle.", "installed API")
+	u.press("esc")
+	u.do(u.app.load())
+	u.requireHides("stopped in the middle")
+	u.openInstance()
+	u.clickOn("Undo last change")
+	u.press("enter")
+	u.requireFile("pack", "mods/api.jar", false)
+}
+
+func TestChannelIsAPreference(t *testing.T) {
+	u := newUserWith(t)
+	u.openSettings()
+	u.press("shift+tab", "right", "down")
+	u.requireSees("Versions", "◂ Finished ▸")
+	u.press("right", "i")
+	u.requireSees("still being tested")
+	u.press("esc")
+	u.requireSees("◂ Beta ▸")
+	if channel := settings.PreferencesIn(u.core.Home).Channel; channel != string(addon.Beta) {
+		t.Errorf("saved %q", channel)
+	}
+	if channel, err := u.core.Addons.PreferredChannel(); err != nil || channel != addon.Beta {
+		t.Errorf("addons use %q, %v", channel, err)
+	}
+}

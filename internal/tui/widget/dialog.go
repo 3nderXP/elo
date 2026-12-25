@@ -62,7 +62,7 @@ func (d Dialog) lines(width int) []string {
 
 // alignment centers a short question, but lists and paragraphs need a common edge.
 func (d Dialog) alignment() lipgloss.Position {
-	if strings.Contains(d.Message, "\n\n") {
+	if strings.Contains(d.Message, "\n") {
 		return lipgloss.Left
 	}
 	return lipgloss.Center

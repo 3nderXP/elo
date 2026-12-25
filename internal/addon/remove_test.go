@@ -98,8 +98,9 @@ func TestUnknownDependenciesAreFoundBeforeACleanup(t *testing.T) {
 	w.catalog.publish(addon.Mod, "sodium", "sodium.jar", project("api"))
 	w.install("sodium")
 	w.editRegistry("modrinth:sodium_dependencies=modrinth:api\n", "")
+	w.editRegistry("modrinth:sodium_optional=\n", "")
 
-	if err := w.manager.CompleteDependencies(t.Context(), pack); err != nil {
+	if err := w.manager.CompleteRecords(t.Context(), pack); err != nil {
 		t.Fatal(err)
 	}
 	cleanup, err := w.manager.PlanCleanup(pack)
@@ -127,7 +128,7 @@ func TestAdoptedFileBecomesTheRealAddon(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	adoption, err := w.manager.PlanAdoption(pack, file)
+	adoption, err := w.manager.PlanAdoption(t.Context(), pack, file)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -135,7 +136,6 @@ func TestAdoptedFileBecomesTheRealAddon(t *testing.T) {
 		t.Fatal(err)
 	}
 	w.requireStates("sodium.jar managed")
-	requireError[addon.AlreadyManagedError](t, adoption.Apply())
 
 	w.catalog.publish(addon.Mod, "sodium", "sodium.jar")
 	if planned := w.plan("sodium"); planned.Steps[0].Action != addon.Reuse {
@@ -143,6 +143,7 @@ func TestAdoptedFileBecomesTheRealAddon(t *testing.T) {
 	}
 	w.install("sodium")
 	w.requireStates("SODIUM managed")
+	requireError[addon.AlreadyManagedError](t, adoption.Apply())
 }
 
 func TestOnlyFilesDirectlyInAddonFolders(t *testing.T) {

@@ -22,6 +22,9 @@ type overlay interface {
 	click(target widget.Target) response
 }
 
+// wide is an overlay that needs more than the usual width.
+type wide interface{ width() int }
+
 // asking is an overlay with answers of the user, which a problem must not throw away.
 type asking interface{ hold(problem string) }
 

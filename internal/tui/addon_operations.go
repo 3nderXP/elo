@@ -3,6 +3,7 @@ package tui
 import (
 	"cmp"
 	"context"
+	"slices"
 	"strings"
 	"time"
 
@@ -46,17 +47,47 @@ func (o operations) install(order addon.Order) tea.Cmd {
 			}
 			return finished{notice: o.text.Browser.Installed(name, string(order.Instance)), installed: keysOf(planned.Steps)}
 		})
-		question := o.text.Browser.ConfirmInstall(string(order.Instance)) + "\n\n" + o.describeSteps(planned.Steps)
-		if planned.LacksLoader() {
-			question += "\n\n▲ " + o.text.Addons.LacksLoader(string(order.Instance))
-		}
 		return asked{
-			title:    name,
-			question: question,
-			accept:   o.text.Browser.Install,
-			apply:    apply,
+			title:       name,
+			question:    o.installationQuestion(planned),
+			accept:      o.text.Browser.Install,
+			destructive: len(planned.Problems) > 0,
+			apply:       apply,
 		}
 	}
+}
+
+func (o operations) installationQuestion(planned addon.Installation) string {
+	name := string(planned.Instance)
+	parts := append([]string{o.text.Browser.ConfirmInstall(name)}, o.describePlan(planned.Plan)...)
+	if planned.LacksLoader() {
+		parts = append(parts, "▲ "+o.text.Addons.LacksLoader(name))
+	}
+	if len(planned.Suggestions) > 0 {
+		parts = append(parts, o.text.Updates.Suggestions(projectNames(planned.Suggestions)))
+	}
+	return strings.Join(parts, "\n\n")
+}
+
+func projectNames(projects []addon.Project) []string {
+	names := make([]string, len(projects))
+	for i, project := range projects {
+		names[i] = project.Name
+	}
+	return names
+}
+
+// describePlan has what changes, what could not be checked, and what would not work.
+func (o operations) describePlan(plan addon.Plan) []string {
+	parts := []string{o.describeSteps(plan.Steps)}
+	if len(plan.Unverified) > 0 {
+		parts = append(parts, o.text.Updates.Unverified(plan.Unverified))
+	}
+	if len(plan.Problems) > 0 {
+		problems := explain.Problems(plan.Problems, o.text.Problems)
+		parts = append(parts, "▲ "+o.text.Problems.WouldHave+"\n"+strings.Join(problems, "\n"))
+	}
+	return parts
 }
 
 // confirmInPlace shows no progress, because there is nothing to download.
@@ -82,30 +113,68 @@ func keysOf(steps []addon.Step) []addon.Key {
 func (o operations) describeSteps(steps []addon.Step) string {
 	lines := make([]string, len(steps))
 	for i, step := range steps {
-		lines[i] = step.Name + " " + step.ReleaseNumber + " · " + explain.AddonAction(step.Action, o.text.Addons)
+		version := step.ReleaseNumber
+		if step.Action == addon.Replace {
+			version = cmp.Or(step.Previous.ReleaseNumber, "-") + " " + openSymbol + " " + version
+		}
+		lines[i] = step.Name + " " + version + " · " + explain.AddonAction(step.Action, o.text.Addons)
 	}
 	return strings.Join(lines, "\n")
 }
 
+// The question must not wait long for the provider. The files also tell what they need.
+const patienceForDependencies = 5 * time.Second
+
 func (o operations) removeAddon(name instance.Name, chosen addon.Installed) tea.Cmd {
 	return func() tea.Msg {
+		ctx, cancel := context.WithTimeout(o.work.context, patienceForDependencies)
+		defer cancel()
+		_ = o.core.Addons.CompleteRecords(ctx, name)
+		if err := o.work.context.Err(); err != nil {
+			return failed{problem: err}
+		}
 		removal, err := o.planAddonRemoval(name, chosen)
 		if err != nil {
 			return failed{problem: err}
 		}
-		return asked{
-			title:       chosen.Name,
-			question:    o.removalQuestion(chosen, removal.Dependents),
-			accept:      o.text.Interface.Remove,
-			destructive: true,
-			apply: func() tea.Msg {
-				if err := removal.Apply(); err != nil {
-					return failed{problem: err}
-				}
-				return o.offerCleanup(name, removal)
-			},
-		}
+		return o.askToRemove(chosen, removal)
 	}
+}
+
+// removeFile removes the file of a problem, which may not be managed.
+func (o operations) removeFile(name instance.Name, file addon.File) tea.Cmd {
+	return func() tea.Msg {
+		installed, err := o.core.Addons.List(name)
+		if err != nil {
+			return failed{problem: err}
+		}
+		at := slices.IndexFunc(installed, func(found addon.Installed) bool { return found.File == file })
+		if at < 0 {
+			return failed{problem: addon.ChangedError{File: file}}
+		}
+		return o.removeAddon(name, installed[at])()
+	}
+}
+
+func (o operations) askToRemove(chosen addon.Installed, removal addon.Removal) asked {
+	remove := func(removal addon.Removal) tea.Cmd {
+		notice := o.text.Addons.Removed(chosen.Name)
+		if len(removal.Unused) > 0 {
+			notice += " " + o.text.Addons.RemovedTogether(explain.Names(removal.Unused))
+		}
+		return attempt(removal.Apply, notice+"\n"+o.text.Workshop.CanUndo)
+	}
+	question := asked{
+		title:       chosen.Name,
+		question:    o.removalQuestion(chosen, removal),
+		accept:      o.text.Interface.Remove,
+		destructive: true,
+		apply:       remove(removal),
+	}
+	if len(removal.Unused) > 0 {
+		question.another = alternative{label: o.text.Workshop.OnlyThis, ask: remove(removal.KeepingDependencies())}
+	}
+	return question
 }
 
 // planAddonRemoval points to the file only when the question tells that its content
@@ -117,46 +186,26 @@ func (o operations) planAddonRemoval(name instance.Name, chosen addon.Installed)
 	return o.core.Addons.PlanRecordRemoval(name, chosen.Key)
 }
 
-func (o operations) removalQuestion(chosen addon.Installed, dependents []addon.Record) string {
-	question := o.text.Addons.ConfirmRemoval(chosen.Name)
+func (o operations) removalQuestion(chosen addon.Installed, removal addon.Removal) string {
+	text := o.text.Addons
+	parts := []string{text.ConfirmRemoval(chosen.Name)}
 	switch {
 	case chosen.State == addon.Modified:
-		question = o.text.Workshop.ModifiedWarning + "\n\n" + question
+		parts = append(parts, o.text.Workshop.ModifiedWarning)
 	case chosen.State == addon.External, chosen.State == addon.Managed && chosen.Key.IsLocal():
-		question = o.text.Workshop.OnlyCopyWarning + "\n\n" + question
+		parts = append(parts, o.text.Workshop.OnlyCopyWarning)
 	}
-	if len(dependents) == 0 {
-		return question
+	if len(removal.Dependents) > 0 {
+		parts = append(parts, "▲ "+text.Dependents(chosen.Name)+"\n"+namesOf(removal.Dependents))
 	}
-	return o.text.Addons.Dependents(chosen.Name) + "\n" + namesOf(dependents) + "\n\n" + question
+	parts = append(parts, explain.Dependencies(removal, o.text)...)
+	if len(removal.Unverified) > 0 {
+		parts = append(parts, "▲ "+text.MayNeed(removal.Unverified))
+	}
+	return strings.Join(parts, "\n\n")
 }
 
-func namesOf(records []addon.Record) string {
-	names := make([]string, len(records))
-	for i, record := range records {
-		names[i] = record.Name
-	}
-	return strings.Join(names, "\n")
-}
-
-// The removal is already done, so its result must not wait long for the provider.
-const patienceAfterRemoval = 5 * time.Second
-
-func (o operations) offerCleanup(name instance.Name, removal addon.Removal) tea.Msg {
-	removed := finished{notice: o.text.Addons.Removed(removal.Record.Name)}
-	if len(removal.Record.Dependencies) == 0 {
-		return removed
-	}
-	ctx, cancel := context.WithTimeout(o.work.context, patienceAfterRemoval)
-	defer cancel()
-	cleanup, err := o.planCleanup(ctx, name)
-	if err != nil || len(cleanup.Orphans) == 0 {
-		return removed
-	}
-	question := o.cleanupQuestion(cleanup)
-	question.question = removed.notice + "\n\n" + question.question
-	return question
-}
+func namesOf(records []addon.Record) string { return strings.Join(explain.Names(records), "\n") }
 
 func (o operations) cleanUp(name instance.Name) tea.Cmd {
 	return func() tea.Msg {
@@ -172,7 +221,7 @@ func (o operations) cleanUp(name instance.Name) tea.Cmd {
 }
 
 func (o operations) planCleanup(ctx context.Context, name instance.Name) (addon.Cleanup, error) {
-	if err := o.core.Addons.CompleteDependencies(ctx, name); err != nil {
+	if err := o.core.Addons.CompleteRecords(ctx, name); err != nil {
 		return addon.Cleanup{}, err
 	}
 	return o.core.Addons.PlanCleanup(name)
@@ -209,7 +258,7 @@ func (o operations) cleanupQuestion(cleanup addon.Cleanup) asked {
 
 func (o operations) adopt(name instance.Name, file addon.File) tea.Cmd {
 	return func() tea.Msg {
-		adoption, err := o.core.Addons.PlanAdoption(name, file)
+		adoption, err := o.core.Addons.PlanAdoption(o.work.context, name, file)
 		if err != nil {
 			return failed{problem: err}
 		}

@@ -18,6 +18,7 @@ func Fate(fate addon.Fate, text i18n.MigrationMessages) string {
 	return map[addon.Fate]string{
 		addon.Update:      text.Update,
 		addon.Restore:     text.Restore,
+		addon.Added:       text.Add,
 		addon.Unchanged:   text.Keep,
 		addon.Unavailable: text.Unavailable,
 		addon.Blocked:     text.Blocked,

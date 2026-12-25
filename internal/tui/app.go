@@ -66,6 +66,8 @@ type App struct {
 	created     instance.Name  // selected when the next answer arrives
 	opened      instance.Name  // shown in the page of an instance
 	newer       update.Version // waits to be installed
+	// toldInterrupted avoids asking again about the same change.
+	toldInterrupted bool
 	// guide opens after the first answer.
 	guide pendingGuide
 	// leave runs after the interface closes, to start again or to say goodbye.
@@ -411,7 +413,7 @@ func (a *App) receive(message tea.Msg) tea.Cmd {
 			if a.guide != noGuide && a.overlay == nil {
 				a.openGuide(nil)
 			}
-			return a.icons.requestInstalled(message)
+			return tea.Batch(a.icons.requestInstalled(message), a.offerToFinish(message.interrupted))
 		}
 	case iconArrived:
 		return a.icons.receive(message)
@@ -433,6 +435,9 @@ func (a *App) receive(message tea.Msg) tea.Cmd {
 	case progressed:
 		a.progress = &message
 		return message.next
+	case offered:
+		a.stopWorking()
+		a.open(message.window)
 	case minecraftFound:
 		a.stopWorking()
 		a.open(newCaptureForm(a.options.Messages, a.run, message.found))
@@ -490,6 +495,16 @@ func (a *App) show(data loaded) {
 		a.opened = ""
 		a.forget(instancePage)
 	}
+}
+
+// offerToFinish asks once about a change that stopped in the middle. The action of the
+// instance is there for later.
+func (a *App) offerToFinish(interrupted instance.Name) tea.Cmd {
+	if interrupted == "" || a.toldInterrupted || a.overlay != nil || a.working {
+		return nil
+	}
+	a.toldInterrupted = true
+	return a.follow(response{operation: a.run.undo(interrupted)})
 }
 
 func (a *App) stopWorking() { a.working, a.progress = false, nil }

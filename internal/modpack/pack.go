@@ -29,9 +29,16 @@ type Pack struct {
 	Ignored []string
 	// HasServerFiles tells that the archive also has files for servers.
 	HasServerFiles bool
-	path           string
-	overrides      []override
-	source         source
+	// Changelog is empty when the modpack came from a file.
+	Changelog string
+	path      string
+	overrides []override
+	source    source
+}
+
+// Loader is what the user has to install, such as "fabric 0.16.5".
+func (p Pack) Loader() string {
+	return strings.TrimSpace(string(p.Target.Loader) + " " + p.LoaderVersion)
 }
 
 type File struct {
@@ -230,13 +237,16 @@ func appendMissing(texts []string, text string) []string {
 	return append(texts, text)
 }
 
-func (p Pack) extractOverrides(directory string) error {
+func (p Pack) extractOverrides(directory string, isWanted func(path string) bool) error {
 	archive, err := zip.OpenReader(p.path)
 	if err != nil {
 		return InvalidArchiveError{Path: p.path}
 	}
 	defer archive.Close()
 	for _, override := range p.overrides {
+		if !isWanted(override.path) {
+			continue
+		}
 		if err := extract(archive, override, directory); err != nil {
 			return err
 		}
@@ -283,6 +293,7 @@ func (p Pack) records(host Host) []addon.Record {
 			ReleaseNumber: p.Version,
 			File:          file,
 			SHA512:        packed.sha512,
+			Origin:        addon.FromModpack,
 		}
 		if origin, found := packed.origin(host); found && !seen[origin.Key] {
 			record.Key, record.Slug, record.ReleaseID = origin.Key, origin.Project, origin.Release

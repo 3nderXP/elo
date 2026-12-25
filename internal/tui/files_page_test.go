@@ -65,7 +65,7 @@ func TestFilesPageFitsTheSmallestTerminal(t *testing.T) {
 		u.putInMinecraft("options.txt", "mine")
 		u.do(u.app.translate(string(language)))
 		u.send(tea.WindowSizeMsg{Width: 48, Height: 16})
-		u.press("down", "down", "enter", "shift+tab", "right", "down")
+		u.press("down", "down", "enter", "shift+tab", "right", "right", "down")
 		u.requireChoice("options.txt", i18n.MessagesIn(language).Settings.Separate)
 	}
 }

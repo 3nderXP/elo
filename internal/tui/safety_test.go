@@ -18,7 +18,7 @@ import (
 
 func (u *user) addByHand(name, file string) {
 	u.Helper()
-	if err := os.WriteFile(u.path(name, file), []byte(file), 0o644); err != nil {
+	if err := os.WriteFile(u.path(name, file), []byte(contentOf(file)), 0o644); err != nil {
 		u.Fatal(err)
 	}
 }
@@ -199,7 +199,8 @@ func TestCleanupTellsWhatStays(t *testing.T) {
 	u.do(u.app.run.work.begin(u.app.run.install(addon.Order{Instance: "pack", Addon: "sodium"})))
 	u.press("enter")
 	u.openInstance()
-	u.press("tab", "delete", "left", "enter", "esc")
+	u.press("tab", "delete")
+	u.clickOn("Only this one")
 	u.requireSees("It came with another addon")
 	if err := os.WriteFile(u.path("pack", "mods/api.jar"), []byte("changed"), 0o644); err != nil {
 		t.Fatal(err)

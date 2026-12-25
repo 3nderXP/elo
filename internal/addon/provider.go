@@ -5,6 +5,7 @@ import (
 	"io"
 	"maps"
 	"slices"
+	"time"
 )
 
 // Provider is a public catalog of addons. The names it returns must be safe to print.
@@ -14,9 +15,17 @@ type Provider interface {
 	Project(ctx context.Context, idOrSlug string) (Project, error)
 	// CompatibleReleases returns the newest first.
 	CompatibleReleases(ctx context.Context, project Project, needs Needs) ([]Release, error)
+	// Projects may return them in another order, and leaves out what does not exist.
+	Projects(ctx context.Context, ids []string) ([]Project, error)
 	// Releases may return them in another order, and leaves out what does not exist.
 	Releases(ctx context.Context, ids []string) ([]Release, error)
+	// Newest finds the newest release of what each file is a version of, by its SHA-512.
+	Newest(ctx context.Context, hashes []string, needs Needs, channel Channel) (map[string]Release, error)
+	// Identify finds the releases of files by their SHA-512. Only the hashes are sent.
+	Identify(ctx context.Context, hashes []string) (map[string]Release, error)
 	Download(ctx context.Context, address string, destination io.Writer) error
+	// ReadPart returns a piece of a file, so that a mod can be checked before its download.
+	ReadPart(ctx context.Context, address string, offset, length int64) ([]byte, error)
 }
 
 type Query struct {
@@ -52,22 +61,34 @@ type Project struct {
 	Type Type
 	// IconAddress is empty when the project has no icon.
 	IconAddress string
+	// IsLibrary tells that it only serves other addons.
+	IsLibrary bool
 }
 
 type Release struct {
-	ID        string
-	ProjectID string
-	Number    string
-	Loaders   []string
-	File      RemoteFile
+	ID          string
+	ProjectID   string
+	Number      string
+	Channel     Channel
+	PublishedAt time.Time
+	Changelog   string
+	Loaders     []string
+	// MinecraftVersions has the versions of the game that it supports.
+	MinecraftVersions []string
+	File              RemoteFile
 	// Dependencies has only the required ones.
 	Dependencies []Dependency
+	Optional     []Dependency
+	Incompatible []Dependency
+	// Embedded are inside the file, so nobody has to install them.
+	Embedded []Dependency
 }
 
 type RemoteFile struct {
 	Name    string
 	Address string
 	SHA512  string
+	Size    int64
 }
 
 // Dependency has a project, a release, or both.

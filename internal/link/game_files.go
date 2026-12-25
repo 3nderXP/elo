@@ -14,21 +14,15 @@ func (l location) isGameFile() bool {
 	return instance.IsGameFile(string(l.path))
 }
 
-// isAbsentGameFile tells that the game never saved the file. OptiFine, for example, may
-// not be installed.
-func (l location) isAbsentGameFile() bool {
-	return l.isGameFile() && l.occupant == nothing && l.instance == "" && l.original == ""
-}
-
 // heir is an instance that must have the file that the game uses now.
 type heir struct {
 	name instance.Name
 	copy step
 }
 
-// copySteps give the file that the game uses now to the instances that have none.
+// copySteps give what the game uses now to the instances that have none.
 func (s situation) copySteps(at location, name instance.Name) ([]step, error) {
-	if !at.isGameFile() || !at.isUsable() {
+	if !at.isOwn || at.isNew {
 		return nil, nil
 	}
 	var steps []step
@@ -44,18 +38,35 @@ func (s situation) copySteps(at location, name instance.Name) ([]step, error) {
 	return steps, nil
 }
 
-// heirs has the active instance only when the file is of nobody: the game saved it while
-// that instance was in use.
 func (s situation) heirs(at location, name instance.Name) []heir {
-	active := s.workspace.active
-	selected := heir{name: name, copy: copyToSelected}
 	if at.instance == name {
 		return nil
 	}
-	if at.instance != "" || active == name || !s.library.Contains(active) {
+	if at.instance != "" {
+		return s.heirsOfInstance(at, name)
+	}
+	if !at.isUsable() {
+		return nil
+	}
+	selected := heir{name: name, copy: copyToSelected}
+	active := s.workspace.active
+	if active == name || !s.library.Contains(active) {
 		return []heir{selected}
 	}
+	// The file is of nobody: the game saved it while the active instance was in use.
 	return []heir{{name: active, copy: copyToActive}, selected}
+}
+
+// heirsOfInstance shares the choices of the player. What a mod wrote in another instance
+// stays there, and only what the user had before Elo is copied.
+func (s situation) heirsOfInstance(at location, name instance.Name) []heir {
+	if at.isGameFile() && at.isUsable() {
+		return []heir{{name: name, copy: copyToSelected}}
+	}
+	if !at.isGameFile() && at.original == BackedUp && at.hasBackup {
+		return []heir{{name: name, copy: copyOriginalToSelected}}
+	}
+	return nil
 }
 
 // isUsable refuses a link that the user made, because it shares the file on purpose.
@@ -64,7 +75,7 @@ func (l location) isUsable() bool {
 		return false
 	}
 	info, err := os.Stat(l.place)
-	return err == nil && info.Mode().IsRegular()
+	return err == nil && (info.Mode().IsRegular() || info.IsDir() && !l.isGameFile())
 }
 
 // collect takes a file that the game saved over a link to the instance of that link.

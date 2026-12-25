@@ -32,7 +32,7 @@ func (m Manager) current() (situation, error) {
 	if err != nil {
 		return situation{}, err
 	}
-	place := workspace{home: m.home, minecraft: minecraft, active: active, files: m.files, records: records}
+	place := workspace{home: m.home, minecraft: minecraft, active: active, files: m.files, records: records, ownerships: instance.OwnershipsIn(chosen)}
 	return situation{
 		workspace: place,
 		library:   m.library,
@@ -61,7 +61,18 @@ func (s situation) selectFor(name instance.Name) (selection, error) {
 	if err != nil {
 		return selection{}, err
 	}
-	return s.selectWith(recorded, name)
+	backedUp, err := s.workspace.backedUpPaths()
+	if err != nil {
+		return selection{}, err
+	}
+	return s.selectWith(slices.Concat(recorded, s.hiddenIn(backedUp)), name)
+}
+
+// hiddenIn returns the backups that must go back before the folder around them is linked.
+func (s situation) hiddenIn(backedUp []Path) []Path {
+	return slices.DeleteFunc(backedUp, func(path Path) bool {
+		return !slices.ContainsFunc(s.workspace.ownerships.OwnPaths(), func(own string) bool { return path.isInside(Path(own)) })
+	})
 }
 
 // selectEverything also returns backups that no record mentions.
@@ -78,7 +89,7 @@ func (s situation) selectEverything() (selection, error) {
 }
 
 func (s situation) selectWith(inUse []Path, name instance.Name) (selection, error) {
-	wanted, err := parsePaths(slices.Concat(s.folders, instance.GameFiles()))
+	wanted, err := parsePaths(slices.Concat(s.folders, s.workspace.ownerships.OwnPaths()))
 	if err != nil {
 		return selection{}, err
 	}

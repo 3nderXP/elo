@@ -5,6 +5,8 @@
 ├── config.conf
 ├── state.conf
 ├── instances/<instance-name>/{instance.conf,addons.conf,mods,resourcepacks,shaderpacks,config,saves,options.txt,servers.dat,<MANAGED_PATHS>}
+├── instances/<instance-name>/.elo-history/<order>-<time>/{change.json,before,after,files,copies}
+├── instances/<instance-name>/.elo-modpack.json
 ├── cache/addons/<instance-name>/integrity.conf
 ├── cache/icons/<addon-key-hash>
 └── backups/original/<folder>.bak
@@ -14,7 +16,7 @@
 line and are parsed as data. Values cannot contain newlines.
 
 `config.conf` stores `MINECRAFT_PATH`, `ACTIVE_INSTANCE`, `MANAGED_FOLDERS`,
-and `PREFERRED_PROVIDER`, and the preferences `LANGUAGE` (a code, empty for the
+`PREFERRED_PROVIDER`, and `PREFERRED_CHANNEL`, and the preferences `LANGUAGE` (a code, empty for the
 language of the system), `THEME`, `ANIMATIONS`, and `ICONS` (`on` or `off`). A missing
 or unknown preference has its default. `MINECRAFT_PATH` changes only while no instance
 is active and nothing is linked or backed up. `OWN_PATHS` and `COMMON_PATHS`, separated by
@@ -24,9 +26,26 @@ commas, are what the user chose to separate and to share. `state.conf` stores `L
 active; see "What each instance has for itself" in `specs/linking.md`.
 
 `addons.conf` records provider/project IDs plus slug, display name, resolved
-version, filename, SHA-512, addon type, and dependency status. It is parsed as
-data. Managed entries also store dependency project keys for orphan
-reachability. External files are discovered by scanning and are not persisted.
+version, filename, SHA-512, addon type, who asked for it (`origin`), whether it is pinned, and
+its relations with other addons: required, optional, incompatible, and embedded. It is parsed
+as data. External files are discovered by scanning and are not persisted.
+
+`addons_format=2` marks this format, from v0.9.0. The first change of an older file keeps it as
+`addons.conf.before-v0.9.0`, and finds the origin of each addon by what it had. The keys of the
+older format are still written, so an older Elo can read the file.
+
+`.elo-history/` has one folder for each change that can be undone, with five at most:
+`change.json` tells what moved, which names were followed, and whether the change finished, `files` has what it took away,
+`copies` the settings from before, and `before` and `after` the `.conf` files. It stays inside
+the instance, so files move without being copied, and it is not part of duplicates and exports.
+The order in the name of the folder decides what is undone first, because a clock can go back. A
+folder that starts with `.forgotten-` is being deleted.
+Versions before v0.9.0 kept `.elo-migrations/` instead, which nothing reads anymore and can be
+deleted.
+
+`.elo-modpack.json` has the SHA-512 of everything that the installed version of the modpack
+brought, and which of the files are addons, for its next update. A duplicate has a copy. When it is missing, damaged, or about another version, Elo
+downloads that version again.
 
 Instances imported from `.mrpack` files also record `MODPACK_NAME`,
 `MODPACK_VERSION`, and local or provider source metadata in `instance.conf`.

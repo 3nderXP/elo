@@ -23,8 +23,8 @@ They test the real executable from the outside, with commands and files:
 | Suite | What it covers |
 | --- | --- |
 | `test_elo.sh` | instances, activation, backups, replace mode, foreign links, paths with spaces, and confirmations |
-| `test_provider.sh` | search, installation with dependencies, adoption, removal, and version migration |
-| `test_mrpack.sh` | modpacks from a file and from the provider, and refused archives |
+| `test_provider.sh` | search, installation with dependencies, adoption, updates, check, undo, removal, and version migration |
+| `test_mrpack.sh` | modpacks from a file and from the provider, their update, and refused archives |
 | `test_install.sh` | `install.sh`: first installation, shortcuts, corrupt downloads, foreign files, removal, and the update from the last Bash version |
 
 ```bash
@@ -38,7 +38,7 @@ the Bash version from the tag `v0.6.3`, which must exist in the clone:
 `git fetch origin tag v0.6.3`.
 
 `tests/fake_modrinth.py` is a local server that stands in for Modrinth, through
-`ELO_MODRINTH_API`. A fake `curl` serves the releases to `install.sh`.
+`ELO_MODRINTH_API`. Its mods are real files that say what they need. A fake `curl` serves the releases to `install.sh`.
 `tests/in_terminal.py` runs a command in a terminal of its own.
 
 Failures at each step of an installation are tested in `internal/update`, and shortcuts of

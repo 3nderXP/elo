@@ -12,6 +12,9 @@ type Messages struct {
 	Addons       AddonMessages
 	Modpacks     ModpackMessages
 	Migration    MigrationMessages
+	Updates      UpdateMessages
+	Problems     ProblemMessages
+	History      HistoryMessages
 	Status       StatusMessages
 	Files        FileMessages
 	Replicas     ReplicaMessages
@@ -50,6 +53,14 @@ type CommandMessages struct {
 	ListAddons        CommandHelp
 	AdoptAddon        CommandHelp
 	RemoveAddon       CommandHelp
+	UpdateAddons      CommandHelp
+	PinAddon          CommandHelp
+	UnpinAddon        CommandHelp
+	CheckAddons       CommandHelp
+	UndoChange        CommandHelp
+	ListChanges       CommandHelp
+	Channel           CommandHelp
+	UpdateModpack     CommandHelp
 	Provider          CommandHelp
 	ShowProvider      CommandHelp
 	ListProviders     CommandHelp
@@ -95,7 +106,14 @@ type FlagMessages struct {
 	Platform           string
 	DryRun             string
 	File               string
-	RemoveOrphans      string
+	KeepDependencies   string
+	AllAddons          string
+	IncludeModpack     string
+	Channel            string
+	Changelog          string
+	AcceptProblems     string
+	OtherPackVersion   string
+	ReplaceChanged     string
 	RemoveIcon         string
 	Force              string
 	Migrate            string
@@ -222,6 +240,8 @@ type AddonMessages struct {
 	Keep       string
 	Reuse      string
 	Collide    string
+	Replace    string
+	Pinned     string
 
 	Plan             func(addon, instance string) string
 	ConfirmInstall   func(addon, instance string) string
@@ -234,19 +254,29 @@ type AddonMessages struct {
 	ConfirmAdoption   func(file string) string
 	AdoptionCancelled string
 	Adopted           func(file string) string
+	Recognized        func(count int) string
+	NoneRecognized    string
+	ConfirmRecognized func(count int) string
+	NotRecognized     func(names []string) string
+	RepeatedFiles     func(files []string) string
+	RecognizedDone    func(count int) string
 
 	Dependents        func(name string) string
 	ConfirmDependents string
 	ConfirmRemoval    func(name string) string
 	RemovalCancelled  string
 	Removed           func(name string) string
-	OrphansKept       string
+	RemovedTogether   func(names []string) string
+	AlsoLeave         func(names []string) string
+	StillUsed         func(name string, users []string) string
+	KeptOrphan        func(reason string) string
 	NoOrphans         string
 	Orphans           string
 	ConfirmOrphans    func(count int) string
 	OrphansRemoved    func(count int) string
-	CleanupCancelled  string
-	KeptOrphan        func(reason string) string
+	// MayNeed warns about mods whose requirements are not known.
+	MayNeed func(names []string) string
+	CanUndo string
 
 	Preferred         func(provider string) string
 	Providers         string
@@ -285,6 +315,7 @@ type MigrationMessages struct {
 
 	Update      string
 	Restore     string
+	Add         string
 	Keep        string
 	Unavailable string
 	Blocked     string
@@ -306,7 +337,132 @@ type MigrationMessages struct {
 	ConfirmMigration           func(instance, version string) string
 	ConfirmMigrationAndRemoval func(instance, version string) string
 	MigrationCancelled         string
-	Migrated                   func(version, backup string) string
+	Migrated                   func(version string) string
+}
+
+// UpdateMessages are about newer versions of addons and modpacks.
+type UpdateMessages struct {
+	Searching string
+	Checking  ProgressText
+	Available func(instance string, count int) string
+	UpToDate  string
+
+	CurrentColumn string
+	NewColumn     string
+	ResultColumn  string
+	Safe          string
+	NeedsOthers   string
+	Breaks        string
+	// NotChecked is for a file that does not tell what it needs.
+	NotChecked string
+
+	With         func(name string, others []string) string
+	Pinned       func(names []string) string
+	Modified     func(names []string) string
+	LeftToPack   func(names []string) string
+	LeftOut      func(names []string) string
+	Unverified   func(names []string) string
+	Suggestions  func(names []string) string
+	HowToUpdate  func(instance string) string
+	NothingSafe  string
+	WhatsNew     func(name, version string) string
+	NoNews       string
+	Plan         func(instance string) string
+	Confirm      func(count int, instance string) string
+	Cancelled    string
+	Updated      func(name, version string) string
+	SettingsKept string
+	PinnedNow    func(name, version string) string
+	UnpinnedNow  func(name string) string
+
+	Channel func(name string) string
+	Stable  string
+	Beta    string
+	Alpha   string
+
+	PackPlan      func(modpack, from, to string) string
+	PackUpToDate  func(modpack, version string) string
+	PackAdded     string
+	PackReplaced  string
+	PackRemoved   string
+	PackKept      string
+	PackStaysOut  string
+	PackSettings  func(count int) string
+	PackUnknown   string
+	PackKeepsAll  string
+	PackReplaces  string
+	PackGame      func(minecraft, loader string) string
+	PackConfirm   func(instance, version string) string
+	PackUpdated   func(modpack, version string) string
+	PackHowToKeep string
+}
+
+// ProblemMessages explain what may keep the game from opening, and how to solve it.
+type ProblemMessages struct {
+	None      string
+	Title     func(count int) string
+	WouldHave string
+
+	Damaged      func(name string) string
+	WrongLoader  func(name string) string
+	WrongGame    func(name, accepts string) string
+	Missing      func(name, needed, accepts string) string
+	WrongVersion func(name, needed, accepts, found string) string
+	Incompatible func(name, other, found string) string
+	Repeated     func(name, first, second string) string
+	FileMissing  func(name string) string
+	FileModified func(name string) string
+
+	OrNewer   func(version string) string
+	NewerThan func(version string) string
+	OrOlder   func(version string) string
+	OlderThan func(version string) string
+	// And joins two limits.
+	And string
+
+	Update  func(name string) string
+	Install func(name string) string
+	Remove  func(file string) string
+	Restore func(name string) string
+
+	ConfirmAnyway string
+	BeforeOpening func(count int, instance string) string
+	HowToCheck    func(instance string) string
+	InShort       ShortProblemMessages
+}
+
+// ShortProblemMessages name each kind of problem in a table.
+type ShortProblemMessages struct {
+	Damaged      string
+	WrongLoader  string
+	WrongGame    string
+	Missing      string
+	WrongVersion string
+	Incompatible string
+	Repeated     string
+}
+
+// HistoryMessages are about the changes that can be undone.
+type HistoryMessages struct {
+	WhenColumn   string
+	ChangeColumn string
+	SizeColumn   string
+	None         string
+	DateLayout   string
+
+	Installed      func(names []string) string
+	Updated        func(names []string) string
+	Removed        func(names []string) string
+	VersionChanged func(from, to string) string
+	ModpackUpdated func(modpack, from, to string) string
+
+	Confirm     func(change, when string) string
+	Restored    func(files []string) string
+	Aside       func(files []string) string
+	Worlds      string
+	Cancelled   string
+	Undone      func(change string) string
+	Interrupted func(instance string) string
 }
 
 type StatusMessages struct {
@@ -418,6 +574,12 @@ type TipMessages struct {
 	AddModpackFile string
 	ChangeVersion  string
 	CleanUp        string
+	UpdateAddons   string
+	UpdateModpack  string
+	CheckProblems  string
+	Recognize      string
+	UndoLast       string
+	Channels       string
 	ImageFile      string
 	AddonStates    string
 	NewInstance    string
@@ -460,6 +622,8 @@ type SettingsMessages struct {
 	IconsPurpose      string
 	On                string
 	Off               string
+	Channel           string
+	ChannelPurpose    string
 
 	ChangeDirectory  string
 	DirectoryField   string
@@ -505,6 +669,11 @@ type WorkshopMessages struct {
 	AddModpackFile string
 	ChangeVersion  string
 	CleanUp        string
+	UpdateAddons   string
+	UpdateModpack  string
+	CheckProblems  string
+	Recognize      string
+	UndoLast       string
 	ChangeIcon     string
 	AnotherImage   string
 	DefaultIcon    string
@@ -515,6 +684,7 @@ type WorkshopMessages struct {
 
 	FileLabel   string
 	AddedByHand string
+	FromModpack string
 	ChosenByYou string
 	NotNeeded   string
 	NeededBy    func(names string) string
@@ -522,6 +692,22 @@ type WorkshopMessages struct {
 	ConfirmAdoption string
 	ModifiedWarning string
 	OnlyCopyWarning string
+
+	Update       string
+	UpdateChosen func(count int) string
+	Updated      func(count int) string
+	WhatsNew     string
+	// WaitsForModpack explains why an addon is not chosen.
+	WaitsForModpack string
+	Unverified      string
+	UsePackFiles    string
+	Pin             string
+	Unpin           string
+	Undo            string
+	CanUndo         string
+	OnlyThis        string
+	SeeProblems     string
+	ProblemColumn   string
 
 	PathField        string
 	ImportField      string
@@ -740,7 +926,21 @@ type ErrorMessages struct {
 	IncompatibleModpack    func(required, instance, current string) string
 	MigrateNeeded          string
 	ProviderNotAllowed     string
-	MigrationFailed        func(backup string) string
+
+	InvalidChannel     string
+	NothingToUndo      func(instance string) string
+	HistoryChanged     string
+	ChangeInterrupted  func(instance string) string
+	NoRelease          func(name, version string) string
+	NoUpdate           func(name string) string
+	AddonsOrAll        string
+	ProblemsFound      func(count int) string
+	WouldBreak         string
+	NoModpack          func(instance string) string
+	ModpackFromFile    func(modpack string) string
+	OtherModpack       func(installed, found string) string
+	NotAFile           func(path string) string
+	ModpackFilesChange func(instance string) string
 }
 
 var catalogs = map[Language]Messages{

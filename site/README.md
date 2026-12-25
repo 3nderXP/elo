@@ -220,8 +220,11 @@ up while writing the copy, and each one is a trap:
   integrity results, not blobs.
 - **Do not promise loaders, Java, or Minecraft installs.** `loader` and
   `version` are metadata strings.
-- **Do not promise a rollback command.** There is none
+- **Do not promise to undo everything.** Only changes of addons and modpacks can be undone,
+  the last five of each instance. An activation and a world cannot
   (`specs/limitations.md`).
+- **Do not say that an update never breaks anything.** Elo shows what the mods say about
+  themselves, and some say nothing.
 - **Elo does not replace a launcher, and must not say it does.** It never
   touches profiles, Java, accounts or the game. It relinks five folders
   and a few settings files inside
@@ -240,8 +243,10 @@ framing, and the one the code supports:
 
 The differentiators that are actually implemented and therefore safe to claim:
 SHA-512 verification of every managed file, recursive dependency resolution, collision
-detection that hard-blocks, removal of unused dependencies, and adoption of external
-addons without moving them (`internal/addon`); validated `.mrpack` import with SHA-512
+detection that hard-blocks, removal of unused dependencies, updates with a verdict from what
+the mods say that they need, undoing the last changes, and recognition of external
+addons without moving them (`internal/addon`, `internal/history`); modpack updates that keep
+what the user changed (`internal/modpack`); validated `.mrpack` import with SHA-512
 (`internal/modpack`); and `elo status` diagnostics of every link (`internal/link`).
 
 ## Languages

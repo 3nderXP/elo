@@ -19,6 +19,7 @@ Area-specific specs:
 - [Runtime](runtime.md)
 - [Storage](storage.md)
 - [Symlinks and backups](linking.md)
+- [Addons and modpacks](addons.md)
 - [CLI contract](cli-contract.md)
 - [Interactive interface](tui.md)
 - [Testing](testing.md)

@@ -6,6 +6,7 @@ import (
 	"errors"
 
 	"github.com/3nderXP/elo/internal/addon"
+	"github.com/3nderXP/elo/internal/history"
 	"github.com/3nderXP/elo/internal/i18n"
 	"github.com/3nderXP/elo/internal/icon"
 	"github.com/3nderXP/elo/internal/instance"
@@ -135,6 +136,11 @@ func explanations(text i18n.ErrorMessages) []Explanation {
 		When(func(e addon.AlreadyManagedError) string { return text.AlreadyManaged(e.File.String()) }),
 		When(func(e addon.ModifiedError) string { return text.AddonModified(e.File.String()) }),
 		When(func(e addon.InvalidRegistryError) string { return text.InvalidRegistryEntry(string(e.Key)) }),
+		When(func(addon.InvalidChannelError) string { return text.InvalidChannel }),
+		When(func(e addon.ReleaseNotFoundError) string { return text.NoRelease(e.Name, e.Release) }),
+		When(func(e addon.NothingToUndoError) string { return text.NothingToUndo(string(e.Instance)) }),
+		When(func(addon.HistoryChangedError) string { return text.HistoryChanged }),
+		When(func(e history.InterruptedError) string { return text.ChangeInterrupted(e.Instance) }),
 
 		When(func(e icon.FileNotFoundError) string { return text.FileNotFound(e.Path) }),
 		When(func(e icon.NotAnImageError) string { return text.NotAnImage(e.Path) }),
@@ -148,6 +154,11 @@ func explanations(text i18n.ErrorMessages) []Explanation {
 		When(func(e modpack.NotAModpackError) string { return text.NotAModpack(e.Name) }),
 		When(func(e modpack.CorruptFileError) string { return text.CorruptDownload(e.Path) }),
 		When(func(e modpack.CollisionError) string { return text.Collision(e.Paths) }),
+		When(func(e modpack.NoModpackError) string { return text.NoModpack(string(e.Name)) }),
+		When(func(e modpack.NoSourceError) string { return text.ModpackFromFile(e.Modpack) }),
+		When(func(e modpack.OtherModpackError) string { return text.OtherModpack(e.Installed, e.Found) }),
+		When(func(e modpack.InUseError) string { return text.NotAFile(e.Path) }),
+		When(func(e modpack.ChangedError) string { return text.ModpackFilesChange(string(e.Name)) }),
 		When(func(e modpack.IncompatibleError) string {
 			return text.IncompatibleModpack(e.Required.String(), string(e.Name), e.Current.String())
 		}),

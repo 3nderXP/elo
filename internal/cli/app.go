@@ -23,12 +23,18 @@ const (
 	exitUnknownCommand = 2
 )
 
+// Files changes files for every part of the core.
+type Files interface {
+	link.Files
+	addon.Files
+}
+
 type App struct {
 	Version  string
 	Messages i18n.Messages
 	Home     storage.Home
 	Now      func() time.Time
-	Files    link.Files
+	Files    Files
 	// Providers has the public catalogs of addons.
 	Providers addon.Providers
 	// ModpackHost has the files of modpacks.

@@ -141,7 +141,8 @@ mod. Without --instance, the active one is used.`,
 			Summary: "Install an addon and what it needs",
 			Details: `Install a compatible addon and the addons it requires. The plan is shown before
 anything changes. Existing files are never overwritten, and a file that is
-already the right one is reused.
+already the right one is reused. Elo reads the requirements inside each mod, and warns when
+something would not work.
 
 A shader requires --platform iris or --platform optifine.`,
 		},
@@ -152,17 +153,75 @@ external, which is a file that Elo does not manage.`,
 		},
 		AdoptAddon: CommandHelp{
 			Summary: "Start to manage a file that is already in an instance",
-			Details: `Start to manage a file directly inside mods, resourcepacks, or shaderpacks. It is
-not moved or copied.`,
+			Details: `Start to manage files that you added by hand, so that they can be updated. Without a path,
+Elo looks for all of them at the provider. Only the hash of each file is sent.
+
+With a path, it is one file directly inside mods, resourcepacks, or shaderpacks, even when
+the provider does not have it. Nothing is moved or copied.`,
 		},
 		RemoveAddon: CommandHelp{
 			Summary: "Remove an addon from an instance",
-			Details: `Remove an addon that Elo manages. --file removes one exact file, even when it is
-external or modified. --remove-orphans also offers to remove dependencies that
-nothing needs anymore.
+			Details: `Remove an addon, and the dependencies that nothing else needs. What you installed
+yourself always stays. --keep-dependencies removes only the addon, and --file removes one
+exact file, even when it is external or modified.
 
 When other addons require it, Elo lists them and asks again. --yes does not
 accept this question; --force does, and the other addons may stop working.`,
+		},
+		UpdateAddons: CommandHelp{
+			Summary: "See and install newer versions of the addons",
+			Details: `Without an addon, list the newer versions and what each one means: safe, needs others, or
+breaks another addon. With addons, or with --all, install them.
+
+--all leaves out what would break something. The addons of a modpack wait for its next
+version, unless you use --include-modpack. Pinned addons and files that you changed stay.
+
+Your settings, controls, and worlds are not reset. The settings of each mod that changes
+are copied before, and 'elo addons undo' goes back.`,
+		},
+		PinAddon: CommandHelp{
+			Summary: "Keep an addon at its version",
+			Details: `Keep an addon at its version. No update changes it, not even the one of the modpack.`,
+		},
+		UnpinAddon: CommandHelp{
+			Summary: "Let an addon be updated again",
+			Details: `Let an addon be updated again.`,
+		},
+		CheckAddons: CommandHelp{
+			Summary: "Find what may keep the game from opening",
+			Details: `Find missing dependencies, incompatible or repeated mods, mods for another loader or
+version, and files that are damaged, missing, or changed. Each problem comes with what
+solves it. It works offline and only reads files.
+
+The command fails when it finds a problem.`,
+		},
+		UndoChange: CommandHelp{
+			Summary: "Go back to before the last change of the addons",
+			Details: `Go back to before the last change: an installation, an update, a removal, another
+Minecraft version, or another version of the modpack. Repeat it to go back further.
+
+What changed after that is not lost: the file is kept beside the old one, with .previous at
+the end of its name.`,
+		},
+		ListChanges: CommandHelp{
+			Summary: "List the changes that can be undone",
+			Details: `List the changes that can be undone, and how much disk each one takes. Elo keeps the last
+five of each instance.`,
+		},
+		Channel: CommandHelp{
+			Summary: "Show or choose which versions Elo offers",
+			Details: `Show or choose which versions Elo offers: release, beta, or alpha. A less finished one
+includes the ones before it. An addon that only has a beta is still offered.`,
+		},
+		UpdateModpack: CommandHelp{
+			Summary: "Update the modpack of an instance",
+			Details: `Change to the newest version of the modpack for the same Minecraft version, to the one in
+--pack-version, or to a .mrpack file.
+
+What you added, removed, or changed stays. When you and the modpack changed the same
+settings, yours stay and Elo lists them; with --replace-changed, the ones of the modpack
+win. Worlds, the choices in options.txt, and the list of servers stay. 'elo addons undo'
+goes back.`,
 		},
 		Provider: CommandHelp{
 			Summary: "Show or change the preferred provider",
@@ -193,9 +252,9 @@ Elo records the loader of the modpack, but does not install it.`,
 			Details: `Change the Minecraft version of an instance. Elo shows first what the change means for
 every addon.
 
-With --migrate, the addons are replaced by the ones for the new version, and the old
-files are kept in a backup inside the instance. Without it, only the recorded version
-changes. A modified file is never touched.`,
+With --migrate, the addons are replaced by the ones for the new version, and 'elo addons
+undo' goes back. Without it, only the recorded version changes. A modified file is never
+touched.`,
 		},
 	},
 	Help: HelpMessages{
@@ -232,11 +291,18 @@ changes. A modified file is never touched.`,
 		Platform:           "shader `platform`: iris or optifine",
 		DryRun:             "Show the plan without changing anything",
 		File:               "relative `path` of the file, such as mods/example.jar",
-		RemoveOrphans:      "Also remove dependencies that nothing needs anymore",
+		KeepDependencies:   "Remove only the addon, and keep what it needed",
+		AllAddons:          "Update everything that works together",
+		IncludeModpack:     "With --all, also update the addons of the modpack",
+		Channel:            "Accept versions up to this `channel`: release, beta, or alpha",
+		Changelog:          "Show what is new in each version",
+		AcceptProblems:     "Continue even though something may stop working",
+		OtherPackVersion:   "`version` of the modpack, instead of the newest one",
+		ReplaceChanged:     "Use the files of the modpack where both of you changed them",
 		RemoveIcon:         "Go back to the default icon",
 		Force:              "Remove it even though other addons require it",
 		Migrate:            "Replace the addons by the ones for the new version",
-		RemoveIncompatible: "With --migrate, also move incompatible addons to the backup",
+		RemoveIncompatible: "With --migrate, also remove the incompatible addons",
 		ReleaseVersion:     "exact `version`, such as v0.7.0",
 		Purge:              "Also delete every instance, forever",
 		InstallFolder:      "`folder` where Elo is installed",
@@ -397,6 +463,8 @@ changes. A modified file is never touched.`,
 		Keep:       "already managed",
 		Reuse:      "reuse verified",
 		Collide:    "collision",
+		Replace:    "update",
+		Pinned:     "pinned",
 
 		Plan: func(addon, instance string) string {
 			return fmt.Sprintf("Installation plan for %s in %s:", addon, instance)
@@ -425,31 +493,61 @@ changes. A modified file is never touched.`,
 		Adopted: func(file string) string {
 			return "Adopted: " + file
 		},
+		Recognized: func(count int) string {
+			return fmt.Sprintf("Files that the provider knows: %d", count)
+		},
+		NoneRecognized: "There is nothing new to recognize.",
+		ConfirmRecognized: func(count int) string {
+			return fmt.Sprintf("Let Elo manage these files, without moving them? Total: %d.", count)
+		},
+		NotRecognized: func(names []string) string {
+			return "Not found at the provider, so they stay as they are:" + listed(names)
+		},
+		RepeatedFiles: func(files []string) string {
+			return "Elo already manages another version of these. Keep only one file of each:" + listed(files)
+		},
+		RecognizedDone: func(count int) string {
+			return fmt.Sprintf("Files that Elo manages now: %d", count)
+		},
 
 		Dependents: func(name string) string {
 			return fmt.Sprintf("Other installed addons require '%s' and may stop working:", name)
 		},
 		ConfirmDependents: "Remove it even though other addons require it?",
 		ConfirmRemoval: func(name string) string {
-			return fmt.Sprintf("Permanently remove addon '%s'?", name)
+			return fmt.Sprintf("Remove addon '%s'?", name)
 		},
 		RemovalCancelled: "Removal cancelled.",
 		Removed: func(name string) string {
 			return "Removed: " + name
 		},
-		OrphansKept: "Dependencies are kept; use --remove-orphans to remove the ones that nothing needs.",
-		NoOrphans:   "No orphaned dependencies found.",
-		Orphans:     "Orphaned dependencies:",
+		RemovedTogether: func(names []string) string {
+			return "Removed together: " + strings.Join(names, ", ")
+		},
+		AlsoLeave: func(names []string) string {
+			return "Nothing else needs these, so they leave too:" + listed(names)
+		},
+		StillUsed: func(name string, users []string) string {
+			if len(users) == 0 {
+				return name + " stays, because you installed it."
+			}
+			return fmt.Sprintf("%s stays, because it is used by %s.", name, few(users, "and %d more"))
+		},
+		NoOrphans: "No orphaned dependencies found.",
+		Orphans:   "Orphaned dependencies:",
 		ConfirmOrphans: func(count int) string {
 			return fmt.Sprintf("Remove %d orphaned dependencies?", count)
 		},
 		OrphansRemoved: func(count int) string {
 			return fmt.Sprintf("Orphaned dependencies removed: %d", count)
 		},
-		CleanupCancelled: "The dependencies were kept.",
 		KeptOrphan: func(reason string) string {
 			return "Dependency kept. " + reason
 		},
+		MayNeed: func(names []string) string {
+			return "Elo does not know what these need. They may miss something that leaves:" + listed(names)
+		},
+		CanUndo: "'elo addons undo' goes back.",
 
 		Preferred: func(provider string) string {
 			return "Preferred provider: " + provider
@@ -492,7 +590,7 @@ changes. A modified file is never touched.`,
 			return "Modpack installed into instance: " + instance
 		},
 		ActivateAgain: func(instance string) string {
-			return fmt.Sprintf("The modpack brought new files. Activate '%s' again so the game uses them.", instance)
+			return fmt.Sprintf("The list of files of the modpack changed. Activate '%s' again so the game finds them.", instance)
 		},
 		LoaderNotInstalled: func(loader, minecraft string) string {
 			return fmt.Sprintf("Elo does not install the loader. In your launcher, choose %s for Minecraft %s.", loader, minecraft)
@@ -505,6 +603,7 @@ changes. A modified file is never touched.`,
 
 		Update:      "update",
 		Restore:     "restore",
+		Add:         "download",
 		Keep:        "keep",
 		Unavailable: "unavailable",
 		Blocked:     "blocked",
@@ -522,7 +621,7 @@ changes. A modified file is never touched.`,
 			return "Instance already uses Minecraft " + version + "."
 		},
 		Warning: func(relation, from, to string) string {
-			return fmt.Sprintf("Minecraft version %s: %s -> %s. Existing addons may be incompatible and can break startup or worlds.", relation, from, to)
+			return fmt.Sprintf("Minecraft version %s: %s → %s. Existing addons may be incompatible and can break startup or worlds.", relation, from, to)
 		},
 		ConfirmChange: func(instance, version string) string {
 			return fmt.Sprintf("Change '%s' to Minecraft %s without migrating addons?", instance, version)
@@ -538,8 +637,206 @@ changes. A modified file is never touched.`,
 			return fmt.Sprintf("Migrate compatible addons, remove the unavailable, unmanaged, and blocked ones, and change '%s' to Minecraft %s?", instance, version)
 		},
 		MigrationCancelled: "Migration cancelled.",
-		Migrated: func(version, backup string) string {
-			return fmt.Sprintf("Instance version changed to %s. Migration backup: %s", version, backup)
+		Migrated: func(version string) string {
+			return "Instance version changed to " + version + "."
+		},
+	},
+	Updates: UpdateMessages{
+		Searching: "Looking for newer versions...",
+		Checking: func(name string, number, total, _ int) string {
+			return fmt.Sprintf("Checking %d of %d: %s", number, total, name)
+		},
+		Available: func(instance string, count int) string {
+			return fmt.Sprintf("Newer versions for %s: %d", instance, count)
+		},
+		UpToDate: "Every addon is up to date.",
+
+		CurrentColumn: "CURRENT",
+		NewColumn:     "NEW",
+		ResultColumn:  "RESULT",
+		Safe:          "safe",
+		NeedsOthers:   "changes others",
+		Breaks:        "breaks something",
+		NotChecked:    "not checked",
+
+		With: func(name string, others []string) string {
+			return name + " also changes: " + strings.Join(others, ", ")
+		},
+		Pinned: func(names []string) string {
+			return "Pinned, so they stay: " + strings.Join(names, ", ")
+		},
+		Modified: func(names []string) string {
+			return "Changed by you, so they stay: " + strings.Join(names, ", ")
+		},
+		LeftToPack: func(names []string) string {
+			return "They came from the modpack and wait for its next version. Use --include-modpack to update them now:" + listed(names)
+		},
+		LeftOut: func(names []string) string {
+			return "Left out, because something would stop working:" + listed(names)
+		},
+		Unverified: func(names []string) string {
+			return "These files do not say what they need, so Elo could not check them:" + listed(names)
+		},
+		Suggestions: func(names []string) string {
+			return "Works well with: " + strings.Join(names, ", ")
+		},
+		HowToUpdate: func(instance string) string {
+			return fmt.Sprintf("'elo addons update %s --all' updates everything that works together.", instance)
+		},
+		NothingSafe: "Nothing can be updated without breaking something.",
+		WhatsNew: func(name, version string) string {
+			return fmt.Sprintf("What is new in %s %s:", name, version)
+		},
+		NoNews: "The author did not write what changed.",
+		Plan: func(instance string) string {
+			return "Update plan for " + instance + ":"
+		},
+		Confirm: func(count int, instance string) string {
+			return fmt.Sprintf("Update '%s'? Addons that change: %d.", instance, count)
+		},
+		Cancelled: "Update cancelled.",
+		Updated: func(name, version string) string {
+			return fmt.Sprintf("Updated: %s (%s)", name, version)
+		},
+		SettingsKept: "Your settings stay as they are.",
+		PinnedNow: func(name, version string) string {
+			return fmt.Sprintf("%s stays at %s.", name, version)
+		},
+		UnpinnedNow: func(name string) string {
+			return name + " can be updated again."
+		},
+
+		Channel: func(name string) string {
+			return "Versions that Elo offers: " + name
+		},
+		Stable: "Finished",
+		Beta:   "Beta",
+		Alpha:  "Alpha",
+
+		PackPlan: func(modpack, from, to string) string {
+			return fmt.Sprintf("%s: %s → %s", modpack, from, to)
+		},
+		PackUpToDate: func(modpack, version string) string {
+			return fmt.Sprintf("%s is already at the newest version for this Minecraft: %s.", modpack, version)
+		},
+		PackAdded:    "Added",
+		PackReplaced: "Changed",
+		PackRemoved:  "Removed",
+		PackKept:     "Yours stay",
+		PackStaysOut: "You removed, and stay out",
+		PackSettings: func(count int) string {
+			return fmt.Sprintf("settings and other files: %d", count)
+		},
+		PackUnknown:  "Elo could not get the version that is installed to compare. Every file that is different counts as yours, and stays.",
+		PackKeepsAll: "You and the modpack changed these. Yours stay:",
+		PackReplaces: "The files that you changed give way to the ones of the modpack.",
+		PackGame: func(minecraft, loader string) string {
+			return fmt.Sprintf("This version is for Minecraft %s with %s. Choose it in your launcher too.", minecraft, loader)
+		},
+		PackConfirm: func(instance, version string) string {
+			return fmt.Sprintf("Update the modpack of '%s' to %s?", instance, version)
+		},
+		PackUpdated: func(modpack, version string) string {
+			return fmt.Sprintf("%s updated to %s.", modpack, version)
+		},
+		PackHowToKeep: "Use --replace-changed for the ones of the modpack.",
+	},
+	Problems: ProblemMessages{
+		None: "No problems found.",
+		Title: func(count int) string {
+			return fmt.Sprintf("Problems found: %d", count)
+		},
+		WouldHave: "Something would not work after this change:",
+
+		Damaged: func(name string) string {
+			return name + " is damaged and cannot be opened."
+		},
+		WrongLoader: func(name string) string {
+			return name + " is for another mod loader."
+		},
+		WrongGame: func(name, accepts string) string {
+			return fmt.Sprintf("%s is for Minecraft %s.", name, accepts)
+		},
+		Missing: func(name, needed, accepts string) string {
+			return strings.TrimSpace(fmt.Sprintf("%s needs %s %s", name, needed, accepts)) + ", which is not installed."
+		},
+		WrongVersion: func(name, needed, accepts, found string) string {
+			return fmt.Sprintf("%s needs %s %s, but the installed version is %s.", name, needed, accepts, found)
+		},
+		Incompatible: func(name, other, found string) string {
+			return fmt.Sprintf("%s does not work with %s %s.", name, other, found)
+		},
+		Repeated: func(name, first, second string) string {
+			return fmt.Sprintf("Two files have the same mod, %s. Keep only one: %s or %s.", name, first, second)
+		},
+		FileMissing: func(name string) string {
+			return "The file of " + name + " is gone."
+		},
+		FileModified: func(name string) string {
+			return "The file of " + name + " is not the one that Elo installed."
+		},
+
+		OrNewer:   func(version string) string { return version + " or newer" },
+		NewerThan: func(version string) string { return "newer than " + version },
+		OrOlder:   func(version string) string { return version + " or older" },
+		OlderThan: func(version string) string { return "older than " + version },
+		And:       " and ",
+
+		Update:  func(name string) string { return "Update " + name + "." },
+		Install: func(name string) string { return "Install " + name + "." },
+		Remove:  func(file string) string { return "Remove " + file + "." },
+		Restore: func(name string) string { return "Install " + name + " again." },
+
+		ConfirmAnyway: "Continue anyway?",
+		BeforeOpening: func(count int, instance string) string {
+			return fmt.Sprintf("'%s' has problems that may keep the game from opening: %d.", instance, count)
+		},
+		HowToCheck: func(instance string) string {
+			return fmt.Sprintf("'elo addons check %s' explains them.", instance)
+		},
+		InShort: ShortProblemMessages{
+			Damaged:      "damaged",
+			WrongLoader:  "another loader",
+			WrongGame:    "another Minecraft",
+			Missing:      "needs another mod",
+			WrongVersion: "needs another version",
+			Incompatible: "incompatible",
+			Repeated:     "repeated",
+		},
+	},
+	History: HistoryMessages{
+		WhenColumn:   "WHEN",
+		ChangeColumn: "CHANGE",
+		SizeColumn:   "SIZE",
+		None:         "There is nothing to undo.",
+		DateLayout:   "Jan 2, 15:04",
+
+		Installed: func(names []string) string { return "installed " + few(names, "and %d more") },
+		Updated:   func(names []string) string { return "updated " + few(names, "and %d more") },
+		Removed:   func(names []string) string { return "removed " + few(names, "and %d more") },
+		VersionChanged: func(from, to string) string {
+			return fmt.Sprintf("Minecraft %s to %s", from, to)
+		},
+		ModpackUpdated: func(modpack, from, to string) string {
+			return fmt.Sprintf("%s %s to %s", modpack, from, to)
+		},
+
+		Confirm: func(change, when string) string {
+			return fmt.Sprintf("Undo the last change (%s, %s)?", change, when)
+		},
+		Restored: func(files []string) string {
+			return "These settings go back to how they were:" + listed(files)
+		},
+		Aside: func(files []string) string {
+			return "These files changed later. They stay beside the old ones, with .previous in the name:" + listed(files)
+		},
+		Worlds:    "Worlds do not go back. One that you opened with newer mods may not open with the old ones.",
+		Cancelled: "Nothing was undone.",
+		Undone: func(change string) string {
+			return "Undone: " + change
+		},
+		Interrupted: func(instance string) string {
+			return fmt.Sprintf("A change in '%s' stopped in the middle. Undo it to continue.", instance)
 		},
 	},
 	Status: StatusMessages{
@@ -758,8 +1055,14 @@ Double click opens an item.`,
 		AddModpackFile: "Adds what a .mrpack file has to this instance. Both must have the same version and mod loader.",
 		ChangeVersion:  "Takes the instance to another Minecraft version, and updates the addons too if you want.\n\nElo does not install Minecraft: choose the same version in your launcher.",
 		CleanUp:        "Some mods bring others that they need. This removes the ones that nothing uses anymore. What you installed stays.",
+		UpdateAddons:   "Shows newer versions and what each one means for the other addons, before anything changes.\n\nYour settings stay as they are, and you can undo it.",
+		UpdateModpack:  "Brings the newest version of the modpack. The addons that you added, the settings that you changed, and your worlds stay.",
+		CheckProblems:  "Finds mods that are missing something, that do not work together, or that are for another version. Nothing changes until you choose a fix.",
+		Recognize:      "Finds out which addons the files that you put there are, so that Elo can update them.\n\nOnly a code of each file is sent, never the file.",
+		UndoLast:       "Goes back to how the addons were before the last change. Elo keeps the last 5 changes of each instance.",
+		Channels:       "Finished: only finished versions, when the addon has one.\n\nBeta: also versions that are still being tested.\n\nAlpha: everything, even the first tests of the author.",
 		ImageFile:      "PNG, JPEG, or WebP. You can drag the file to the terminal.",
-		AddonStates:    "Managed: installed by Elo, which knows the version and what it needs.\n\nExternal: you put the file there. Choose Manage and Elo takes care of it, without moving it.\n\nModified: the file changed after it was installed.\n\nMissing: the file is gone, but can be downloaded again.",
+		AddonStates:    "Managed: installed by Elo, which knows the version and what it needs.\n\nExternal: you put the file there. Choose Manage and Elo takes care of it, without moving it.\n\nModified: the file changed after it was installed.\n\nMissing: the file is gone, but can be downloaded again.\n\nPinned: it stays at this version when you update the others.",
 		NewInstance:    "Creates an instance just for this modpack, with the right version and loader.",
 		AddHere:        "Adds the modpack to the instance that you chose, together with what it already has.",
 		StatusTable:    "Link: the instance that the folder comes from.\n\nOriginal: what happened to the folder that you had.\n\nState: whether it is as Elo left it.",
@@ -810,6 +1113,8 @@ Double click opens an item.`,
 		IconsPurpose:      "Pictures of addons and instances",
 		On:                "On",
 		Off:               "Off",
+		Channel:           "Versions",
+		ChannelPurpose:    "What Elo offers when you install or update an addon.",
 
 		ChangeDirectory:  "Change folder",
 		DirectoryField:   ".minecraft folder",
@@ -838,6 +1143,11 @@ Double click opens an item.`,
 		AddModpackFile: "Add .mrpack file",
 		ChangeVersion:  "Change version",
 		CleanUp:        "Remove unused addons",
+		UpdateAddons:   "Update addons",
+		UpdateModpack:  "Update modpack",
+		CheckProblems:  "Check for problems",
+		Recognize:      "Recognize files",
+		UndoLast:       "Undo last change",
 		ChangeIcon:     "Change icon",
 		AnotherImage:   "Choose another image",
 		DefaultIcon:    "Use the default icon",
@@ -849,12 +1159,29 @@ Double click opens an item.`,
 		FileLabel:   "File",
 		AddedByHand: "You put this file here. Elo does not take care of it yet.",
 		ChosenByYou: "You installed it.",
+		FromModpack: "It came with the modpack.",
 		NotNeeded:   "It came with another addon, and nothing uses it anymore.",
 		NeededBy:    func(names string) string { return "Used by " + names },
 
 		ConfirmAdoption: "Let Elo take care of this file? It stays where it is.",
-		ModifiedWarning: "This file was changed after it was installed. Elo cannot recover the changes.",
-		OnlyCopyWarning: "Elo cannot download this file again.",
+		ModifiedWarning: "This file was changed after it was installed. You can undo this only while it is one of the last changes.",
+		OnlyCopyWarning: "Elo cannot download this file again. You can undo this only while it is one of the last changes.",
+
+		Update:       "Update",
+		UpdateChosen: func(count int) string { return fmt.Sprintf("Update %d", count) },
+		Updated:      func(count int) string { return fmt.Sprintf("Addons updated: %d", count) },
+		WhatsNew:     "What is new",
+
+		WaitsForModpack: "It came with the modpack, and is better updated together with it.",
+		Unverified:      "This version does not say what it needs, so Elo could not check it.",
+		UsePackFiles:    "Use the modpack's",
+		Pin:             "Pin",
+		Unpin:           "Unpin",
+		Undo:            "Undo",
+		CanUndo:         "Undo last change goes back.",
+		OnlyThis:        "Only this one",
+		SeeProblems:     "See problems",
+		ProblemColumn:   "PROBLEM",
 
 		PathField:        "Path of the .mrpack file",
 		ImportField:      "Path of the .mrpack or .elo file",
@@ -1123,10 +1450,41 @@ Double click opens an item.`,
 		IncompatibleModpack: func(required, instance, current string) string {
 			return fmt.Sprintf("The modpack needs %s, but instance '%s' has %s. Use an empty instance.", required, instance, current)
 		},
-		ProviderNotAllowed: "--provider does not apply to a local .mrpack file.",
+		ProviderNotAllowed: "--provider and --pack-version do not apply to a local .mrpack file.",
 		MigrateNeeded:      "--remove-incompatible requires --migrate.",
-		MigrationFailed: func(backup string) string {
-			return "The migration did not finish. Every file it had moved was put back, and a copy of the records is in " + backup + "."
+		InvalidChannel:     "The versions can be release, beta, or alpha.",
+		NothingToUndo: func(instance string) string {
+			return "There is nothing to undo in '" + instance + "'."
+		},
+		HistoryChanged: "Something else changed the instance meanwhile. Try again.",
+		ChangeInterrupted: func(instance string) string {
+			return fmt.Sprintf("The last change of '%s' stopped in the middle. Undo it first, with 'elo addons undo %s'.", instance, instance)
+		},
+		NoRelease: func(name, version string) string {
+			return fmt.Sprintf("%s has no version %s.", name, version)
+		},
+		NoUpdate: func(name string) string {
+			return "There is no newer version of '" + name + "' for this instance."
+		},
+		AddonsOrAll: "Choose the addons or use --all, not both.",
+		ProblemsFound: func(count int) string {
+			return fmt.Sprintf("Problems to solve: %d.", count)
+		},
+		WouldBreak: "Something would stop working. Use --force to continue anyway.",
+		NoModpack: func(instance string) string {
+			return "'" + instance + "' did not come from a modpack."
+		},
+		ModpackFromFile: func(modpack string) string {
+			return fmt.Sprintf("%s came from a file. Give the .mrpack file of the new version.", modpack)
+		},
+		OtherModpack: func(installed, found string) string {
+			return fmt.Sprintf("This instance has %s, and the file has %s.", installed, found)
+		},
+		NotAFile: func(path string) string {
+			return "The modpack needs a file here, but there is something else: " + path
+		},
+		ModpackFilesChange: func(instance string) string {
+			return "The files of '" + instance + "' changed meanwhile. Try again."
 		},
 	},
 }

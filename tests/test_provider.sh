@@ -69,8 +69,7 @@ test_addons() {
     fail "shader platform should accept only iris or optifine"
   fi
 
-  printf 'fixture addon\n' >"$ELO_HOME/instances/fabric/mods/fabric-api.jar"
-  "$ELO" addons adopt fabric mods/fabric-api.jar --yes >/dev/null
+  curl -fsS "$ELO_MODRINTH_API/files/fabric-api.jar" -o "$ELO_HOME/instances/fabric/mods/fabric-api.jar"
   output="$("$ELO" addons install fabric sodium --dry-run)"
   assert_contains "$output" "Installation plan for sodium in fabric:"
   assert_contains "$output" "Sodium"
@@ -87,7 +86,7 @@ test_addons() {
   assert_contains "$output" "managed"
   assert_contains "$(cat "$ELO_HOME/instances/fabric/addons.conf")" "modrinth:fabric01_is_dependency="
   if grep -q 'local:.*fabric-api' "$ELO_HOME/instances/fabric/addons.conf"; then
-    fail "verified provider install should promote adopted registry entry"
+    fail "a verified file should be managed under the name of its provider"
   fi
 
   printf 'manual\n' >"$ELO_HOME/instances/fabric/mods/manual.jar"
@@ -149,13 +148,70 @@ test_addons() {
   assert_absent "$ELO_HOME/instances/forced/mods/fabric-api.jar"
   assert_file "$ELO_HOME/instances/forced/mods/sodium.jar"
 
-  "$ELO" addons remove orphan sodium --remove-orphans --yes >/dev/null
+  "$ELO" addons remove orphan sodium --yes >/dev/null
   assert_absent "$ELO_HOME/instances/orphan/mods/sodium.jar"
   assert_file "$ELO_HOME/instances/orphan/mods/second.jar"
   assert_file "$ELO_HOME/instances/orphan/mods/fabric-api.jar"
-  "$ELO" addons remove orphan second --remove-orphans --yes >/dev/null
+  output="$("$ELO" addons remove orphan second --yes 2>&1)"
+  assert_contains "$output" "Fabric API"
   assert_absent "$ELO_HOME/instances/orphan/mods/second.jar"
   assert_absent "$ELO_HOME/instances/orphan/mods/fabric-api.jar"
+  "$ELO" addons undo orphan --yes >/dev/null 2>&1
+  "$ELO" addons remove orphan second --keep-dependencies --yes >/dev/null
+  assert_absent "$ELO_HOME/instances/orphan/mods/second.jar"
+  assert_file "$ELO_HOME/instances/orphan/mods/fabric-api.jar"
+}
+
+test_updates() {
+  local output mods="$ELO_HOME/instances/updates/mods"
+  "$ELO" instances create updates --version 1.21.1 --loader fabric >/dev/null
+  mkdir -p "$ELO_HOME/instances/updates/config"
+  printf 'my settings\n' >"$ELO_HOME/instances/updates/config/minimap.json"
+  curl -fsS "$ELO_MODRINTH_API/files/minimap-1.0.jar" -o "$mods/minimap-1.0.jar"
+  output="$("$ELO" addons adopt updates mods/minimap-1.0.jar --yes 2>&1)"
+  assert_contains "$output" "Minimap"
+  assert_contains "$(cat "$ELO_HOME/instances/updates/addons.conf")" "modrinth:minimap1"
+
+  output="$("$ELO" addons update updates --changelog 2>&1)"
+  assert_contains "$output" "2.0"
+  assert_contains "$output" "safe"
+  assert_contains "$output" "What is new in 2.0"
+  output="$("$ELO" addons update updates --channel beta 2>&1)"
+  assert_contains "$output" "3.0"
+  assert_file "$mods/minimap-1.0.jar"
+
+  "$ELO" addons install updates addition --yes >/dev/null 2>&1
+  output="$("$ELO" addons update updates 2>&1)"
+  assert_contains "$output" "breaks"
+  if "$ELO" addons update updates minimap --yes >/dev/null 2>&1; then
+    fail "an update that breaks another addon should need --force"
+  fi
+  "$ELO" addons update updates --all --yes >/dev/null 2>&1
+  assert_file "$mods/minimap-1.0.jar"
+  "$ELO" addons check updates >/dev/null || fail "nothing should be wrong yet"
+  "$ELO" addons update updates minimap --force --yes >/dev/null 2>&1
+  assert_file "$mods/minimap-2.0.jar"
+  assert_absent "$mods/minimap-1.0.jar"
+  if output="$("$ELO" addons check updates 2>&1)"; then
+    fail "check should fail when a mod cannot work"
+  fi
+  assert_contains "$output" "Minimap Addition"
+
+  output="$("$ELO" addons history updates)"
+  assert_contains "$output" "Minimap"
+  "$ELO" addons undo updates --yes >/dev/null 2>&1
+  assert_file "$mods/minimap-1.0.jar"
+  assert_absent "$mods/minimap-2.0.jar"
+  "$ELO" addons remove updates addition --keep-dependencies --yes >/dev/null 2>&1
+
+  "$ELO" addons pin updates minimap >/dev/null
+  output="$("$ELO" addons update updates --all --yes 2>&1)"
+  assert_contains "$output" "Minimap"
+  assert_file "$mods/minimap-1.0.jar"
+  "$ELO" addons unpin updates minimap >/dev/null
+  "$ELO" addons update updates --all --yes >/dev/null 2>&1
+  assert_file "$mods/minimap-2.0.jar"
+  assert_contains "$(cat "$ELO_HOME/instances/updates/config/minimap.json")" "my settings"
 }
 
 test_migration() {
@@ -163,7 +219,7 @@ test_migration() {
   "$ELO" instances create migration --version 1.21.1 --loader fabric >/dev/null
   "$ELO" addons install migration sodium --yes >/dev/null
   output="$("$ELO" instances version migration 1.21.2 --migrate --dry-run 2>&1)"
-  assert_contains "$output" "Minecraft version upgrade: 1.21.1 -> 1.21.2"
+  assert_contains "$output" "Minecraft version upgrade: 1.21.1 → 1.21.2"
   assert_contains "$output" "update"
   assert_file "$ELO_HOME/instances/migration/mods/sodium.jar"
   assert_contains "$(cat "$ELO_HOME/instances/migration/instance.conf")" "MINECRAFT_VERSION=1.21.1"
@@ -175,7 +231,7 @@ test_migration() {
   assert_file "$ELO_HOME/instances/migration/mods/fabric-api-new.jar"
   assert_contains "$(cat "$ELO_HOME/instances/migration/instance.conf")" "MINECRAFT_VERSION=1.21.2"
   assert_contains "$(cat "$ELO_HOME/instances/migration/addons.conf")" "modrinth:sodium01_version_id=sodiumver-new"
-  find "$ELO_HOME/instances/migration/.elo-migrations" -type f -name sodium.jar | grep . >/dev/null ||
+  find "$ELO_HOME/instances/migration/.elo-history" -type f -name sodium.jar | grep . >/dev/null ||
     fail "migration should back up replaced addons"
 
   output="$("$ELO" instances version migration 1.21.3 --migrate --dry-run 2>&1)"
@@ -189,7 +245,7 @@ test_migration() {
 start_provider
 "$ELO" init --minecraft-path "$TEST_ROOT/minecraft" >/dev/null
 if (($# == 0)); then
-  set -- test_addons test_migration
+  set -- test_addons test_updates test_migration
 fi
 number=0
 for name in "$@"; do

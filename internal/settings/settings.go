@@ -18,6 +18,7 @@ const (
 	keyActiveInstance    = "ACTIVE_INSTANCE"
 	keyManagedFolders    = "MANAGED_FOLDERS"
 	keyPreferredProvider = "PREFERRED_PROVIDER"
+	keyPreferredChannel  = "PREFERRED_CHANNEL"
 
 	defaultManagedFolders = "mods resourcepacks shaderpacks config " + SavesFolder
 	defaultProvider       = "modrinth"
@@ -53,6 +54,15 @@ func (s Settings) PreferredProvider() string {
 
 func SetPreferredProvider(home storage.Home, name string) error {
 	return change(home, keyPreferredProvider, name)
+}
+
+// PreferredChannel is empty until the user chooses one.
+func (s Settings) PreferredChannel() string {
+	return s.document.Value(keyPreferredChannel)
+}
+
+func SetPreferredChannel(home storage.Home, name string) error {
+	return change(home, keyPreferredChannel, name)
 }
 
 // SetMinecraftDirectory changes the directory that Elo manages, and returns its real

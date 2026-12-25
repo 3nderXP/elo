@@ -85,3 +85,28 @@ type UnsupportedLoaderError struct {
 }
 
 func (e UnsupportedLoaderError) Error() string { return "modpacks cannot use " + string(e.Loader) }
+
+// NoModpackError reports an instance that did not come from a modpack.
+type NoModpackError struct{ Name instance.Name }
+
+func (e NoModpackError) Error() string { return "no modpack in " + string(e.Name) }
+
+// NoSourceError means that nobody can be asked for a newer version.
+type NoSourceError struct{ Modpack string }
+
+func (e NoSourceError) Error() string { return "the modpack came from a file: " + e.Modpack }
+
+// OtherModpackError reports a file of another modpack.
+type OtherModpackError struct{ Installed, Found string }
+
+func (e OtherModpackError) Error() string { return e.Found + " is not " + e.Installed }
+
+// InUseError reports something that is not a file where the modpack needs one.
+type InUseError struct{ Path string }
+
+func (e InUseError) Error() string { return "not a file: " + e.Path }
+
+// ChangedError reports files that changed after the plan was shown.
+type ChangedError struct{ Name instance.Name }
+
+func (e ChangedError) Error() string { return "files changed meanwhile in " + string(e.Name) }

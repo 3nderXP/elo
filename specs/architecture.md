@@ -12,8 +12,11 @@ internal/tui       interactive interface, described in tui.md
 internal/settings  initialization and choices that apply to all of Elo
 internal/instance  instance lifecycle and metadata
 internal/link      links, backups, activation, reset, status
-internal/addon     registry, dependencies, install, removal, and version migration plans
-internal/modpack   modpack files: their checks, installation, and export
+internal/addon     registry and plans of every change of addons, described in addons.md
+internal/manifest  what mod files say about themselves, and the versions that they accept
+internal/lineup    which mods of an instance do not work together
+internal/history   changes of files that can be undone
+internal/modpack   modpack files: their checks, installation, update, and export
 internal/parcel    complete instances in one .elo file
 internal/replica   instances copied from .minecraft or from another instance
 internal/icon      icons of projects, kept on disk, and safe decoding of images
@@ -37,7 +40,8 @@ cmd/elo ──> interfaces (cli, tui) ──> core ──> storage
    └──────> adapters (modrinth, github, platform) ──> core interfaces
 ```
 
-- The core (`settings`, `instance`, `link`, `addon`, `modpack`, `replica`, `parcel`, `icon`, `update`) MUST NOT import
+- The core (`settings`, `instance`, `link`, `addon`, `manifest`, `lineup`, `history`, `modpack`, `replica`,
+  `parcel`, `icon`, `update`) MUST NOT import
   `cli` or `tui`, print, read input, or end the process. It returns data and
   errors, so the CLI, TUI, and future GUI share it.
 - Operations that need confirmation are split in two: the core returns a plan, the
@@ -56,6 +60,7 @@ A new module needs a reason in the pull request. Accepted:
 | --- | --- |
 | `github.com/spf13/cobra` | Nested commands, flags, and help |
 | `github.com/spf13/pflag` | Cobra's flag errors, needed to translate them |
+| `github.com/BurntSushi/toml` | The files where Forge and NeoForge mods describe themselves |
 | `golang.org/x/sync` | Several downloads at a time that stop when one fails |
 | `golang.org/x/image` | WebP, the format of most icons, and good scaling |
 | `golang.org/x/sys` | File locks on Windows |

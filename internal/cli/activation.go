@@ -42,6 +42,7 @@ func (a App) activateInstance(nameText, modeText string, assumeYes bool) error {
 	if err != nil {
 		return err
 	}
+	a.warnProblems(name)
 	if len(activation.Ignored) > 0 {
 		a.warn(a.Messages.Instances.IgnoredPaths(activation.Ignored))
 	}

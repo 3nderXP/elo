@@ -71,11 +71,27 @@ type migrateNeededError struct{}
 
 func (migrateNeededError) Error() string { return "--remove-incompatible needs --migrate" }
 
-type migrationFailedError struct {
-	backup string
+// addonsOrAllError means that --all does not go with a list of addons.
+type addonsOrAllError struct{}
+
+func (addonsOrAllError) Error() string { return "provide addons or --all" }
+
+type noUpdateError struct {
+	addon string
 }
 
-func (e migrationFailedError) Error() string { return "migration failed; backup in " + e.backup }
+func (e noUpdateError) Error() string { return "no update for " + e.addon }
+
+// wouldBreakError means that nobody accepted the problems of a plan.
+type wouldBreakError struct{}
+
+func (wouldBreakError) Error() string { return "something would stop working" }
+
+type problemsFoundError struct {
+	count int
+}
+
+func (problemsFoundError) Error() string { return "the instance has problems" }
 
 type inconsistentError struct{}
 

@@ -233,6 +233,7 @@ func TestDuplicateHasEverythingOfTheOriginal(t *testing.T) {
 	p.put(p.instance("first"), "mods/a.jar", "mod")
 	p.put(p.instance("first"), "addons.conf", "records")
 	p.put(p.instance("first"), "icon.png", "icon")
+	p.put(p.instance("first"), ".elo-modpack.json", "brought")
 	p.put(p.instance("first"), "options.txt.previous", "old")
 	p.must(apply(p.manager.PlanDuplicate("first", "second")))
 
@@ -240,6 +241,7 @@ func TestDuplicateHasEverythingOfTheOriginal(t *testing.T) {
 	p.requireContent(p.instance("first"), "mods/a.jar", "mod")
 	p.requireContent(p.instance("second"), "addons.conf", "records")
 	p.requireContent(p.instance("second"), "icon.png", "icon")
+	p.requireContent(p.instance("second"), ".elo-modpack.json", "brought")
 	p.requireMissing(p.instance("second"), "options.txt.previous")
 	made, err := p.library.Find("second")
 	if want := (instance.Instance{Name: "second", MinecraftVersion: "1.21.1", Loader: "fabric"}); err != nil || made != want {

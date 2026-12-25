@@ -36,6 +36,8 @@ type catalog struct {
 	supports map[string]string
 	// beforeDownload runs with the address of each download.
 	beforeDownload func(address string) error
+	asked          []string // hashes
+	isOffline      bool
 }
 
 func (c *catalog) Search(_ context.Context, query addon.Query) (addon.Page, error) {
@@ -68,6 +70,57 @@ func (c *catalog) Releases(_ context.Context, ids []string) ([]addon.Release, er
 	return slices.DeleteFunc(slices.Clone(c.releases), func(release addon.Release) bool {
 		return !slices.Contains(ids, release.ID)
 	}), nil
+}
+
+func (c *catalog) Projects(ctx context.Context, ids []string) ([]addon.Project, error) {
+	var found []addon.Project
+	for _, id := range ids {
+		if project, err := c.Project(ctx, id); err == nil {
+			found = append(found, project)
+		}
+	}
+	return found, nil
+}
+
+// Newest expects the last release of each project to be the newest.
+func (c *catalog) Newest(ctx context.Context, hashes []string, needs addon.Needs, channel addon.Channel) (map[string]addon.Release, error) {
+	installed, err := c.Identify(ctx, hashes)
+	if err != nil {
+		return nil, err
+	}
+	newest := map[string]addon.Release{}
+	for hash, release := range installed {
+		compatible, err := c.CompatibleReleases(ctx, addon.Project{ID: release.ProjectID}, needs)
+		if err != nil {
+			continue
+		}
+		for _, candidate := range compatible {
+			if slices.Contains(channel.Included(), cmp.Or(candidate.Channel, addon.Stable)) {
+				newest[hash] = candidate
+				break
+			}
+		}
+	}
+	return newest, nil
+}
+
+func (c *catalog) Identify(_ context.Context, hashes []string) (map[string]addon.Release, error) {
+	c.asked = append(c.asked, hashes...)
+	if c.isOffline {
+		return nil, addon.ProviderError{Provider: "Modrinth", Cause: errors.New("no internet")}
+	}
+	found := map[string]addon.Release{}
+	for _, release := range c.releases {
+		if slices.Contains(hashes, release.File.SHA512) {
+			found[release.File.SHA512] = release
+		}
+	}
+	return found, nil
+}
+
+func (c *catalog) ReadPart(_ context.Context, address string, offset, length int64) ([]byte, error) {
+	content := cmp.Or(c.contents[address], address)
+	return []byte(content[offset:min(offset+length, int64(len(content)))]), nil
 }
 
 func (c *catalog) Download(_ context.Context, address string, destination io.Writer) error {
@@ -168,11 +221,12 @@ func (w *world) install(id string) {
 
 func ignoreProgress(addon.Progress) {}
 
+// remove leaves the dependencies of the addon.
 func (w *world) remove(id string) {
 	w.t.Helper()
 	removal, err := w.manager.PlanRemoval(pack, "", id)
 	if err == nil {
-		err = removal.Apply()
+		err = removal.KeepingDependencies().Apply()
 	}
 	if err != nil {
 		w.t.Fatal(err)
@@ -198,7 +252,7 @@ func (w *world) requireStates(want ...string) {
 // requireNoLeftovers fails if an unfinished download stayed in the instance.
 func (w *world) requireNoLeftovers() {
 	w.t.Helper()
-	if left, _ := filepath.Glob(w.path(".elo-*")); len(left) > 0 {
+	if left, _ := filepath.Glob(w.path(".elo-download-*")); len(left) > 0 {
 		w.t.Errorf("left behind: %q", left)
 	}
 }

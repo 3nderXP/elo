@@ -13,7 +13,7 @@ func (w *world) adopt(path string) {
 	if err != nil {
 		w.t.Fatal(err)
 	}
-	adoption, err := w.manager.PlanAdoption(pack, file)
+	adoption, err := w.manager.PlanAdoption(w.t.Context(), pack, file)
 	if err == nil {
 		err = adoption.Apply()
 	}
@@ -93,7 +93,7 @@ func TestRemovalAsksAgainWhenAFileBecomesManaged(t *testing.T) {
 	}
 	w.adopt("mods/api.jar")
 	requireError[addon.ChangedError](t, removal.Apply())
-	w.requireStates("api.jar managed")
+	w.requireStates("API managed")
 }
 
 func TestOldPlanDoesNotUndoANewerChoice(t *testing.T) {

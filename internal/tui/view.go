@@ -113,8 +113,11 @@ func (a *App) drawMovingOverlay() widget.Placed {
 }
 
 func (a *App) drawOverlay() (widget.Block, image.Rectangle) {
-	space := a.desktopSize()
-	return a.inTheMiddle(a.overlay.draw(a.look.palette(), image.Pt(min(overlayWidth, space.X), space.Y)))
+	space, width := a.desktopSize(), overlayWidth
+	if wider, isWide := a.overlay.(wide); isWide {
+		width = wider.width()
+	}
+	return a.inTheMiddle(a.overlay.draw(a.look.palette(), image.Pt(min(width, space.X), space.Y)))
 }
 
 func (a *App) drawProgress() (widget.Block, image.Rectangle) {

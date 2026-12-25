@@ -220,3 +220,19 @@ func TestVanillaDoesNotLoadMods(t *testing.T) {
 		}
 	}
 }
+
+func TestInstallManagesTheVerySameFile(t *testing.T) {
+	w := newWorld(t)
+	api := w.release("api", "1", "")
+	w.release("sodium", "1", "", project("api"))
+	w.write("mods/api-1.jar", w.catalog.contents[api.File.Address])
+	planned := w.plan("sodium")
+	if len(planned.Steps) != 2 || planned.Steps[1].Action != addon.Reuse || len(planned.Problems) > 0 {
+		t.Errorf("planned %+v with %+v", planned.Steps, planned.Problems)
+	}
+	w.apply(planned.Plan)
+	w.requireStates("SODIUM managed", "API managed")
+	if removal, err := w.manager.PlanRemoval(pack, "", "sodium"); err != nil || len(removal.Unused) > 0 {
+		t.Errorf("the file of the user would leave: %v, %v", removal.Unused, err)
+	}
+}

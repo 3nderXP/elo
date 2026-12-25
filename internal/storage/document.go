@@ -90,6 +90,51 @@ func (d Document) Keys() []string {
 	return keys
 }
 
+// Revert takes back what changed between two versions of the document, and keeps what was
+// written after them. lists has the keys whose values are separated by commas.
+func (d *Document) Revert(before, after Document, lists []string) error {
+	old, changed, current := before.Values(), after.Values(), d.Values()
+	for _, key := range slices.Concat(before.Keys(), after.Keys()) {
+		previous, existed := old[key]
+		next, exists := changed[key]
+		now, remains := current[key]
+		if existed == exists && previous == next {
+			continue
+		}
+		if slices.Contains(lists, key) {
+			if err := d.Set(key, revertList(now, previous, next)); err != nil {
+				return err
+			}
+			continue
+		}
+		if now != next || remains != exists {
+			continue
+		}
+		if !existed {
+			d.Unset(key)
+			continue
+		}
+		if err := d.Set(key, previous); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func revertList(current, before, after string) string {
+	split := func(text string) []string {
+		return slices.DeleteFunc(strings.Split(text, ","), func(item string) bool { return item == "" })
+	}
+	now, old, next := split(current), split(before), split(after)
+	now = slices.DeleteFunc(now, func(item string) bool { return slices.Contains(next, item) && !slices.Contains(old, item) })
+	for _, item := range old {
+		if !slices.Contains(now, item) {
+			now = append(now, item)
+		}
+	}
+	return strings.Join(now, ",")
+}
+
 func (d Document) Write(path string) error { return WriteFile(path, []byte(d.text())) }
 
 // WriteFile replaces the file in one step, so a reader never sees half of it.

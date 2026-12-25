@@ -5,7 +5,10 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"testing"
+
+	"github.com/3nderXP/elo/internal/addon"
 )
 
 func TestPublishedFindsAddressesByHash(t *testing.T) {
@@ -27,5 +30,25 @@ func TestPublishedFindsAddressesByHash(t *testing.T) {
 	found, err := NewClient("v1", server.URL).Published(t.Context(), []string{"aa", "bb", "cc"})
 	if err != nil || len(found) != 1 || found["aa"] != "https://cdn.modrinth.com/a.jar" {
 		t.Errorf("found %v, %v", found, err)
+	}
+}
+
+func TestNewestAsksForEveryIncludedChannel(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+		var question updateQuestion
+		if err := json.NewDecoder(request.Body).Decode(&question); err != nil || request.URL.Path != "/version_files/update" {
+			t.Errorf("asked %s, %v", request.URL.Path, err)
+		}
+		if !slices.Equal(question.Channels, []addon.Channel{addon.Stable, addon.Beta}) ||
+			!slices.Equal(question.Loaders, []string{"fabric"}) || !slices.Equal(question.Games, []string{"1.21.1"}) {
+			t.Errorf("asked %+v", question)
+		}
+		fmt.Fprint(writer, `{"aa": {"id": "V2", "project_id": "AAAA", "version_type": "strange"}}`)
+	}))
+	defer server.Close()
+	needs := addon.Needs{MinecraftVersion: "1.21.1", Loader: "fabric"}
+	found, err := NewClient("v1", server.URL).Newest(t.Context(), []string{"aa"}, needs, addon.Beta)
+	if err != nil || found["aa"].ID != "V2" || found["aa"].Channel != addon.Alpha {
+		t.Errorf("found %+v, %v", found, err)
 	}
 }

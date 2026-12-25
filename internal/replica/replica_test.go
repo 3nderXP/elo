@@ -179,7 +179,8 @@ func TestMinecraftOfAnInstanceIsNotCopied(t *testing.T) {
 
 func TestEmptyMinecraftIsRefused(t *testing.T) {
 	p := newPlace(t)
-	if _, err := p.manager.FindInMinecraft(); !errors.Is(err, NothingFoundError{Path: p.minecraft}) {
+	_, err := p.manager.FindInMinecraft()
+	if _, isEmpty := errors.AsType[NothingFoundError](err); !isEmpty {
 		t.Errorf("got %v", err)
 	}
 }

@@ -73,8 +73,9 @@ originais do Minecraft.`,
 		CaptureMinecraft: CommandHelp{
 			Summary: "Criar uma instância a partir do seu Minecraft atual",
 			Details: `Copia para uma instância nova os mods, mundos, ajustes e outros arquivos que você usa
-agora. Os originais são apenas lidos e ficam onde estão. A versão e o loader vêm do último
-jogo que você abriu, a não ser que você use --version e --loader.`,
+agora. Os originais são apenas lidos e ficam onde estão. A versão e o loader vêm do que
+os seus mods pedem ou, sem mods, da última vez que você jogou, a não ser que você use
+--version e --loader.`,
 		},
 		DuplicateInstance: CommandHelp{
 			Summary: "Copiar uma instância para uma nova",

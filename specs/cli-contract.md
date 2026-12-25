@@ -64,9 +64,10 @@ has for itself" in [linking.md](linking.md). `create --default-settings` starts 
 
 `capture` copies what is in `.minecraft` to a new instance, and `duplicate` copies an instance.
 Both show each path with its size before they ask, and only read the originals. Without
-`--version` or `--loader`, `capture` uses what the last game wrote in its log, and then the
-last profile of the official launcher. When neither tells the version, it is required. It
-refuses to run while an instance is active, because `.minecraft` then shows the files of that
+`--version` or `--loader`, `capture` uses the installed version that most mods accept, because
+the last game may have been with an instance. Without mods, it uses what the last game wrote in
+its log, and then the last profile of the official launcher. When nothing tells the version, it
+is required. It refuses to run while an instance is active, because `.minecraft` then shows the files of that
 instance. What Elo does not know is listed and left out, unless `--include-unknown` is used.
 
 `export` chooses the format by the extension, shows what goes in the file before it asks, and

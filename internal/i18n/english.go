@@ -74,7 +74,8 @@ restored first.`,
 			Summary: "Create an instance from your current Minecraft",
 			Details: `Copy the mods, worlds, settings, and other files that you use now to a new instance.
 The originals are only read, and stay where they are. The version and the mod loader come
-from the last game that you played, unless you use --version and --loader.`,
+from what your mods need or, without mods, from the last game that you played, unless you
+use --version and --loader.`,
 		},
 		DuplicateInstance: CommandHelp{
 			Summary: "Copy an instance to a new one",

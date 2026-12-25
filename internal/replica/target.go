@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 
@@ -31,13 +32,51 @@ type game struct {
 	loaderVersion string
 }
 
-// detectTarget guesses what the user plays from the last game, and then from the profiles
-// of the official launcher. It is empty when neither tells.
+// detectTarget guesses what the files of the user are for. The mods decide, because the last
+// game may have been with an instance. Without mods, it is the last game, and then the
+// profiles of the official launcher. It is empty when nothing tells.
 func detectTarget(minecraft string) instance.Target {
-	if played := lastGame(minecraft); played.Version != "" {
-		return played.Target
+	played := lastGame(minecraft).Target
+	if mods := modsIn(filepath.Join(minecraft, "mods")); len(mods) > 0 {
+		return targetOfMods(mods, append([]instance.Target{played}, installedTargets(minecraft)...))
+	}
+	if played.Version != "" {
+		return played
 	}
 	return targetInProfiles(minecraft)
+}
+
+// targetOfMods chooses what most mods accept. The first of the candidates wins a tie.
+func targetOfMods(mods []installedMod, candidates []instance.Target) instance.Target {
+	var best instance.Target
+	most := len(mods) / 2
+	for _, candidate := range candidates {
+		count := 0
+		for _, mod := range mods {
+			if mod.supports(candidate) {
+				count++
+			}
+		}
+		if count > most {
+			best, most = candidate, count
+		}
+	}
+	return best
+}
+
+// installedTargets starts with the newest version of the game.
+func installedTargets(minecraft string) []instance.Target {
+	entries, _ := os.ReadDir(filepath.Join(minecraft, "versions"))
+	var targets []instance.Target
+	for _, entry := range entries {
+		if target := targetOfVersion(minecraft, entry.Name()); target.Version != "" {
+			targets = append(targets, target)
+		}
+	}
+	slices.SortStableFunc(targets, func(first, second instance.Target) int {
+		return compareVersions(string(second.Version), string(first.Version))
+	})
+	return targets
 }
 
 func lastGame(minecraft string) game {
@@ -113,16 +152,19 @@ func targetInProfiles(minecraft string) instance.Target {
 func targetOfVersion(minecraft, id string) instance.Target {
 	var installed struct {
 		Extends string `json:"inheritsFrom"`
+		// Jar replaces inheritsFrom in launchers that join the two files, such as TLauncher.
+		Jar string `json:"jar"`
 	}
 	if filepath.IsLocal(id) {
 		readJSON(filepath.Join(minecraft, "versions", id, id+".json"), &installed)
 	}
+	game := cmp.Or(installed.Extends, installed.Jar)
 	for _, loader := range []string{"neoforge", "fabric", "quilt", "forge"} {
-		if installed.Extends != "" && strings.Contains(strings.ToLower(id), loader) {
-			return targetOf(installed.Extends, loader)
+		if game != "" && strings.Contains(strings.ToLower(id), loader) {
+			return targetOf(game, loader)
 		}
 	}
-	version := cmp.Or(installed.Extends, id)
+	version := cmp.Or(game, id)
 	if !release.MatchString(version) {
 		return instance.Target{}
 	}

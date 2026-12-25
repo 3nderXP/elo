@@ -1830,7 +1830,7 @@ dd code {
 
 .relink__stage {
   --off: 0.15s;
-  --passage: 1.9s;
+  --passage: 2.2s;
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(60px, 0.7fr) minmax(0, 1.1fr);
   grid-template-rows: auto minmax(270px, 1fr);
@@ -1970,11 +1970,11 @@ dd code {
 }
 
 /* The power goes on one wire after the other. */
-.wire--start { --wait: 0s; --time: 0.15s; }
-.wire--trunk { --wait: 0.15s; --time: 0.15s; }
+.wire--start { --wait: 0s; --time: 0.3s; }
+.wire--trunk { --wait: 0.3s; --time: 0.3s; }
 .wire--up,
-.wire--down { --wait: 0.3s; --time: 0.4s; }
-.wire--branch { --wait: calc(0.3s + var(--hop) * 0.1s); --time: 0.2s; }
+.wire--down { --wait: 0.6s; --time: 0.8s; }
+.wire--branch { --wait: calc(0.6s + var(--hop) * 0.2s); --time: 0.35s; }
 .circuit--a .wire--branch { --hop: var(--from-a); }
 .circuit--b .wire--branch { --hop: var(--from-b); }
 
@@ -1997,12 +1997,12 @@ dd code {
 
 [data-step="2"] .circuit--bak .wire::after,
 [data-step="2"] .node--bak .wire::after {
-  animation: var(--current) 0.65s linear 3 reverse, passage var(--passage);
+  animation: var(--current) 0.75s linear 3 reverse, passage var(--passage);
 }
 
 [data-step="4"] .circuit--bak .wire::after,
 [data-step="4"] .node--bak .wire::after {
-  animation: var(--current) 0.65s linear 3, passage var(--passage);
+  animation: var(--current) 0.75s linear 3, passage var(--passage);
 }
 
 [data-step="2"] .relink__stage {
@@ -2074,8 +2074,8 @@ dd code {
 }
 
 /* A folder changes when the signal gets to it. */
-[data-step="2"] .relink__folders li { --arrival: calc(var(--start) + 0.5s + var(--from-a) * 0.1s); }
-[data-step="3"] .relink__folders li { --arrival: calc(0.5s + var(--from-b) * 0.1s); }
+[data-step="2"] .relink__folders li { --arrival: calc(var(--start) + 0.95s + var(--from-a) * 0.2s); }
+[data-step="3"] .relink__folders li { --arrival: calc(0.95s + var(--from-b) * 0.2s); }
 [data-step="4"] .relink__folders li { --arrival: calc(var(--passage) - 0.2s); }
 
 [data-step="2"] .lamp::before,
@@ -2101,12 +2101,20 @@ dd code {
 }
 
 .relink__steps li {
+  position: relative;
   border-top: 4px solid transparent;
   transition: opacity 0.25s;
 }
 
-.relink__steps li.is-on {
-  border-top-color: var(--grass-lit);
+/* While the stage is pinned, it fills with the scroll and shows how close the next step is. */
+.relink__steps li.is-on::before {
+  content: "";
+  position: absolute;
+  inset: -4px 0 auto;
+  height: 4px;
+  background: var(--grass-lit);
+  transform: scaleX(var(--walked, 1));
+  transform-origin: left;
 }
 
 .relink.is-pinned .relink__steps li:not(.is-on) {

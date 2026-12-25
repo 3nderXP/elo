@@ -177,7 +177,9 @@ sky and grass through dirt and stone to deepslate.
   stretch. `motion.js` only sets `data-step`, and CSS does the rest: gold carries the
   original files to the backup and back, and the color of the active instance runs from its
   chest and lights the lamp of each folder. Keep one shared trunk; a line for each folder
-  becomes a tangle.
+  becomes a tangle. While pinned, each step takes `STEP_SCROLL` pixels, and the first time
+  it also holds the wheel for its `READING_TIME`, so that a quick scroll does not skip it.
+  Clicks, the hotbar, touch, and scrolling back are never held.
 - **Motion:** `assets/js/motion.js`, on self-hosted GSAP, ScrollTrigger and
   Lenis in `assets/vendor/`. It only enhances: the page must stay complete with
   the script blocked, with JavaScript off and under `prefers-reduced-motion`. A

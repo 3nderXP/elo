@@ -55,8 +55,8 @@ The goal is to feel like a native program, and to guide the future GUI.
 - **Addons** has a tab for each kind, the search, and the instance that receives them.
 - **Setup guide** is a window with one question at a time. A choice shows at once, such as
   a theme, but leaving the guide undoes it.
-- **Settings** has everything that applies to all of Elo: appearance, the Minecraft
-  directory with the state of its links, and what Elo is. A choice applies at once. Its last page
+- **Settings** has everything that applies to all of Elo: appearance, what each instance has
+  for itself, the Minecraft directory with the state of its links, and what Elo is. A choice applies at once. Its last page
   updates and uninstalls Elo, and a new version also shows in the title of the menu.
 - **The window** is one, and everything opens inside it. The sidebar goes to a section,
   and has only symbols below 100 columns. The title tells the way, such as

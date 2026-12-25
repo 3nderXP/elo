@@ -17,8 +17,8 @@ type ExtraFile struct {
 	Ownership instance.Ownership
 }
 
-// ExtraFiles lists what the user can keep separate or share. What Elo does not know comes
-// first.
+// ExtraFiles lists what the user can keep separate or share, by name. What nobody decided
+// comes first.
 func (m Manager) ExtraFiles() ([]ExtraFile, error) {
 	current, err := m.current()
 	if err != nil {
@@ -54,7 +54,8 @@ func (m Manager) ExtraFiles() ([]ExtraFile, error) {
 		}
 		found = append(found, ExtraFile{Path: path, Ownership: ownership})
 	}
-	slices.SortStableFunc(found, func(first, second ExtraFile) int { return cmp.Compare(first.Ownership, second.Ownership) })
+	isDecided := func(file ExtraFile) int { return min(1, int(file.Ownership)) }
+	slices.SortStableFunc(found, func(first, second ExtraFile) int { return cmp.Compare(isDecided(first), isDecided(second)) })
 	return found, nil
 }
 

@@ -13,6 +13,7 @@ type Messages struct {
 	Modpacks     ModpackMessages
 	Migration    MigrationMessages
 	Status       StatusMessages
+	Files        FileMessages
 	Interface    InterfaceMessages
 	Workshop     WorkshopMessages
 	Tips         TipMessages
@@ -35,6 +36,9 @@ type CommandMessages struct {
 	ActivateInstance CommandHelp
 	ResetInstances   CommandHelp
 	Status           CommandHelp
+	Files            CommandHelp
+	SeparateFile     CommandHelp
+	ShareFile        CommandHelp
 	Addons           CommandHelp
 	SearchAddons     CommandHelp
 	InstallAddon     CommandHelp
@@ -100,6 +104,7 @@ type FlagMessages struct {
 	Terminal           string
 	ConfigureShortcut  string
 	NoShortcut         string
+	DefaultSettings    string
 }
 
 type PrefixMessages struct {
@@ -304,6 +309,18 @@ type StatusMessages struct {
 	States         StateMessages
 }
 
+// FileMessages are about what each instance has for itself beside the standard folders.
+type FileMessages struct {
+	FileColumn  string
+	OwnerColumn string
+	None        string
+
+	EachInstance string
+	AllInstances string
+	NotChosen    string
+	Chosen       func(path, owner string) string
+}
+
 type OriginalMessages struct {
 	BackedUp string
 	Absent   string
@@ -336,6 +353,8 @@ type TipMessages struct {
 	NewInstance    string
 	AddHere        string
 	StatusTable    string
+	Files          string
+	GameSettings   string
 	Name           string
 	Version        string
 	Loader         string
@@ -348,6 +367,7 @@ type TipMessages struct {
 // SettingsMessages are the texts of the window with the choices of the user.
 type SettingsMessages struct {
 	Appearance string
+	Files      string
 	Minecraft  string
 	About      string
 
@@ -366,6 +386,13 @@ type SettingsMessages struct {
 	ChangeDirectory  string
 	DirectoryField   string
 	DirectoryChanged func(path string) string
+
+	Separate         string
+	SeparatePurpose  string
+	Shared           string
+	SharedPurpose    string
+	NotChosen        string
+	NotChosenPurpose string
 
 	VersionLabel string
 	DataLabel    string
@@ -519,6 +546,10 @@ type InterfaceMessages struct {
 	VersionField string
 	LoaderField  string
 
+	GameSettingsField string
+	CurrentSettings   string
+	DefaultSettings   string
+
 	Library             func(count int) string
 	FindModpack         string
 	EmptyLibrary        string
@@ -561,6 +592,7 @@ type ErrorMessages struct {
 
 	NoMinecraftPath    func(file string) string
 	InvalidManagedPath func(path string) string
+	NotChoosable       func(path string) string
 	InvalidMode        string
 	ForeignLink        func(path, target string) string
 	ReplacedLink       func(path string) string

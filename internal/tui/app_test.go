@@ -170,7 +170,7 @@ func TestCreateInstance(t *testing.T) {
 	u.write("quilt-t")
 	u.press("tab")
 	u.write("1.21")
-	u.press("tab", "right", "enter", "enter")
+	u.press("tab", "right", "enter", "enter", "enter")
 	u.requireSees("Instance created: quilt-t")
 
 	instances, err := u.core.Library.List()
@@ -184,11 +184,11 @@ func TestFormShowsTheProblemAndCanBeCorrected(t *testing.T) {
 	u := newUserWith(t, "taken")
 	u.press("enter", "n")
 	u.write("taken")
-	u.press("tab", "tab", "tab", "enter")
+	u.press("tab", "tab", "tab", "tab", "enter")
 	u.requireSees("New instance", "Instance 'taken' already exists.")
-	u.press("up", "up", "up")
+	u.press("up", "up", "up", "up")
 	u.write("2")
-	u.press("tab", "tab", "tab", "enter")
+	u.press("tab", "tab", "tab", "tab", "enter")
 	u.requireSees("Instance created: taken2")
 }
 
@@ -441,7 +441,7 @@ func TestNewInstanceIsSelected(t *testing.T) {
 	u := newUserWith(t, "aaa")
 	u.press("enter", "n")
 	u.write("zzz")
-	u.press("tab", "tab", "tab", "enter", "a")
+	u.press("tab", "tab", "tab", "tab", "enter", "a")
 	u.requireSees("Activate instance 'zzz'?")
 }
 

@@ -17,17 +17,22 @@ func newInstanceForm(messages i18n.Messages, run operations) *form {
 	for _, loader := range instance.CommonLoaders() {
 		loaders = append(loaders, string(loader))
 	}
+	settings := &choiceField{
+		description: description{text.GameSettingsField, tips.GameSettings},
+		options:     []string{text.CurrentSettings, text.DefaultSettings},
+	}
 	created := &form{
 		title: text.NewInstance,
 		fields: []field{
 			newTextField(description{text.NameField, tips.Name}, ""),
 			newTextField(description{text.VersionField, tips.Version}, ""),
 			&choiceField{description: description{text.LoaderField, tips.Loader}, options: loaders},
+			settings,
 		},
 		buttons: []widget.Button{{ID: acceptButton, Symbol: acceptSymbol, Label: text.Save}, {ID: cancelButton, Label: text.Cancel}},
 		submit: func(values []string) tea.Cmd {
 			name, version, loader := strings.TrimSpace(values[0]), strings.TrimSpace(values[1]), values[2]
-			return run.create(name, instance.MinecraftVersion(version), instance.Loader(loader))
+			return run.create(name, instance.MinecraftVersion(version), instance.Loader(loader), settings.chosen == 1)
 		},
 	}
 	created.focus(0)

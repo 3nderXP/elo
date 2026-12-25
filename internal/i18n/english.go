@@ -88,6 +88,22 @@ Data previously removed by replace mode cannot be restored.`,
 			Details: `Show the active instance and check the managed links and backups. The exit code
 is 1 when something does not match.`,
 		},
+		Files: CommandHelp{
+			Summary: "Choose what each instance has for itself",
+			Details: `Lists what is in Minecraft beside the standard folders, such as options.txt and the maps
+of a mod, and who has it: each instance, or all of them. What Elo does not know is
+shared until you choose.`,
+		},
+		SeparateFile: CommandHelp{
+			Summary: "Give each instance its own file or folder",
+			Details: `From the next activation, each instance has its own. One that has none starts with a
+copy of what you had before Elo.`,
+		},
+		ShareFile: CommandHelp{
+			Summary: "Use the same file or folder in every instance",
+			Details: `From the next activation, every instance uses the one in Minecraft. The ones that the
+instances already have are kept, and come back if you separate it again.`,
+		},
 		Addons: CommandHelp{
 			Summary: "Search and manage the addons of an instance",
 			Details: `Search and manage mods, resource packs, and shaders of an instance.`,
@@ -177,6 +193,7 @@ changes. A modified file is never touched.`,
 		MinecraftPath:      "`path` of the .minecraft directory (without it, the setup guide opens)",
 		MinecraftVersion:   "Minecraft `version`",
 		Loader:             "mod `loader`, such as fabric or neoforge",
+		DefaultSettings:    "start with the default settings of the game, instead of a copy of yours",
 		Mode:               "what to do with existing directories: backup or replace",
 		ResetFirst:         "Restore the original directories first if the instance is active",
 		AddonType:          "addon `type`: mod, modpack, resourcepack, or shader",
@@ -525,6 +542,17 @@ changes. A modified file is never touched.`,
 			Shared:           "shared until the next switch",
 		},
 	},
+	Files: FileMessages{
+		FileColumn:   "FILE",
+		OwnerColumn:  "WHO HAS IT",
+		None:         "There is nothing beside the standard folders.",
+		EachInstance: "each instance",
+		AllInstances: "all instances",
+		NotChosen:    "all instances (unknown to Elo)",
+		Chosen: func(path, owner string) string {
+			return path + " now belongs to " + owner + ". It applies the next time you activate an instance."
+		},
+	},
 	Interface: InterfaceMessages{
 		Instances: "Instances",
 		Addons:    "Addons",
@@ -606,6 +634,10 @@ Double click opens an item.`,
 		VersionField: "Minecraft version",
 		LoaderField:  "Mod loader",
 
+		GameSettingsField: "Game settings",
+		CurrentSettings:   "The ones I use now",
+		DefaultSettings:   "The defaults of the game",
+
 		Library:      func(count int) string { return fmt.Sprintf("Your instances (%d)", count) },
 		FindModpack:  "Find a modpack",
 		EmptyLibrary: "You have no instances yet.\n\nCreate an empty one, find a ready modpack, or import a .mrpack file.",
@@ -628,6 +660,8 @@ Double click opens an item.`,
 		NewInstance:    "Creates an instance just for this modpack, with the right version and loader.",
 		AddHere:        "Adds the modpack to the instance that you chose, together with what it already has.",
 		StatusTable:    "Link: the instance that the folder comes from.\n\nOriginal: what happened to the folder that you had.\n\nState: whether it is as Elo left it.",
+		Files:          "What is in your Minecraft beside mods, worlds, and the other usual folders.\n\nSeparate: each instance has its own. One that has none starts with a copy of what you had before Elo.\n\nShared: every instance uses the one in your Minecraft.\n\nA change applies the next time you activate an instance.",
+		GameSettings:   "Keys, video, and the other choices of options.txt. After that, each instance keeps its own.",
 		Name:           "Letters, numbers, _ and -.",
 		Version:        "The same one that you choose in your launcher, such as 1.21.1.",
 		Loader:         "What makes mods work. Elo does not install it: do that in your launcher. For a game without mods, use vanilla.",
@@ -650,6 +684,7 @@ Double click opens an item.`,
 	},
 	Settings: SettingsMessages{
 		Appearance: "Appearance",
+		Files:      "Files",
 		Minecraft:  "Minecraft",
 		About:      "About",
 
@@ -668,6 +703,13 @@ Double click opens an item.`,
 		ChangeDirectory:  "Change folder",
 		DirectoryField:   ".minecraft folder",
 		DirectoryChanged: func(path string) string { return "Elo now uses " + path },
+
+		Separate:         "Separate",
+		SeparatePurpose:  "Each instance has its own",
+		Shared:           "Shared",
+		SharedPurpose:    "Every instance uses the same one",
+		NotChosen:        "Not chosen",
+		NotChosenPurpose: "Elo does not know it. For now, every instance uses the same one",
 
 		VersionLabel: "Version",
 		DataLabel:    "Your data",
@@ -821,6 +863,9 @@ Double click opens an item.`,
 
 		NoMinecraftPath: func(file string) string {
 			return "MINECRAFT_PATH is not defined in " + file + "."
+		},
+		NotChoosable: func(path string) string {
+			return "'" + path + "' cannot be separated or shared. Run 'elo files' to see what can."
 		},
 		InvalidManagedPath: func(path string) string {
 			return "Invalid managed path: " + path

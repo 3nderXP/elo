@@ -2,7 +2,7 @@
 
 ```text
 elo init --minecraft-path <path>
-elo instances create <name> [--version <version>] [--loader <loader>]
+elo instances create <name> [--version <version>] [--loader <loader>] [--default-settings]
 elo instances import <name> <file.mrpack|id-or-slug> [--provider <provider>] [--yes]
 elo instances version <name> <version> [--migrate] [--remove-incompatible] [--dry-run] [--yes]
 elo instances activate <name> [--mode backup|replace] [--yes]
@@ -17,6 +17,7 @@ elo addons list <instance>
 elo addons adopt <instance> <mods|resourcepacks|shaderpacks>/<filename> [--yes]
 elo addons remove <instance> <id-or-slug> [--provider <provider>] [--remove-orphans] [--force] [--yes]
 elo addons remove <instance> --file <mods|resourcepacks|shaderpacks>/<filename> [--remove-orphans] [--force] [--yes]
+elo files [separate|share <file>]
 elo status
 elo update [--version <version>] [--yes]
 elo uninstall [--purge] [--yes]
@@ -50,6 +51,13 @@ and the icons. `ELO_LANG`, `ELO_MOTION=off`, and `ELO_ICONS=off` win for one run
 reduced to at most 512 pixels, and never changes the original. PNG, JPEG, WebP, and GIF
 are accepted, up to 32 MiB and 4096 pixels on each side. A refused image keeps the
 previous icon, and `--remove` goes back to the default one.
+
+`files` lists what is in `.minecraft` beside the standard folders and who has it, what nobody
+decided first. `separate` gives each instance its own and `share` makes all of them use one.
+Both only save the choice, which applies at the next activation, so they do not ask. Files of
+the game, of launchers, and of accounts are not listed and are refused; see "What each instance
+has for itself" in [linking.md](linking.md). `create --default-settings` starts with an empty
+`options.txt`, which the game reads as its defaults, instead of a copy of the one in use.
 
 Activation in replace mode asks once and lists every path it will
 permanently delete, and warns about paths of the instance that it cannot link.

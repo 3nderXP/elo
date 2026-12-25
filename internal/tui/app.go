@@ -433,6 +433,8 @@ func (a *App) receive(message tea.Msg) tea.Cmd {
 	case progressed:
 		a.progress = &message
 		return message.next
+	case ownershipChosen:
+		return a.load()
 	case setupNeeded:
 		a.openGuide(tea.Quit)
 	case guideRequested:

@@ -17,8 +17,11 @@ line and are parsed as data. Values cannot contain newlines.
 and `PREFERRED_PROVIDER`, and the preferences `LANGUAGE` (a code, empty for the
 language of the system), `THEME`, `ANIMATIONS`, and `ICONS` (`on` or `off`). A missing
 or unknown preference has its default. `MINECRAFT_PATH` changes only while no instance
-is active and nothing is linked or backed up. `state.conf` stores `LINKED_<folder>` and
+is active and nothing is linked or backed up. `OWN_PATHS` and `COMMON_PATHS`, separated by
+commas, are what the user chose to separate and to share. `state.conf` stores `LINKED_<folder>` and
 `ORIGINAL_<folder>`, whose values are `backed_up`, `absent`, or `removed`.
+`MISSING_PATHS` are the paths that did not exist when the instance in `MISSING_FOR` became
+active; see "What each instance has for itself" in `specs/linking.md`.
 
 `addons.conf` records provider/project IDs plus slug, display name, resolved
 version, filename, SHA-512, addon type, and dependency status. It is parsed as

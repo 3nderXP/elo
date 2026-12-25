@@ -41,6 +41,7 @@ func (a App) newInstancesCommand() *cobra.Command {
 
 func (a App) newCreateInstanceCommand() *cobra.Command {
 	var version, loader string
+	var usesDefaults bool
 	command := &cobra.Command{
 		Use:     "create <name>",
 		Short:   a.Messages.Commands.CreateInstance.Summary,
@@ -48,21 +49,27 @@ func (a App) newCreateInstanceCommand() *cobra.Command {
 		Example: createExamples,
 		Args:    requireAll("<name>"),
 		RunE: func(_ *cobra.Command, args []string) error {
-			return a.createInstance(args[0], instance.MinecraftVersion(version), instance.Loader(loader))
+			return a.createInstance(args[0], instance.MinecraftVersion(version), instance.Loader(loader), usesDefaults)
 		},
 	}
 	command.Flags().StringVar(&version, "version", "", a.Messages.Flags.MinecraftVersion)
 	command.Flags().StringVar(&loader, "loader", "", a.Messages.Flags.Loader)
+	command.Flags().BoolVar(&usesDefaults, "default-settings", false, a.Messages.Flags.DefaultSettings)
 	return command
 }
 
-func (a App) createInstance(text string, version instance.MinecraftVersion, loader instance.Loader) error {
+func (a App) createInstance(text string, version instance.MinecraftVersion, loader instance.Loader, usesDefaults bool) error {
 	name, err := instance.ParseName(text)
 	if err != nil {
 		return err
 	}
 	if err := a.library().Create(name, version, loader); err != nil {
 		return err
+	}
+	if usesDefaults {
+		if err := a.library().UseDefaultSettings(name); err != nil {
+			return err
+		}
 	}
 	a.inform(a.Messages.Instances.Created(text))
 	return nil

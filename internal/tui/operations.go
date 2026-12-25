@@ -49,6 +49,7 @@ type (
 		libraryProblem error
 		status         link.Status
 		statusProblem  error
+		files          []link.ExtraFile
 		// selected is an instance that was just created.
 		selected instance.Name
 		// opened has the instance of the open window. Its name is empty when there is none.
@@ -69,6 +70,8 @@ type (
 		problem error
 	}
 	setupNeeded struct{}
+	// ownershipChosen is already visible, so it says nothing.
+	ownershipChosen struct{}
 	// asked waits for the user to accept what was planned.
 	asked struct {
 		title       string
@@ -121,6 +124,8 @@ func (o operations) load(request int, opened, selected instance.Name) tea.Cmd {
 			}
 		}
 		data.status, data.statusProblem = o.core.Links.Status()
+		// The status has the same problems, and explains them.
+		data.files, _ = o.core.Links.ExtraFiles()
 		return data
 	}
 }
@@ -174,7 +179,19 @@ func (o operations) savePreferences(chosen settings.Preferences) tea.Cmd {
 	}
 }
 
-func (o operations) create(nameText string, version instance.MinecraftVersion, loader instance.Loader) tea.Cmd {
+// chooseOwnership waits for the one before it, because the user can change many quickly.
+func (o operations) chooseOwnership(path link.Path, isOwn bool) tea.Cmd {
+	return func() tea.Msg {
+		o.saves.mutex.Lock()
+		defer o.saves.mutex.Unlock()
+		if err := o.core.Links.ChooseOwnership(string(path), isOwn); err != nil {
+			return failed{problem: err}
+		}
+		return ownershipChosen{}
+	}
+}
+
+func (o operations) create(nameText string, version instance.MinecraftVersion, loader instance.Loader, usesDefaults bool) tea.Cmd {
 	return func() tea.Msg {
 		name, err := instance.ParseName(nameText)
 		if err != nil {
@@ -182,6 +199,11 @@ func (o operations) create(nameText string, version instance.MinecraftVersion, l
 		}
 		if err := o.core.Library.Create(name, version, loader); err != nil {
 			return failed{problem: err}
+		}
+		if usesDefaults {
+			if err := o.core.Library.UseDefaultSettings(name); err != nil {
+				return failed{problem: err}
+			}
 		}
 		return finished{notice: o.text.Instances.Created(nameText), created: name}
 	}

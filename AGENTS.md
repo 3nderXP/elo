@@ -104,8 +104,8 @@ git diff --check
 ### Data structure
 ```
 ~/.elo/
-├── config.conf          # MINECRAFT_PATH, ACTIVE_INSTANCE, etc.
-├── state.conf           # LINKED_*, ORIGINAL_*
+├── config.conf          # MINECRAFT_PATH, ACTIVE_INSTANCE, OWN_PATHS, COMMON_PATHS, etc.
+├── state.conf           # LINKED_*, ORIGINAL_*, MISSING_*
 ├── instances/<name>/    # mods, resourcepacks, shaderpacks, config, saves, options.txt, servers.dat, instance.conf, addons.conf
 ├── cache/addons/        # integrity (not blobs)
 └── backups/original/    # at-most-once, never overwritten
@@ -118,6 +118,7 @@ git diff --check
 | `init` | `internal/cli/init.go`, `internal/settings` |
 | `instances` | `internal/cli/instances.go`, `internal/instance`, `internal/link` |
 | `addons` | `internal/cli/addons.go`, `internal/addon`, `internal/modpack` |
+| `files` | `internal/cli/files.go`, `internal/instance`, `internal/link` |
 | `status` | `internal/cli/status.go`, `internal/link` |
 | `update` / `uninstall` | `internal/cli`, `internal/update` |
 

@@ -63,6 +63,30 @@ activation or reset keeps the older version as `<file>.previous` and moves the n
 the instance. `status` calls it "saved by the game". Folders are never collected: a real
 folder in the place of a link is still refused.
 
+### What each instance has for itself
+
+`Ownerships` in `internal/instance` says who has each path beside the standard folders:
+
+| Ownership | Example | What Elo does |
+| --- | --- | --- |
+| Own | `options.txt`, `xaero`, `kubejs` | links the one of the instance |
+| Common | `screenshots`, `schematics`, `.bobby` | leaves the one in `.minecraft` to everybody |
+| Untouched | `versions`, `logs`, accounts | never links, lists, or offers it |
+| Undecided | anything unknown | leaves it, until the user chooses |
+
+- The choice of the user wins over the lists, except for what is untouched.
+- What did not exist at the activation and exists later was created while that instance was in
+  use, so it is moved to the instance. `MISSING_FOR` and `MISSING_PATHS` in `state.conf` tell it.
+- What the user had before Elo is copied to an instance that has none, and backed up like any
+  original. A folder is never copied from one instance to another.
+- A path that becomes common is unlinked and the original returns. If there was none, the one
+  in use stays in `.minecraft`. The instances keep theirs, which return if the user separates
+  the path again.
+- A backup of a path inside a folder that is now linked whole is restored before that folder is
+  touched.
+- Versions before v0.8 ignore these records. They stop linking the folders at the next switch,
+  and the data stays in the instances.
+
 ### Files of the game
 
 The game keeps the choices of the player in files beside the folders: `options.txt`,

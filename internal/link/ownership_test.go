@@ -149,8 +149,8 @@ func TestExtraFilesLeaveOutWhatIsNotOfThePlayer(t *testing.T) {
 	want := []link.ExtraFile{
 		{Path: "new_mod", Ownership: instance.Undecided},
 		{Path: "options.txt", Ownership: instance.Own},
-		{Path: "xaero", Ownership: instance.Own},
 		{Path: "screenshots", Ownership: instance.Common},
+		{Path: "xaero", Ownership: instance.Own},
 	}
 	if len(found) != len(want) {
 		t.Fatalf("got %+v, want %+v", found, want)

@@ -161,7 +161,9 @@ Every instance is a directory with its own files:
 ```
 
 Settings, keys, and the server list belong to each instance: a new one starts with a copy
-of the ones in use.
+of the ones in use, or with the defaults of the game if you prefer. The maps and other folders
+of common mods are separate too, and screenshots are shared. You choose who has what in
+Settings, Files, or with `elo files`.
 
 When an instance is active, Elo uses symbolic links to show these files inside
 `.minecraft`. By default, what was there is backed up first. Switching instances changes the
@@ -177,6 +179,9 @@ links, and deactivating removes them and restores the originals.
 | --- | --- |
 | `elo` | Open the interface |
 | `elo init [--minecraft-path <path>]` | Choose the Minecraft directory, or open the guide |
+| `elo files` | List what is separate or shared between instances |
+| `elo files separate <file>` | Give each instance its own file or folder |
+| `elo files share <file>` | Use the same one in every instance |
 | `elo status` | Diagnose links, backups, and the active instance |
 | `elo update` | Install the newest stable version |
 | `elo uninstall` | Remove Elo and keep the instances |

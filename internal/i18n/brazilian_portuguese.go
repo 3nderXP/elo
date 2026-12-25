@@ -88,6 +88,22 @@ O que o modo replace apagou não pode ser recuperado.`,
 			Details: `Mostra a instância ativa e confere os links e os backups. O código de saída é 1
 quando algo não confere.`,
 		},
+		Files: CommandHelp{
+			Summary: "Escolhe o que cada instância tem só para ela",
+			Details: `Lista o que existe no Minecraft além das pastas padrão, como o options.txt e os mapas de
+um mod, e de quem é: de cada instância ou de todas. O que o Elo não conhece fica
+compartilhado até você escolher.`,
+		},
+		SeparateFile: CommandHelp{
+			Summary: "Separa um arquivo ou pasta por instância",
+			Details: `A partir da próxima ativação, cada instância tem o seu. A que não tem nenhum começa com
+uma cópia do que você tinha antes do Elo.`,
+		},
+		ShareFile: CommandHelp{
+			Summary: "Usa o mesmo arquivo ou pasta em todas as instâncias",
+			Details: `A partir da próxima ativação, todas as instâncias usam o que está no Minecraft. Os que as
+instâncias já têm ficam guardados e voltam se você separar de novo.`,
+		},
 		Addons: CommandHelp{
 			Summary: "Buscar e gerenciar os addons de uma instância",
 			Details: `Busca e gerencia mods, resource packs e shaders de uma instância.`,
@@ -178,6 +194,7 @@ modificado nunca é tocado.`,
 		MinecraftPath:      "`caminho` da pasta .minecraft (sem ele, abre o guia de configuração)",
 		MinecraftVersion:   "`versão` do Minecraft",
 		Loader:             "`loader` de mods, como fabric ou neoforge",
+		DefaultSettings:    "começa com os ajustes padrão do jogo, em vez de uma cópia dos seus",
 		Mode:               "o que fazer com as pastas que já existem: backup ou replace",
 		ResetFirst:         "Antes de remover, devolve as pastas originais se a instância estiver ativa",
 		AddonType:          "`tipo` do addon: mod, modpack, resourcepack ou shader",
@@ -526,6 +543,17 @@ modificado nunca é tocado.`,
 			Shared:           "compartilhado até a próxima troca",
 		},
 	},
+	Files: FileMessages{
+		FileColumn:   "ARQUIVO",
+		OwnerColumn:  "DE QUEM É",
+		None:         "Não há nada além das pastas padrão.",
+		EachInstance: "cada instância",
+		AllInstances: "todas as instâncias",
+		NotChosen:    "todas as instâncias (o Elo não conhece)",
+		Chosen: func(path, owner string) string {
+			return path + " agora é de " + owner + ". Vale a partir da próxima vez que você ativar uma instância."
+		},
+	},
 	Interface: InterfaceMessages{
 		Instances: "Instâncias",
 		Addons:    "Addons",
@@ -607,6 +635,10 @@ Clique duas vezes para abrir um item.`,
 		VersionField: "Versão do Minecraft",
 		LoaderField:  "Loader de mods",
 
+		GameSettingsField: "Ajustes do jogo",
+		CurrentSettings:   "Os que eu uso agora",
+		DefaultSettings:   "O padrão do jogo",
+
 		Library:      func(count int) string { return fmt.Sprintf("Suas instâncias (%d)", count) },
 		FindModpack:  "Buscar modpack",
 		EmptyLibrary: "Você ainda não tem instâncias.\n\nCrie uma vazia, busque um modpack pronto ou importe um arquivo .mrpack.",
@@ -629,6 +661,8 @@ Clique duas vezes para abrir um item.`,
 		NewInstance:    "Cria uma instância só para este modpack, com a versão e o loader certos.",
 		AddHere:        "Junta o modpack à instância escolhida, com o que ela já tem.",
 		StatusTable:    "Link: a instância de onde a pasta vem.\n\nOriginal: o que aconteceu com a pasta que você tinha.\n\nEstado: se ela está como o Elo deixou.",
+		Files:          "O que existe no seu Minecraft além de mods, mundos e das outras pastas de sempre.\n\nSeparado: cada instância tem o seu. A que não tem nenhum começa com uma cópia do que você tinha antes do Elo.\n\nCompartilhado: todas as instâncias usam o que está no seu Minecraft.\n\nA mudança vale a partir da próxima vez que você ativar uma instância.",
+		GameSettings:   "Teclas, vídeo e as outras escolhas do options.txt. Depois disso, cada instância guarda as suas.",
 		Name:           "Letras sem acento, números, _ e -.",
 		Version:        "A mesma que você escolhe no launcher, como 1.21.1.",
 		Loader:         "É o que faz os mods funcionarem. O Elo não instala: faça isso no seu launcher. Para jogar sem mods, use vanilla.",
@@ -651,6 +685,7 @@ Clique duas vezes para abrir um item.`,
 	},
 	Settings: SettingsMessages{
 		Appearance: "Aparência",
+		Files:      "Arquivos",
 		Minecraft:  "Minecraft",
 		About:      "Sobre",
 
@@ -669,6 +704,13 @@ Clique duas vezes para abrir um item.`,
 		ChangeDirectory:  "Trocar pasta",
 		DirectoryField:   "Pasta .minecraft",
 		DirectoryChanged: func(path string) string { return "Agora o Elo usa " + path },
+
+		Separate:         "Separado",
+		SeparatePurpose:  "Cada instância tem o seu",
+		Shared:           "Compartilhado",
+		SharedPurpose:    "Todas as instâncias usam o mesmo",
+		NotChosen:        "Sem escolha",
+		NotChosenPurpose: "O Elo não conhece. Por enquanto, todas as instâncias usam o mesmo",
 
 		VersionLabel: "Versão",
 		DataLabel:    "Seus dados",
@@ -822,6 +864,9 @@ Clique duas vezes para abrir um item.`,
 
 		NoMinecraftPath: func(file string) string {
 			return "MINECRAFT_PATH não está definido em " + file + "."
+		},
+		NotChoosable: func(path string) string {
+			return "'" + path + "' não pode ser separado nem compartilhado. Rode 'elo files' para ver o que pode."
 		},
 		InvalidManagedPath: func(path string) string {
 			return "Caminho gerenciado inválido: " + path

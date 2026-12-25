@@ -85,6 +85,7 @@ func explanations(text i18n.ErrorMessages) []Explanation {
 
 		When(func(link.InvalidModeError) string { return text.InvalidMode }),
 		When(func(e link.InvalidPathError) string { return text.InvalidManagedPath(e.Text) }),
+		When(func(e link.NotChoosableError) string { return text.NotChoosable(string(e.Path)) }),
 		When(func(e link.ForeignLinkError) string { return text.ForeignLink(e.Path, e.Target) }),
 		When(func(e link.ReplacedLinkError) string { return text.ReplacedLink(e.Path) }),
 		When(func(e link.UnexpectedFileError) string { return text.UnexpectedFile(e.Path) }),

@@ -271,20 +271,44 @@
       return;
     }
     setStep(1);
+    var clicked = 0;
+
+    // A quick scroll does not cut the files on their way to the backup, or back from it.
+    function isMovingFiles() {
+      return relink.getAnimations({ subtree: true }).some(function (animation) {
+        return animation.animationName === "passage" && animation.playState === "running";
+      });
+    }
+    function follow() {
+      if (clicked || isMovingFiles()) return;
+      setStep(Math.min(4, Math.floor(pin.progress * 4) + 1));
+    }
+    function onArrival(event) {
+      if (event.animationName === "passage") follow();
+    }
+    relink.addEventListener("animationend", onArrival);
+
     var pin = ScrollTrigger.create({
-      trigger: relink, start: "top " + Math.round(BAR + spare / 2), end: "+=1500", pin: true, refreshPriority: 1,
-      onUpdate: function (self) {
-        setStep(Math.min(4, Math.floor(self.progress * 4) + 1));
-      }
+      trigger: relink, start: "top " + Math.round(BAR + spare / 2), end: "+=2400", pin: true, refreshPriority: 1,
+      onUpdate: follow
     });
     pins.instances = pin;
     goToStep = function (step) {
       var y = pin.start + (pin.end - pin.start) * ((step - 0.5) / 4);
+      // A click answers at once, without the steps on the way.
+      setStep(step);
+      window.clearTimeout(clicked);
+      clicked = window.setTimeout(function () {
+        clicked = 0;
+        follow();
+      }, 800);
       if (lenis) lenis.scrollTo(y, { duration: 0.7 });
       else window.scrollTo(0, y);
     };
     return function () {
       goToStep = null;
+      window.clearTimeout(clicked);
+      relink.removeEventListener("animationend", onArrival);
       delete pins.instances;
       relink.classList.remove("is-pinned");
       setStep(2);

@@ -1830,6 +1830,7 @@ dd code {
 
 .relink__stage {
   --off: 0.15s;
+  --passage: 1.9s;
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(60px, 0.7fr) minmax(0, 1.1fr);
   grid-template-rows: auto minmax(270px, 1fr);
@@ -1996,26 +1997,26 @@ dd code {
 
 [data-step="2"] .circuit--bak .wire::after,
 [data-step="2"] .node--bak .wire::after {
-  animation: var(--current) 0.45s linear 2 reverse, passage 0.9s;
+  animation: var(--current) 0.65s linear 3 reverse, passage var(--passage);
 }
 
 [data-step="4"] .circuit--bak .wire::after,
 [data-step="4"] .node--bak .wire::after {
-  animation: var(--current) 0.45s linear 2, passage 0.9s;
+  animation: var(--current) 0.65s linear 3, passage var(--passage);
 }
 
 [data-step="2"] .relink__stage {
-  --start: 0.7s;
+  --start: calc(var(--passage) - 0.2s);
 }
 
 [data-step="2"] .node--bak .slot {
-  animation: stored 0.3s 0.6s;
+  animation: stored 0.3s calc(var(--passage) - 0.4s);
 }
 
 @keyframes current-right { to { background-position: 54px 0, 0 0; } }
 @keyframes current-down { to { background-position: 0 54px, 0 0; } }
 @keyframes current-up { to { background-position: 0 -54px, 0 0; } }
-@keyframes passage { 0%, 100% { opacity: 0; } 15%, 80% { opacity: 1; } }
+@keyframes passage { 0%, 100% { opacity: 0; } 10%, 88% { opacity: 1; } }
 @keyframes stored { 50% { transform: scale(1.15); } }
 
 .relink__folders li {
@@ -2075,7 +2076,7 @@ dd code {
 /* A folder changes when the signal gets to it. */
 [data-step="2"] .relink__folders li { --arrival: calc(var(--start) + 0.5s + var(--from-a) * 0.1s); }
 [data-step="3"] .relink__folders li { --arrival: calc(0.5s + var(--from-b) * 0.1s); }
-[data-step="4"] .relink__folders li { --arrival: 0.7s; }
+[data-step="4"] .relink__folders li { --arrival: calc(var(--passage) - 0.2s); }
 
 [data-step="2"] .lamp::before,
 [data-step="3"] .lamp::after,

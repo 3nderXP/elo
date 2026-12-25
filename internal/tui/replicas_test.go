@@ -27,7 +27,7 @@ func TestCopyOfMinecraftIsShownBeforeItIsMade(t *testing.T) {
 	u.requireSees("1.20.4", "quilt", "Files that Elo does not know", "Leave out")
 	u.write("mine")
 	u.press("tab", "tab", "tab", "tab", "enter")
-	u.requireSees("Create 'mine' with a copy of 8 B?", "saves: 5 B, 1 file", "Left out, because Elo does not know them: strange", "Your files stay where they are.")
+	u.requireSees("Create 'mine' with a copy of 8 B?", "saves  5 B  1 file", "Left out, because Elo does not know them: strange", "Your files stay where they are.")
 	u.press("enter")
 	u.requireSees("Instance created: mine")
 

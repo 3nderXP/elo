@@ -593,8 +593,8 @@ modificado nunca é tocado.`,
 		CopyUnknown:  "Copiar também",
 
 		Contents: "O que será copiado:",
-		Item: func(path string, files int, size string) string {
-			return fmt.Sprintf("%s: %s, %d %s", path, size, files, plural(files, "arquivo", "arquivos"))
+		Files: func(count int) string {
+			return fmt.Sprintf("%d %s", count, plural(count, "arquivo", "arquivos"))
 		},
 		Size: func(bytes int64) string { return strings.Replace(sizeOf(bytes), ".", ",", 1) },
 		Unknown: func(paths []string) string {

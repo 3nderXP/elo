@@ -1,7 +1,9 @@
 package explain
 
 import (
+	"fmt"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/3nderXP/elo/internal/i18n"
 	"github.com/3nderXP/elo/internal/modpack"
@@ -45,10 +47,16 @@ func contents(items []replica.Item, text i18n.Messages) string {
 	return text.Exports.Contents + "\n" + strings.Join(itemLines(items, text.Replicas), "\n")
 }
 
+// itemLines makes columns, with the sizes aligned to the right.
 func itemLines(items []replica.Item, text i18n.ReplicaMessages) []string {
-	var lines []string
+	longestPath, longestSize := 0, 0
 	for _, item := range items {
-		lines = append(lines, "  "+text.Item(item.Path, item.Files, text.Size(item.Size)))
+		longestPath = max(longestPath, utf8.RuneCountInString(item.Path))
+		longestSize = max(longestSize, len(text.Size(item.Size)))
+	}
+	lines := make([]string, len(items))
+	for i, item := range items {
+		lines[i] = fmt.Sprintf("  %-*s  %*s  %s", longestPath, item.Path, longestSize, text.Size(item.Size), text.Files(item.Files))
 	}
 	return lines
 }

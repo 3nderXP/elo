@@ -67,7 +67,8 @@ The goal is to feel like a native program, and to guide the future GUI.
   It has minimize, maximize, and close, moves by the title bar, resizes by any edge, and
   maximizes with a double click.
 - **Dialogs** open over the window only for what interrupts: a question, a form, progress,
-  or a problem. They have only close. Never open another window for a page.
+  or a problem. They have only close. Never open another window for a page. A short message is
+  centered, and one with paragraphs or a list is aligned to the left.
 - The window grows from the button that opened it and returns to it when closed, so it
   is clear where it came from. The clouds move slowly, and rest while the terminal does
   not have the focus or a window hides them. The settings turn every animation off, and

@@ -593,8 +593,8 @@ changes. A modified file is never touched.`,
 		CopyUnknown:  "Copy too",
 
 		Contents: "What will be copied:",
-		Item: func(path string, files int, size string) string {
-			return fmt.Sprintf("%s: %s, %d %s", path, size, files, plural(files, "file", "files"))
+		Files: func(count int) string {
+			return fmt.Sprintf("%d %s", count, plural(count, "file", "files"))
 		},
 		Size: sizeOf,
 		Unknown: func(paths []string) string {

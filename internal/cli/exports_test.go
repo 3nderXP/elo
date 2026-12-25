@@ -19,7 +19,7 @@ func TestExportAndImport(t *testing.T) {
 		t.Fatal(err)
 	}
 	complete, pack := filepath.Join(t.TempDir(), "first.elo"), filepath.Join(t.TempDir(), "first.mrpack")
-	if got := s.mustRun(t, "instances", "export", "first", complete, "--dry-run"); !strings.Contains(got, "  mods: 3 B, 1 file\n") {
+	if got := s.mustRun(t, "instances", "export", "first", complete, "--dry-run"); !strings.Contains(got, "  mods  3 B  1 file\n") {
 		t.Errorf("got %q", got)
 	}
 	if _, err := os.Stat(complete); err == nil {

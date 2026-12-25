@@ -345,7 +345,7 @@ type ReplicaMessages struct {
 	CopyUnknown  string
 
 	Contents      string
-	Item          func(path string, files int, size string) string
+	Files         func(count int) string
 	Size          func(bytes int64) string
 	Unknown       func(paths []string) string
 	Shared        func(paths []string) string

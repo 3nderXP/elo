@@ -34,7 +34,7 @@ func TestInstanceIsExportedAndImported(t *testing.T) {
 	u.requireSees("~/first.elo")
 	u.replaceText(20, folder)
 	u.press("tab", "enter")
-	u.requireSees("What goes in the file:", "mods: 3 B, 1 file")
+	u.requireSees("What goes in the file:", "mods  3 B  1 file")
 	u.press("enter")
 	u.requireSees("Saved in")
 	u.press("esc")

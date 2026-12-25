@@ -27,7 +27,7 @@ func TestCaptureShowsWhatItFoundFirst(t *testing.T) {
 
 	want := "Minecraft 1.21.1 (fabric)\n" +
 		"What will be copied:\n" +
-		"  mods: 1.5 kB, 1 file\n" +
+		"  mods  1.5 kB  1 file\n" +
 		"Left out, because Elo does not know them: notes.txt.\n" +
 		"Every instance keeps using: screenshots.\n"
 	if got := s.mustRun(t, "instances", "capture", "mine", "--dry-run"); got != want {

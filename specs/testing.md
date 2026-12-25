@@ -1,8 +1,15 @@
 # Testing
 
 `.github/workflows/ci.yml` runs the checks on Linux and Windows for every pull
-request, and the shell suites on Linux. After a merge into `develop` or `main`,
-the Go checks also run on macOS; look at that result before a release.
+request and every merge into `develop`, and the shell suites on Linux. macOS runs the same
+as Linux, but its machines can take long to arrive, so it runs only in a pull request to
+`main`, after its merge, and when asked:
+
+```bash
+gh workflow run ci.yml --ref develop
+```
+
+Ask for it after changing what macOS does differently, and before a release candidate.
 
 ## Go
 

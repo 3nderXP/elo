@@ -119,11 +119,7 @@ python3 scripts/inject-version.py v1.2.3     # explicit
 
 At runtime `initVersion` asks GitHub for the latest release and rewrites every
 `[data-repo-version]` slot from that single response, so the navbar and the hero
-can never show two different numbers. The `update available · v…` notice is
-rendered only when the release is ahead of the version in the HTML, which is the
-build-time one; when a fetch fails the notice stays empty and the shipped value
-is what the visitor sees. There is no "check unavailable" line — a terminal
-block that invents output it did not produce is worse than silence.
+can never show two different numbers. When the request fails, the version in the HTML stays.
 
 ## Design system
 

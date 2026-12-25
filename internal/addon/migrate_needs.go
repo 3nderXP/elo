@@ -51,6 +51,9 @@ func (p *planner) addition(ctx context.Context, source *source, changes []Change
 		return Change{}, false, err
 	}
 	added.Fate = Added
+	if exists(added.Target.File.in(p.directory)) {
+		return Change{}, true, nil
+	}
 	isByHand, err = p.hasByHand(ctx, source, project, added.release)
 	return added, isByHand, err
 }

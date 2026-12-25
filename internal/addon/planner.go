@@ -69,6 +69,11 @@ func (p *planner) add(ctx context.Context, source *source, project Project, rele
 		return err
 	}
 	step.IsRequested = origin == Chosen
+	if step.Action == Reuse {
+		// The user put it there, so a cleanup must not take it away.
+		step.Origin = Chosen
+		p.takeOver(record.File)
+	}
 	at := len(p.steps)
 	p.steps = append(p.steps, step)
 	if err := p.introduce(ctx, source, record, release); err != nil {
@@ -76,6 +81,15 @@ func (p *planner) add(ctx context.Context, source *source, project Project, rele
 	}
 	p.steps[at].Dependencies, err = p.addDependencies(ctx, source, release)
 	return err
+}
+
+// takeOver leaves out a file that will have another record.
+func (p *planner) takeOver(file File) {
+	existing, managed := p.registered.findByFile(file)
+	if !managed {
+		existing = Record{File: file}
+	}
+	p.after = p.after.Without(memberID(existing))
 }
 
 // introduce puts a mod among the ones that will be loaded.
@@ -159,16 +173,19 @@ func (p *planner) addNeeded(ctx context.Context, key Key, releaseID string) erro
 }
 
 // hasByHand finds a mod that the user copied to the folder, which another file would
-// repeat.
+// repeat. The very same file is not one, because Elo can manage it.
 func (p *planner) hasByHand(ctx context.Context, source *source, project Project, release Release) (bool, error) {
 	if project.Type != Mod {
 		return false, nil
+	}
+	record := newRecord(NewKey(source.name, project.ID), project, release)
+	if action, err := actionFor(record, p.registered, p.directory); err != nil || action == Reuse {
+		return false, err
 	}
 	contents, err := source.peek(ctx, release)
 	if err != nil {
 		return false, err
 	}
-	record := newRecord(NewKey(source.name, project.ID), project, release)
 	with := p.after.With(memberOf(record, contents))
 	return slices.ContainsFunc(p.after.NewIn(with), func(problem lineup.Problem) bool {
 		return problem.Kind == lineup.Repeated && problem.Member.ID == memberID(record)

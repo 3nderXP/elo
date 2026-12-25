@@ -1449,7 +1449,7 @@ Double click opens an item.`,
 		IncompatibleModpack: func(required, instance, current string) string {
 			return fmt.Sprintf("The modpack needs %s, but instance '%s' has %s. Use an empty instance.", required, instance, current)
 		},
-		ProviderNotAllowed: "--provider does not apply to a local .mrpack file.",
+		ProviderNotAllowed: "--provider and --pack-version do not apply to a local .mrpack file.",
 		MigrateNeeded:      "--remove-incompatible requires --migrate.",
 		InvalidChannel:     "The versions can be release, beta, or alpha.",
 		NothingToUndo: func(instance string) string {

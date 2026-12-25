@@ -2,6 +2,7 @@ package modpack_test
 
 import (
 	"fmt"
+	"maps"
 	"os"
 	"slices"
 	"testing"
@@ -47,9 +48,7 @@ func secondVersion(t *testing.T) string {
 func newUpdatableWorld(t *testing.T) world {
 	t.Helper()
 	files := host{}
-	for address, content := range shop {
-		files[address] = content
-	}
+	maps.Copy(files, shop)
 	w := newWorld(t, files)
 	if err := w.importPack(firstVersion(t)); err != nil {
 		t.Fatal(err)

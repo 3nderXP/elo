@@ -342,4 +342,10 @@ func TestMigrationUsesWhatTheUserCopied(t *testing.T) {
 	w.release("menu", "2", "", project("text"))
 	w.write("mods/copied.jar", jar(t, "text", "1", ""))
 	w.requireFates("MENU update", "copied.jar external")
+	if err := os.Rename(w.path("mods/copied.jar"), w.path("mods/text-2.jar")); err != nil {
+		t.Fatal(err)
+	}
+	w.write("mods/text-2.jar", w.catalog.contents["text-2.jar"])
+	w.requireFates("MENU update", "text-2.jar external")
+	w.migrate(false)
 }

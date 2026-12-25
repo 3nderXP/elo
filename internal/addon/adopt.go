@@ -43,7 +43,8 @@ func (m Manager) PlanAdoption(ctx context.Context, name instance.Name, file File
 	if _, isOffline := errors.AsType[ProviderError](err); err != nil && !isOffline {
 		return Adoption{}, err
 	}
-	if len(planned.Repeated) > 0 {
+	_, isManaged := registered.findByFile(file)
+	if len(planned.Repeated) > 0 || (isManaged && len(planned.Records) == 0) {
 		return Adoption{}, AlreadyManagedError{File: file}
 	}
 	planned.Records, planned.Unknown = append(planned.Records, planned.Unknown...), nil

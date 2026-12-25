@@ -297,7 +297,7 @@ atrás. Sem ele, só a versão registrada muda. Um arquivo modificado nunca é t
 		Channel:            "Aceitar versões até este `canal`: release, beta ou alpha",
 		Changelog:          "Mostrar as novidades de cada versão",
 		AcceptProblems:     "Continuar mesmo que algo possa parar de funcionar",
-		OtherPackVersion:   "`versão` do modpack, em vez da mais nova",
+		OtherPackVersion:   "Versão `x.y` do modpack, em vez da mais nova",
 		ReplaceChanged:     "Usar os arquivos do modpack onde você e ele mudaram",
 		RemoveIcon:         "Voltar ao ícone padrão",
 		Force:              "Remover mesmo que outros addons precisem dele",
@@ -1451,7 +1451,7 @@ Clique duas vezes para abrir um item.`,
 		IncompatibleModpack: func(required, instance, current string) string {
 			return fmt.Sprintf("O modpack precisa de %s, mas a instância '%s' tem %s. Use uma instância vazia.", required, instance, current)
 		},
-		ProviderNotAllowed: "--provider não vale para um arquivo .mrpack local.",
+		ProviderNotAllowed: "--provider e --pack-version não valem para um arquivo .mrpack local.",
 		MigrateNeeded:      "--remove-incompatible exige --migrate.",
 		InvalidChannel:     "As versões podem ser release, beta ou alpha.",
 		NothingToUndo: func(instance string) string {

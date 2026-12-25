@@ -422,7 +422,7 @@
         <li class="bento__cell bento__cell--4"><span class="ico ico--shield" aria-hidden="true"></span><span data-i18n="sa.g4">A file that already exists with a different hash stops the install as a <b>collision</b>, instead of being overwritten.</span></li>
         <li class="bento__cell bento__cell--5"><span class="ico ico--pickaxe" aria-hidden="true"></span><span data-i18n="sa.g5">Removing a modified file requires you to name it explicitly with <code>--file</code>.</span></li>
         <li class="bento__cell bento__cell--6"><span class="ico ico--terminal" aria-hidden="true"></span><span data-i18n="sa.g6">Commands that change something ask first. <code>--yes</code> is the only way past that, and you have to type it.</span></li>
-        <li class="bento__cell bento__cell--7"><span class="ico ico--table" aria-hidden="true"></span><span data-i18n="sa.g7"><code>uninstall --purge</code> refuses paths like <code>/</code> and <code>$HOME</code>.</span></li>
+        <li class="bento__cell bento__cell--7"><span class="ico ico--table" aria-hidden="true"></span><span data-i18n="sa.g7">The last <b>five</b> changes to the addons of an instance can be undone.</span></li>
         <li class="bento__cell bento__cell--8"><span class="ico ico--chest" aria-hidden="true"></span><span data-i18n="sa.g8">Uninstalling keeps <code>~/.elo</code> by default, so your instances survive.</span></li>
         <li class="bento__cell bento__cell--status">
           <figure class="figure">
@@ -541,12 +541,20 @@ options.txt      cool-mine            backed_up    ok</pre>
             <p data-i18n="fq.a9">Each instance keeps its own <code>options.txt</code> and server list. Under Settings, Files, you choose what is separate and what every instance shares, one file or folder at a time.</p>
           </details>
           <details class="qa">
+            <summary data-i18n="fq.q10">Will an update break my instance?</summary>
+            <p data-i18n="fq.a10">Elo reads which versions each mod needs, and shows before anything changes if an update is safe, changes other mods, or breaks one. Your settings, keys and worlds stay as they are, and <b>Undo last change</b> brings the old versions back. Not every mod says what it needs, and Elo tells you when one doesn't.</p>
+          </details>
+          <details class="qa">
+            <summary data-i18n="fq.q11">Can I update a modpack without losing what I changed?</summary>
+            <p data-i18n="fq.a11">Yes. The addons that you added and the settings that you changed stay. When the modpack changed the same settings, yours win, and Elo lists them.</p>
+          </details>
+          <details class="qa">
             <summary data-i18n="fq.q3">A file with that name already exists. Will it be overwritten?</summary>
             <p data-i18n="fq.a3">No. If the existing file has exactly the expected name and SHA-512 hash, Elo reuses and records it. Otherwise the install stops with <code>collision</code>. Run <code>elo addons list &lt;instance&gt;</code> and decide explicitly.</p>
           </details>
           <details class="qa">
             <summary data-i18n="fq.q4">Something looks wrong. Where do I start?</summary>
-            <p data-i18n="fq.a4">Run <code>elo status</code>. It reports missing, broken, divergent and externally managed links. Use <code>elo instances reset</code> only after reading that diagnosis.</p>
+            <p data-i18n="fq.a4">Run <code>elo status</code>. It reports missing, broken, divergent and externally managed links. Use <code>elo instances reset</code> only after reading that diagnosis. If the game doesn't open, <code>elo addons check &lt;instance&gt;</code> finds mods that are missing something or don't work together.</p>
           </details>
           <details class="qa">
             <summary data-i18n="fq.q5">Can I use it in scripts?</summary>

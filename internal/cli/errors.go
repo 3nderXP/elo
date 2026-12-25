@@ -55,6 +55,17 @@ type versionNeededError struct{}
 
 func (versionNeededError) Error() string { return "the version is not known" }
 
+// unknownFormatError reports a file whose name does not tell how to export.
+type unknownFormatError struct {
+	path string
+}
+
+func (e unknownFormatError) Error() string { return "unknown format: " + e.path }
+
+type onlyForModpacksError struct{}
+
+func (onlyForModpacksError) Error() string { return "the option only applies to modpacks" }
+
 type migrateNeededError struct{}
 
 func (migrateNeededError) Error() string { return "--remove-incompatible needs --migrate" }

@@ -11,51 +11,78 @@ import (
 	"time"
 
 	"github.com/3nderXP/elo/internal/instance"
+	"github.com/3nderXP/elo/internal/settings"
 )
 
 // The mod loaders say what they start in the first lines of the log.
 const beginningOfLog = 64 << 10
 
 var (
-	fabricOrQuilt = regexp.MustCompile(`Loading Minecraft (\S+) with (Fabric|Quilt) Loader`)
+	fabricOrQuilt = regexp.MustCompile(`Loading Minecraft (\S+) with (Fabric|Quilt) Loader (\S+)`)
 	modernForge   = regexp.MustCompile(`--fml\.mcVersion, ([^,\]\s]+)`)
-	oldForge      = regexp.MustCompile(`Forge Mod Loader version \S+ for Minecraft (\S+) loading`)
+	forgeVersion  = regexp.MustCompile(`--fml\.(neoForge|forge)Version, ([^,\]\s]+)`)
+	oldForge      = regexp.MustCompile(`Forge Mod Loader version (\S+) for Minecraft (\S+) loading`)
 	release       = regexp.MustCompile(`^\d+(\.\d+)+$`)
 )
 
-const neoForgeArgument = "--fml.neoForgeVersion"
+// game is what the user played, with the version of the mod loader when it is known.
+type game struct {
+	instance.Target
+	loaderVersion string
+}
 
 // detectTarget guesses what the user plays from the last game, and then from the profiles
 // of the official launcher. It is empty when neither tells.
 func detectTarget(minecraft string) instance.Target {
-	played := targetInLog(filepath.Join(minecraft, "logs", "latest.log"))
-	if played.Version != "" {
-		return played
+	if played := lastGame(minecraft); played.Version != "" {
+		return played.Target
 	}
 	return targetInProfiles(minecraft)
 }
 
-func targetInLog(path string) instance.Target {
-	file, err := os.Open(path)
+func lastGame(minecraft string) game {
+	file, err := os.Open(filepath.Join(minecraft, "logs", "latest.log"))
 	if err != nil {
-		return instance.Target{}
+		return game{}
 	}
 	defer file.Close()
 	content, _ := io.ReadAll(io.LimitReader(file, beginningOfLog))
 	log := string(content)
 	if match := fabricOrQuilt.FindStringSubmatch(log); match != nil {
-		return targetOf(match[1], strings.ToLower(match[2]))
+		return game{targetOf(match[1], strings.ToLower(match[2])), match[3]}
 	}
-	if match := modernForge.FindStringSubmatch(log); match != nil {
-		if strings.Contains(log, neoForgeArgument) {
-			return targetOf(match[1], "neoforge")
-		}
-		return targetOf(match[1], "forge")
+	loader := forgeVersion.FindStringSubmatch(log)
+	if match := modernForge.FindStringSubmatch(log); match != nil && loader != nil {
+		return game{targetOf(match[1], strings.ToLower(loader[1])), loader[2]}
 	}
 	if match := oldForge.FindStringSubmatch(log); match != nil {
-		return targetOf(match[1], "forge")
+		return game{targetOf(match[2], "forge"), match[1]}
 	}
-	return instance.Target{}
+	return game{}
+}
+
+// LoaderVersion is the one recorded in the instance or, if the last game was for the same
+// target, the one that it used. It is empty when neither tells.
+func (m Manager) LoaderVersion(name instance.Name) string {
+	if recorded := m.library.LoaderVersion(name); recorded != "" {
+		return recorded
+	}
+	found, err := m.library.Find(name)
+	if err != nil {
+		return ""
+	}
+	chosen, err := settings.Load(m.home)
+	if err != nil {
+		return ""
+	}
+	minecraft, err := chosen.MinecraftDirectory()
+	if err != nil {
+		return ""
+	}
+	if played := lastGame(minecraft); played.Target == found.Target() {
+		return played.loaderVersion
+	}
+	return ""
 }
 
 func targetOf(version, loader string) instance.Target {

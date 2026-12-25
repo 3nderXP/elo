@@ -19,6 +19,7 @@ import (
 	"github.com/3nderXP/elo/internal/link"
 	"github.com/3nderXP/elo/internal/modpack"
 	"github.com/3nderXP/elo/internal/modrinth"
+	"github.com/3nderXP/elo/internal/parcel"
 	"github.com/3nderXP/elo/internal/platform"
 	"github.com/3nderXP/elo/internal/replica"
 	"github.com/3nderXP/elo/internal/settings"
@@ -43,13 +44,16 @@ func main() {
 	providers := addon.Providers{modrinth.Name: client}
 	addons := addon.NewManager(home, library, providers, platform.Files{}, time.Now)
 	links := link.NewManager(home, library, platform.Files{})
+	replicas := replica.NewManager(home, library, links, platform.Files{})
 	core := tui.Core{
 		Home:      home,
 		Library:   library,
 		Links:     links,
 		Addons:    addons,
 		Modpacks:  modpack.NewManager(home, library, addons, client, platform.Files{}),
-		Replicas:  replica.NewManager(home, library, links, platform.Files{}),
+		Replicas:  replicas,
+		Parcels:   parcel.NewManager(home, library, replicas, platform.Files{}),
+		Exporter:  modpack.NewExporter(home, library, replicas, client, platform.Files{}),
 		Icons:     icon.NewCache(home, icon.Catalogs{modrinth.Name: client}, time.Now),
 		Portraits: icon.NewPortraits(home, library, platform.Files{}),
 		Program:   newInstalledProgram(newProgram()),
@@ -64,6 +68,7 @@ func main() {
 		Files:       platform.Files{},
 		Providers:   providers,
 		ModpackHost: client,
+		Publisher:   client,
 		Console: cli.Console{
 			Input:        cli.FileInput{File: os.Stdin},
 			Stdout:       os.Stdout,

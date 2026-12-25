@@ -15,6 +15,7 @@ type Messages struct {
 	Status       StatusMessages
 	Files        FileMessages
 	Replicas     ReplicaMessages
+	Exports      ExportMessages
 	Interface    InterfaceMessages
 	Workshop     WorkshopMessages
 	Tips         TipMessages
@@ -36,6 +37,7 @@ type CommandMessages struct {
 	InstanceIcon      CommandHelp
 	CaptureMinecraft  CommandHelp
 	DuplicateInstance CommandHelp
+	ExportInstance    CommandHelp
 	ActivateInstance  CommandHelp
 	ResetInstances    CommandHelp
 	Status            CommandHelp
@@ -109,6 +111,10 @@ type FlagMessages struct {
 	NoShortcut         string
 	DefaultSettings    string
 	IncludeUnknown     string
+	PackVersion        string
+	LoaderVersion      string
+	IncludeWorlds      string
+	IncludePersonal    string
 }
 
 type PrefixMessages struct {
@@ -347,6 +353,38 @@ type ReplicaMessages struct {
 	Cancelled string
 }
 
+// ExportMessages are about files that take an instance somewhere else, and back.
+type ExportMessages struct {
+	Export     string
+	Complete   string
+	Modpack    string
+	Exporting  string
+	Extracting string
+
+	PathField          string
+	PackVersionField   string
+	LoaderVersionField string
+	WorldsField        string
+	PersonalField      string
+	LeaveOut           string
+	Include            string
+
+	Contents        string
+	NothingInside   string
+	Linked          func(count int) string
+	Copied          func(paths []string) string
+	LeftOut         func(paths []string) string
+	CompleteWarning string
+	SettingsWarning string
+
+	Confirm        func(path, size string) string
+	Done           func(path string) string
+	Cancelled      string
+	ConfirmImport  func(instance, size string) string
+	ImportProgress ProgressText
+	Progress       ProgressText
+}
+
 type OriginalMessages struct {
 	BackedUp string
 	Absent   string
@@ -384,6 +422,11 @@ type TipMessages struct {
 	FromMinecraft  string
 	Unknown        string
 	Duplicate      string
+	Export         string
+	ExportPath     string
+	LoaderVersion  string
+	Worlds         string
+	Personal       string
 	Name           string
 	Version        string
 	Loader         string
@@ -475,6 +518,7 @@ type WorkshopMessages struct {
 	OnlyCopyWarning string
 
 	PathField        string
+	ImportField      string
 	NewVersionField  string
 	PolicyField      string
 	MigrateAddons    string
@@ -625,6 +669,15 @@ type ErrorMessages struct {
 	MinecraftInUse     func(instance string) string
 	NothingToCopy      func(path string) string
 	VersionNeeded      string
+	FileExists         func(path string) string
+	FolderMissing      func(path string) string
+	UnknownFormat      func(path string) string
+	OnlyForModpacks    string
+	InvalidParcel      func(path string) string
+	NewerParcel        string
+	PackNeedsVersion   string
+	PackNeedsLoader    func(loader string) string
+	PackWithoutLoader  func(loader string) string
 	InvalidMode        string
 	ForeignLink        func(path, target string) string
 	ReplacedLink       func(path string) string

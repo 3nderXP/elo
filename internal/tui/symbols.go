@@ -25,4 +25,5 @@ const (
 	shaderSymbol     = "☼"
 	pictureSymbol    = "◩"
 	copySymbol       = "⧉"
+	exportSymbol     = "↑"
 )

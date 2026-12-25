@@ -9,11 +9,7 @@ import (
 
 // Replica lists what a copy will have.
 func Replica(planned replica.Replica, text i18n.ReplicaMessages) string {
-	lines := []string{text.Contents}
-	for _, item := range planned.Items {
-		lines = append(lines, "  "+text.Item(item.Path, item.Files, text.Size(item.Size)))
-	}
-	return strings.Join(lines, "\n")
+	return strings.Join(append([]string{text.Contents}, itemLines(planned.Items, text)...), "\n")
 }
 
 // LeftBehind tells what stays only in .minecraft, or "" when everything goes.

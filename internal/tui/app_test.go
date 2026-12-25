@@ -21,6 +21,7 @@ import (
 	"github.com/3nderXP/elo/internal/instance"
 	"github.com/3nderXP/elo/internal/link"
 	"github.com/3nderXP/elo/internal/modpack"
+	"github.com/3nderXP/elo/internal/parcel"
 	"github.com/3nderXP/elo/internal/platform"
 	"github.com/3nderXP/elo/internal/replica"
 	"github.com/3nderXP/elo/internal/settings"
@@ -46,9 +47,12 @@ func newUser(t *testing.T) *user {
 	shop := newShop()
 	addons := addon.NewManager(home, library, addon.Providers{"modrinth": shop}, platform.Files{}, time.Now)
 	links := link.NewManager(home, library, platform.Files{})
+	replicas := replica.NewManager(home, library, links, platform.Files{})
 	core := Core{
-		Home: home, Library: library, Links: links,
-		Replicas: replica.NewManager(home, library, links, platform.Files{}),
+		Parcels:  parcel.NewManager(home, library, replicas, platform.Files{}),
+		Exporter: modpack.NewExporter(home, library, replicas, shop, platform.Files{}),
+		Home:     home, Library: library, Links: links,
+		Replicas: replicas,
 		Addons:   addons, Modpacks: modpack.NewManager(home, library, addons, shop, platform.Files{}),
 		Icons:     icon.NewCache(home, icon.Catalogs{"modrinth": shop}, time.Now),
 		Portraits: icon.NewPortraits(home, library, platform.Files{}),

@@ -28,9 +28,10 @@ func (m Manager) filesOf(name instance.Name) (tree, error) {
 	if err != nil {
 		return nil, err
 	}
+	metadata := filepath.Base(m.library.MetadataFile(name))
 	var files tree
 	for _, found := range entries {
-		if strings.HasPrefix(found.Name(), link.TemporaryPrefix) || strings.HasSuffix(found.Name(), instance.PreviousSuffix) {
+		if found.Name() == metadata || strings.HasPrefix(found.Name(), link.TemporaryPrefix) || strings.HasSuffix(found.Name(), instance.PreviousSuffix) {
 			continue
 		}
 		inside, err := read(found.Name(), filepath.Join(directory, found.Name()))

@@ -53,7 +53,8 @@ The goal is to feel like a native program, and to guide the future GUI.
 - **Instances** is the library: what adds instances is above, the instances are tiles,
   and the selected one is beside them with what can be done to it. `enter` opens it.
   An instance can also start as a copy of the current Minecraft, which shows what it found, or
-  of another instance, from its page.
+  of another instance, from its page. The page also exports the instance, and first asks who the
+  file is for, because that decides what goes in it.
 - **Addons** has a tab for each kind, the search, and the instance that receives them.
 - **Setup guide** is a window with one question at a time. A choice shows at once, such as
   a theme, but leaving the guide undoes it.

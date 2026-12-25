@@ -112,15 +112,12 @@ func (t tree) items() []Item {
 }
 
 func (t tree) copyTo(ctx context.Context, directory string, report func(addon.Progress)) error {
-	shown := -1
+	report = addon.EachPercent(report)
 	for i, next := range t {
 		if err := ctx.Err(); err != nil {
 			return err
 		}
-		if percent := 100 * i / len(t); percent != shown {
-			shown = percent
-			report(addon.Progress{Name: next.top(), Done: i, Total: len(t)})
-		}
+		report(addon.Progress{Name: next.top(), Done: i, Total: len(t)})
 		if err := next.copyTo(filepath.Join(directory, next.path)); err != nil {
 			return err
 		}
@@ -135,10 +132,27 @@ func (e entry) copyTo(destination string) error {
 	if err := os.MkdirAll(filepath.Dir(destination), 0o755); err != nil {
 		return err
 	}
-	if err := e.copyContent(destination); err != nil {
+	// The owner must be able to change the copy, even of a protected file.
+	file, err := os.OpenFile(destination, os.O_CREATE|os.O_EXCL|os.O_WRONLY, e.info.Mode().Perm()|0o600)
+	if err != nil {
 		return err
 	}
-	// A game that is open may write during the copy.
+	if err := errors.Join(e.copyContent(file), file.Close()); err != nil {
+		return err
+	}
+	return os.Chtimes(destination, e.info.ModTime(), e.info.ModTime())
+}
+
+// copyContent checks the file again, because a game that is open may write during the copy.
+func (e entry) copyContent(destination io.Writer) error {
+	file, err := os.Open(e.source)
+	if err != nil {
+		return err
+	}
+	defer file.Close()
+	if _, err := io.Copy(destination, file); err != nil {
+		return err
+	}
 	now, err := os.Stat(e.source)
 	if err != nil {
 		return err
@@ -146,20 +160,5 @@ func (e entry) copyTo(destination string) error {
 	if now.Size() != e.info.Size() || !now.ModTime().Equal(e.info.ModTime()) {
 		return link.ChangedError{Path: e.source}
 	}
-	return os.Chtimes(destination, now.ModTime(), now.ModTime())
-}
-
-func (e entry) copyContent(destination string) error {
-	from, err := os.Open(e.source)
-	if err != nil {
-		return err
-	}
-	defer from.Close()
-	// The owner must be able to change the copy, even of a protected file.
-	to, err := os.OpenFile(destination, os.O_CREATE|os.O_EXCL|os.O_WRONLY, e.info.Mode().Perm()|0o600)
-	if err != nil {
-		return err
-	}
-	_, err = io.Copy(to, from)
-	return errors.Join(err, to.Close())
+	return nil
 }

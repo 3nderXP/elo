@@ -5,7 +5,8 @@ elo init --minecraft-path <path>
 elo instances create <name> [--version <version>] [--loader <loader>] [--default-settings]
 elo instances capture <name> [--version <version>] [--loader <loader>] [--include-unknown] [--dry-run] [--yes]
 elo instances duplicate <instance> <name> [--dry-run] [--yes]
-elo instances import <name> <file.mrpack|id-or-slug> [--provider <provider>] [--yes]
+elo instances import <name> <file.mrpack|file.elo|id-or-slug> [--provider <provider>] [--yes]
+elo instances export <name> <file.elo|file.mrpack> [--pack-version <version>] [--loader-version <version>] [--include-worlds] [--include-personal] [--dry-run] [--yes]
 elo instances version <name> <version> [--migrate] [--remove-incompatible] [--dry-run] [--yes]
 elo instances activate <name> [--mode backup|replace] [--yes]
 elo instances reset [--yes]
@@ -67,6 +68,13 @@ Both show each path with its size before they ask, and only read the originals. 
 last profile of the official launcher. When neither tells the version, it is required. It
 refuses to run while an instance is active, because `.minecraft` then shows the files of that
 instance. What Elo does not know is listed and left out, unless `--include-unknown` is used.
+
+`export` chooses the format by the extension, shows what goes in the file before it asks, and
+never overwrites a file. A `.elo` file has the whole instance and is for its owner; only
+`import` reads it. A `.mrpack` is for other people: worlds and personal files (keys, servers,
+maps) stay out unless `--include-worlds` and `--include-personal` are used. It needs the
+version of the mod loader, taken from the modpack that the instance came from or from the last
+game, or from `--loader-version`. The options of modpacks are refused with a `.elo` file.
 
 Activation in replace mode asks once and lists every path it will
 permanently delete, and warns about paths of the instance that it cannot link.

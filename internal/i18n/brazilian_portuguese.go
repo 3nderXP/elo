@@ -80,6 +80,16 @@ jogo que você abriu, a não ser que você use --version e --loader.`,
 			Summary: "Copiar uma instância para uma nova",
 			Details: "Copia tudo o que uma instância tem, inclusive os mundos. As duas não dividem arquivos.",
 		},
+		ExportInstance: CommandHelp{
+			Summary: "Salvar uma instância em um arquivo",
+			Details: `O nome do arquivo decide o formato:
+
+  .elo     tudo, inclusive mundos e ajustes, para guardar ou usar em outro computador
+  .mrpack  um modpack para outras pessoas, que a maioria dos launchers abre. Mundos e
+           arquivos pessoais ficam de fora, a não ser que você inclua
+
+O Elo mostra antes o que vai no arquivo e nunca sobrescreve outro.`,
+		},
 		ActivateInstance: CommandHelp{
 			Summary: "Ativa uma instância ou troca para ela",
 			Details: `Ativa uma instância ou troca a atual por ela. O modo backup guarda as pastas
@@ -171,8 +181,9 @@ funcionar.`,
 		},
 		ImportInstance: CommandHelp{
 			Summary: "Criar uma instância a partir de um modpack",
-			Details: `Cria uma instância a partir de um modpack do Modrinth: um arquivo .mrpack local ou um
-projeto que o Elo baixa. Tudo é conferido antes de a instância aparecer.
+			Details: `Cria uma instância a partir de um modpack do Modrinth, que é um arquivo .mrpack local ou um
+projeto que o Elo baixa, ou de um arquivo .elo que o Elo exportou. Tudo é conferido antes de
+a instância aparecer.
 
 O Elo registra o loader do modpack, mas não o instala.`,
 		},
@@ -206,6 +217,10 @@ modificado nunca é tocado.`,
 		Loader:             "`loader` de mods, como fabric ou neoforge",
 		DefaultSettings:    "começa com os ajustes padrão do jogo, em vez de uma cópia dos seus",
 		IncludeUnknown:     "copia também os arquivos que o Elo não conhece",
+		PackVersion:        "`versão` do modpack (padrão 1.0.0)",
+		LoaderVersion:      "`versão` do loader, quando o Elo não souber",
+		IncludeWorlds:      "inclui os mundos no modpack",
+		IncludePersonal:    "inclui seus ajustes, servidores e mapas no modpack",
 		Mode:               "o que fazer com as pastas que já existem: backup ou replace",
 		ResetFirst:         "Antes de remover, devolve as pastas originais se a instância estiver ativa",
 		AddonType:          "`tipo` do addon: mod, modpack, resourcepack ou shader",
@@ -595,6 +610,46 @@ modificado nunca é tocado.`,
 		},
 		Cancelled: "Cópia cancelada.",
 	},
+	Exports: ExportMessages{
+		Export:     "Exportar",
+		Complete:   "Tudo, para mim (.elo)",
+		Modpack:    "Modpack, para outras pessoas (.mrpack)",
+		Exporting:  "Exportando",
+		Extracting: "Importando",
+
+		PathField:          "Onde salvar",
+		PackVersionField:   "Versão do modpack",
+		LoaderVersionField: "Versão do loader",
+		WorldsField:        "Mundos",
+		PersonalField:      "Arquivos pessoais",
+		LeaveOut:           "Deixar de fora",
+		Include:            "Incluir",
+
+		Contents:      "O que vai no arquivo:",
+		NothingInside: "  nada",
+		Linked: func(count int) string {
+			return fmt.Sprintf("%d %s do Modrinth, como links.", count, plural(count, "addon", "addons"))
+		},
+		Copied: func(paths []string) string {
+			return "Não estão no Modrinth, então vão dentro do arquivo: " + strings.Join(paths, ", ") + ". Veja se as licenças deixam você compartilhar."
+		},
+		LeftOut:         func(paths []string) string { return "Ficam de fora: " + strings.Join(paths, ", ") + "." },
+		CompleteWarning: "O arquivo tem seus mundos, servidores e ajustes. Para outras pessoas, exporte um modpack.",
+		SettingsWarning: "As configurações dos mods podem ter senhas ou endereços de servidores privados. Confira antes de compartilhar.",
+
+		Confirm:   func(path, size string) string { return fmt.Sprintf("Salvar %s em %s?", size, path) },
+		Done:      func(path string) string { return "Salvo em " + path },
+		Cancelled: "Exportação cancelada.",
+		ConfirmImport: func(instance, size string) string {
+			return fmt.Sprintf("Criar '%s' com %s?", instance, size)
+		},
+		ImportProgress: func(name string, _, _, percent int) string {
+			return fmt.Sprintf("Importando (%d%%): %s", percent, name)
+		},
+		Progress: func(name string, _, _, percent int) string {
+			return fmt.Sprintf("Exportando (%d%%): %s", percent, name)
+		},
+	},
 	Interface: InterfaceMessages{
 		Instances: "Instâncias",
 		Addons:    "Addons",
@@ -693,7 +748,7 @@ Clique duas vezes para abrir um item.`,
 	Tips: TipMessages{
 		Activate:       "O Minecraft passa a usar os mods, mundos e configurações desta instância. Os seus ficam guardados e voltam quando você desativar.\n\nDepois é só abrir o jogo no launcher de sempre.",
 		Deactivate:     "Seus arquivos voltam para o Minecraft. A instância continua com tudo o que tem.",
-		Import:         "Usa um arquivo .mrpack do seu computador, o formato dos modpacks do Modrinth.",
+		Import:         "Usa um arquivo do seu computador: um modpack .mrpack ou uma instância que o Elo exportou como .elo.",
 		AddModpackFile: "Junta o que há em um arquivo .mrpack a esta instância. Os dois precisam ter a mesma versão e o mesmo loader.",
 		ChangeVersion:  "Leva a instância para outra versão do Minecraft e, se você quiser, atualiza os addons junto.\n\nO Elo não instala o Minecraft: escolha a mesma versão no seu launcher.",
 		CleanUp:        "Alguns mods trazem outros de que precisam. Isto remove os que ninguém usa mais. O que você instalou fica.",
@@ -707,6 +762,11 @@ Clique duas vezes para abrir um item.`,
 		FromMinecraft:  "Cria uma instância com os mods, mundos e ajustes que você usa agora.\n\nEles são só copiados: seu Minecraft fica como está.",
 		Unknown:        "Algo no seu Minecraft que o Elo não sabe se é da instância. Você vê a lista antes da cópia.\n\nPara escolher um por um, use Configurações, Arquivos.",
 		Duplicate:      "Cria outra instância com tudo o que esta tem, inclusive os mundos. É bom para testar algo novo sem risco.",
+		Export:         "Salva a instância em um arquivo só. O completo é para você, e o modpack é para outras pessoas.",
+		ExportPath:     "A pasta precisa existir, e nenhum arquivo é sobrescrito.",
+		LoaderVersion:  "Quem usar o modpack vai precisar dela. Seu launcher mostra, como 0.16.5 no Fabric.",
+		Worlds:         "Outras pessoas receberiam os seus mundos.",
+		Personal:       "Suas teclas e ajustes de vídeo, a lista de servidores e os mapas dos mundos que você visitou.",
 		Name:           "Letras sem acento, números, _ e -.",
 		Version:        "A mesma que você escolhe no launcher, como 1.21.1.",
 		Loader:         "É o que faz os mods funcionarem. O Elo não instala: faça isso no seu launcher. Para jogar sem mods, use vanilla.",
@@ -791,6 +851,7 @@ Clique duas vezes para abrir um item.`,
 		OnlyCopyWarning: "O Elo não consegue baixar este arquivo de novo.",
 
 		PathField:        "Caminho do arquivo .mrpack",
+		ImportField:      "Caminho do arquivo .mrpack ou .elo",
 		NewVersionField:  "Nova versão do Minecraft",
 		PolicyField:      "E os addons?",
 		MigrateAddons:    "Atualizar os que funcionam",
@@ -918,7 +979,20 @@ Clique duas vezes para abrir um item.`,
 		NothingToCopy: func(path string) string {
 			return "Não há mods, mundos nem ajustes para copiar em " + path + "."
 		},
-		VersionNeeded: "O Elo não descobriu qual versão você joga. Use --version e --loader.",
+		VersionNeeded:   "O Elo não descobriu qual versão você joga. Use --version e --loader.",
+		FileExists:      func(path string) string { return path + " já existe. Escolha outro nome." },
+		FolderMissing:   func(path string) string { return "A pasta " + path + " não existe." },
+		UnknownFormat:   func(path string) string { return "O nome '" + path + "' precisa terminar com .elo ou .mrpack." },
+		OnlyForModpacks: "--pack-version, --loader-version, --include-worlds e --include-personal servem só para arquivos .mrpack.",
+		InvalidParcel: func(path string) string {
+			return path + " está danificado ou não é uma instância exportada pelo Elo."
+		},
+		NewerParcel:      "Este arquivo foi feito por uma versão mais nova do Elo. Atualize o Elo e tente de novo.",
+		PackNeedsVersion: "Um modpack precisa da versão do Minecraft. Use Mudar versão ou execute 'elo instances version'.",
+		PackNeedsLoader: func(loader string) string {
+			return "Diga a versão do " + loader + " que o modpack precisa. Seu launcher mostra."
+		},
+		PackWithoutLoader: func(loader string) string { return "O formato .mrpack não funciona com '" + loader + "'." },
 		InvalidManagedPath: func(path string) string {
 			return "Caminho gerenciado inválido: " + path
 		},

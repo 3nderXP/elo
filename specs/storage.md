@@ -72,3 +72,21 @@ version that the game replaced; see "Files that the game replaces" in `specs/lin
   includes are recorded in `MANAGED_PATHS`.
 - A duplicate keeps the records of addons and of the modpack, and the icon. For the active
   instance, files that the game saved in `.minecraft` win over the ones in the instance.
+
+## Exported files
+
+A `.elo` file, from `internal/parcel`, is a zip with the files of an instance in `files/` and
+`elo-instance.json`: the format number, the name, the game, the modpack that it came from, the
+extra paths, and the size and SHA-512 of each file. A new format number is only for changes
+that older versions cannot read, which then ask for an update.
+
+- An import accepts only the listed files, with safe paths that an instance can have, and
+  never a file of the launcher. Names that differ only in letter case are refused.
+- Sizes are checked before anything is extracted, and the hashes during the extraction.
+- An export leaves out, and shows, the names that would not work on every system.
+
+A `.mrpack` export asks Modrinth which addons it has, by sending only their SHA-512. The ones
+that it has become links, and the others go inside, with a warning about their licenses.
+
+Both exports are written beside the destination as `.elo-export-*` and get their name when they
+are complete.

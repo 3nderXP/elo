@@ -8,6 +8,8 @@ import (
 	"github.com/3nderXP/elo/internal/addon"
 	"github.com/3nderXP/elo/internal/i18n"
 	"github.com/3nderXP/elo/internal/instance"
+	"github.com/3nderXP/elo/internal/modpack"
+	"github.com/3nderXP/elo/internal/parcel"
 	"github.com/3nderXP/elo/internal/replica"
 	"github.com/3nderXP/elo/internal/tui/widget"
 )
@@ -74,6 +76,49 @@ func newDuplicateForm(text i18n.Messages, run operations, original instance.Name
 	}, newTextField(description{text.Interface.NameField, text.Tips.Name}, string(original)+"-2"))
 }
 
+// newExportPicker asks who the file is for, because that decides what goes in it.
+func newExportPicker(text i18n.Messages, run operations, exported instance.Instance) *picker {
+	labels := text.Exports
+	return newPicker(labels.Export, []string{labels.Complete, labels.Modpack}, 0, func(position int) response {
+		if position == 0 {
+			return response{overlay: newCompleteExportForm(text, run, exported.Name)}
+		}
+		return response{overlay: newModpackExportForm(text, run, exported)}
+	})
+}
+
+func newExportPathField(text i18n.Messages, name instance.Name, extension string) *textField {
+	return newTextField(description{text.Exports.PathField, text.Tips.ExportPath}, "~/"+string(name)+extension)
+}
+
+func newCompleteExportForm(text i18n.Messages, run operations, name instance.Name) *form {
+	path := newExportPathField(text, name, parcel.Extension)
+	return newForm(text.Exports.Export, text.Workshop.Continue, text.Interface.Cancel, func(values []string) tea.Cmd {
+		return run.exportComplete(name, values[0])
+	}, path).searchable(run.searchFolder(path, text.Exports.PathField))
+}
+
+func newModpackExportForm(text i18n.Messages, run operations, exported instance.Instance) *form {
+	labels := text.Exports
+	path := newExportPathField(text, exported.Name, modpack.Extension)
+	version := newTextField(description{labels.PackVersionField, ""}, modpack.FirstVersion)
+	loader := newTextField(description{labels.LoaderVersionField, text.Tips.LoaderVersion}, run.loaderVersion(exported.Name))
+	options := []string{labels.LeaveOut, labels.Include}
+	worlds := &choiceField{description: description{labels.WorldsField, text.Tips.Worlds}, options: options}
+	personal := &choiceField{description: description{labels.PersonalField, text.Tips.Personal}, options: options}
+	fields := []field{path, version, worlds, personal}
+	if exported.Loader != instance.Vanilla {
+		fields = append(fields, loader)
+	}
+	return newForm(labels.Export, text.Workshop.Continue, text.Interface.Cancel, func([]string) tea.Cmd {
+		return run.exportModpack(modpack.Sharing{
+			Instance: exported.Name, Path: path.value(),
+			Version: strings.TrimSpace(version.value()), LoaderVersion: strings.TrimSpace(loader.value()),
+			IncludesWorlds: worlds.chosen == 1, IncludesPersonal: personal.chosen == 1,
+		})
+	}, fields...).searchable(run.searchFolder(path, labels.PathField))
+}
+
 func newFolderForm(text i18n.Messages, run operations, current string) *form {
 	folder := newTextField(description{text.Settings.DirectoryField, text.Tips.MinecraftPath}, current)
 	return newForm(text.Settings.ChangeDirectory, text.Interface.Save, text.Interface.Cancel, func(values []string) tea.Cmd {
@@ -95,16 +140,16 @@ func newForm(title string, accept, cancel string, submit func(values []string) t
 // newPackFileForm asks for a modpack on the disk. Without a target, it also asks for
 // the name of a new instance.
 func newPackFileForm(text i18n.Messages, run operations, target instance.Name) *form {
-	path := newTextField(description{text.Workshop.PathField, text.Tips.PackFile}, "")
-	search := run.searchFile(path, text.Workshop.PathField, "mrpack")
 	if target != "" {
+		path := newTextField(description{text.Workshop.PathField, text.Tips.PackFile}, "")
 		return newForm(text.Workshop.AddModpackFile, text.Workshop.Continue, text.Interface.Cancel, func(values []string) tea.Cmd {
 			return run.addPack(target, packSource{file: run.typedPath(values[0])})
-		}, path).searchable(search)
+		}, path).searchable(run.searchFile(path, text.Workshop.PathField, "mrpack"))
 	}
+	path := newTextField(description{text.Workshop.ImportField, text.Tips.PackFile}, "")
 	return newForm(text.Interface.Import, text.Workshop.Continue, text.Interface.Cancel, func(values []string) tea.Cmd {
-		return run.importPack(strings.TrimSpace(values[0]), packSource{file: run.typedPath(values[1])})
-	}, newTextField(description{text.Interface.NameField, text.Tips.Name}, ""), path).searchable(search)
+		return run.importFile(strings.TrimSpace(values[0]), run.typedPath(values[1]))
+	}, newTextField(description{text.Interface.NameField, text.Tips.Name}, ""), path).searchable(run.searchFile(path, text.Workshop.ImportField, "mrpack", "elo"))
 }
 
 func newIconForm(text i18n.Messages, run operations, name instance.Name) *form {

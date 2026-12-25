@@ -15,6 +15,7 @@ import (
 	"github.com/3nderXP/elo/internal/instance"
 	"github.com/3nderXP/elo/internal/link"
 	"github.com/3nderXP/elo/internal/modpack"
+	"github.com/3nderXP/elo/internal/parcel"
 	"github.com/3nderXP/elo/internal/replica"
 	"github.com/3nderXP/elo/internal/settings"
 	"github.com/3nderXP/elo/internal/storage"
@@ -29,6 +30,8 @@ type Core struct {
 	// Modpacks imports and installs modpacks.
 	Modpacks  modpack.Manager
 	Replicas  replica.Manager
+	Parcels   parcel.Manager
+	Exporter  modpack.Exporter
 	Icons     icon.Cache
 	Portraits icon.Portraits
 	Program   Program

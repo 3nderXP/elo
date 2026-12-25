@@ -273,7 +273,7 @@ test_instance_version_change() {
   "$ELO" instances create alpha --version 1.21.1 --loader fabric >/dev/null
 
   output="$("$ELO" instances version alpha 1.20.1 --dry-run 2>&1)"
-  assert_contains "$output" "Minecraft version downgrade: 1.21.1 -> 1.20.1"
+  assert_contains "$output" "Minecraft version downgrade: 1.21.1 → 1.20.1"
   config="$(cat "$ELO_HOME/instances/alpha/instance.conf")"
   assert_contains "$config" "MINECRAFT_VERSION=1.21.1"
 

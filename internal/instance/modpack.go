@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/3nderXP/elo/internal/storage"
 )
@@ -17,11 +18,13 @@ const (
 	keyModpackVersion       = "MODPACK_VERSION"
 	keyModpackSource        = "MODPACK_SOURCE"
 	keyModpackSourceVersion = "MODPACK_SOURCE_VERSION"
+	keyLoaderVersion        = "LOADER_VERSION"
 )
 
 // Imported describes the modpack that filled an instance.
 type Imported struct {
 	Target        Target
+	LoaderVersion string
 	Modpack       string
 	Version       string
 	Source        string
@@ -51,9 +54,30 @@ func (l Library) Adopt(name Name, prepared string, imported Imported) error {
 	if err != nil {
 		return err
 	}
-	if err := imported.describe(&metadata); err != nil {
+	if err := errors.Join(imported.describe(&metadata), imported.describeLoader(&metadata)); err != nil {
 		return err
 	}
+	return l.publish(name, prepared, metadata)
+}
+
+// AdoptDuplicate turns a copy of an instance into another one. The caller must have the
+// lock.
+func (l Library) AdoptDuplicate(original, name Name, prepared string) error {
+	metadata, err := storage.ReadDocument(l.MetadataFile(original))
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return err
+	}
+	err = errors.Join(
+		metadata.Set(keyName, string(name)),
+		metadata.Set(keyCreatedAt, l.now().UTC().Format(time.RFC3339)),
+	)
+	if err != nil {
+		return err
+	}
+	return l.publish(name, prepared, metadata)
+}
+
+func (l Library) publish(name Name, prepared string, metadata storage.Document) error {
 	// Temporary directories are private, and an instance is not.
 	if err := os.Chmod(prepared, 0o755); err != nil {
 		return err
@@ -80,6 +104,7 @@ func (l Library) AddModpack(name Name, imported Imported, isFirstContent bool) e
 		return errors.Join(
 			metadata.Set(keyMinecraftVersion, string(imported.Target.Version)),
 			metadata.Set(keyLoader, string(imported.Target.Loader)),
+			imported.describeLoader(metadata),
 		)
 	})
 }
@@ -93,6 +118,8 @@ func (l Library) ModpackName(name Name) string {
 // SetVersion does not touch the addons. The caller must have the lock.
 func (l Library) SetVersion(name Name, version MinecraftVersion) error {
 	return l.change(name, func(metadata *storage.Document) error {
+		// Each version of the game may need another one.
+		metadata.Unset(keyLoaderVersion)
 		return metadata.Set(keyMinecraftVersion, string(version))
 	})
 }
@@ -109,13 +136,46 @@ func (l Library) change(name Name, edit func(*storage.Document) error) error {
 	return metadata.Write(path)
 }
 
+// Describe returns what is recorded about an instance.
+func (l Library) Describe(name Name) (Imported, error) {
+	metadata, err := storage.ReadDocument(l.MetadataFile(name))
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return Imported{}, err
+	}
+	return Imported{
+		Target:        Target{Version: MinecraftVersion(metadata.Value(keyMinecraftVersion)), Loader: Loader(metadata.Value(keyLoader))},
+		LoaderVersion: metadata.Value(keyLoaderVersion),
+		Modpack:       metadata.Value(keyModpackName),
+		Version:       metadata.Value(keyModpackVersion),
+		Source:        metadata.Value(keyModpackSource),
+		SourceVersion: metadata.Value(keyModpackSourceVersion),
+		ExtraPaths:    splitPaths(metadata.Value(keyManagedPaths)),
+	}, nil
+}
+
+// LoaderVersion is empty when it is not known, or when it cannot be read.
+func (l Library) LoaderVersion(name Name) string {
+	metadata, _ := storage.ReadDocument(l.MetadataFile(name))
+	return metadata.Value(keyLoaderVersion)
+}
+
+func (i Imported) describeLoader(metadata *storage.Document) error {
+	if i.LoaderVersion == "" {
+		return nil
+	}
+	return metadata.Set(keyLoaderVersion, i.LoaderVersion)
+}
+
 func (i Imported) describe(metadata *storage.Document) error {
-	err := errors.Join(
-		metadata.Set(keyModpackName, i.Modpack),
-		metadata.Set(keyModpackVersion, i.Version),
-		metadata.Set(keyModpackSource, i.Source),
-		metadata.Set(keyModpackSourceVersion, i.SourceVersion),
-	)
+	var err error
+	if i.Modpack != "" {
+		err = errors.Join(
+			metadata.Set(keyModpackName, i.Modpack),
+			metadata.Set(keyModpackVersion, i.Version),
+			metadata.Set(keyModpackSource, i.Source),
+			metadata.Set(keyModpackSourceVersion, i.SourceVersion),
+		)
+	}
 	if len(i.ExtraPaths) == 0 {
 		return err
 	}

@@ -3,6 +3,7 @@ package link
 import (
 	"errors"
 	"io/fs"
+	"slices"
 	"strings"
 
 	"github.com/3nderXP/elo/internal/instance"
@@ -12,6 +13,8 @@ import (
 const (
 	originalKeyPrefix = "ORIGINAL_"
 	keyMinecraftPath  = "MINECRAFT_PATH"
+	keyMissingFor     = "MISSING_FOR"
+	keyMissingPaths   = "MISSING_PATHS"
 )
 
 // Original is what was at a path before Elo linked it.
@@ -85,6 +88,29 @@ func (r *records) setInstance(path Path, name instance.Name) error {
 
 func (r *records) setOriginal(path Path, original Original) error {
 	return r.save(originalKeyPrefix+string(path), string(original))
+}
+
+// setMissing describes only the instance that is starting to be used.
+func (r *records) setMissing(name instance.Name, paths []string) error {
+	if name == "" {
+		r.document.Unset(keyMissingFor)
+		r.document.Unset(keyMissingPaths)
+		return r.document.Write(r.file)
+	}
+	err := errors.Join(
+		r.document.Set(keyMissingFor, string(name)),
+		r.document.Set(keyMissingPaths, strings.Join(paths, ",")),
+	)
+	if err != nil {
+		return err
+	}
+	return r.document.Write(r.file)
+}
+
+func (r *records) wasMissing(name instance.Name, path Path) bool {
+	return name != "" &&
+		r.document.Value(keyMissingFor) == string(name) &&
+		slices.Contains(strings.Split(r.document.Value(keyMissingPaths), ","), string(path))
 }
 
 func (r *records) save(key, value string) error {

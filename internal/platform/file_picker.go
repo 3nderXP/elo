@@ -100,10 +100,10 @@ func (p FilePicker) Typed(text string) string {
 	if address, err := url.Parse(text); err == nil && address.Scheme == "file" {
 		return address.Path
 	}
-	if p.system == "windows" {
-		return strings.Trim(text, `"'`)
-	}
 	path := withoutShellQuotes(text)
+	if p.system == "windows" {
+		path = strings.Trim(text, `"'`)
+	}
 	if rest, found := strings.CutPrefix(path, "~/"); found {
 		return filepath.Join(p.home(), rest)
 	}

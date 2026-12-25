@@ -143,6 +143,9 @@ elo instances activate fabric-1_21
 elo status
 ```
 
+Do you already have mods and worlds? `elo instances capture my-minecraft` copies them to an
+instance, and leaves the originals where they are.
+
 On macOS, the directory is usually `~/Library/Application Support/minecraft`.
 
 ## How instances work
@@ -161,7 +164,9 @@ Every instance is a directory with its own files:
 ```
 
 Settings, keys, and the server list belong to each instance: a new one starts with a copy
-of the ones in use.
+of the ones in use, or with the defaults of the game if you prefer. The maps and other folders
+of common mods are separate too, and screenshots are shared. You choose who has what in
+Settings, Files, or with `elo files`.
 
 When an instance is active, Elo uses symbolic links to show these files inside
 `.minecraft`. By default, what was there is backed up first. Switching instances changes the
@@ -177,6 +182,9 @@ links, and deactivating removes them and restores the originals.
 | --- | --- |
 | `elo` | Open the interface |
 | `elo init [--minecraft-path <path>]` | Choose the Minecraft directory, or open the guide |
+| `elo files` | List what is separate or shared between instances |
+| `elo files separate <file>` | Give each instance its own file or folder |
+| `elo files share <file>` | Use the same one in every instance |
 | `elo status` | Diagnose links, backups, and the active instance |
 | `elo update` | Install the newest stable version |
 | `elo uninstall` | Remove Elo and keep the instances |
@@ -187,7 +195,12 @@ links, and deactivating removes them and restores the originals.
 | Command | Purpose |
 | --- | --- |
 | `elo instances create <name>` | Create an instance |
-| `elo instances import <name> <file.mrpack\|id-or-slug>` | Create an instance from a modpack |
+| `elo instances capture <name>` | Create an instance from your current Minecraft |
+| `elo instances duplicate <instance> <name>` | Copy an instance, with its worlds |
+| `elo instances export <name> <file.elo>` | Save everything in a file, to keep or to use in another computer |
+| `elo instances export <name> <file.elo> --share` | Save it for friends, who import without internet |
+| `elo instances export <name> <file.mrpack>` | Make a modpack for other launchers |
+| `elo instances import <name> <file.mrpack\|file.elo\|id-or-slug>` | Create an instance from a modpack or a .elo file |
 | `elo instances version <name> <version>` | Change the Minecraft version, and migrate the addons with `--migrate` |
 | `elo instances activate <name>` | Activate an instance or switch to it |
 | `elo instances list` | List instances, versions, loaders, and the active one |

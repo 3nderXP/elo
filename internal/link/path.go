@@ -16,7 +16,7 @@ var driveLetter = regexp.MustCompile("^[a-zA-Z]:")
 
 // ParsePath accepts only paths that stay inside the directory they are joined to.
 func ParsePath(text string) (Path, error) {
-	if strings.ContainsAny(text, "\n\r\t\\=") || driveLetter.MatchString(text) {
+	if strings.ContainsAny(text, "\n\r\t\\=,") || driveLetter.MatchString(text) {
 		return "", InvalidPathError{Text: text}
 	}
 	for part := range strings.SplitSeq(text, "/") {
@@ -38,6 +38,8 @@ func parsePaths(texts []string) ([]Path, error) {
 	}
 	return paths, nil
 }
+
+func (p Path) isNested() bool { return strings.Contains(string(p), "/") }
 
 func (p Path) isInside(directory Path) bool {
 	return strings.HasPrefix(string(p), string(directory)+"/")

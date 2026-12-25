@@ -17,8 +17,11 @@ line and are parsed as data. Values cannot contain newlines.
 and `PREFERRED_PROVIDER`, and the preferences `LANGUAGE` (a code, empty for the
 language of the system), `THEME`, `ANIMATIONS`, and `ICONS` (`on` or `off`). A missing
 or unknown preference has its default. `MINECRAFT_PATH` changes only while no instance
-is active and nothing is linked or backed up. `state.conf` stores `LINKED_<folder>` and
+is active and nothing is linked or backed up. `OWN_PATHS` and `COMMON_PATHS`, separated by
+commas, are what the user chose to separate and to share. `state.conf` stores `LINKED_<folder>` and
 `ORIGINAL_<folder>`, whose values are `backed_up`, `absent`, or `removed`.
+`MISSING_PATHS` are the paths that did not exist when the instance in `MISSING_FOR` became
+active; see "What each instance has for itself" in `specs/linking.md`.
 
 `addons.conf` records provider/project IDs plus slug, display name, resolved
 version, filename, SHA-512, addon type, and dependency status. It is parsed as
@@ -54,3 +57,41 @@ trees supplied by a modpack. These paths are linked, backed up and restored like
 the standard managed folders. Elo records the outermost folder, such as
 `kubejs`, so what a mod writes in it stays in the instance. `<file>.previous` is the
 version that the game replaced; see "Files that the game replaces" in `specs/linking.md`.
+
+## Copies
+
+`internal/replica` makes an instance from `.minecraft` or from another instance:
+
+- It holds the lock and prepares everything in `instances/.elo-replica-*`, which becomes the
+  instance only when it is complete. The next copy deletes what an interrupted one left.
+- It follows links, so that two instances never write to the same world. A broken link and a
+  link to a parent folder are left out.
+- Each file is checked again after it is copied. If the game changed it, the copy stops.
+- From `.minecraft`, it takes the standard folders and what is separate for each instance; see
+  "What each instance has for itself" in `specs/linking.md`. Unknown paths that the user
+  includes are recorded in `MANAGED_PATHS`.
+- A duplicate keeps the records of addons and of the modpack, and the icon. For the active
+  instance, files that the game saved in `.minecraft` win over the ones in the instance.
+
+## Exported files
+
+A `.elo` file, from `internal/parcel`, has the addons themselves, so another computer imports
+it without internet. It is a zip with the files of an instance in `files/` and
+`elo-instance.json`: the format number, the name, the game, the modpack that it came from, and
+the extra paths. A new format number is only for changes that older versions cannot read, which
+then ask for an update.
+
+- What does not get smaller is stored as it is. Mods, textures, and worlds are already
+  compressed, and `internal/replica` finds that out from a sample of each file.
+- An import accepts only safe paths that an instance can have, and never a file of the
+  launcher. Names that differ only in letter case are refused.
+- Names and sizes are checked before anything is extracted. The checksums of the zip find
+  damage during the extraction.
+- An export leaves out, and shows, the names that would not work on every system. The one for
+  friends also leaves out worlds and personal files, unless the user includes them.
+
+A `.mrpack` export asks Modrinth which addons it has, by sending only their SHA-512. The ones
+that it has become links, and the others go inside, with a warning about their licenses.
+
+Both exports are written beside the destination as `.elo-export-*` and get their name when they
+are complete.

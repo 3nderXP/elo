@@ -8,6 +8,8 @@
   var root = document.documentElement;
   var relink = document.querySelector("[data-relink]");
   var goToStep = null;
+  // Set while the relink stage is pinned: how far a scroll may go for now.
+  var scrollLimit = null;
   var pins = {};
   var lenis = null;
 
@@ -157,9 +159,17 @@
     root.classList.add("has-motion");
 
     if (window.Lenis) {
-      lenis = new window.Lenis({ lerp: 0.12, autoRaf: false });
+      // A low lerp is a heavy page: it takes a while to start, and glides for about two seconds.
+      lenis = new window.Lenis({ lerp: 0.045, autoRaf: false, virtualScroll: holdAtLimit });
       lenis.on("scroll", ScrollTrigger.update);
       gsap.ticker.lagSmoothing(0);
+    }
+    function holdAtLimit(scroll) {
+      var limit = scrollLimit && !/^touch/.test(scroll.event.type) ? scrollLimit() : Infinity;
+      if (scroll.deltaY <= 0 || lenis.targetScroll > limit + 1) return true;
+      // Never zero: Lenis would leave that event to the browser. The pixel above is for that.
+      scroll.deltaY = Math.min(scroll.deltaY, Math.max(limit - lenis.targetScroll, 0.01));
+      return true;
     }
     function raf(time) {
       if (lenis) lenis.raf(time * 1000);
@@ -260,7 +270,11 @@
     };
   });
 
-  // Relink: the stage holds still while the scroll walks through the four steps.
+  // Relink: the stage holds still while the scroll walks through the four steps. The first
+  // time, each step also waits for its animation and some reading before the next one.
+  var STEP_SCROLL = 900;
+  var READING_TIME = [1200, 4500, 2800, 2800];
+
   media.add("(prefers-reduced-motion: no-preference) and (min-height: 600px)", function () {
     if (!relink) return;
     relink.classList.add("is-pinned");
@@ -271,20 +285,68 @@
       return;
     }
     setStep(1);
+    var clicked = 0;
+    var reading = 0;
+    var isRead = [false, false, false, false];
+
+    function currentStep() {
+      return Number(relink.getAttribute("data-step"));
+    }
+    function read() {
+      var step = currentStep();
+      window.clearTimeout(reading);
+      if (isRead[step - 1]) return;
+      reading = window.setTimeout(function () { isRead[step - 1] = true; }, READING_TIME[step - 1]);
+    }
+    function show(step) {
+      if (step === currentStep()) return;
+      setStep(step);
+      read();
+    }
+    // A quick scroll does not cut the files on their way to the backup, or back from it.
+    function isMovingFiles() {
+      return relink.getAnimations({ subtree: true }).some(function (animation) {
+        return animation.animationName === "passage" && animation.playState === "running";
+      });
+    }
+    function follow() {
+      relink.style.setProperty("--walked", (pin.progress * 4) % 1);
+      if (clicked || isMovingFiles()) return;
+      show(Math.min(4, Math.floor(pin.progress * 4) + 1));
+    }
+    function onArrival(event) {
+      if (event.animationName === "passage") follow();
+    }
+    relink.addEventListener("animationend", onArrival);
+
     var pin = ScrollTrigger.create({
-      trigger: relink, start: "top " + Math.round(BAR + spare / 2), end: "+=1500", pin: true, refreshPriority: 1,
-      onUpdate: function (self) {
-        setStep(Math.min(4, Math.floor(self.progress * 4) + 1));
-      }
+      trigger: relink, start: "top " + Math.round(BAR + spare / 2), end: "+=" + STEP_SCROLL * 4, pin: true, refreshPriority: 1,
+      onEnter: read,
+      onUpdate: follow
     });
     pins.instances = pin;
+    scrollLimit = function () {
+      var unread = isRead.indexOf(false);
+      return unread < 0 ? Infinity : pin.start + STEP_SCROLL * (unread + 1) - 2;
+    };
     goToStep = function (step) {
-      var y = pin.start + (pin.end - pin.start) * ((step - 0.5) / 4);
-      if (lenis) lenis.scrollTo(y, { duration: 0.7 });
+      var y = pin.start + STEP_SCROLL * (step - 0.5);
+      // A click answers at once, without the steps on the way.
+      show(step);
+      window.clearTimeout(clicked);
+      clicked = window.setTimeout(function () {
+        clicked = 0;
+        follow();
+      }, 900);
+      if (lenis) lenis.scrollTo(y, { duration: 0.8 });
       else window.scrollTo(0, y);
     };
     return function () {
       goToStep = null;
+      scrollLimit = null;
+      window.clearTimeout(clicked);
+      window.clearTimeout(reading);
+      relink.removeEventListener("animationend", onArrival);
       delete pins.instances;
       relink.classList.remove("is-pinned");
       setStep(2);

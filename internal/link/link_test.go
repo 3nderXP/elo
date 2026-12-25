@@ -48,9 +48,9 @@ func newWorld(t *testing.T) *world {
 		writeFile(t, w.inInstance(name, "mods/"+string(name)+".jar"), string(name))
 	}
 	writeFile(t, w.inInstance("alpha", "options.txt"), "alpha options")
-	writeFile(t, w.inInstance("alpha", "kubejs/scripts/start.js"), "alpha script")
+	writeFile(t, w.inInstance("alpha", "macros/scripts/start.js"), "alpha script")
 	metadata := w.inInstance("alpha", "instance.conf")
-	writeFile(t, metadata, readFile(t, metadata)+"MANAGED_PATHS=options.txt,kubejs/scripts/start.js\n")
+	writeFile(t, metadata, readFile(t, metadata)+"MANAGED_PATHS=options.txt,macros/scripts/start.js\n")
 
 	w.original = w.snapshot()
 	return w

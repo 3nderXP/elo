@@ -24,4 +24,6 @@ const (
 	resourceSymbol   = "▧"
 	shaderSymbol     = "☼"
 	pictureSymbol    = "◩"
+	copySymbol       = "⧉"
+	exportSymbol     = "↑"
 )

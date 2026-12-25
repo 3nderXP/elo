@@ -12,6 +12,7 @@ import (
 	"github.com/3nderXP/elo/internal/addon"
 	"github.com/3nderXP/elo/internal/instance"
 	"github.com/3nderXP/elo/internal/modpack"
+	"github.com/3nderXP/elo/internal/parcel"
 )
 
 const importExamples = `  elo instances import adventure ~/Downloads/adventure.mrpack
@@ -25,11 +26,11 @@ func (a App) newImportInstanceCommand() *cobra.Command {
 	var provider string
 	var assumeYes bool
 	command := &cobra.Command{
-		Use:     "import <name> <file.mrpack|id-or-slug>",
+		Use:     "import <name> <file.mrpack|file.elo|id-or-slug>",
 		Short:   a.Messages.Commands.ImportInstance.Summary,
 		Long:    a.Messages.Commands.ImportInstance.Details,
 		Example: importExamples,
-		Args:    requireAll("<name>", "<file.mrpack|id-or-slug>"),
+		Args:    requireAll("<name>", "<file.mrpack|file.elo|id-or-slug>"),
 		RunE: func(command *cobra.Command, args []string) error {
 			return a.importInstance(command.Context(), args[0], args[1], provider, assumeYes)
 		},
@@ -47,6 +48,12 @@ func (a App) importInstance(ctx context.Context, nameText, requested, provider s
 	// Checked before a download that may be long.
 	if err := a.library().CheckAvailable(name); err != nil {
 		return err
+	}
+	if filepath.Ext(requested) == parcel.Extension {
+		if provider != "" {
+			return providerNotAllowedError{}
+		}
+		return a.importParcel(ctx, name, requested, assumeYes)
 	}
 	order := modpack.Order{Modpack: requested, Provider: provider}
 	return a.withPack(ctx, order, func(ctx context.Context, pack modpack.Pack) error {

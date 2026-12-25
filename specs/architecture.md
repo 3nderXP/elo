@@ -13,7 +13,9 @@ internal/settings  initialization and choices that apply to all of Elo
 internal/instance  instance lifecycle and metadata
 internal/link      links, backups, activation, reset, status
 internal/addon     registry, dependencies, install, removal, and version migration plans
-internal/modpack   modpack files, their checks, and their installation
+internal/modpack   modpack files: their checks, installation, and export
+internal/parcel    complete instances in one .elo file
+internal/replica   instances copied from .minecraft or from another instance
 internal/icon      icons of projects, kept on disk, and safe decoding of images
 internal/update    releases, self-update, self-uninstall
 
@@ -35,7 +37,7 @@ cmd/elo ──> interfaces (cli, tui) ──> core ──> storage
    └──────> adapters (modrinth, github, platform) ──> core interfaces
 ```
 
-- The core (`settings`, `instance`, `link`, `addon`, `modpack`, `icon`, `update`) MUST NOT import
+- The core (`settings`, `instance`, `link`, `addon`, `modpack`, `replica`, `parcel`, `icon`, `update`) MUST NOT import
   `cli` or `tui`, print, read input, or end the process. It returns data and
   errors, so the CLI, TUI, and future GUI share it.
 - Operations that need confirmation are split in two: the core returns a plan, the

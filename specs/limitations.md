@@ -3,9 +3,8 @@
 - No transaction journal
 - No user-facing rollback command
 - One configured `.minecraft` directory
-- Beside the standard folders, every instance has only the files of the game, such as
-  `options.txt` and `servers.dat`. What some mods write elsewhere, such as the maps in
-  `xaero`, is shared
+- Elo knows the folders of common mods, such as `xaero` and `journeymap`. What it does not
+  know is shared until the user separates it
 - Trees that a modpack brings (`icon.png`, `data`, `defaultconfigs`, `kubejs`, `scripts`)
   are tracked per instance through `MANAGED_PATHS`; transient logs, caches, crash
   reports and screenshots remain unmanaged

@@ -21,6 +21,8 @@ type Pack struct {
 	Name    string
 	Version string
 	Target  instance.Target
+	// LoaderVersion is empty in a modpack without a mod loader.
+	LoaderVersion string
 	// Files has only what the game needs, and not what is for servers.
 	Files []File
 	// Ignored has the files and folders that belong to the launcher, and not to a modpack.
@@ -73,7 +75,7 @@ func open(path string, host Host) (Pack, error) {
 	}
 	defer archive.Close()
 
-	if err := checkEntries(archive.File); err != nil {
+	if err := CheckEntries(archive.File); err != nil {
 		return Pack{}, err
 	}
 	content, err := archive.Open(indexFile)
@@ -113,8 +115,8 @@ func (p Pack) checkOverrides(archive *zip.ReadCloser) error {
 	return nil
 }
 
-// checkEntries ignores letter case when it compares names, as many disks do.
-func checkEntries(entries []*zip.File) error {
+// CheckEntries refuses names that are not safe on every system, or that repeat. It ignores letter case when it compares names, as many disks do.
+func CheckEntries(entries []*zip.File) error {
 	seen := map[string]bool{}
 	for _, entry := range entries {
 		name := strings.TrimSuffix(entry.Name, "/")
@@ -127,11 +129,12 @@ func checkEntries(entries []*zip.File) error {
 }
 
 func (i index) pack() Pack {
-	loader, _ := i.loader()
+	loader, loaderVersion, _ := i.loader()
 	pack := Pack{
-		Name:    i.Name,
-		Version: i.Version,
-		Target:  instance.Target{Version: instance.MinecraftVersion(i.Dependencies["minecraft"]), Loader: loader},
+		LoaderVersion: loaderVersion,
+		Name:          i.Name,
+		Version:       i.Version,
+		Target:        instance.Target{Version: instance.MinecraftVersion(i.Dependencies["minecraft"]), Loader: loader},
 	}
 	for _, indexed := range i.Files {
 		if indexed.Environment.Client == unsupported {

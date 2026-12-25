@@ -24,7 +24,7 @@ func TestActivateSwitchAndReset(t *testing.T) {
 	if got := readFile(t, w.inMinecraft("options.txt")); got != "alpha options" {
 		t.Errorf("options.txt = %q, want the one of alpha", got)
 	}
-	if got := readFile(t, w.inMinecraft("kubejs/scripts/start.js")); got != "alpha script" {
+	if got := readFile(t, w.inMinecraft("macros/scripts/start.js")); got != "alpha script" {
 		t.Errorf("nested file = %q, want the one of alpha", got)
 	}
 
@@ -120,12 +120,12 @@ func TestWhatIsNotRecordedIsAdopted(t *testing.T) {
 
 func TestResetFindsBackupsOfUnknownPaths(t *testing.T) {
 	w := newWorld(t)
-	writeFile(t, w.inMinecraft("scripts/start.js"), "original script")
+	writeFile(t, w.inMinecraft("macros/start.js"), "original script")
 	w.original = w.snapshot()
-	w.backUpLikeBash("scripts/start.js")
+	w.backUpLikeBash("macros/start.js")
 
 	w.must(w.activate("alpha", link.Backup))
-	if got := w.stateOf("scripts/start.js"); got != link.MissingLink {
+	if got := w.stateOf("macros/start.js"); got != link.MissingLink {
 		t.Errorf("state = %v, want MissingLink", got)
 	}
 	w.must(w.reset())
@@ -227,16 +227,16 @@ func TestOverlappingDirectoriesAreRefused(t *testing.T) {
 
 func TestAPathInsideANewManagedFolderIsReleased(t *testing.T) {
 	w := newWorld(t)
-	writeFile(t, w.inMinecraft("kubejs/scripts/start.js"), "original script")
+	writeFile(t, w.inMinecraft("macros/macros/start.js"), "original script")
 	w.original = w.snapshot()
 	w.must(w.activate("alpha", link.Backup))
 	config := readFile(t, w.home.ConfigFile())
-	writeFile(t, w.home.ConfigFile(), strings.Replace(config, "config saves", "config saves kubejs", 1))
+	writeFile(t, w.home.ConfigFile(), strings.Replace(config, "config saves", "config saves macros", 1))
 
 	w.must(w.activate("alpha", link.Backup))
 	w.requireActive("alpha")
-	if got := w.stateOf("kubejs"); got != link.Linked {
-		t.Errorf("kubejs: state = %v, want Linked", got)
+	if got := w.stateOf("macros"); got != link.Linked {
+		t.Errorf("macros: state = %v, want Linked", got)
 	}
 	w.must(w.reset())
 	w.requireOriginal()
@@ -245,12 +245,12 @@ func TestAPathInsideANewManagedFolderIsReleased(t *testing.T) {
 func TestPathsThatCannotBeLinkedAreIgnored(t *testing.T) {
 	w := newWorld(t)
 	metadata := w.inInstance("beta", "instance.conf")
-	w.appendTo(metadata, "MANAGED_PATHS=kubejs/facing=north.json,/a.js,Saves,Config/x.toml,config.bak/notes.txt,options.txt")
+	w.appendTo(metadata, "MANAGED_PATHS=macros/facing=north.json,/a.js,Saves,Config/x.toml,config.bak/notes.txt,options.txt")
 	writeFile(t, w.inInstance("beta", "options.txt"), "beta options")
 
 	activation, err := w.manager().PlanActivation("beta", link.Backup)
 	w.must(err)
-	want := []string{"kubejs/facing=north.json", "/a.js", "Saves", "Config/x.toml", "config.bak/notes.txt"}
+	want := []string{"macros/facing=north.json", "/a.js", "Saves", "Config/x.toml", "config.bak/notes.txt"}
 	if !slices.Equal(activation.Ignored, want) {
 		t.Errorf("ignored %q, want %q", activation.Ignored, want)
 	}
@@ -343,7 +343,7 @@ func TestUnsafeSituationsChangeNothing(t *testing.T) {
 		"link changed outside":       {true, linkTo(elsewhere, "mods"), is[link.ForeignLinkError]},
 		"link became a directory":    {true, replaceLink, is[link.ReplacedLinkError]},
 		"backup already exists":      {false, backupOf("saves"), is[link.BackupExistsError]},
-		"parent is a link":           {false, linkTo(elsewhere, "kubejs"), is[link.BlockedParentError]},
+		"parent is a link":           {false, linkTo(elsewhere, "macros"), is[link.BlockedParentError]},
 		"file that should not exist": {false, record("ORIGINAL_mods=absent"), is[link.UnexpectedFileError]},
 		"path that escapes":          {false, record("LINKED_../../escape=alpha"), is[link.InvalidPathError]},
 		"instance that escapes":      {false, record("LINKED_mods=../escape"), is[instance.InvalidNameError]},
@@ -435,8 +435,8 @@ func TestStatusFindsEveryState(t *testing.T) {
 	w.must(os.Remove(w.inMinecraft("config")))
 	w.must(os.Symlink(t.TempDir(), w.inMinecraft("config")))
 	writeFile(t, w.home.StateFile(), readFile(t, w.home.StateFile())+
-		"LINKED_scripts=beta\nORIGINAL_data=absent\nORIGINAL_logs=absent\nORIGINAL_maps=absent\n")
-	writeFile(t, w.inMinecraft("data/file"), "real")
+		"LINKED_scripts=beta\nORIGINAL_notes=absent\nORIGINAL_logs=absent\nORIGINAL_maps=absent\n")
+	writeFile(t, w.inMinecraft("notes/file"), "real")
 	w.must(os.Symlink(t.TempDir(), w.inMinecraft("logs")))
 
 	for path, want := range map[link.Path]link.State{
@@ -446,7 +446,7 @@ func TestStatusFindsEveryState(t *testing.T) {
 		"shaderpacks":   link.MissingLink,
 		"scripts":       link.InstanceMismatch,
 		"logs":          link.ExternalLink,
-		"data":          link.RealDirectory,
+		"notes":         link.RealDirectory,
 		"maps":          link.Unmanaged,
 	} {
 		if got := w.stateOf(path); got != want {
@@ -456,7 +456,7 @@ func TestStatusFindsEveryState(t *testing.T) {
 }
 
 func TestParsePath(t *testing.T) {
-	for _, text := range []string{"mods", "options.txt", "kubejs/scripts/a b.js", "...", "ação"} {
+	for _, text := range []string{"mods", "options.txt", "macros/scripts/a b.js", "...", "ação"} {
 		if _, err := link.ParsePath(text); err != nil {
 			t.Errorf("%q was refused: %v", text, err)
 		}

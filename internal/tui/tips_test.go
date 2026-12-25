@@ -87,7 +87,7 @@ func TestTipsWorkWithTheMouse(t *testing.T) {
 	place := u.placeOf("Remove unused addons")
 	for x := place.X; x < 60; x++ {
 		target, hit := u.app.desktop.Find(u.app.look.palette(), "row:tip", image.Pt(x, place.Y))
-		if hit && target.Index == 5 {
+		if hit && target.Index == 7 {
 			u.send(tea.MouseClickMsg{X: x, Y: place.Y, Button: tea.MouseLeft})
 			break
 		}

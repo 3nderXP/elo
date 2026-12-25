@@ -70,6 +70,28 @@ original file can be moved or deleted. PNG, JPEG, WebP, and GIF are accepted.`,
 An active instance requires --reset, so the original Minecraft directories are
 restored first.`,
 		},
+		CaptureMinecraft: CommandHelp{
+			Summary: "Create an instance from your current Minecraft",
+			Details: `Copy the mods, worlds, settings, and other files that you use now to a new instance.
+The originals are only read, and stay where they are. The version and the mod loader come
+from what your mods need or, without mods, from the last game that you played, unless you
+use --version and --loader.`,
+		},
+		DuplicateInstance: CommandHelp{
+			Summary: "Copy an instance to a new one",
+			Details: "Copy everything that an instance has, including its worlds. The two do not share files.",
+		},
+		ExportInstance: CommandHelp{
+			Summary: "Save an instance in a file",
+			Details: `The name of the file decides the format:
+
+  .elo     the whole instance with its mods, which another computer imports without
+           internet. Use --share to send it to friends without your worlds and personal files
+  .mrpack  a modpack for other people, which most launchers can open. Worlds and personal
+           files stay out unless you include them
+
+Elo shows what goes in the file first, and never overwrites another one.`,
+		},
 		ActivateInstance: CommandHelp{
 			Summary: "Activate or switch to an instance",
 			Details: `Activate an instance or switch from the current one. Backup mode preserves the
@@ -87,6 +109,22 @@ Data previously removed by replace mode cannot be restored.`,
 			Summary: "Diagnose the current managed state",
 			Details: `Show the active instance and check the managed links and backups. The exit code
 is 1 when something does not match.`,
+		},
+		Files: CommandHelp{
+			Summary: "Choose what each instance has for itself",
+			Details: `Lists what is in Minecraft beside the standard folders, such as options.txt and the maps
+of a mod, and who has it: each instance, or all of them. What Elo does not know is
+shared until you choose.`,
+		},
+		SeparateFile: CommandHelp{
+			Summary: "Give each instance its own file or folder",
+			Details: `From the next activation, each instance has its own. One that has none starts with a
+copy of what you had before Elo.`,
+		},
+		ShareFile: CommandHelp{
+			Summary: "Use the same file or folder in every instance",
+			Details: `From the next activation, every instance uses the one in Minecraft. The ones that the
+instances already have are kept, and come back if you separate it again.`,
 		},
 		Addons: CommandHelp{
 			Summary: "Search and manage the addons of an instance",
@@ -144,8 +182,9 @@ accept this question; --force does, and the other addons may stop working.`,
 		},
 		ImportInstance: CommandHelp{
 			Summary: "Create an instance from a modpack",
-			Details: `Create an instance from a Modrinth modpack: a local .mrpack file, or a project that
-Elo downloads. Everything is checked before the instance appears.
+			Details: `Create an instance from a Modrinth modpack, which is a local .mrpack file or a project that
+Elo downloads, or from a .elo file that Elo exported. Everything is checked before the
+instance appears.
 
 Elo records the loader of the modpack, but does not install it.`,
 		},
@@ -177,6 +216,13 @@ changes. A modified file is never touched.`,
 		MinecraftPath:      "`path` of the .minecraft directory (without it, the setup guide opens)",
 		MinecraftVersion:   "Minecraft `version`",
 		Loader:             "mod `loader`, such as fabric or neoforge",
+		DefaultSettings:    "start with the default settings of the game, instead of a copy of yours",
+		IncludeUnknown:     "also copy the files that Elo does not know",
+		PackVersion:        "`version` of the modpack (default 1.0.0)",
+		LoaderVersion:      "`version` of the mod loader, when Elo does not know it",
+		Share:              "make a .elo file for friends, without your worlds and personal files",
+		IncludeWorlds:      "include the worlds in what you share",
+		IncludePersonal:    "include your settings, servers, and maps in what you share",
 		Mode:               "what to do with existing directories: backup or replace",
 		ResetFirst:         "Restore the original directories first if the instance is active",
 		AddonType:          "addon `type`: mod, modpack, resourcepack, or shader",
@@ -525,6 +571,91 @@ changes. A modified file is never touched.`,
 			Shared:           "shared until the next switch",
 		},
 	},
+	Files: FileMessages{
+		FileColumn:   "FILE",
+		OwnerColumn:  "WHO HAS IT",
+		None:         "There is nothing beside the standard folders.",
+		EachInstance: "each instance",
+		AllInstances: "all instances",
+		NotChosen:    "all instances (unknown to Elo)",
+		Chosen: func(path, owner string) string {
+			return path + " now belongs to " + owner + ". It applies the next time you activate an instance."
+		},
+	},
+	Replicas: ReplicaMessages{
+		MyMinecraft:   "My Minecraft",
+		FromMinecraft: "Copy my Minecraft",
+		Copy:          "Copy",
+		Duplicate:     "Duplicate",
+		Copying:       "Copying",
+
+		UnknownField: "Files that Elo does not know",
+		LeaveUnknown: "Leave out",
+		CopyUnknown:  "Copy too",
+
+		Contents: "What will be copied:",
+		Files: func(count int) string {
+			return fmt.Sprintf("%d %s", count, plural(count, "file", "files"))
+		},
+		Size: sizeOf,
+		Unknown: func(paths []string) string {
+			return "Left out, because Elo does not know them: " + strings.Join(paths, ", ") + "."
+		},
+		Shared: func(paths []string) string {
+			return "Every instance keeps using: " + strings.Join(paths, ", ") + "."
+		},
+		OriginalsStay: "Your files stay where they are.",
+
+		Confirm: func(instance, size string) string {
+			return fmt.Sprintf("Create '%s' with a copy of %s?", instance, size)
+		},
+		Progress: func(name string, _, _, percent int) string {
+			return fmt.Sprintf("Copying (%d%%): %s", percent, name)
+		},
+		Cancelled: "Copy cancelled.",
+	},
+	Exports: ExportMessages{
+		Export:     "Export",
+		Import:     "Import",
+		Complete:   "Everything, for me (.elo)",
+		Friends:    "For friends (.elo)",
+		Modpack:    "Modpack, for other launchers (.mrpack)",
+		Exporting:  "Exporting",
+		Extracting: "Importing",
+
+		PathField:          "Where to save",
+		PackVersionField:   "Version of the modpack",
+		LoaderVersionField: "Version of the mod loader",
+		WorldsField:        "Worlds",
+		PersonalField:      "Personal files",
+		LeaveOut:           "Leave out",
+		Include:            "Include",
+
+		Contents:      "What goes in the file:",
+		NothingInside: "  nothing",
+		Linked: func(count int) string {
+			return fmt.Sprintf("%d %s from Modrinth, as links.", count, plural(count, "addon", "addons"))
+		},
+		Copied: func(paths []string) string {
+			return "Not found on Modrinth, so they go inside: " + strings.Join(paths, ", ") + ". Check if their licenses let you share them."
+		},
+		LeftOut:         func(paths []string) string { return "Left out: " + strings.Join(paths, ", ") + "." },
+		CompleteWarning: "The file has your worlds, servers, and settings. To send it to somebody else, choose the export for friends.",
+		SettingsWarning: "The settings of mods may have passwords or addresses of private servers. Check them before you share.",
+
+		Confirm:   func(path, size string) string { return fmt.Sprintf("Save %s in %s?", size, path) },
+		Done:      func(path string) string { return "Saved in " + path },
+		Cancelled: "Export cancelled.",
+		ConfirmImport: func(instance, size string) string {
+			return fmt.Sprintf("Create '%s' with %s?", instance, size)
+		},
+		ImportProgress: func(name string, _, _, percent int) string {
+			return fmt.Sprintf("Importing (%d%%): %s", percent, name)
+		},
+		Progress: func(name string, _, _, percent int) string {
+			return fmt.Sprintf("Exporting (%d%%): %s", percent, name)
+		},
+	},
 	Interface: InterfaceMessages{
 		Instances: "Instances",
 		Addons:    "Addons",
@@ -606,9 +737,13 @@ Double click opens an item.`,
 		VersionField: "Minecraft version",
 		LoaderField:  "Mod loader",
 
+		GameSettingsField: "Game settings",
+		CurrentSettings:   "The ones I use now",
+		DefaultSettings:   "The defaults of the game",
+
 		Library:      func(count int) string { return fmt.Sprintf("Your instances (%d)", count) },
 		FindModpack:  "Find a modpack",
-		EmptyLibrary: "You have no instances yet.\n\nCreate an empty one, find a ready modpack, or import a .mrpack file.",
+		EmptyLibrary: "You have no instances yet.\n\nCopy the Minecraft that you already have, create an empty one, or find a ready modpack.",
 		ConfirmRemoval: func(name string) string {
 			return fmt.Sprintf("Permanently remove instance '%s'?\n\nIts mods, settings, and worlds are deleted.", name)
 		},
@@ -619,7 +754,7 @@ Double click opens an item.`,
 	Tips: TipMessages{
 		Activate:       "Minecraft starts to use the mods, worlds, and settings of this instance. Yours are kept safe and come back when you deactivate it.\n\nThen just open the game in your usual launcher.",
 		Deactivate:     "Your own files come back to Minecraft. The instance keeps everything it has.",
-		Import:         "Uses a .mrpack file from your computer, the format of Modrinth modpacks.",
+		Import:         "Uses a file from your computer: a .mrpack modpack, or an instance that Elo exported as .elo.",
 		AddModpackFile: "Adds what a .mrpack file has to this instance. Both must have the same version and mod loader.",
 		ChangeVersion:  "Takes the instance to another Minecraft version, and updates the addons too if you want.\n\nElo does not install Minecraft: choose the same version in your launcher.",
 		CleanUp:        "Some mods bring others that they need. This removes the ones that nothing uses anymore. What you installed stays.",
@@ -628,6 +763,16 @@ Double click opens an item.`,
 		NewInstance:    "Creates an instance just for this modpack, with the right version and loader.",
 		AddHere:        "Adds the modpack to the instance that you chose, together with what it already has.",
 		StatusTable:    "Link: the instance that the folder comes from.\n\nOriginal: what happened to the folder that you had.\n\nState: whether it is as Elo left it.",
+		Files:          "What is in your Minecraft beside mods, worlds, and the other usual folders.\n\nSeparate: each instance has its own. One that has none starts with a copy of what you had before Elo.\n\nShared: every instance uses the one in your Minecraft.\n\nA change applies the next time you activate an instance.",
+		GameSettings:   "Keys, video, and the other choices of options.txt. After that, each instance keeps its own.",
+		FromMinecraft:  "Makes an instance with the mods, worlds, and settings that you use now.\n\nThey are only copied: your Minecraft stays as it is.",
+		Unknown:        "Something in your Minecraft that Elo cannot tell if it belongs to the instance. You see the list before the copy.\n\nTo choose one by one, use Settings, Files.",
+		Duplicate:      "Makes another instance with everything that this one has, including the worlds. It is good to try something new without risk.",
+		Export:         "Saves the instance in one file. The complete one is for you, and the modpack is for other people.",
+		ExportPath:     "The folder must exist, and no file is overwritten.",
+		LoaderVersion:  "Whoever uses the modpack needs it. Your launcher shows it, such as 0.16.5 for Fabric.",
+		Worlds:         "Other people would receive your worlds.",
+		Personal:       "Your keys and video settings, the list of servers, and the maps of the worlds you visited.",
 		Name:           "Letters, numbers, _ and -.",
 		Version:        "The same one that you choose in your launcher, such as 1.21.1.",
 		Loader:         "What makes mods work. Elo does not install it: do that in your launcher. For a game without mods, use vanilla.",
@@ -650,6 +795,7 @@ Double click opens an item.`,
 	},
 	Settings: SettingsMessages{
 		Appearance: "Appearance",
+		Files:      "Files",
 		Minecraft:  "Minecraft",
 		About:      "About",
 
@@ -668,6 +814,13 @@ Double click opens an item.`,
 		ChangeDirectory:  "Change folder",
 		DirectoryField:   ".minecraft folder",
 		DirectoryChanged: func(path string) string { return "Elo now uses " + path },
+
+		Separate:         "Separate",
+		SeparatePurpose:  "Each instance has its own",
+		Shared:           "Shared",
+		SharedPurpose:    "Every instance uses the same one",
+		NotChosen:        "Not chosen",
+		NotChosenPurpose: "Elo does not know it. For now, every instance uses the same one",
 
 		VersionLabel: "Version",
 		DataLabel:    "Your data",
@@ -704,6 +857,7 @@ Double click opens an item.`,
 		OnlyCopyWarning: "Elo cannot download this file again.",
 
 		PathField:        "Path of the .mrpack file",
+		ImportField:      "Path of the .mrpack or .elo file",
 		NewVersionField:  "New Minecraft version",
 		PolicyField:      "And the addons?",
 		MigrateAddons:    "Update the ones that work",
@@ -822,6 +976,27 @@ Double click opens an item.`,
 		NoMinecraftPath: func(file string) string {
 			return "MINECRAFT_PATH is not defined in " + file + "."
 		},
+		NotChoosable: func(path string) string {
+			return "'" + path + "' cannot be separated or shared. Run 'elo files' to see what can."
+		},
+		MinecraftInUse: func(instance string) string {
+			return "Deactivate '" + instance + "' first, so your own files go back to Minecraft and can be copied."
+		},
+		NothingToCopy: func(path string) string {
+			return "There are no mods, worlds, or settings to copy in " + path + "."
+		},
+		VersionNeeded:    "Elo could not tell which version you play. Use --version and --loader.",
+		FileExists:       func(path string) string { return path + " already exists. Choose another name." },
+		FolderMissing:    func(path string) string { return "The folder " + path + " does not exist." },
+		UnknownFormat:    func(path string) string { return "The name '" + path + "' must end with .elo or .mrpack." },
+		ExportOption:     "--pack-version and --loader-version are only for .mrpack files. With a .elo file, --include-worlds and --include-personal need --share.",
+		InvalidParcel:    func(path string) string { return path + " is damaged or is not an instance exported by Elo." },
+		NewerParcel:      "This file was made by a newer version of Elo. Update Elo and try again.",
+		PackNeedsVersion: "A modpack needs a Minecraft version. Choose Change version, or run 'elo instances version'.",
+		PackNeedsLoader: func(loader string) string {
+			return "Tell the version of " + loader + " that the modpack needs. Your launcher shows it."
+		},
+		PackWithoutLoader: func(loader string) string { return "The .mrpack format does not work with '" + loader + "'." },
 		InvalidManagedPath: func(path string) string {
 			return "Invalid managed path: " + path
 		},

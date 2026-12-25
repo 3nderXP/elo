@@ -52,11 +52,14 @@ The goal is to feel like a native program, and to guide the future GUI.
   instance in the window, which grows from there while the menu stays behind. It is part of the background and has no window controls.
 - **Instances** is the library: what adds instances is above, the instances are tiles,
   and the selected one is beside them with what can be done to it. `enter` opens it.
+  An instance can also start as a copy of the current Minecraft, which shows what it found, or
+  of another instance, from its page. The page also exports the instance, and first asks who the
+  file is for, because that decides what goes in it.
 - **Addons** has a tab for each kind, the search, and the instance that receives them.
 - **Setup guide** is a window with one question at a time. A choice shows at once, such as
   a theme, but leaving the guide undoes it.
-- **Settings** has everything that applies to all of Elo: appearance, the Minecraft
-  directory with the state of its links, and what Elo is. A choice applies at once. Its last page
+- **Settings** has everything that applies to all of Elo: appearance, what each instance has
+  for itself, the Minecraft directory with the state of its links, and what Elo is. A choice applies at once. Its last page
   updates and uninstalls Elo, and a new version also shows in the title of the menu.
 - **The window** is one, and everything opens inside it. The sidebar goes to a section,
   and has only symbols below 100 columns. The title tells the way, such as
@@ -64,7 +67,8 @@ The goal is to feel like a native program, and to guide the future GUI.
   It has minimize, maximize, and close, moves by the title bar, resizes by any edge, and
   maximizes with a double click.
 - **Dialogs** open over the window only for what interrupts: a question, a form, progress,
-  or a problem. They have only close. Never open another window for a page.
+  or a problem. They have only close. Never open another window for a page. A short message is
+  centered, and one with paragraphs or a list is aligned to the left.
 - The window grows from the button that opened it and returns to it when closed, so it
   is clear where it came from. The clouds move slowly, and rest while the terminal does
   not have the focus or a window hides them. The settings turn every animation off, and
@@ -158,8 +162,8 @@ The goal is to feel like a native program, and to guide the future GUI.
 
 ## Themes
 
-- `Overworld` is the default and uses the colors of `site/assets/css/style.css`. A
-  test fails when they differ.
+- `Overworld` is the default and uses the colors of `site/assets/css/style.css`, and `End`
+  the ones of `end.css`. A test fails when they differ.
 - A new theme is one definition in `themes.go`, added to `All`. Text must have a
   contrast of at least 4.5 to 1, which a test verifies.
 - Widgets use colors by purpose, such as `Accent` or `Alert`, never a fixed color.

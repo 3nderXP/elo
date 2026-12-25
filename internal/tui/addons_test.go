@@ -137,6 +137,9 @@ func (s *shop) Download(ctx context.Context, address string, destination io.Writ
 	return err
 }
 
+// Published knows nothing, so every addon goes inside an exported modpack.
+func (s *shop) Published(context.Context, []string) (map[string]string, error) { return nil, nil }
+
 func (s *shop) Trusts(address string) bool                   { return strings.HasPrefix(address, "https://shop/") }
 func (s *shop) Origin(address string) (modpack.Origin, bool) { return modpack.Origin{}, false }
 

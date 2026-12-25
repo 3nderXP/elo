@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"cmp"
 	"image"
 	"slices"
 
@@ -118,7 +119,7 @@ func (a *App) drawOverlay() (widget.Block, image.Rectangle) {
 
 func (a *App) drawProgress() (widget.Block, image.Rectangle) {
 	text := a.options.Messages.Interface
-	return a.inTheMiddle(a.progress.draw(a.look.palette(), text.Downloading, text.Cancel, min(overlayWidth, a.look.size.X)))
+	return a.inTheMiddle(a.progress.draw(a.look.palette(), cmp.Or(a.progress.heading, text.Downloading), text.Cancel, min(overlayWidth, a.look.size.X)))
 }
 
 func (a *App) inTheMiddle(block widget.Block) (widget.Block, image.Rectangle) {

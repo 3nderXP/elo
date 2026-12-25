@@ -104,6 +104,8 @@ type Progress struct {
 	Name  string
 	Done  int
 	Total int
+	// IsPercent means that Done is not a count.
+	IsPercent bool
 }
 
 // Apply downloads and checks everything before it changes the instance.

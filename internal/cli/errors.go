@@ -50,6 +50,23 @@ type providerNotAllowedError struct{}
 
 func (providerNotAllowedError) Error() string { return "--provider does not apply to a local file" }
 
+// versionNeededError reports that nothing in .minecraft tells which version it is for.
+type versionNeededError struct{}
+
+func (versionNeededError) Error() string { return "the version is not known" }
+
+// unknownFormatError reports a file whose name does not tell how to export.
+type unknownFormatError struct {
+	path string
+}
+
+func (e unknownFormatError) Error() string { return "unknown format: " + e.path }
+
+// exportOptionError means that an option does not apply to a .elo file.
+type exportOptionError struct{}
+
+func (exportOptionError) Error() string { return "the option does not apply to this export" }
+
 type migrateNeededError struct{}
 
 func (migrateNeededError) Error() string { return "--remove-incompatible needs --migrate" }

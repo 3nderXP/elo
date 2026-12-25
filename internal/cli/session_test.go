@@ -50,6 +50,7 @@ func (s session) run(args ...string) result {
 		Now:       time.Now,
 		Files:     platform.Files{},
 		Providers: addon.Providers{"modrinth": s.provider},
+		Publisher: fakePublisher{},
 		Console: Console{
 			Input:  fakeInput{Reader: strings.NewReader(s.answer), terminal: s.answer != ""},
 			Stdout: &stdout,

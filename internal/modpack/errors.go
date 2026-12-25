@@ -67,3 +67,21 @@ type IncompatibleError struct {
 func (e IncompatibleError) Error() string {
 	return "the modpack needs " + e.Required.String() + ", but " + string(e.Name) + " has " + e.Current.String()
 }
+
+// VersionUnknownError means that a modpack cannot say which game it is for.
+type VersionUnknownError struct{}
+
+func (VersionUnknownError) Error() string { return "the instance has no Minecraft version" }
+
+type LoaderVersionNeededError struct {
+	Loader instance.Loader
+}
+
+func (e LoaderVersionNeededError) Error() string { return "unknown version of " + string(e.Loader) }
+
+// UnsupportedLoaderError reports a mod loader that the format does not have.
+type UnsupportedLoaderError struct {
+	Loader instance.Loader
+}
+
+func (e UnsupportedLoaderError) Error() string { return "modpacks cannot use " + string(e.Loader) }

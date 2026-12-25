@@ -10,12 +10,18 @@ import (
 	"testing"
 )
 
-func TestOverworldMatchesTheWebsite(t *testing.T) {
-	css, err := os.ReadFile("../../../site/assets/css/style.css")
+func TestThemesMatchTheWebsite(t *testing.T) {
+	for stylesheet, theme := range map[string]Theme{"style.css": Overworld, "end.css": End} {
+		t.Run(theme.Name, func(t *testing.T) { requireSamePalette(t, stylesheet, theme.Palette) })
+	}
+}
+
+func requireSamePalette(t *testing.T, stylesheet string, palette Palette) {
+	t.Helper()
+	css, err := os.ReadFile("../../../site/assets/css/" + stylesheet)
 	if err != nil {
 		t.Fatal(err)
 	}
-	palette := Overworld.Palette
 	for variable, got := range map[string]color.Color{
 		"text":      palette.Text,
 		"dim":       palette.Muted,
@@ -25,6 +31,7 @@ func TestOverworldMatchesTheWebsite(t *testing.T) {
 		"alert":     palette.Alert,
 		"ink":       palette.Ink,
 		"panel":     palette.Panel,
+		"stone":     palette.Stone,
 	} {
 		match := regexp.MustCompile(`--` + variable + `: (#[0-9A-F]{6});`).FindSubmatch(css)
 		if match == nil {

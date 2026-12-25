@@ -114,6 +114,9 @@ func (m Manager) PlanActivation(name instance.Name, mode Mode) (Activation, erro
 }
 
 func (s situation) activationSteps(at location, name instance.Name, mode Mode) ([]step, error) {
+	if s.workspace.ownerships.Of(string(at.path)) == instance.Common {
+		return shareSteps(at)
+	}
 	copies, err := s.copySteps(at, name)
 	if err != nil {
 		return nil, err
@@ -122,8 +125,8 @@ func (s situation) activationSteps(at location, name instance.Name, mode Mode) (
 	if err != nil {
 		return nil, err
 	}
-	isWaiting := at.occupant == rewrittenFile && at.instance == name
-	if !provided && !isWaiting && !slices.Contains(copies, copyToSelected) {
+	isWaiting := at.occupant == rewrittenFile && at.instance == name || at.isNew && s.workspace.active == name
+	if !provided && !isWaiting && !givesToSelected(copies) {
 		return releaseSteps(at)
 	}
 	steps, err := linkSteps(at, name, mode)
@@ -131,6 +134,10 @@ func (s situation) activationSteps(at location, name instance.Name, mode Mode) (
 		return nil, err
 	}
 	return slices.Concat(copies, steps), s.workspace.checkOverlap(at, name)
+}
+
+func givesToSelected(copies []step) bool {
+	return slices.Contains(copies, copyToSelected) || slices.Contains(copies, copyOriginalToSelected)
 }
 
 // Deletes returns the files and directories that Apply deletes for good.
@@ -159,7 +166,10 @@ func (a Activation) apply() error {
 	if err := a.plan.apply(); err != nil {
 		return err
 	}
-	if err := settings.SetActiveInstance(a.manager.home, string(a.Name)); err != nil {
+	if err := errors.Join(
+		a.plan.workspace.recordMissing(a.Name),
+		settings.SetActiveInstance(a.manager.home, string(a.Name)),
+	); err != nil {
 		return IncompleteError{Cause: err}
 	}
 	return nil
@@ -228,7 +238,10 @@ func (r Reset) apply() error {
 	if len(r.plan.problems) > 0 {
 		return errors.Join(append(r.plan.problems, PartialResetError{})...)
 	}
-	if err := settings.SetActiveInstance(r.manager.home, ""); err != nil {
+	if err := errors.Join(
+		r.plan.workspace.forgetMissing(),
+		settings.SetActiveInstance(r.manager.home, ""),
+	); err != nil {
 		return IncompleteError{Cause: err}
 	}
 	return nil

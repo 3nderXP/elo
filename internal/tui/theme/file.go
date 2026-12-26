@@ -108,7 +108,8 @@ func (f *faults) requireInk(what string, chosen ink) color.Color {
 // Read returns the theme of a file, which is only data. It refuses what cannot be drawn.
 func Read(content []byte) (Theme, error) {
 	var file written
-	details, err := toml.Decode(string(content), &file)
+	// An editor on Windows ends the rows of the art in another way.
+	details, err := toml.Decode(strings.ReplaceAll(string(content), "\r\n", "\n"), &file)
 	if err != nil {
 		return Theme{}, err
 	}

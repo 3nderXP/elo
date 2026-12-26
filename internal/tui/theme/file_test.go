@@ -45,6 +45,14 @@ func TestThemeComesFromAFile(t *testing.T) {
 	}
 }
 
+func TestFileFromWindowsIsTheSame(t *testing.T) {
+	read, err := Read([]byte(strings.ReplaceAll(readDesert(t), "\n", "\r\n")))
+	if err != nil {
+		t.Fatal(err)
+	}
+	requireComplete(t, read.Scene.Things[0])
+}
+
 const hillsOfTheDesert = `{ kind = "hills", middle = 3, waves = [[1.5, 18, 0.2], [0.5, 6, 0]] }`
 
 func TestEveryShapeCanBeWritten(t *testing.T) {

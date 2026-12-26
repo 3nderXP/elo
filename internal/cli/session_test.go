@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/3nderXP/elo/internal/addon"
+	"github.com/3nderXP/elo/internal/gift"
 	"github.com/3nderXP/elo/internal/i18n"
 	"github.com/3nderXP/elo/internal/platform"
 	"github.com/3nderXP/elo/internal/storage"
@@ -32,6 +33,7 @@ type session struct {
 	home     storage.Home
 	answer   string
 	provider fakeProvider
+	gifts    gift.Shelf
 	computer computer
 }
 
@@ -50,9 +52,10 @@ func (s session) run(args ...string) result {
 		Home:      s.home,
 		Now:       time.Now,
 		Files:     platform.Files{},
-		Providers: addon.Providers{"modrinth": s.provider},
+		Providers: addon.Providers{"modrinth": s.provider, "packs": packProvider{}},
 		Publisher: fakePublisher{},
 		Launchers: s.launchers(),
+		Gifts:     gift.NewManager(s.home, s.gifts, func([]byte) (string, error) { return "Desert", nil }),
 		Console: Console{
 			Input:  fakeInput{Reader: strings.NewReader(s.answer), terminal: s.answer != ""},
 			Stdout: &stdout,

@@ -263,7 +263,7 @@ func TestRemovalKeepsTheData(t *testing.T) {
 func TestPurgeKeepsForeignFiles(t *testing.T) {
 	where, data := newPlace(t), newData(t, t.TempDir())
 	mine := filepath.Join(string(data), "mine.txt")
-	if err := os.WriteFile(mine, nil, 0o600); err != nil {
+	if err := errors.Join(os.WriteFile(mine, nil, 0o600), os.Mkdir(data.GiftsDirectory(), 0o700)); err != nil {
 		t.Fatal(err)
 	}
 	removal, err := where.planRemoval(t, data, true)
@@ -271,7 +271,7 @@ func TestPurgeKeepsForeignFiles(t *testing.T) {
 		t.Fatal(err)
 	}
 	left, err := removal.Apply()
-	if err != nil || len(left) != 1 || !exists(mine) || exists(data.InstancesDirectory()) {
+	if err != nil || len(left) != 1 || !exists(mine) || exists(data.InstancesDirectory()) || exists(data.GiftsDirectory()) {
 		t.Errorf("left %v, %v", left, err)
 	}
 }

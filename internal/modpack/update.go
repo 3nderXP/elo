@@ -99,7 +99,7 @@ func (m Manager) PlanUpdate(ctx context.Context, name instance.Name, pack Pack, 
 		return Update{}, err
 	}
 	planned := Update{Instance: name, Pack: pack, Installed: installed, replacesOwn: replacesOwn, manager: m}
-	if planned.after, err = pack.baseline(m.host); err != nil {
+	if planned.after, err = pack.baseline(); err != nil {
 		return Update{}, err
 	}
 	planned.before, planned.KnowsInstalled = m.brought(ctx, name, installed)
@@ -135,7 +135,7 @@ func (m Manager) brought(ctx context.Context, name instance.Name, installed inst
 	if err != nil {
 		return baseline{}, false
 	}
-	brought, err := pack.baseline(m.host)
+	brought, err := pack.baseline()
 	return brought, err == nil
 }
 
@@ -168,7 +168,7 @@ func (u Update) Apply(ctx context.Context, report func(addon.Progress)) error {
 	defer os.RemoveAll(staging)
 	needed := u.placed()
 	files := slices.DeleteFunc(slices.Clone(u.Pack.Files), func(file File) bool { return !needed[file.Path] })
-	if _, err := u.manager.downloadFiles(ctx, files, staging, report); err != nil {
+	if _, err := u.Pack.download(ctx, files, staging, report); err != nil {
 		return err
 	}
 	if err := u.Pack.extractOverrides(staging, func(path string) bool { return needed[path] }); err != nil {

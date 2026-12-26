@@ -17,6 +17,7 @@ type Messages struct {
 	History      HistoryMessages
 	Status       StatusMessages
 	Files        FileMessages
+	Gifts        GiftMessages
 	Replicas     ReplicaMessages
 	Exports      ExportMessages
 	Interface    InterfaceMessages
@@ -75,6 +76,8 @@ type CommandMessages struct {
 	Uninstall         CommandHelp
 	Setup             CommandHelp
 	Launch            CommandHelp
+	Look              CommandHelp
+	Unlock            CommandHelp
 }
 
 // CommandHelp has the line shown in lists of commands and the full explanation.
@@ -180,6 +183,7 @@ type ProgramMessages struct {
 	DeleteEverything string
 	UpdateTo         func(version string) string
 	Available        func(version string) string
+	HowToUpdate      func(version string) string
 
 	NoDataFound        func(home string) string
 	ConfirmUninstall   func(home string) string
@@ -289,6 +293,7 @@ type AddonMessages struct {
 
 	Preferred         func(provider string) string
 	Providers         string
+	ModpacksOnly      func(provider string) string
 	ConfirmProvider   func(provider string) string
 	ProviderCancelled string
 }
@@ -616,6 +621,17 @@ type TipMessages struct {
 	Platform       string
 	Policy         string
 	MinecraftPath  string
+	SecretCode     string
+}
+
+// GiftMessages are about what a secret code opens.
+type GiftMessages struct {
+	Code     string
+	Purpose  string
+	Unlock   string
+	Unlocked string
+	NewTheme func(name string) string
+	HowToUse string
 }
 
 // SettingsMessages are the texts of the window with the choices of the user.
@@ -752,6 +768,7 @@ type WorkshopMessages struct {
 type BrowserMessages struct {
 	Search        string
 	Kind          string
+	Provider      string
 	Target        string
 	PlatformField string
 
@@ -966,6 +983,11 @@ type ErrorMessages struct {
 	ReleaseNotFound       func(version string) string
 	CorruptRelease        func(file string) string
 	ReleasesFailed        func(cause string) string
+	InvalidCode           string
+	UnknownCode           string
+	DamagedGift           string
+	NewerGift             string
+	GiftsFailed           func(cause string) string
 	UpdateFailed          func(cause string) string
 	UnsafeHome            func(path string) string
 	DataInside            func(path string) string
@@ -1028,6 +1050,7 @@ type ErrorMessages struct {
 	InvalidLimit         string
 	InvalidAddonPath     string
 	UnknownProvider      func(name string) string
+	NotPreferable        func(provider string) string
 	ProviderFailed       func(provider, cause string) string
 	ProjectNotFound      func(text string) string
 	NoCompatibleRelease  func(name string) string
@@ -1053,6 +1076,7 @@ type ErrorMessages struct {
 	ImageTooLarge          func(path string, side int) string
 	InvalidModpack         func(path string) string
 	InvalidModpackIndex    string
+	InvalidListing         string
 	UnsafeModpackPath      func(path string) string
 	UnsupportedModpackPath func(path string) string
 	UntrustedAddress       func(address string) string

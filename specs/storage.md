@@ -9,6 +9,7 @@
 ├── instances/<instance-name>/.elo-modpack.json
 ├── cache/addons/<instance-name>/integrity.conf
 ├── cache/icons/<addon-key-hash>
+├── gifts/<name>.toml
 └── backups/original/<folder>.bak
 ```
 
@@ -53,7 +54,7 @@ downloads that version again.
 `instance.conf` has `LAST_USED_AT`, written by each activation. Only the order of the library
 depends on it.
 
-Instances imported from `.mrpack` files also record `MODPACK_NAME`,
+Instances that came from a modpack also record `MODPACK_NAME`,
 `MODPACK_VERSION`, and local or provider source metadata in `instance.conf`.
 Imported direct addon files are added to
 `addons.conf`; nested configuration files remain instance data.
@@ -73,6 +74,9 @@ the icon of the modpack. A modpack cannot bring this file.
 it in its own way. An empty file means that the project has no icon. Icons older than
 30 days are downloaded again when they are needed, and the oldest are deleted when the
 cache passes 64 MiB. The directory can be deleted at any time.
+
+`gifts/` has the themes that secret codes opened, one file each, as [gifts.md](gifts.md) says. A
+file that cannot be read is ignored. Without its file, a theme is no longer in the list.
 
 The files where the game keeps the choices of the player, such as `options.txt`, are in
 every instance after its first activation; see "Files of the game" in `specs/linking.md`.

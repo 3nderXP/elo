@@ -255,6 +255,16 @@ before tagging publishes a version that does not exist yet.
 - `main`: require PR, checks, conversation resolution, merge commit; block
   direct push, force push, and deletion.
 - `v*`: block updates and deletion while allowing authorized release creation.
+- Actions policies (Settings, Actions, Policies) say which events may start each workflow. GitHub
+  blocks `pull_request_target` in public repositories by default, because it runs with
+  permission to write for pull requests of anybody:
+  - `Labels of issues and pull requests` allows `issues` and `pull_request_target`, only for
+    `.github/workflows/labels.yml`. That workflow MUST NOT check out, download, or run anything
+    of the pull request.
+  - `Every other workflow` allows `pull_request`, `push`, `release`, `schedule`, and
+    `workflow_dispatch`. A workflow with another event ends as `startup_failure` until the policy
+    has it. Never add `pull_request_target` there.
+- A workflow gives each job only the permissions that it needs.
 
 Do not require linear history on `main` because release merge commits are
 intentional.

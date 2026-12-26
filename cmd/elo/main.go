@@ -12,6 +12,8 @@ import (
 	"github.com/3nderXP/elo/assets/branding"
 	"github.com/3nderXP/elo/internal/addon"
 	"github.com/3nderXP/elo/internal/cli"
+	"github.com/3nderXP/elo/internal/ftb"
+	"github.com/3nderXP/elo/internal/gift"
 	"github.com/3nderXP/elo/internal/github"
 	"github.com/3nderXP/elo/internal/i18n"
 	"github.com/3nderXP/elo/internal/icon"
@@ -26,6 +28,7 @@ import (
 	"github.com/3nderXP/elo/internal/settings"
 	"github.com/3nderXP/elo/internal/storage"
 	"github.com/3nderXP/elo/internal/tui"
+	"github.com/3nderXP/elo/internal/tui/theme"
 	"github.com/3nderXP/elo/internal/update"
 )
 
@@ -41,49 +44,62 @@ func main() {
 	preferences := settings.PreferencesIn(home)
 	messages := i18n.MessagesIn(i18n.Choose(os.Getenv, preferences.Language, platform.SystemLanguage()))
 	client := modrinth.NewClient(version, cmp.Or(os.Getenv("ELO_MODRINTH_API"), modrinth.Address))
+	feedTheBeast := ftb.NewClient(version, cmp.Or(os.Getenv("ELO_FTB_API"), ftb.Address), time.Now)
 	library := instance.NewLibrary(home, time.Now)
-	providers := addon.Providers{modrinth.Name: client}
+	providers := addon.Providers{modrinth.Name: client, ftb.Name: feedTheBeast}
+	hosts := modpack.Hosts{Archives: client, Lists: map[string]modpack.Lister{ftb.Name: feedTheBeast}}
 	addons := addon.NewManager(home, library, providers, platform.Files{}, time.Now)
 	links := link.NewManager(home, library, platform.Files{})
 	replicas := replica.NewManager(home, library, links, platform.Files{})
 	launchers := launcher.NewManager(home, platform.NewLaunchers(), platform.Files{})
+	gifts := gift.NewManager(home, github.NewGifts(version, githubAddress()), nameOfTheme)
 	core := tui.Core{
 		Home:      home,
 		Library:   library,
 		Links:     links,
 		Addons:    addons,
-		Modpacks:  modpack.NewManager(home, library, addons, client, platform.Files{}),
+		Modpacks:  modpack.NewManager(home, library, addons, hosts, platform.Files{}),
 		Replicas:  replicas,
 		Parcels:   parcel.NewManager(home, library, replicas, platform.Files{}),
 		Exporter:  modpack.NewExporter(home, library, replicas, client, platform.Files{}),
-		Icons:     icon.NewCache(home, icon.Catalogs{modrinth.Name: client}, time.Now),
+		Icons:     icon.NewCache(home, icon.Catalogs{modrinth.Name: client, ftb.Name: feedTheBeast}, time.Now),
 		Portraits: icon.NewPortraits(home, library, platform.Files{}),
 		Program:   newInstalledProgram(newProgram()),
 		Files:     platform.NewFilePicker(),
 		Launchers: launchers,
+		Gifts:     gifts,
 	}
 	interactive := newInterface(core, messages, preferences)
 	app := cli.App{
-		Version:     version,
-		Messages:    messages,
-		Home:        home,
-		Now:         time.Now,
-		Files:       platform.Files{},
-		Providers:   providers,
-		ModpackHost: client,
-		Publisher:   client,
-		Launchers:   launchers,
+		Version:      version,
+		Messages:     messages,
+		Home:         home,
+		Now:          time.Now,
+		Files:        platform.Files{},
+		Providers:    providers,
+		ModpackHosts: hosts,
+		Publisher:    client,
+		Launchers:    launchers,
+		Gifts:        gifts,
 		Console: cli.Console{
 			Input:        cli.FileInput{File: os.Stdin},
 			Stdout:       os.Stdout,
 			Stderr:       os.Stderr,
 			ShowsScreens: term.IsTerminal(int(os.Stdout.Fd())),
+			ShowsNotices: term.IsTerminal(int(os.Stdout.Fd())) && term.IsTerminal(int(os.Stderr.Fd())),
 		},
 		Program:       newProgram(),
 		OpenInterface: interactive.Run,
 		OpenGuide:     interactive.RunGuide,
 	}
 	os.Exit(app.Run(os.Args[1:]))
+}
+
+func githubAddress() string { return cmp.Or(os.Getenv("ELO_GITHUB"), github.Address) }
+
+func nameOfTheme(content []byte) (string, error) {
+	read, err := theme.Read(content)
+	return read.Name, err
 }
 
 func newProgram() cli.Program {
@@ -93,9 +109,10 @@ func newProgram() cli.Program {
 		System:     runtime.GOOS + "_" + runtime.GOARCH,
 		CanInstall: platform.CanInstall,
 		SearchPath: os.Getenv("PATH"),
-		Releases:   github.NewReleases(version, cmp.Or(os.Getenv("ELO_GITHUB"), github.Address)),
+		Releases:   github.NewReleases(version, githubAddress()),
 		Runner:     platform.Programs{},
 		Desktop:    platform.NewDesktop(),
+		Leave:      platform.QuietPrograms{}.Leave,
 		OpenIn:     platform.OpenIn,
 	}
 }

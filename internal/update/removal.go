@@ -131,6 +131,7 @@ func (r Removal) deleteData() error {
 	data := r.Data
 	return removeAll([]string{
 		data.InstancesDirectory(), data.CacheDirectory(), filepath.Dir(data.BackupsDirectory()),
+		data.GiftsDirectory(),
 		data.StateFile(), data.LockFile(), data.ConfigFile(),
 	})
 }

@@ -48,7 +48,8 @@ a modpack, and a clean vanilla setup do not need to share the same files.
 
 - Create isolated Minecraft instances without depending on a launcher.
 - Switch mods, resource packs, shaders, configuration, and worlds together.
-- Search and install compatible projects and modpacks from Modrinth.
+- Search and install compatible projects and modpacks from Modrinth, and the modpacks of
+  Feed The Beast.
 - Install the addons that another one needs, and remove them when nothing uses them.
 - Update addons and modpacks without losing settings, controls, and worlds, and see first
   what would stop working.
@@ -116,8 +117,8 @@ where your Minecraft is. Every question has a suggestion, so you can press Enter
 end. Nothing is saved before the last step.
 
 1. Open **Instances** and choose **New instance**, with a name, the Minecraft version, and
-   the loader. Or choose **Find a modpack** to start from one of Modrinth, or
-   **Import file** for a `.mrpack` of yours.
+   the loader. Or choose **Find a modpack** to start from one of Modrinth or
+   Feed The Beast, or **Import file** for a `.mrpack` of yours.
 2. Press Enter on the instance and choose **Add addons**. The search shows only what works
    in it, and the list of what will be installed appears before anything is downloaded.
 3. Choose **Play**. Elo activates the instance, opens your launcher, and says which version to
@@ -139,7 +140,8 @@ Everything also works with the mouse: windows move, resize, minimize, and maximi
 Elo finds the most common launchers and their folders, and any other one can be chosen by hand.
 Without Minecraft yet, you can already create, import, and prepare instances.
 There are eleven themes, from the Overworld to the Deep Dark and the Twilight Forest, and `t`
-tries the next one.
+tries the next one. Somebody may also give you a secret code, which opens something exclusive:
+type it in the `✦` button of the main menu.
 
 ## Quick start: direct commands
 
@@ -196,6 +198,7 @@ links, and deactivating removes them and restores the originals.
 | `elo files separate <file>` | Give each instance its own file or folder |
 | `elo files share <file>` | Use the same one in every instance |
 | `elo status` | Diagnose links, backups, and the active instance |
+| `elo unlock <code>` | Open something exclusive with a secret code |
 | `elo update` | Install the newest stable version |
 | `elo uninstall` | Remove Elo and keep the instances |
 | `elo version` (`--version`, `-v`) | Print the installed version |
@@ -241,6 +244,9 @@ keeping them. Use it only when that data does not matter.
 | `elo addons channel [release\|beta\|alpha]` | Choose which versions Elo offers |
 | `elo addons remove <instance> <id-or-slug>` | Remove an addon and what only it needed |
 | `elo addons provider` | Show or choose the preferred provider |
+
+The modpacks of Feed The Beast are in another provider: `elo addons search stoneblock --provider ftb`,
+and then `elo instances import <name> ftb-stoneblock-4 --provider ftb`.
 
 `--dry-run` shows the plan of an installation, an update, or an undo, and changes nothing.
 Shaders need `--platform iris` or `--platform optifine`, because that is not the mod loader.
@@ -288,8 +294,8 @@ elo uninstall                  # restore Minecraft, remove Elo, and keep ~/.elo
 elo uninstall --purge          # delete the instances and their worlds too
 ```
 
-The interface tells when there is a new version, and updates and uninstalls in
-**Settings > About**. The previous version stays on the disk for recovery.
+Elo tells when there is a new version, in the menu and at the end of the commands. The
+interface also updates and uninstalls in **Settings > About**. The previous version stays on the disk for recovery.
 
 ## Troubleshooting
 
@@ -327,7 +333,7 @@ it, or choose another terminal in **Settings > About > Setup guide**.
 ## Known limitations
 
 - One `.minecraft` directory at a time.
-- Modrinth is the only provider.
+- Addons come only from Modrinth, and modpacks from Modrinth and Feed The Beast.
 - Minecraft, Java, loaders, and launcher profiles are not installed.
 - Native Windows is not supported.
 - There is no JSON output.

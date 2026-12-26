@@ -30,23 +30,24 @@ const (
 	// The next page is asked before the user gets to the end of this one.
 	rowsBeforeNextPage = 5
 
-	filterHeight = 3
-	targetWidth  = 34
-	resultIcon   = 6 // rows
+	filterHeight  = 3
+	targetWidth   = 34
+	providerWidth = 22
+	resultIcon    = 6 // rows
 )
 
 // Areas of the search that take the focus.
 const (
 	kindArea = iota
 	textArea
+	providerArea // only for what more than one provider has
 	targetArea
 	resultsArea
-	browserAreas
 )
 
 var kinds = []addon.Type{addon.Mod, addon.ResourcePack, addon.Shader, addon.Modpack}
 
-// browserPanel searches the provider. The kinds are tabs, the filters are above the results, and the
+// browserPanel searches a provider. The kinds are tabs, the filters are above the results, and the
 // selected result is beside them.
 type browserPanel struct {
 	text      i18n.Messages
@@ -55,6 +56,8 @@ type browserPanel struct {
 	query     *textField
 	kind      *choiceField
 	target    *choiceField // the first option is no instance
+	provider  *choiceField // titles of the ones with modpacks
+	providers []string
 	instances []instance.Name
 	installed map[instance.Name]map[addon.Key]bool
 	area      int
@@ -73,20 +76,27 @@ type browserPanel struct {
 }
 
 func newBrowserPanel(text i18n.Messages, run operations, icons *icons, preferences func() settings.Preferences) *browserPanel {
-	labels := text.Browser
+	labels, known := text.Browser, run.core.Addons.Providers()
 	panel := &browserPanel{
-		icons:  icons,
-		text:   text,
-		run:    run,
-		query:  newTextField(description{name: labels.Search}, ""),
-		kind:   &choiceField{description: description{name: labels.Kind}, options: []string{labels.Mods, labels.ResourcePacks, labels.Shaders, labels.Modpacks}},
-		target: &choiceField{description: description{name: labels.Target}, options: []string{labels.AnyVersion}},
+		icons:     icons,
+		text:      text,
+		run:       run,
+		query:     newTextField(description{name: labels.Search}, ""),
+		kind:      &choiceField{description: description{name: labels.Kind}, options: []string{labels.Mods, labels.ResourcePacks, labels.Shaders, labels.Modpacks}},
+		target:    &choiceField{description: description{name: labels.Target}, options: []string{labels.AnyVersion}},
+		provider:  &choiceField{description: description{name: labels.Provider}},
+		providers: known.NamesFor(addon.Modpack),
 
 		order:       resultSorter(text.Sorting),
 		preferences: preferences,
 	}
+	for _, name := range panel.providers {
+		panel.provider.options = append(panel.provider.options, known[name].About().Title)
+	}
+	preferred, _ := run.core.Addons.PreferredProvider()
+	panel.provider.chosen = max(0, slices.Index(panel.providers, preferred))
 	panel.order.use(preferences().SearchOrder)
-	panel.focus(textArea)
+	panel.enter(textArea)
 	return panel
 }
 
@@ -129,13 +139,25 @@ func (p *browserPanel) chooseTarget(name instance.Name) {
 
 func (p *browserPanel) chosenKind() addon.Type { return kinds[p.kind.chosen] }
 
+func (p *browserPanel) offersProviders() bool {
+	return p.chosenKind() == addon.Modpack && len(p.providers) > 1
+}
+
+// chosenProvider is empty for the preferred one.
+func (p *browserPanel) chosenProvider() string {
+	if !p.offersProviders() {
+		return ""
+	}
+	return p.providers[p.provider.chosen]
+}
+
 // open prepares the search for an instance, and shows what is popular.
 func (p *browserPanel) open(wanted browseRequested) tea.Cmd {
 	p.chooseTarget(wanted.target)
 	if kind := slices.Index(kinds, wanted.kind); kind >= 0 {
 		p.kind.chosen = kind
 	}
-	p.focus(textArea)
+	p.enter(textArea)
 	return p.search()
 }
 
@@ -145,7 +167,7 @@ func (p *browserPanel) search() tea.Cmd {
 	target := p.targetName()
 	return p.request(addon.Search{
 		Text: p.query.value(), Type: p.chosenKind(), Instance: target, AnyVersion: target == "", Limit: resultsByPage,
-		Order: addon.SearchOrder(p.order.id()),
+		Order: addon.SearchOrder(p.order.id()), Provider: p.chosenProvider(),
 	})
 }
 
@@ -189,16 +211,28 @@ func (p *browserPanel) nextPage() tea.Cmd {
 	return p.request(next)
 }
 
-func (p *browserPanel) focus(area int) {
+func (p *browserPanel) enter(area int) {
 	p.area = area
 	p.query.setFocus(area == textArea)
 }
 
-func (p *browserPanel) areas() (focused, total int) { return p.area, browserAreas }
+func (p *browserPanel) visibleAreas() []int {
+	if p.offersProviders() {
+		return []int{kindArea, textArea, providerArea, targetArea, resultsArea}
+	}
+	return []int{kindArea, textArea, targetArea, resultsArea}
+}
+
+func (p *browserPanel) areas() (focused, total int) {
+	visible := p.visibleAreas()
+	return slices.Index(visible, p.area), len(visible)
+}
+
+func (p *browserPanel) focus(position int) { p.enter(p.visibleAreas()[position]) }
 
 func (p *browserPanel) tip() tip {
 	switch p.area {
-	case textArea, kindArea, targetArea:
+	case textArea, kindArea, providerArea, targetArea:
 		return tip{}
 	}
 	return tipOfButton(p.buttons(), p.button, map[string]string{
@@ -238,12 +272,9 @@ func (p *browserPanel) buttons() []widget.Button {
 
 func (p *browserPanel) draw(palette theme.Palette, size image.Point, focused bool) widget.Block {
 	const gap = 1
-	target := min(targetWidth, size.X/2)
 	filters := widget.Stack(
 		p.kindTabs().Draw(palette, size.X, focused && p.area == kindArea),
-		widget.Row(gap,
-			p.drawFilter(palette, textArea, p.query, size.X-target-gap, focused),
-			p.drawFilter(palette, targetArea, p.target, target, focused)),
+		p.drawFilters(palette, size.X, gap, focused),
 	)
 	below := max(0, size.Y-lipgloss.Height(filters.Text))
 	if size.X < widthForAreas {
@@ -253,6 +284,20 @@ func (p *browserPanel) draw(palette theme.Palette, size image.Point, focused boo
 	return widget.Stack(filters, widget.Row(gap,
 		p.drawResults(palette, image.Pt(results, below), focused, false),
 		p.drawSelected(palette, image.Pt(size.X-results-gap, below), focused)))
+}
+
+func (p *browserPanel) drawFilters(palette theme.Palette, width, gap int, focused bool) widget.Block {
+	if !p.offersProviders() {
+		target := min(targetWidth, width/2)
+		return widget.Row(gap,
+			p.drawFilter(palette, textArea, p.query, width-target-gap, focused),
+			p.drawFilter(palette, targetArea, p.target, target, focused))
+	}
+	provider, target := min(providerWidth, width/3), min(targetWidth, width/3)
+	return widget.Row(gap,
+		p.drawFilter(palette, textArea, p.query, width-provider-target-2*gap, focused),
+		p.drawFilter(palette, providerArea, p.provider, provider, focused),
+		p.drawFilter(palette, targetArea, p.target, target, focused))
 }
 
 func (p *browserPanel) kindTabs() widget.Tabs {
@@ -377,7 +422,7 @@ func (p *browserPanel) press(key string) response {
 	}
 	if rows, vertical := rowsOf(key); vertical {
 		if rows < 0 && p.cursor.Position() == 0 {
-			p.focus(textArea)
+			p.enter(textArea)
 			return response{}
 		}
 		p.cursor.MoveBy(rows, len(p.results))
@@ -399,30 +444,38 @@ func (p *browserPanel) press(key string) response {
 func (p *browserPanel) pressOnFilter(key string) response {
 	switch key {
 	case "enter":
-		if p.area == targetArea {
-			return p.pickTarget()
+		if chosen, isChoice := p.choices()[p.area]; isChoice {
+			return p.pick(chosen)
 		}
-		p.focus(resultsArea)
+		p.enter(resultsArea)
 		return response{effect: p.search()}
 	case "down":
-		p.focus(resultsArea)
+		p.enter(resultsArea)
 	case "left", "right":
 		return response{effect: p.change(key)}
 	}
 	return response{}
 }
 
-// pickTarget shows every instance, because going through many of them is slow.
-func (p *browserPanel) pickTarget() response {
-	return response{overlay: newPicker(p.text.Browser.Target, p.target.options, p.target.chosen, func(position int) response {
-		p.target.chosen = position
+// choices has the filters with a list of options.
+func (p *browserPanel) choices() map[int]*choiceField {
+	return map[int]*choiceField{providerArea: p.provider, targetArea: p.target}
+}
+
+// pick shows every option, because going through many of them is slow.
+func (p *browserPanel) pick(filter *choiceField) response {
+	return response{overlay: newPicker(filter.name, filter.options, filter.chosen, func(position int) response {
+		filter.chosen = position
 		return response{effect: p.search()}
 	})}
 }
 
 // change picks another option of a filter and searches again.
 func (p *browserPanel) change(key string) tea.Cmd {
-	filter := map[int]*choiceField{kindArea: p.kind, targetArea: p.target}[p.area]
+	filter := p.choices()[p.area]
+	if p.area == kindArea {
+		filter = p.kind
+	}
 	if filter == nil {
 		return nil
 	}
@@ -437,22 +490,22 @@ func (p *browserPanel) focusButton(position int) {
 func (p *browserPanel) click(target widget.Target) response {
 	switch target.ID {
 	case filterField:
-		p.focus(target.Index)
-		if target.Index == targetArea {
-			return p.pickTarget()
+		p.enter(target.Index)
+		if chosen, isChoice := p.choices()[target.Index]; isChoice {
+			return p.pick(chosen)
 		}
 		return response{}
 	case widget.Tab:
-		p.focus(kindArea)
+		p.enter(kindArea)
 		p.kind.chosen = target.Index
 		return response{effect: p.search()}
 	case areaTarget:
-		p.focus(target.Index)
+		p.enter(target.Index)
 		return response{}
 	case orderButton:
 		return p.order.pick(p.reorder)
 	case resultList:
-		p.focus(resultsArea)
+		p.enter(resultsArea)
 		p.cursor.MoveTo(target.Index, len(p.results))
 		return response{effect: p.nextPage()}
 	}
@@ -488,7 +541,7 @@ func (p *browserPanel) choose(button string) response {
 	case importButton:
 		return response{overlay: newImportForm(p.text, p.run, selected)}
 	case addModpackButton:
-		return response{operation: p.run.addPack(p.targetName(), packSource{project: selected.ID, name: selected.Name})}
+		return response{operation: p.run.addPack(p.targetName(), sourceOf(selected))}
 	}
 	return response{}
 }

@@ -218,7 +218,7 @@ func newIconForm(text i18n.Messages, run operations, name instance.Name) *form {
 
 func newImportForm(text i18n.Messages, run operations, chosen addon.Result) *form {
 	return newForm(chosen.Name, text.Workshop.Continue, text.Interface.Cancel, func(values []string) tea.Cmd {
-		return run.importPack(strings.TrimSpace(values[0]), packSource{project: chosen.ID, name: chosen.Name})
+		return run.importPack(strings.TrimSpace(values[0]), sourceOf(chosen))
 	}, newTextField(description{text.Interface.NameField, text.Tips.Name}, chosen.Slug))
 }
 

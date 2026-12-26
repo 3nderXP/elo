@@ -32,7 +32,16 @@ func (o operations) lookForNewer() tea.Msg {
 	if !o.core.Program.IsInstalled {
 		return nil
 	}
-	version, err := o.core.Program.Updater.Newer(context.Background(), time.Now())
+	_ = o.core.Program.Updater.Look(context.Background(), time.Now())
+	return o.recallNewer()
+}
+
+// recallNewer tells what the last answer said, because a new one may take long or never come.
+func (o operations) recallNewer() tea.Msg {
+	if !o.core.Program.IsInstalled {
+		return nil
+	}
+	version, err := o.core.Program.Updater.Newer()
 	if err != nil || version == "" {
 		return nil
 	}

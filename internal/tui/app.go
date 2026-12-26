@@ -49,6 +49,7 @@ type Options struct {
 type App struct {
 	options     Options
 	preferences settings.Preferences
+	themes      theme.Catalog
 	run         operations
 	look        look
 	home        *home
@@ -92,9 +93,10 @@ type App struct {
 
 func New(options Options) *App {
 	run := operations{core: options.Core, text: options.Messages, work: newWork(), saves: &saves{}}
+	themes := run.themes()
 	a := &App{
-		options: options, preferences: options.Preferences, run: run,
-		look: newLook(theme.Named(options.Preferences.Theme)), spinner: spinner.New(spinner.WithSpinner(spinner.MiniDot)),
+		options: options, preferences: options.Preferences, themes: themes, run: run,
+		look: newLook(themes.Named(options.Preferences.Theme)), spinner: spinner.New(spinner.WithSpinner(spinner.MiniDot)),
 	}
 	a.icons = newIcons(run, a.showsIcons())
 	a.desktop = desktop.New(a.isAnimated(), &desktop.Window{
@@ -139,7 +141,7 @@ func (a *App) furnish() {
 	a.home = a.newHome()
 	a.browser = newBrowserPanel(text, a.run, a.icons, preferences)
 	a.opening = newInstancePanel(text, a.run, a.icons, preferences)
-	a.settings = newSettingsPanel(text, a.run, a.options.Version, func() update.Version { return a.newer }, preferences)
+	a.settings = newSettingsPanel(text, a.run, a.themes, a.options.Version, func() update.Version { return a.newer }, preferences)
 	a.panels = map[string]panel{
 		instancesPage: newInstancesPanel(text, a.run, a.icons, preferences),
 		instancePage:  a.opening,
@@ -157,7 +159,7 @@ func (a *App) prefer(chosen settings.Preferences) tea.Cmd {
 func (a *App) preview(chosen settings.Preferences) tea.Cmd {
 	isTranslated := chosen.Language != a.preferences.Language
 	a.preferences = chosen
-	a.look.use(theme.Named(chosen.Theme))
+	a.look.use(a.themes.Named(chosen.Theme))
 	a.icons.isOn = a.showsIcons()
 	a.desktop.Animate(a.isAnimated())
 	if !isTranslated {
@@ -166,17 +168,31 @@ func (a *App) preview(chosen settings.Preferences) tea.Cmd {
 	return a.translate(chosen.Language)
 }
 
-// translate keeps the open page, and searches again because the results were in the
-// panel that it replaces.
+// wear uses a theme that was just unlocked.
+func (a *App) wear(won theme.Theme) tea.Cmd {
+	a.themes = a.themes.With(won)
+	text := a.options.Messages.Gifts
+	a.notify(&widget.Toast{Heading: text.Unlocked, Message: text.NewTheme(won.Name)})
+	chosen := a.preferences
+	chosen.Theme = strings.ToLower(won.Name)
+	return tea.Batch(a.prefer(chosen), a.refurnish())
+}
+
 func (a *App) translate(language string) tea.Cmd {
 	a.options.Messages = a.options.MessagesIn(language)
 	a.run.text = a.options.Messages
-	target := a.browser.targetName()
-	a.furnish()
-	a.show(a.data)
 	if open, isGuide := a.overlay.(*guide); isGuide {
 		open.translate(a.options.Messages)
 	}
+	return a.refurnish()
+}
+
+// refurnish makes the panels again and keeps the open page. It searches again, because the
+// results were in the panel that it replaces.
+func (a *App) refurnish() tea.Cmd {
+	target := a.browser.targetName()
+	a.furnish()
+	a.show(a.data)
 	if !slices.Contains(a.trail, browserPage) {
 		return nil
 	}
@@ -217,8 +233,8 @@ func (a *App) homeTitle() string {
 }
 
 func (a *App) newHome() *home {
-	const helpButton, quitButton = "help", "quit"
-	text := a.options.Messages.Interface
+	const helpButton, quitButton, secretButton = "help", "quit", "secret"
+	text, gifts := a.options.Messages.Interface, a.options.Messages.Gifts
 	open := func(page string) func() response { return func() response { return a.openSection(page) } }
 	menu := &home{
 		title:   a.homeTitle(),
@@ -234,6 +250,7 @@ func (a *App) newHome() *home {
 			return response{effect: a.openInstance(a.data.status.Active)}
 		},
 		activePurpose: text.ActivePurpose,
+		twinkles:      a.look.twinkles,
 		rows: [][]homeButton{
 			{{id: instancesPage, symbol: instancesSymbol, label: text.Instances, purpose: text.InstancesPurpose, choose: open(instancesPage)}},
 			{{id: browserPage, symbol: addonsSymbol, label: text.Addons, purpose: text.AddonsPurpose, choose: open(browserPage)}},
@@ -241,14 +258,19 @@ func (a *App) newHome() *home {
 			{
 				{id: helpButton, symbol: helpSymbol, label: text.Help, purpose: text.HelpPurpose, choose: a.openHelp},
 				{id: quitButton, symbol: closeSymbol, label: text.Quit, purpose: text.QuitPurpose, choose: quit},
+				{id: secretButton, symbol: secretSymbol, purpose: gifts.Purpose, choose: func() response {
+					return response{overlay: newUnlockForm(a.options.Messages, a.run)}
+				}},
 			},
 		},
 	}
 	if a.newer != "" {
-		menu.offer(a.updateButton())
+		menu.announce(a.homeTitle(), a.news(), a.updateButton())
 	}
 	return menu
 }
+
+func (a *App) news() string { return a.options.Messages.Program.Available(string(a.newer)) }
 
 func (a *App) updateButton() homeButton {
 	return homeButton{
@@ -346,7 +368,7 @@ func quit() response { return response{effect: tea.Quit} }
 
 func (a *App) useNextTheme() response {
 	chosen := a.preferences
-	chosen.Theme = strings.ToLower(theme.After(chosen.Theme).Name)
+	chosen.Theme = strings.ToLower(a.themes.After(chosen.Theme).Name)
 	return prefer(chosen)
 }
 
@@ -355,7 +377,7 @@ func (a *App) openHelp() response {
 	return response{overlay: newNotice(text.Help, text.HelpText, text.Accept)}
 }
 
-func (a *App) Init() tea.Cmd { return tea.Batch(a.load(), a.run.lookForNewer) }
+func (a *App) Init() tea.Cmd { return tea.Batch(a.load(), a.run.recallNewer, a.run.lookForNewer) }
 
 func (a *App) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 	if moved, isMotion := message.(tea.MouseMotionMsg); isMotion && a.ignores(image.Pt(moved.X, moved.Y)) {
@@ -465,10 +487,15 @@ func (a *App) receive(message tea.Msg) tea.Cmd {
 		// What comes before a question may have changed something.
 		return a.load()
 	case newerFound:
+		// What was recalled may arrive after the answer.
+		if !message.version.IsNewerThan(string(a.newer)) {
+			return nil
+		}
 		a.newer = message.version
-		a.home.title = a.homeTitle()
-		a.home.offer(a.updateButton())
-		a.notify(&widget.Toast{Heading: a.options.Messages.Program.Available(string(message.version)), Message: a.options.Messages.Program.WhereToUpdate})
+		a.home.announce(a.homeTitle(), a.news(), a.updateButton())
+		if a.desktop.Focused() != "" {
+			a.notify(&widget.Toast{Heading: a.news(), Message: a.options.Messages.Program.WhereToUpdate})
+		}
 	case updated:
 		a.leave = a.options.Core.Program.Restart
 		return tea.Quit
@@ -484,6 +511,10 @@ func (a *App) receive(message tea.Msg) tea.Cmd {
 		a.notify(&widget.Toast{Heading: cmp.Or(message.heading, text.Done), Message: message.notice})
 		a.created = message.created
 		return tea.Batch(a.load(), a.icons.requestKeys(message.installed))
+	case unlocked:
+		a.stopWorking()
+		a.overlay = nil
+		return a.wear(message.theme)
 	case failed:
 		a.stopWorking()
 		a.showProblem(message)

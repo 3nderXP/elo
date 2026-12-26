@@ -31,6 +31,7 @@ elo addons remove <instance> <id-or-slug> [--provider <provider>] [--keep-depend
 elo addons remove <instance> --file <mods|resourcepacks|shaderpacks>/<filename> [--keep-dependencies] [--force] [--yes]
 elo files [separate|share <file>]
 elo status
+elo unlock <code>
 elo update [--version <version>] [--yes]
 elo uninstall [--purge] [--yes]
 elo version
@@ -100,10 +101,18 @@ others, explains each problem, keeps the instance active, and exits with `1`.
 `elo version` (aliases `--version` and `-v`) prints the installed Elo version
 and takes no options. Outside an installed release it prints `development`.
 
-Opening the interactive interface (`elo` with no arguments) always checks for
-a newer stable release, caching the result for 24 hours. It shows in the title of the menu
-and is offered in Settings, About. Direct CLI commands never perform this check
-implicitly.
+Elo tells about a newer stable release without being asked, and never makes the user wait for it:
+
+- The interactive interface asks GitHub every time that it opens, in the background, and shows
+  the answer as [tui.md](tui.md) says. Until it arrives, and without internet, the last answer
+  counts.
+- A command ends with one line on stderr that names the version and says to run `elo update`. It
+  shows only when stdout and stderr are both terminals, so scripts read the same as before, and
+  it never changes the exit code. `elo update`, `elo uninstall`, and the hidden commands do not
+  have it.
+- A command only reads the last answer. When that answer is more than one hour old, it leaves
+  `elo look` running alone, whose answer is for the next command.
+- A failure of this search says nothing.
 
 After a successful update from the interactive interface, Elo
 restarts itself in place (`exec`) using the original invocation, so the new
@@ -112,9 +121,10 @@ cancelled or failed update never restarts the process. Direct CLI
 `elo update` never restarts the invoking shell; the next command already runs
 the new release.
 
-Two commands are hidden from the help. `elo setup` installs the program
+Three commands are hidden from the help. `elo setup` installs the program
 that runs it, and is called by `install.sh` and `elo update`; its options are the ones of
 `install.sh`, except `--source`. `elo launch` opens Elo in the terminal of the shortcut.
+`elo look` asks which version is the newest, remembers it, and prints nothing.
 `setup` asks nothing: the shortcut opens the terminal in use, or is not created when Elo
 finds none, and the setup guide lets the user change it. Only `--configure-shortcut` asks,
 in a terminal.
@@ -135,6 +145,9 @@ directory already chosen, it is refused.
 
 `install.sh` opens it after a first installation in a terminal, never in an update, without
 a terminal, or when Elo already has a configuration.
+
+`elo unlock` opens what a secret code gives, and keeps it, as [gifts.md](gifts.md) says. The code
+may have spaces, and running it again brings the newest version. It never changes the theme in use.
 
 `elo update` resolves GitHub's latest stable release by default. `--version`
 selects an exact SemVer release, including pre-releases; a missing leading `v`
@@ -170,7 +183,8 @@ it asks, and fails when nobody can answer. The launcher is known before anything
 it does not open, the instance stays active and the exit code is `1`.
 
 `elo addons provider` shows the preferred provider, `list` lists available
-provider modules, and `set` persists a validated preference after confirmation.
+provider modules, and `set` persists a validated preference after confirmation. A provider
+that only has modpacks says so in the list, and is refused by `set`.
 Search, install, and identifier-based removal use it unless their explicit
 `--provider` option overrides it. The initial preference is `modrinth`.
 
@@ -222,9 +236,9 @@ the instance are refused. Optional client files are
 included. Existing instances and files are never overwritten. Loader metadata
 is recorded, but the loader itself is not installed.
 
-`addons install` accepts Modrinth modpack project IDs and slugs. It resolves a
+`addons install` accepts modpack project IDs and slugs. It resolves a
 compatible version through the provider API, downloads and verifies its
-`.mrpack`, then installs indexed client files and overrides into the chosen
+`.mrpack`, or the files that the provider lists, then installs indexed client files and overrides into the chosen
 instance. A local `.mrpack` path uses the same pipeline. A non-empty target
 instance always emits a warning recommending an empty instance before collision
 checks; an empty instance emits no warning and adopts the pack's Minecraft and
@@ -242,7 +256,7 @@ and the regular one are separate. Installing also brings back missing dependenci
 file that the user adopted or asked for never becomes an orphan. Orphans that were
 modified are kept with everything they need, and missing ones only leave the registry.
 If the addon or its dependents change after the question, nothing is removed.
-`ELO_MODRINTH_API` selects another address for the Modrinth API, for tests.
+`ELO_MODRINTH_API` and `ELO_FTB_API` select another address for these APIs, for tests.
 
 `instances import` also accepts a project, which it downloads, and
 `--provider`, which is refused with a local file. A path is recognized by the `.mrpack`

@@ -30,4 +30,6 @@ const (
 	packSymbol       = "▥"
 	pinSymbol        = "◆"
 	orderSymbol      = "↕"
+	secretSymbol     = "✦"
+	twinkleSymbol    = "✧"
 )

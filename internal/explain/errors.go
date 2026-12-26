@@ -6,6 +6,7 @@ import (
 	"errors"
 
 	"github.com/3nderXP/elo/internal/addon"
+	"github.com/3nderXP/elo/internal/gift"
 	"github.com/3nderXP/elo/internal/history"
 	"github.com/3nderXP/elo/internal/i18n"
 	"github.com/3nderXP/elo/internal/icon"
@@ -73,6 +74,12 @@ func explanations(text i18n.ErrorMessages) []Explanation {
 		When(func(e update.UnsafeHomeError) string { return text.UnsafeHome(e.Path) }),
 		When(func(e update.DataInsideError) string { return text.DataInside(e.Path) }),
 
+		When(func(gift.InvalidCodeError) string { return text.InvalidCode }),
+		When(func(gift.UnknownCodeError) string { return text.UnknownCode }),
+		When(func(gift.DamagedError) string { return text.DamagedGift }),
+		When(func(gift.NewerError) string { return text.NewerGift }),
+		When(func(e gift.ShelfError) string { return text.GiftsFailed(e.Cause.Error()) }),
+
 		When(func(settings.NotInitializedError) string { return text.NotInitialized }),
 		When(func(e settings.AlreadyInitializedError) string { return text.AlreadyInitialized(string(e.Home)) }),
 		When(func(e settings.DirectoryNotFoundError) string { return text.DirectoryNotFound(e.Path) }),
@@ -129,6 +136,7 @@ func explanations(text i18n.ErrorMessages) []Explanation {
 		When(func(addon.InvalidLimitError) string { return text.InvalidLimit }),
 		When(func(addon.InvalidPathError) string { return text.InvalidAddonPath }),
 		When(func(e addon.UnknownProviderError) string { return text.UnknownProvider(e.Name) }),
+		When(func(e addon.ModpacksOnlyError) string { return text.NotPreferable(e.Name) }),
 		When(func(e addon.ProviderError) string { return text.ProviderFailed(e.Provider, e.Cause.Error()) }),
 		When(func(e addon.ProjectNotFoundError) string { return text.ProjectNotFound(e.Text) }),
 		When(func(e addon.NoCompatibleReleaseError) string { return text.NoCompatibleRelease(e.Name) }),
@@ -159,6 +167,7 @@ func explanations(text i18n.ErrorMessages) []Explanation {
 		When(func(e modpack.UnsupportedPathError) string { return text.UnsupportedModpackPath(e.Path) }),
 		When(func(e modpack.UntrustedAddressError) string { return text.UntrustedAddress(e.Address) }),
 		When(func(e modpack.NotAModpackError) string { return text.NotAModpack(e.Name) }),
+		When(func(modpack.InvalidListingError) string { return text.InvalidListing }),
 		When(func(e modpack.CorruptFileError) string { return text.CorruptDownload(e.Path) }),
 		When(func(e modpack.CollisionError) string { return text.Collision(e.Paths) }),
 		When(func(e modpack.NoModpackError) string { return text.NoModpack(string(e.Name)) }),

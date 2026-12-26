@@ -44,6 +44,10 @@ Elo records the version and the loader, but does not install them.`,
 			Summary: "List existing instances",
 			Details: "List every instance with its version, loader, and active status.",
 		},
+		Unlock: CommandHelp{
+			Summary: "Open something exclusive with a secret code",
+			Details: `Uses the internet only once. What the code opens stays in this computer.`,
+		},
 		Update: CommandHelp{
 			Summary: "Update Elo",
 			Details: `Installs the newest stable version, or the one in --version. If something fails, the
@@ -61,6 +65,10 @@ unless you use --purge.`,
 		Launch: CommandHelp{
 			Summary: "Open Elo in the chosen terminal",
 			Details: `Opens Elo in the terminal chosen during the installation. The shortcut runs it.`,
+		},
+		Look: CommandHelp{
+			Summary: "Look for a new version of Elo",
+			Details: `Asks GitHub which version of Elo is the newest, and shows nothing. The other commands run it.`,
 		},
 		InstanceIcon: CommandHelp{
 			Summary: "Choose the image of an instance",
@@ -144,7 +152,8 @@ instances already have are kept, and come back if you separate it again.`,
 		},
 		SearchAddons: CommandHelp{
 			Summary: "Search public projects",
-			Details: `Search public projects. Types: mod, modpack, resourcepack, shader.
+			Details: `Search public projects. Types: mod, modpack, resourcepack, shader. The modpacks of
+Feed The Beast are in --provider ftb.
 
 The instance filters by Minecraft version, and also by loader when the type is
 mod. Without --instance, the active one is used.`,
@@ -237,7 +246,8 @@ goes back.`,
 		},
 		Provider: CommandHelp{
 			Summary: "Show or change the preferred provider",
-			Details: `Show, list, or change the provider used to search and install addons.`,
+			Details: `Show, list, or change the provider used to search and install addons. The option --provider
+chooses another one for a single command.`,
 		},
 		ShowProvider: CommandHelp{
 			Summary: "Show the preferred provider",
@@ -253,9 +263,9 @@ goes back.`,
 		},
 		ImportInstance: CommandHelp{
 			Summary: "Create an instance from a modpack",
-			Details: `Create an instance from a Modrinth modpack, which is a local .mrpack file or a project that
-Elo downloads, or from a .elo file that Elo exported. Everything is checked before the
-instance appears.
+			Details: `Create an instance from a modpack, which is a local .mrpack file or a project that Elo
+downloads, or from a .elo file that Elo exported. Everything is checked before the instance
+appears. The projects come from Modrinth, or from Feed The Beast with --provider ftb.
 
 Elo records the loader of the modpack, but does not install it.`,
 		},
@@ -381,6 +391,9 @@ touched.`,
 		},
 		Available: func(version string) string {
 			return "Elo " + version + " is out"
+		},
+		HowToUpdate: func(version string) string {
+			return "Elo " + version + " is out. To install it, run: elo update"
 		},
 
 		NoDataFound: func(home string) string {
@@ -568,7 +581,8 @@ touched.`,
 		Preferred: func(provider string) string {
 			return "Preferred provider: " + provider
 		},
-		Providers: "AVAILABLE PROVIDERS",
+		Providers:    "AVAILABLE PROVIDERS",
+		ModpacksOnly: func(provider string) string { return provider + " (only modpacks)" },
 		ConfirmProvider: func(provider string) string {
 			return fmt.Sprintf("Set '%s' as the preferred provider?", provider)
 		},
@@ -1079,7 +1093,16 @@ Double click opens an item.`,
 			return fmt.Sprintf("Instance '%s' is in use.\n\nDeactivate it, get your files back, and delete it forever? Its mods, settings, and worlds go with it.", name)
 		},
 	},
+	Gifts: GiftMessages{
+		Code:     "Secret code",
+		Purpose:  "Got a secret code? Type it here",
+		Unlock:   "Unlock",
+		Unlocked: "Unlocked!",
+		NewTheme: func(name string) string { return "The theme " + name + " is yours." },
+		HowToUse: "To use it, open Elo and choose it in Settings, Appearance.",
+	},
 	Tips: TipMessages{
+		SecretCode:     "It looks like K7QX-9M2D-TR4H. Capital letters and hyphens do not matter.",
 		Play:           "Activates this instance and opens your launcher. There, you choose the version and start the game as always.\n\nElo does not start the game itself. To change the launcher, use Settings, Minecraft.",
 		Activate:       "Minecraft starts to use the mods, worlds, and settings of this instance. Yours are kept safe and come back when you deactivate it.\n\nNo program opens: you open the game when you want.",
 		Deactivate:     "Your own files come back to Minecraft. The instance keeps everything it has.",
@@ -1246,6 +1269,7 @@ Double click opens an item.`,
 	Browser: BrowserMessages{
 		Search:        "Search",
 		Kind:          "Type",
+		Provider:      "Provider",
 		Target:        "Install in",
 		PlatformField: "Shader mod",
 
@@ -1379,6 +1403,13 @@ Double click opens an item.`,
 		},
 		CorruptRelease: func(file string) string {
 			return "The download was refused because it does not match what was published: " + file
+		},
+		InvalidCode: "This is not a code. A code has 12 letters and numbers, like K7QX-9M2D-TR4H.",
+		UnknownCode: "Nothing opens with this code. Check each letter.",
+		DamagedGift: "What this code opens arrived damaged. Try again later.",
+		NewerGift:   "This code needs a newer version of Elo. Update it and try again.",
+		GiftsFailed: func(cause string) string {
+			return "Could not check the code. Look at your internet connection: " + cause
 		},
 		ReleasesFailed: func(cause string) string {
 			return "Could not reach the Elo releases: " + cause
@@ -1515,6 +1546,9 @@ Double click opens an item.`,
 		UnknownProvider: func(name string) string {
 			return "Provider is not available: " + name
 		},
+		NotPreferable: func(provider string) string {
+			return "'" + provider + "' only has modpacks, so it cannot be the preferred provider. Choose it with --provider " + provider + "."
+		},
 		ProviderFailed: func(provider, cause string) string {
 			return fmt.Sprintf("%s did not answer as expected. Check your connection and try again. %s", provider, cause)
 		},
@@ -1571,6 +1605,7 @@ Double click opens an item.`,
 			return "Not a valid .mrpack file: " + path
 		},
 		InvalidModpackIndex: "The modpack has an invalid or unsupported modrinth.index.json.",
+		InvalidListing:      "The provider described the files of this modpack in a way that Elo cannot trust or understand.",
 		UnsafeModpackPath: func(path string) string {
 			return "The modpack was refused, because it has an unsafe path: " + path
 		},
@@ -1578,7 +1613,7 @@ Double click opens an item.`,
 			return "The modpack has a file in a place that Elo does not use: " + path
 		},
 		UntrustedAddress: func(address string) string {
-			return "The modpack was refused, because it downloads from an address that Modrinth does not allow: " + address
+			return "The modpack was refused, because it downloads from an address that its provider does not allow: " + address
 		},
 		NotAModpack: func(name string) string {
 			return "Not a modpack: " + name

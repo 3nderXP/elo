@@ -69,7 +69,17 @@ The goal is to feel like a native program, and to guide the future GUI.
   because any other suggestion is a guess.
 - **Settings** has everything that applies to all of Elo: appearance, which versions of addons
   are offered, what each instance has for itself, the Minecraft directory with the state of its links, and what Elo is. A choice applies at once. Its last page
-  updates and uninstalls Elo, and a new version also shows in the title of the menu.
+  updates and uninstalls Elo.
+- **Secret code** is the small button with a `✦` at the end of the menu, like the ones with only an
+  icon in the title screen of the game. It has no label, because few people have a code: the
+  symbol has the color of the selection and twinkles now and then, and the line below the menu says
+  what it is. What it opens is a surprise, so no page of the settings mentions it. See
+  [gifts.md](gifts.md).
+- **A new version** of Elo is looked for every time that the interface opens, in the background.
+  While one waits, the menu has its name in the alert color above the button that installs it,
+  and in the title. It stays until the update, at every size and also without internet. A notice
+  shows only over an open window, which hides the menu. A search that fails says nothing.
+  The GUI of v0.14.0 follows this rule.
 - **The window** is one, and everything opens inside it. The sidebar goes to a section,
   and has only symbols below 100 columns. The title tells the way, such as
   `Instances › fabric`. `esc` returns one page, and closes the window at the first one.
@@ -102,8 +112,10 @@ The goal is to feel like a native program, and to guide the future GUI.
   menu with every criterion in both directions, and each option says in words what comes first,
   because an arrow alone does not tell which end of a date or a size is up. Equal items follow
   the name. A new order goes to the top of the list, and is remembered.
-- The results have one direction only, because Modrinth sorts them and offers no other. Sorting
+- The results have one direction only, because the provider sorts them and offers no other. Sorting
   only what already arrived would lie about the rest.
+- The search has a filter for the provider only where more than one has what the tab shows, which
+  today are the modpacks.
 - The search shows what is popular before anything is typed, and loads more results
   while the user scrolls.
 - The search marks what the chosen instance already has. Installing it again downloads
@@ -214,6 +226,7 @@ The goal is to feel like a native program, and to guide the future GUI.
 - Things stand where the ground is level, never on a liquid or partly out of an island, and trunks
   keep some distance. What is nearer comes later in the list, so a creature is not behind a tree.
   Things with a `Room` never overlap, for a landscape where they have similar colors, as the End.
+  What is in the sky, behind the hills, takes no place from what is on the ground.
 - A creature with `Smaller` art teleports, as the endermen do: it is on the ground, on a land far
   away, or nowhere. Where it is depends only on the breeze, its places never change, and nothing
   else moves when it leaves. Without animations it stays on the ground.
@@ -222,6 +235,8 @@ The goal is to feel like a native program, and to guide the future GUI.
   pixels half as wide, drawn with the blocks of `picture`. What is far is also paler.
 - The art is text, one letter for each pixel. It is made for Elo: a mod gives only the idea and the
   colors, never a file, a texture, or a logo.
+- Themes that a code opened come from files, are checked when they are read, and stay after the ones
+  of the program, in the menu, in the guide, and for `t`.
 - The menu of themes shows each one while the user goes through them. The windows hide, so
   the whole landscape is visible, and `esc` goes back to the theme of before.
 - Widgets use colors by purpose, such as `Accent` or `Alert`, never a fixed color.

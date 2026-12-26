@@ -19,7 +19,7 @@ const importExamples = `  elo instances import adventure ~/Downloads/adventure.m
   elo instances import optimized fabulously-optimized`
 
 func (a App) modpacks() modpack.Manager {
-	return modpack.NewManager(a.Home, a.library(), a.addons(), a.ModpackHost, a.Files)
+	return modpack.NewManager(a.Home, a.library(), a.addons(), a.ModpackHosts, a.Files)
 }
 
 func (a App) newImportInstanceCommand() *cobra.Command {

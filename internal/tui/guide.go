@@ -48,6 +48,7 @@ type guideStep struct {
 type guide struct {
 	text     i18n.Messages
 	run      operations
+	themes   theme.Catalog
 	before   settings.Preferences
 	choices  *guideChoices
 	leave    tea.Cmd
@@ -61,7 +62,7 @@ type guide struct {
 }
 
 func newGuide(text i18n.Messages, run operations, choices *guideChoices, leave tea.Cmd) *guide {
-	created := &guide{run: run, before: choices.preferences, choices: choices, leave: leave}
+	created := &guide{run: run, themes: run.themes(), before: choices.preferences, choices: choices, leave: leave}
 	created.translate(text)
 	return created
 }
@@ -81,7 +82,7 @@ func (g *guide) translate(text i18n.Messages) {
 
 // arrange keeps the position, because only the steps after the current one change.
 func (g *guide) arrange() {
-	g.steps = []*guideStep{g.askPreference(languagePreference(g.text.Settings)), g.askPreference(themePreference(g.text.Settings))}
+	g.steps = []*guideStep{g.askPreference(languagePreference(g.text.Settings)), g.askPreference(themePreference(g.text.Settings, g.themes))}
 	if g.choices.onlyPreferences {
 		return
 	}

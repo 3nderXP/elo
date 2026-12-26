@@ -208,27 +208,58 @@ func TestLocateRefusesOtherPrograms(t *testing.T) {
 	}
 }
 
-type countingReleases struct {
+// changingReleases publishes a version, or none while it has no internet.
+type changingReleases struct {
 	published
-	asked int
+	latest string
 }
 
-func (r *countingReleases) Latest(ctx context.Context, repository string) (string, error) {
-	r.asked++
-	return r.published.Latest(ctx, repository)
-}
-
-func TestNewerAsksOnceADay(t *testing.T) {
-	releases := &countingReleases{}
-	updater := update.Updater{Installation: installed(t), Releases: releases}
-	now := time.Date(2026, 12, 24, 0, 0, 0, 0, time.UTC)
-	for _, moment := range []time.Time{now, now.Add(23 * time.Hour), now.Add(25 * time.Hour)} {
-		if newer, err := updater.Newer(t.Context(), moment); err != nil || newer != "v2.0.0" {
-			t.Errorf("got %q, %v", newer, err)
-		}
+func (r *changingReleases) Latest(context.Context, string) (string, error) {
+	if r.latest == "" {
+		return "", update.ReleasesError{Cause: errors.New("offline")}
 	}
-	if releases.asked != 2 {
-		t.Errorf("asked %d times", releases.asked)
+	return r.latest, nil
+}
+
+func TestLookFindsAVersionRightAfterTheLastAnswer(t *testing.T) {
+	releases := &changingReleases{latest: "v1.0.0"}
+	updater := update.Updater{Installation: installed(t), Releases: releases}
+	now := time.Date(2026, 12, 25, 17, 22, 0, 0, time.UTC)
+	for _, step := range []struct {
+		latest   string
+		expected update.Version
+	}{{"v1.0.0", ""}, {"v2.0.0", "v2.0.0"}, {"", "v2.0.0"}, {"v2.1.0", "v2.1.0"}} {
+		releases.latest = step.latest
+		if err := updater.Look(t.Context(), now); (err != nil) != (step.latest == "") {
+			t.Errorf("looking for %q gave %v", step.latest, err)
+		}
+		if newer, err := updater.Newer(); err != nil || newer != step.expected {
+			t.Errorf("after %q it knows %q, %v, want %q", step.latest, newer, err, step.expected)
+		}
+		now = now.Add(time.Minute)
+	}
+}
+
+func TestNewerKnowsNothingBeforeTheFirstLook(t *testing.T) {
+	updater := update.Updater{Installation: installed(t), Releases: &changingReleases{}}
+	if newer, err := updater.Newer(); err != nil || newer != "" {
+		t.Errorf("got %q, %v", newer, err)
+	}
+}
+
+func TestLookedRecently(t *testing.T) {
+	updater := update.Updater{Installation: installed(t), Releases: &changingReleases{latest: "v2.0.0"}}
+	now := time.Date(2026, 12, 24, 0, 0, 0, 0, time.UTC)
+	if updater.LookedRecently(now) {
+		t.Error("it never looked")
+	}
+	if err := updater.Look(t.Context(), now); err != nil {
+		t.Fatal(err)
+	}
+	for after, expected := range map[time.Duration]bool{0: true, 59 * time.Minute: true, time.Hour: false, -time.Minute: false} {
+		if updater.LookedRecently(now.Add(after)) != expected {
+			t.Errorf("%s later: %t", after, !expected)
+		}
 	}
 }
 

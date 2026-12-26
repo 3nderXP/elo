@@ -31,9 +31,11 @@ type Pack struct {
 	HasServerFiles bool
 	// Changelog is empty when the modpack came from a file.
 	Changelog string
+	// path is empty when the provider has no archive, and then there are no overrides.
 	path      string
 	overrides []override
 	source    source
+	host      Host
 }
 
 // Loader is what the user has to install, such as "fabric 0.16.5".
@@ -95,6 +97,7 @@ func open(path string, host Host) (Pack, error) {
 		return Pack{}, err
 	}
 	pack := parsed.pack()
+	pack.host = host
 	pack.path = path
 	pack.source = source{provider: localSource}
 	if err := pack.addOverrides(archive.File); err != nil {
@@ -238,6 +241,9 @@ func appendMissing(texts []string, text string) []string {
 }
 
 func (p Pack) extractOverrides(directory string, isWanted func(path string) bool) error {
+	if len(p.overrides) == 0 {
+		return nil
+	}
 	archive, err := zip.OpenReader(p.path)
 	if err != nil {
 		return InvalidArchiveError{Path: p.path}
@@ -277,7 +283,7 @@ func extract(archive *zip.ReadCloser, override override, directory string) error
 
 // records returns the addons of the modpack. A file is identified by its project when
 // its address tells it, and by its path otherwise. The dependencies stay unknown.
-func (p Pack) records(host Host) []addon.Record {
+func (p Pack) records() []addon.Record {
 	var records []addon.Record
 	seen := map[addon.Key]bool{}
 	for _, packed := range p.Files {
@@ -295,7 +301,7 @@ func (p Pack) records(host Host) []addon.Record {
 			SHA512:        packed.sha512,
 			Origin:        addon.FromModpack,
 		}
-		if origin, found := packed.origin(host); found && !seen[origin.Key] {
+		if origin, found := packed.origin(p.host); found && !seen[origin.Key] {
 			record.Key, record.Slug, record.ReleaseID = origin.Key, origin.Project, origin.Release
 		}
 		seen[record.Key] = true

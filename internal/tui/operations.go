@@ -11,6 +11,7 @@ import (
 
 	"github.com/3nderXP/elo/internal/addon"
 	"github.com/3nderXP/elo/internal/explain"
+	"github.com/3nderXP/elo/internal/gift"
 	"github.com/3nderXP/elo/internal/i18n"
 	"github.com/3nderXP/elo/internal/icon"
 	"github.com/3nderXP/elo/internal/instance"
@@ -39,6 +40,7 @@ type Core struct {
 	Program   Program
 	Files     FilePicker
 	Launchers launcher.Manager
+	Gifts     gift.Manager
 }
 
 // operations are commands of Bubble Tea: they run outside the main loop, so the

@@ -21,6 +21,16 @@ func (Programs) Run(ctx context.Context, program string, arguments ...string) er
 // line that the program wrote.
 type QuietPrograms struct{}
 
+// Leave starts a program that goes on alone, after this one ends.
+func (QuietPrograms) Leave(program string, arguments ...string) error {
+	command := exec.Command(program, arguments...)
+	detach(command)
+	if err := command.Start(); err != nil {
+		return err
+	}
+	return command.Process.Release()
+}
+
 func (QuietPrograms) Run(ctx context.Context, program string, arguments ...string) error {
 	output, err := exec.CommandContext(ctx, program, arguments...).CombinedOutput()
 	if err == nil {

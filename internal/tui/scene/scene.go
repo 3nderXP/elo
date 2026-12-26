@@ -53,6 +53,8 @@ func (p *painting) placeThings() (far, near layer) {
 			lands = append(lands, distantLand{picture, thing.Distance})
 		}
 	}
+	// What is far leaves the ground to what is near.
+	p.rooms, p.trunks = nil, nil
 	placed := make([][]sprite, len(p.scene.Things))
 	for order, thing := range p.scene.Things {
 		placed[order] = p.place(thing, order)

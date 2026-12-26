@@ -44,6 +44,10 @@ O Elo registra a versão e o loader, mas não os instala.`,
 			Summary: "Lista as instâncias",
 			Details: "Lista as instâncias com versão, loader e qual está ativa.",
 		},
+		Unlock: CommandHelp{
+			Summary: "Abre algo exclusivo com um código secreto",
+			Details: `Usa a internet só uma vez. O que o código abre fica neste computador.`,
+		},
 		Update: CommandHelp{
 			Summary: "Atualiza o Elo",
 			Details: `Instala a versão estável mais nova, ou a de --version. Se algo falhar, a versão atual
@@ -61,6 +65,10 @@ a menos que você use --purge.`,
 		Launch: CommandHelp{
 			Summary: "Abre o Elo no terminal escolhido",
 			Details: `Abre o Elo no terminal escolhido na instalação. Quem usa é o atalho.`,
+		},
+		Look: CommandHelp{
+			Summary: "Busca uma versão nova do Elo",
+			Details: `Pergunta ao GitHub qual é a versão mais nova do Elo e não mostra nada. Quem usa são os outros comandos.`,
 		},
 		InstanceIcon: CommandHelp{
 			Summary: "Escolhe a imagem de uma instância",
@@ -144,7 +152,8 @@ instâncias já têm ficam guardados e voltam se você separar de novo.`,
 		},
 		SearchAddons: CommandHelp{
 			Summary: "Buscar projetos públicos",
-			Details: `Busca projetos públicos. Tipos: mod, modpack, resourcepack, shader.
+			Details: `Busca projetos públicos. Tipos: mod, modpack, resourcepack, shader. Os modpacks do
+Feed The Beast ficam em --provider ftb.
 
 A instância filtra pela versão do Minecraft e, quando o tipo é mod, também pelo
 loader. Sem --instance, vale a instância ativa.`,
@@ -238,7 +247,8 @@ atrás.`,
 		},
 		Provider: CommandHelp{
 			Summary: "Mostrar ou trocar o provedor preferido",
-			Details: `Mostra, lista ou troca o provedor usado para buscar e instalar addons.`,
+			Details: `Mostra, lista ou troca o provedor usado para buscar e instalar addons. A opção --provider
+escolhe outro em um comando só.`,
 		},
 		ShowProvider: CommandHelp{
 			Summary: "Mostrar o provedor preferido",
@@ -254,9 +264,9 @@ atrás.`,
 		},
 		ImportInstance: CommandHelp{
 			Summary: "Criar uma instância a partir de um modpack",
-			Details: `Cria uma instância a partir de um modpack do Modrinth, que é um arquivo .mrpack local ou um
-projeto que o Elo baixa, ou de um arquivo .elo que o Elo exportou. Tudo é conferido antes de
-a instância aparecer.
+			Details: `Cria uma instância a partir de um modpack, que é um arquivo .mrpack local ou um projeto que
+o Elo baixa, ou de um arquivo .elo que o Elo exportou. Tudo é conferido antes de a instância
+aparecer. Os projetos vêm do Modrinth, ou do Feed The Beast com --provider ftb.
 
 O Elo registra o loader do modpack, mas não o instala.`,
 		},
@@ -381,6 +391,9 @@ atrás. Sem ele, só a versão registrada muda. Um arquivo modificado nunca é t
 		},
 		Available: func(version string) string {
 			return "Saiu o Elo " + version
+		},
+		HowToUpdate: func(version string) string {
+			return "Saiu o Elo " + version + ". Para instalar, rode: elo update"
 		},
 
 		NoDataFound: func(home string) string {
@@ -568,7 +581,8 @@ atrás. Sem ele, só a versão registrada muda. Um arquivo modificado nunca é t
 		Preferred: func(provider string) string {
 			return "Provedor preferido: " + provider
 		},
-		Providers: "PROVEDORES DISPONÍVEIS",
+		Providers:    "PROVEDORES DISPONÍVEIS",
+		ModpacksOnly: func(provider string) string { return provider + " (só modpacks)" },
 		ConfirmProvider: func(provider string) string {
 			return fmt.Sprintf("Usar '%s' como provedor preferido?", provider)
 		},
@@ -1079,7 +1093,16 @@ Clique duas vezes para abrir um item.`,
 			return fmt.Sprintf("A instância '%s' está em uso.\n\nDesativar, trazer seus arquivos de volta e apagar para sempre? Os mods, as configurações e os mundos dela vão junto.", name)
 		},
 	},
+	Gifts: GiftMessages{
+		Code:     "Código secreto",
+		Purpose:  "Tem um código secreto? Digite aqui",
+		Unlock:   "Desbloquear",
+		Unlocked: "Desbloqueado!",
+		NewTheme: func(name string) string { return "O tema " + name + " é seu." },
+		HowToUse: "Para usar, abra o Elo e escolha em Configurações, Aparência.",
+	},
 	Tips: TipMessages{
+		SecretCode:     "É parecido com K7QX-9M2D-TR4H. Maiúsculas e hífens não fazem diferença.",
 		Play:           "Ativa esta instância e abre seu launcher. Lá, você escolhe a versão e inicia o jogo como sempre.\n\nO Elo não inicia o jogo sozinho. Para trocar de launcher, use Configurações, Minecraft.",
 		Activate:       "O Minecraft passa a usar os mods, mundos e configurações desta instância. Os seus ficam guardados e voltam quando você desativar.\n\nNenhum programa abre: você abre o jogo quando quiser.",
 		Deactivate:     "Seus arquivos voltam para o Minecraft. A instância continua com tudo o que tem.",
@@ -1246,6 +1269,7 @@ Clique duas vezes para abrir um item.`,
 	Browser: BrowserMessages{
 		Search:        "Buscar",
 		Kind:          "Tipo",
+		Provider:      "Provedor",
 		Target:        "Instalar em",
 		PlatformField: "Mod de shaders",
 
@@ -1379,6 +1403,13 @@ Clique duas vezes para abrir um item.`,
 		},
 		CorruptRelease: func(file string) string {
 			return "O download foi recusado porque não é igual ao que foi publicado: " + file
+		},
+		InvalidCode: "Isto não é um código. Um código tem 12 letras e números, como K7QX-9M2D-TR4H.",
+		UnknownCode: "Nada abre com este código. Confira cada letra.",
+		DamagedGift: "O que este código abre chegou com defeito. Tente de novo mais tarde.",
+		NewerGift:   "Este código precisa de uma versão mais nova do Elo. Atualize e tente de novo.",
+		GiftsFailed: func(cause string) string {
+			return "Não foi possível conferir o código. Veja sua internet: " + cause
 		},
 		ReleasesFailed: func(cause string) string {
 			return "Não foi possível acessar as versões do Elo: " + cause
@@ -1517,6 +1548,9 @@ Clique duas vezes para abrir um item.`,
 		UnknownProvider: func(name string) string {
 			return "Provedor indisponível: " + name
 		},
+		NotPreferable: func(provider string) string {
+			return "'" + provider + "' só tem modpacks, então não pode ser o provedor preferido. Use --provider " + provider + " quando quiser ele."
+		},
 		ProviderFailed: func(provider, cause string) string {
 			return fmt.Sprintf("%s não respondeu como esperado. Confira sua conexão e tente de novo. %s", provider, cause)
 		},
@@ -1573,6 +1607,7 @@ Clique duas vezes para abrir um item.`,
 			return "Não é um arquivo .mrpack válido: " + path
 		},
 		InvalidModpackIndex: "O modpack tem um modrinth.index.json inválido ou não suportado.",
+		InvalidListing:      "O provedor descreveu os arquivos deste modpack de um jeito que o Elo não entende ou não pode confiar.",
 		UnsafeModpackPath: func(path string) string {
 			return "O modpack foi recusado porque tem um caminho inseguro: " + path
 		},
@@ -1580,7 +1615,7 @@ Clique duas vezes para abrir um item.`,
 			return "O modpack tem um arquivo em um lugar que o Elo não usa: " + path
 		},
 		UntrustedAddress: func(address string) string {
-			return "O modpack foi recusado porque baixa de um endereço que o Modrinth não permite: " + address
+			return "O modpack foi recusado porque baixa de um endereço que o provedor dele não permite: " + address
 		},
 		NotAModpack: func(name string) string {
 			return "Não é um modpack: " + name

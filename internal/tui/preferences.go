@@ -42,10 +42,9 @@ type preferencesPage struct {
 	cursor      widget.Cursor
 }
 
-func newAppearancePage(text i18n.Messages, current func() settings.Preferences) *preferencesPage {
-	labels := text.Settings
+func newAppearancePage(labels i18n.SettingsMessages, themes theme.Catalog, current func() settings.Preferences) *preferencesPage {
 	return &preferencesPage{current: current, preferences: []preference{
-		themePreference(labels),
+		themePreference(labels, themes),
 		languagePreference(labels),
 		switchPreference(labels, labels.Animations, labels.AnimationsPurpose, func(p *settings.Preferences) *bool { return &p.Animated }),
 		switchPreference(labels, labels.Icons, labels.IconsPurpose, func(p *settings.Preferences) *bool { return &p.Icons }),
@@ -75,14 +74,11 @@ func channelPreference(text i18n.Messages) preference {
 	}
 }
 
-func themePreference(text i18n.SettingsMessages) preference {
-	var names []string
-	for _, offered := range theme.All() {
-		names = append(names, offered.Name)
-	}
+func themePreference(text i18n.SettingsMessages, themes theme.Catalog) preference {
+	names := themes.Names()
 	return preference{
 		label: text.Theme, purpose: text.ThemePurpose, options: names,
-		chosen: func(current settings.Preferences) int { return slices.Index(names, theme.Named(current.Theme).Name) },
+		chosen: func(current settings.Preferences) int { return slices.Index(names, themes.Named(current.Theme).Name) },
 		apply:  func(chosen *settings.Preferences, position int) { chosen.Theme = strings.ToLower(names[position]) },
 
 		isScenic: true,

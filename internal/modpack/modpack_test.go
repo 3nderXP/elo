@@ -123,7 +123,7 @@ func newWorld(t *testing.T, files host) world {
 	addons := addon.NewManager(home, library, addon.Providers{}, platform.Files{}, time.Now)
 	return world{
 		t: t, home: home, library: library, addons: addons,
-		manager: modpack.NewManager(home, library, addons, files, platform.Files{}),
+		manager: modpack.NewManager(home, library, addons, modpack.Hosts{Archives: files}, platform.Files{}),
 	}
 }
 

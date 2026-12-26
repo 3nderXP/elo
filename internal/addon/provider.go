@@ -10,6 +10,7 @@ import (
 
 // Provider is a public catalog of addons. The names it returns must be safe to print.
 type Provider interface {
+	About() About
 	Search(ctx context.Context, query Query) (Page, error)
 	// Project fails with ProjectNotFoundError when there is none.
 	Project(ctx context.Context, idOrSlug string) (Project, error)
@@ -27,6 +28,14 @@ type Provider interface {
 	// ReadPart returns a piece of a file, so that a mod can be checked before its download.
 	ReadPart(ctx context.Context, address string, offset, length int64) ([]byte, error)
 }
+
+// About describes a provider without asking it.
+type About struct {
+	Title string
+	Types []Type
+}
+
+func (a About) has(kind Type) bool { return slices.Contains(a.Types, kind) }
 
 type Query struct {
 	Text   string
@@ -114,6 +123,11 @@ type Providers map[string]Provider
 
 func (p Providers) Names() []string {
 	return slices.Sorted(maps.Keys(p))
+}
+
+// NamesFor returns the providers with a type of addon.
+func (p Providers) NamesFor(kind Type) []string {
+	return slices.DeleteFunc(p.Names(), func(name string) bool { return !p[name].About().has(kind) })
 }
 
 func (p Providers) find(name string) (Provider, error) {

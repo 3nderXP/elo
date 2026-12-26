@@ -60,7 +60,7 @@ git diff --check
 ```
 
 ### Landing page publishing
-- `site/` folder is the Netlify publish directory (production: `https://elo-cli.netlify.app/`)
+- `site/` folder is the Netlify publish directory (production: `https://elomc.netlify.app/`)
 - Relative assets only (`assets/...`, no leading `/`)
 - `.nojekyll` already present
 - `scripts/inject-ascii.py` injects ASCII wordmark from `assets/branding/elo.asc` into `data-ascii-logo` slots

@@ -54,10 +54,7 @@ func (a *App) draw() string {
 		a.reactive = nil
 		return a.askForSpace()
 	}
-	screen := a.desktop.Draw(a.look.palette(), a.overlay == nil)
-	if home := placed(a.drawHome()); !isHidden(home, screen) {
-		screen = append([]widget.Placed{home}, screen...)
-	}
+	screen := a.drawWindows()
 	if a.toast != nil {
 		block, _ := a.drawToast()
 		screen = append(screen, placed(block, a.toastMotion.Current()))
@@ -74,11 +71,28 @@ func (a *App) draw() string {
 		screen = append(screen, placed(a.drawProgress()))
 	}
 	a.reactive = screen[blocked:]
-	if blocked == 0 {
+	if a.overlay == nil && !a.working {
 		a.reactive = append(screen, taskbar)
 	}
 	a.mouse.lit = a.litAt(a.mouse.point)
 	return widget.Compose(size, a.look.landscape, a.mouse.lit, append(screen, taskbar)...)
+}
+
+func (a *App) drawWindows() []widget.Placed {
+	if a.isScenic() {
+		return nil
+	}
+	windows := a.desktop.Draw(a.look.palette(), a.overlay == nil)
+	home := placed(a.drawHome())
+	if isHidden(home, windows) {
+		return windows
+	}
+	return append([]widget.Placed{home}, windows...)
+}
+
+func (a *App) isScenic() bool {
+	open, isAble := a.overlay.(scenic)
+	return isAble && open.isScenic()
 }
 
 // isHidden tells whether one of the windows covers everything of a block.

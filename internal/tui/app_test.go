@@ -27,6 +27,7 @@ import (
 	"github.com/3nderXP/elo/internal/replica"
 	"github.com/3nderXP/elo/internal/settings"
 	"github.com/3nderXP/elo/internal/storage"
+	"github.com/3nderXP/elo/internal/tui/theme"
 )
 
 // user drives the real interface over the real core, in temporary directories.
@@ -519,10 +520,14 @@ func TestCloudsRestWhenNobodySeesThem(t *testing.T) {
 }
 
 func BenchmarkBreeze(b *testing.B) {
-	app := New(Options{Messages: i18n.MessagesIn(i18n.English)})
-	app.resize(image.Pt(160, 45))
-	for b.Loop() {
-		app.look.blow()
+	for _, chosen := range theme.All() {
+		b.Run(chosen.Name, func(b *testing.B) {
+			app := New(Options{Messages: i18n.MessagesIn(i18n.English), Preferences: settings.Preferences{Theme: chosen.Name}})
+			app.resize(image.Pt(160, 45))
+			for b.Loop() {
+				app.look.blow()
+			}
+		})
 	}
 }
 

@@ -40,7 +40,8 @@ func (a *App) waitForBreeze() tea.Cmd {
 // blow draws again only if the sky is visible.
 func (a *App) blow() {
 	a.isWindy = false
-	if a.isAway || a.isTooSmall() || a.desktop.IsCovered() {
+	isSkyHidden := a.desktop.IsCovered() && !a.isScenic()
+	if a.isAway || a.isTooSmall() || isSkyHidden {
 		return
 	}
 	a.look.blow()

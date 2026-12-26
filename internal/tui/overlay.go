@@ -25,6 +25,9 @@ type overlay interface {
 // wide is an overlay that needs more than the usual width.
 type wide interface{ width() int }
 
+// scenic is an overlay that may need the landscape without windows in front of it.
+type scenic interface{ isScenic() bool }
+
 // asking is an overlay with answers of the user, which a problem must not throw away.
 type asking interface{ hold(problem string) }
 

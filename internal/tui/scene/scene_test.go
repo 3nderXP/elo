@@ -2,6 +2,7 @@ package scene
 
 import (
 	"image"
+	"slices"
 	"strings"
 	"testing"
 
@@ -27,6 +28,30 @@ func TestDrawNeverFlickers(t *testing.T) {
 	size := image.Pt(40, 12)
 	if Draw(theme.End.Scene, size, 0).Render() != Draw(theme.End.Scene, size, 0).Render() {
 		t.Error("the same landscape was drawn in two ways")
+	}
+}
+
+func TestEveryThingIsSeen(t *testing.T) {
+	size := image.Pt(120, 40)
+	for _, chosen := range theme.All() {
+		complete := Draw(chosen.Scene, size, 0).Render()
+		for position := range chosen.Scene.Things {
+			without := chosen.Scene
+			without.Things = slices.Delete(slices.Clone(without.Things), position, position+1)
+			if Draw(without, size, 0).Render() == complete {
+				t.Errorf("%s: thing %d is not in the landscape", chosen.Name, position)
+			}
+		}
+	}
+}
+
+func TestDrawFitsThingsInAnySize(t *testing.T) {
+	for _, chosen := range theme.All() {
+		for _, size := range []image.Point{{X: 3, Y: 2}, {X: 48, Y: 16}, {X: 300, Y: 90}} {
+			for _, wind := range []int{0, 7, 5000} {
+				Draw(chosen.Scene, size, wind)
+			}
+		}
 	}
 }
 

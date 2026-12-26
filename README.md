@@ -136,6 +136,8 @@ end. Nothing is saved before the last step.
 
 Everything also works with the mouse: windows move, resize, minimize, and maximize.
 **Settings** has the theme, the language, the Minecraft directory, updates, and the guide.
+There are eleven themes, from the Overworld to the Deep Dark and the Twilight Forest, and `t`
+tries the next one.
 
 ## Quick start: direct commands
 

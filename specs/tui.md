@@ -177,8 +177,15 @@ The goal is to feel like a native program, and to guide the future GUI.
 
 - `Overworld` is the default and uses the colors of `site/assets/css/style.css`, and `End`
   the ones of `end.css`. A test fails when they differ.
-- A new theme is one definition in `themes.go`, added to `All`. Text must have a
-  contrast of at least 4.5 to 1, which a test verifies.
+- A new theme is one definition, added to `All`: places of the game in `biomes.go`, and the ones
+  that come from mods in `mods.go`. Text must have a contrast of at least 4.5 to 1, also with 256
+  colors, which a test verifies.
+- A new theme has its own landscape, not only other colors: `Scene` may have a ceiling, clouds,
+  pixels that float, and `Things`, such as trees, that stand, hang, or go with the wind.
+- The art of the things is text in `art.go`, one letter for each pixel. It is made for Elo:
+  a mod gives only the idea and the colors, never a file, a texture, or a logo.
+- The menu of themes shows each one while the user goes through them. The windows hide, so
+  the whole landscape is visible, and `esc` goes back to the theme of before.
 - Widgets use colors by purpose, such as `Accent` or `Alert`, never a fixed color.
 - Terminals with 16 colors use a palette of their own, and the landscape is hidden
   below 256 colors.

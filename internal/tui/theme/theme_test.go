@@ -8,6 +8,8 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+
+	"github.com/charmbracelet/colorprofile"
 )
 
 func TestThemesMatchTheWebsite(t *testing.T) {
@@ -63,9 +65,37 @@ func TestTextIsReadableInEveryTheme(t *testing.T) {
 			"ink on close":       {palette.Ink, palette.Controls.Close},
 		}
 		for name, pair := range pairs {
-			if got := contrast(pair[0], pair[1]); got < minimum {
-				t.Errorf("%s: %s has contrast %.1f, want at least %.1f", theme.Name, name, got, minimum)
+			for _, profile := range []colorprofile.Profile{colorprofile.TrueColor, colorprofile.ANSI256} {
+				if got := contrast(profile.Convert(pair[0]), profile.Convert(pair[1])); got < minimum {
+					t.Errorf("%s: %s has contrast %.1f in %s, want at least %.1f", theme.Name, name, got, profile, minimum)
+				}
 			}
+		}
+	}
+}
+
+func TestEveryPixelOfTheArtHasAColor(t *testing.T) {
+	for _, theme := range All() {
+		for position, thing := range theme.Scene.Things {
+			t.Run(fmt.Sprintf("%s %d", theme.Name, position), func(t *testing.T) { requireComplete(t, thing) })
+		}
+	}
+}
+
+func requireComplete(t *testing.T, thing Thing) {
+	t.Helper()
+	rows := strings.Split(strings.TrimSpace(thing.Art), "\n")
+	if len(rows[0]) > thing.Spacing {
+		t.Errorf("is %d wide and repeats every %d", len(rows[0]), thing.Spacing)
+	}
+	for _, row := range rows {
+		if len(row) != len(rows[0]) {
+			t.Errorf("the row %q is not as wide as the first", row)
+		}
+	}
+	for _, letter := range strings.NewReplacer(".", "", "\n", "").Replace(thing.Art) {
+		if thing.Colors[letter] == nil {
+			t.Errorf("%q has no color", letter)
 		}
 	}
 }

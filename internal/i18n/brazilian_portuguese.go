@@ -100,6 +100,12 @@ encontrar, depois de confirmar.
 
 Se o Elo for interrompido, execute o mesmo comando de novo para continuar.`,
 		},
+		PlayInstance: CommandHelp{
+			Summary: "Ativa uma instância e abre seu launcher",
+			Details: `Ativa uma instância, ou troca para ela, e abre o launcher onde você inicia o jogo.
+O Elo pergunta qual launcher usar quando encontra mais de um, e lembra da
+resposta.`,
+		},
 		ResetInstances: CommandHelp{
 			Summary: "Desativa a instância e devolve as pastas originais",
 			Details: `Remove os links criados pelo Elo e devolve as pastas originais guardadas.
@@ -312,6 +318,7 @@ atrás. Sem ele, só a versão registrada muda. Um arquivo modificado nunca é t
 		Terminal:           "`comando` do terminal que o atalho abre",
 		ConfigureShortcut:  "Escolher de novo o terminal do atalho",
 		NoShortcut:         "Não criar atalho",
+		Launcher:           "`launcher` para abrir e lembrar: um comando, um arquivo ou o nome dele no menu",
 	},
 	Prefixes: PrefixMessages{
 		Info:    "info:",
@@ -960,7 +967,7 @@ atrás. Sem ele, só a versão registrada muda. Um arquivo modificado nunca é t
 		Quit:      "Sair",
 
 		HomeHints:      "↑↓ escolhe · enter abre · q sai",
-		InstancesHints: "enter abre · a ativa · n nova",
+		InstancesHints: "enter abre · p joga · n nova",
 		WindowHints:    "enter confirma · esc volta",
 		AreaHints:      "tab muda de área · enter confirma · esc volta",
 		DialogHints:    "tab avança · enter confirma · esc cancela",
@@ -989,7 +996,7 @@ atrás. Sem ele, só a versão registrada muda. Um arquivo modificado nunca é t
 
 1. Crie uma, ou copie o Minecraft que você já tem.
 2. Adicione mods, resource packs e shaders a ela.
-3. Ative, e abra o Minecraft no launcher de sempre.
+3. Escolha Jogar. O Elo ativa ela e abre seu launcher, onde você inicia o jogo.
 4. Desative para ter seus arquivos de volta.
 
 Teclado
@@ -1014,7 +1021,8 @@ Clique duas vezes para abrir um item.`,
 		Done:    "Pronto!",
 		Problem: "Não deu certo",
 
-		Activate:       "Ativar no Minecraft",
+		Play:           "Jogar",
+		Activate:       "Só ativar",
 		Create:         "Nova instância",
 		Open:           "Abrir",
 		Import:         "Importar arquivo",
@@ -1060,7 +1068,8 @@ Clique duas vezes para abrir um item.`,
 		},
 	},
 	Tips: TipMessages{
-		Activate:       "O Minecraft passa a usar os mods, mundos e configurações desta instância. Os seus ficam guardados e voltam quando você desativar.\n\nDepois é só abrir o jogo no launcher de sempre.",
+		Play:           "Ativa esta instância e abre seu launcher. Lá, você escolhe a versão e inicia o jogo como sempre.\n\nO Elo não inicia o jogo sozinho. Para trocar de launcher, use Configurações, Minecraft.",
+		Activate:       "O Minecraft passa a usar os mods, mundos e configurações desta instância. Os seus ficam guardados e voltam quando você desativar.\n\nNenhum programa abre: você abre o jogo quando quiser.",
 		Deactivate:     "Seus arquivos voltam para o Minecraft. A instância continua com tudo o que tem.",
 		Import:         "Usa um arquivo do seu computador: um modpack .mrpack ou uma instância que o Elo exportou como .elo.",
 		AddModpackFile: "Junta o que há em um arquivo .mrpack a esta instância. Os dois precisam ter a mesma versão e o mesmo loader.",
@@ -1240,6 +1249,26 @@ Clique duas vezes para abrir um item.`,
 			return fmt.Sprintf("O %s %s já está em %s, na versão %s. Nada foi baixado.", strings.ToLower(kind), name, instance, version)
 		},
 	},
+	Launchers: LauncherMessages{
+		Which:     "Qual launcher você usa?",
+		Another:   "Outro programa…",
+		NoneFound: "O Elo não encontrou um launcher de Minecraft neste computador. Qual programa você usa para abrir o jogo?",
+		Field:     "Programa do launcher",
+		FieldTip:  "O arquivo que abre seu launcher, como um .jar, ou o comando dele, como minecraft-launcher. Você pode arrastar o arquivo para o terminal.",
+		Change:    "Trocar launcher",
+		Current:   func(name string) string { return "Launcher: " + name },
+		NotChosen: "você escolhe na primeira vez que jogar",
+		Chosen:    func(name string) string { return "Agora Jogar abre: " + name + "." },
+
+		OpensAfter: func(name string) string { return "Depois abre: " + name + ". É lá que você inicia o jogo." },
+		Opened:     func(name string) string { return "Launcher aberto: " + name },
+		WhatToChoose: func(version string) string {
+			return "Lá, escolha " + version + " e inicie o jogo.\n\nSe não estiver na lista, instale pelo launcher: o Elo cuida dos mods, não do jogo em si."
+		},
+		WithLoader:  func(version, loader string) string { return version + " com " + loader },
+		AnyVersion:  "a versão desta instância",
+		StillActive: "A instância está ativa, então você pode abrir o launcher por conta própria. Para usar outro, vá em Configurações, Minecraft.",
+	},
 	Errors: ErrorMessages{
 		NotInstalled:      "Este Elo não veio do instalador, então não consegue se atualizar nem se desinstalar.",
 		SystemUnsupported: "O instalador ainda não funciona neste sistema.",
@@ -1249,6 +1278,14 @@ Clique duas vezes para abrir um item.`,
 		TerminalNotFound: func(command string) string {
 			return "Terminal não encontrado: " + command + ". Para escolher outro, rode o instalador de novo com --configure-shortcut."
 		},
+		LauncherNotFound: func(text string) string {
+			return "Launcher não encontrado: " + text + ". Use o arquivo que abre ele, ou o comando."
+		},
+		LauncherNotOpened: func(name, cause string) string {
+			return "O launcher não abriu (" + name + "): " + cause
+		},
+		LauncherNeeded: "O Elo não sabe qual launcher abrir. Diga com --launcher, como em --launcher minecraft-launcher.",
+		JavaMissing:    "Este launcher é um arquivo .jar e precisa do Java, que não foi encontrado. Instale o Java ou escolha outro launcher.",
 		InvalidVersion: func(text string) string {
 			return "Versão inválida: " + text + ". Use uma versão como v0.7.0."
 		},

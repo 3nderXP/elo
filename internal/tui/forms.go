@@ -8,6 +8,7 @@ import (
 	"github.com/3nderXP/elo/internal/addon"
 	"github.com/3nderXP/elo/internal/i18n"
 	"github.com/3nderXP/elo/internal/instance"
+	"github.com/3nderXP/elo/internal/launcher"
 	"github.com/3nderXP/elo/internal/modpack"
 	"github.com/3nderXP/elo/internal/parcel"
 	"github.com/3nderXP/elo/internal/replica"
@@ -147,6 +148,15 @@ func newFolderForm(text i18n.Messages, run operations, current string) *form {
 	return newForm(text.Settings.ChangeDirectory, text.Interface.Save, text.Interface.Cancel, func(values []string) tea.Cmd {
 		return run.changeMinecraft(run.typedPath(values[0]))
 	}, folder).searchable(run.searchFolder(folder, text.Settings.DirectoryField))
+}
+
+// newLauncherForm accepts any file, because launchers come in many forms.
+func newLauncherForm(text i18n.Messages, run operations, after func(launcher.Launcher) tea.Msg) *form {
+	labels := text.Launchers
+	program := newTextField(description{labels.Field, labels.FieldTip}, "")
+	return newForm(labels.Which, text.Workshop.Continue, text.Interface.Cancel, func(values []string) tea.Cmd {
+		return run.chooseLauncher(run.typedPath(values[0]), after)
+	}, program).searchable(run.searchFile(program, labels.Field))
 }
 
 func newForm(title string, accept, cancel string, submit func(values []string) tea.Cmd, fields ...field) *form {

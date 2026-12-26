@@ -12,6 +12,7 @@ import (
 	"github.com/3nderXP/elo/internal/explain"
 	"github.com/3nderXP/elo/internal/i18n"
 	"github.com/3nderXP/elo/internal/instance"
+	"github.com/3nderXP/elo/internal/launcher"
 	"github.com/3nderXP/elo/internal/link"
 	"github.com/3nderXP/elo/internal/modpack"
 	"github.com/3nderXP/elo/internal/storage"
@@ -41,6 +42,7 @@ type App struct {
 	ModpackHost modpack.Host
 	// Publisher finds addons that modpacks can link to.
 	Publisher modpack.Publisher
+	Launchers launcher.Manager
 	Console   Console
 	Program   Program
 	// OpenInterface runs the interactive interface until the user leaves.

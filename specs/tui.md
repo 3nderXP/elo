@@ -90,6 +90,11 @@ The goal is to feel like a native program, and to guide the future GUI.
 - The taskbar has the window and the keys that work at that moment.
 - A window shows a list and what the selected item has. Its buttons are only the
   actions that make sense for that item, such as Activate or Deactivate.
+- **Play** is the first action of an instance. It activates it, asks what an activation asks,
+  and opens the launcher. The notice that follows says which version and loader to choose
+  there, and waits for the user to come back. An instance that is already active only opens the
+  launcher. The first time, with more than one launcher, Elo asks which one, and with none it
+  asks for the program. **Settings, Minecraft** changes the answer.
 - Only what is not clear by its name has a tip: the `i` key, the `i` in the title bar, or
   the `i` in a row. The `i` and its hint in the taskbar appear only while the focus is on
   something with a tip. Explain a consequence or a term that the name does not tell, such
@@ -126,7 +131,7 @@ The goal is to feel like a native program, and to guide the future GUI.
 | `esc` | go back or cancel |
 | `-` `+` `x` | minimize, maximize, close |
 | `shift` + arrows, `ctrl` + arrows | move and resize the window |
-| `n` `o` `a` `delete` | new, open, activate or deactivate, and remove, in the lists |
+| `p` `n` `o` `a` `delete` | play, new, open, activate or deactivate, and remove, in the lists |
 | `space` | mark a row, in the lists where several can be chosen |
 | `t` `?` `q` | theme, help, quit |
 

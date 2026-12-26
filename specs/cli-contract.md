@@ -9,6 +9,7 @@ elo instances import <name> <file.mrpack|file.elo|id-or-slug> [--provider <provi
 elo instances update <name> [file.mrpack] [--pack-version <version>] [--channel <channel>] [--replace-changed] [--changelog] [--dry-run] [--yes]
 elo instances export <name> <file.elo|file.mrpack> [--share] [--pack-version <version>] [--loader-version <version>] [--include-worlds] [--include-personal] [--dry-run] [--yes]
 elo instances version <name> <version> [--migrate] [--remove-incompatible] [--force] [--dry-run] [--yes]
+elo instances play <name> [--launcher <launcher>] [--mode backup|replace] [--yes]
 elo instances activate <name> [--mode backup|replace] [--yes]
 elo instances reset [--yes]
 elo instances list
@@ -151,6 +152,13 @@ How changes are planned, checked, and undone is in [addons.md](addons.md). In th
   was and how much disk it takes.
 - `channel` saves the preferred channel, and `--channel` replaces it once.
 - `instances activate` warns when the instance has problems, and activates it anyway.
+
+`instances play` activates as `instances activate` does, and then opens the launcher and says
+which version to choose there. It never starts the game. `--launcher` takes the path of a
+program, the name of a command, or a name in the menu of the system, and is remembered.
+Without it, Elo opens the remembered one, or the only one that it finds. With more than one
+it asks, and fails when nobody can answer. The launcher is known before anything changes. When
+it does not open, the instance stays active and the exit code is `1`.
 
 `elo addons provider` shows the preferred provider, `list` lists available
 provider modules, and `set` persists a validated preference after confirmation.

@@ -14,8 +14,7 @@ func (u *user) requirePage(want string) {
 
 func TestEscReturnsThroughThePages(t *testing.T) {
 	u := newUserWith(t, "pack")
-	u.openInstance()
-	u.press("down", "enter")
+	u.openSearch()
 	u.requireSees("Instances › pack › Addons")
 	for _, want := range []string{instancePage, instancesPage, ""} {
 		u.press("esc")

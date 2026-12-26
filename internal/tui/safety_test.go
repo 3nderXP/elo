@@ -45,8 +45,8 @@ func (u *user) placeOf(text string) image.Point {
 func TestTargetRemovedOutsideKeepsAValidButton(t *testing.T) {
 	u := newUserWith(t, "pack")
 	u.shop.publishPack(t, "a.jar")
-	u.openInstance()
-	u.press("down", "enter", "shift+tab", "left", "down", "right")
+	u.openSearch()
+	u.press("shift+tab", "left", "down", "right")
 	u.requireSees("↓ Add to instance")
 	if err := u.core.Library.Remove("pack"); err != nil {
 		t.Fatal(err)
@@ -115,8 +115,8 @@ func TestLeavingWithAQuestionDeletesTheModpack(t *testing.T) {
 // Nobody reads the messages of the operation after the interface closes.
 func TestLeavingWaitsForWhatJustStarted(t *testing.T) {
 	u := newUserWith(t, "pack")
-	u.openInstance()
-	u.press("down", "enter", "enter", "down", "enter")
+	u.openSearch()
+	u.press("enter", "down", "enter")
 	u.requireSees("Install in pack?")
 	u.shop.isSlow = true
 	u.app.run.work.begin(u.app.overlay.(*question).accept)()

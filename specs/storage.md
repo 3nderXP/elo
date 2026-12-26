@@ -17,7 +17,8 @@ line and are parsed as data. Values cannot contain newlines.
 
 `config.conf` stores `MINECRAFT_PATH`, `ACTIVE_INSTANCE`, `MANAGED_FOLDERS`,
 `PREFERRED_PROVIDER`, and `PREFERRED_CHANNEL`, and the preferences `LANGUAGE` (a code, empty for the
-language of the system), `THEME`, `ANIMATIONS`, and `ICONS` (`on` or `off`). A missing
+language of the system), `THEME`, `ANIMATIONS`, and `ICONS` (`on` or `off`). `LAUNCHER` is the
+path of the launcher that the user chose, and is empty until then. A missing
 or unknown preference has its default. `MINECRAFT_PATH` changes only while no instance
 is active and nothing is linked or backed up. `OWN_PATHS` and `COMMON_PATHS`, separated by
 commas, are what the user chose to separate and to share. `state.conf` stores `LINKED_<folder>` and

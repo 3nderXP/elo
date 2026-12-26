@@ -13,6 +13,7 @@ const (
 	fileSymbol       = "↓"
 	searchSymbol     = "⌕"
 	openSymbol       = "→"
+	playSymbol       = "▷"
 	activateSymbol   = "●"
 	deactivateSymbol = "○"
 	repeatSymbol     = "↻"

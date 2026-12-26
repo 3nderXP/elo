@@ -5,6 +5,7 @@ package platform
 import (
 	"errors"
 	"os"
+	"os/exec"
 	"syscall"
 )
 
@@ -37,6 +38,8 @@ func SystemLanguage() string { return "" }
 
 // CanInstall tells whether Elo knows how to install itself here.
 const CanInstall = true
+
+func detach(command *exec.Cmd) { command.SysProcAttr = &syscall.SysProcAttr{Setsid: true} }
 
 // Become puts another program in the place of this one.
 func Become(program string, arguments ...string) error {

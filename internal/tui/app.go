@@ -440,6 +440,10 @@ func (a *App) receive(message tea.Msg) tea.Cmd {
 	case offered:
 		a.stopWorking()
 		a.open(message.window)
+	case launcherOpened:
+		a.stopWorking()
+		a.open(newNotice(message.heading, message.advice, text.Accept))
+		return a.load()
 	case minecraftFound:
 		a.stopWorking()
 		a.open(newCaptureForm(a.options.Messages, a.run, message.found))

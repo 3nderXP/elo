@@ -16,6 +16,7 @@ func describe(err error, messages i18n.Messages) string {
 		explain.When(func(e missingFlagError) string { return text.MissingFlag(e.flag) }),
 		explain.When(func(e confirmationNeededError) string { return messages.Confirmation.NeedsYes(e.question) }),
 		explain.When(func(terminalNeededError) string { return text.TerminalNeeded }),
+		explain.When(func(launcherNeededError) string { return text.LauncherNeeded }),
 		explain.When(func(stillRequiredError) string { return text.StillRequired }),
 		explain.When(func(addonOrFileError) string { return text.AddonOrFile }),
 		explain.When(func(providerNotAllowedError) string { return text.ProviderNotAllowed }),

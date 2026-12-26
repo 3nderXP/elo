@@ -22,8 +22,7 @@ func (u *user) focus() [2]any {
 
 func TestShiftTabUndoesTab(t *testing.T) {
 	u := newUserWith(t, "pack")
-	u.openInstance()
-	u.press("down", "enter")
+	u.openSearch()
 	var visited [][2]any
 	for range 11 {
 		visited = append(visited, u.focus())
@@ -67,6 +66,8 @@ func TestMenuTellsWhatIsInside(t *testing.T) {
 func TestTipsExplainTheFocus(t *testing.T) {
 	u := newUserWith(t, "pack")
 	u.press("enter", "tab", "i")
+	u.requireSees("opens your launcher")
+	u.press("esc", "down", "i")
 	u.requireSees("Minecraft starts to use the mods")
 	u.press("esc", "o", "tab", "i")
 	u.requireSees("Installed: Elo knows the version")
@@ -75,7 +76,7 @@ func TestTipsExplainTheFocus(t *testing.T) {
 func TestObviousThingsHaveNoTip(t *testing.T) {
 	appearance := func(u *user) { u.press("down", "down", "enter"); u.requireSees("Appearance", "Theme") }
 	search := func(u *user) { u.press("down", "enter", "tab"); u.requireSees("Install in") }
-	addAddons := func(u *user) { u.openInstance(); u.press("down") }
+	addAddons := func(u *user) { u.openInstance(); u.moveTo("Add addons") }
 	for name, reach := range map[string]func(*user){
 		"menu": func(*user) {}, "appearance": appearance, "search": search, "add addons": addAddons,
 	} {
@@ -99,7 +100,7 @@ func TestTipsWorkWithTheMouse(t *testing.T) {
 	place := u.placeOf("Duplicate")
 	for x := place.X; x < 60; x++ {
 		target, hit := u.app.desktop.Find(u.app.look.palette(), "row:tip", image.Pt(x, place.Y))
-		if hit && target.Index == 5 {
+		if hit && target.Index == 6 {
 			u.send(tea.MouseClickMsg{X: x, Y: place.Y, Button: tea.MouseLeft})
 			break
 		}

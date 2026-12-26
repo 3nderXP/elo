@@ -16,6 +16,7 @@ import (
 	"github.com/3nderXP/elo/internal/i18n"
 	"github.com/3nderXP/elo/internal/icon"
 	"github.com/3nderXP/elo/internal/instance"
+	"github.com/3nderXP/elo/internal/launcher"
 	"github.com/3nderXP/elo/internal/link"
 	"github.com/3nderXP/elo/internal/modpack"
 	"github.com/3nderXP/elo/internal/modrinth"
@@ -45,6 +46,7 @@ func main() {
 	addons := addon.NewManager(home, library, providers, platform.Files{}, time.Now)
 	links := link.NewManager(home, library, platform.Files{})
 	replicas := replica.NewManager(home, library, links, platform.Files{})
+	launchers := launcher.NewManager(home, platform.NewLaunchers(), platform.Files{})
 	core := tui.Core{
 		Home:      home,
 		Library:   library,
@@ -58,6 +60,7 @@ func main() {
 		Portraits: icon.NewPortraits(home, library, platform.Files{}),
 		Program:   newInstalledProgram(newProgram()),
 		Files:     platform.NewFilePicker(),
+		Launchers: launchers,
 	}
 	interactive := newInterface(core, messages, preferences)
 	app := cli.App{
@@ -69,6 +72,7 @@ func main() {
 		Providers:   providers,
 		ModpackHost: client,
 		Publisher:   client,
+		Launchers:   launchers,
 		Console: cli.Console{
 			Input:        cli.FileInput{File: os.Stdin},
 			Stdout:       os.Stdout,

@@ -165,6 +165,14 @@ func (o operations) inspect(listed listedInstance) openedInstance {
 	return opened
 }
 
+func (o operations) relate(opened openedInstance) tea.Cmd {
+	return func() tea.Msg {
+		// Without them, the page only has no tree.
+		needs, _ := o.core.Addons.Needs(opened.Name)
+		return related{instance: opened.Name, addons: opened.addons, needs: needs}
+	}
+}
+
 func attempt(work func() error, notice string) tea.Cmd {
 	return func() tea.Msg {
 		if err := work(); err != nil {

@@ -416,8 +416,10 @@ func (a *App) receive(message tea.Msg) tea.Cmd {
 			if a.guide != noGuide && a.overlay == nil {
 				a.openGuide(nil)
 			}
-			return tea.Batch(a.icons.requestInstalled(message), a.offerToFinish(message.interrupted))
+			return tea.Batch(a.icons.requestInstalled(message), a.relate(), a.offerToFinish(message.interrupted))
 		}
+	case related:
+		a.opening.receive(message)
 	case iconArrived:
 		return a.icons.receive(message)
 	case portraitRead:
@@ -502,6 +504,16 @@ func (a *App) show(data loaded) {
 		a.opened = ""
 		a.forget(instancePage)
 	}
+}
+
+// relate finds what the addons of the open instance need, when something changed.
+func (a *App) relate() tea.Cmd {
+	opened := a.data.opened
+	if opened.Name == "" || a.opening.related.isAbout(opened) {
+		return nil
+	}
+	a.opening.related = related{instance: opened.Name, addons: opened.addons, needs: a.opening.related.needs}
+	return a.run.relate(opened)
 }
 
 // offerToFinish asks once about a change that stopped in the middle. The action of the

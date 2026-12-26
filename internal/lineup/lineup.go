@@ -3,6 +3,7 @@
 package lineup
 
 import (
+	"cmp"
 	"slices"
 	"strings"
 
@@ -104,6 +105,8 @@ func (l Lineup) Knows(id string) bool {
 type offer struct {
 	member  *reading
 	version string
+	// isCarried means that the mod is inside the file of another one.
+	isCarried bool
 }
 
 func (o offer) isServing(accepts manifest.Range) manifest.Answer {
@@ -118,9 +121,9 @@ func (l Lineup) offers() map[string][]offer {
 	offers := map[string][]offer{}
 	for i := range l.members {
 		member := &l.members[i]
-		for _, mod := range slices.Concat(member.manifest.Mods, member.manifest.Carried) {
+		for i, mod := range slices.Concat(member.manifest.Mods, member.manifest.Carried) {
 			for _, id := range append([]string{mod.ID}, mod.Aliases...) {
-				offers[id] = append(offers[id], offer{member: member, version: mod.Version})
+				offers[id] = append(offers[id], offer{member: member, version: mod.Version, isCarried: i >= len(member.manifest.Mods)})
 			}
 		}
 	}
@@ -129,14 +132,54 @@ func (l Lineup) offers() map[string][]offer {
 
 // Needs returns, for each member, the others that bring what it requires.
 func (l Lineup) Needs() map[string][]string {
-	offers := l.offers()
-	needs := map[string][]string{}
+	everyone := func(_ string, offered []offer) []offer { return offered }
+	return l.needsFrom(everyone)
+}
+
+// MainNeeds returns only the others that a person would install for a member. Many mods carry
+// parts of a library, so Needs also has mods that have nothing to do with it.
+func (l Lineup) MainNeeds() map[string][]string {
+	asked := l.askedByName()
+	return l.needsFrom(func(member string, offered []offer) []offer { return mainOffers(member, offered, asked) })
+}
+
+// askedByName counts how many members require something that another one is, and not only
+// carries.
+func (l Lineup) askedByName() map[string]int {
+	asked := map[string]int{}
+	for _, users := range l.needsFrom(func(_ string, offered []offer) []offer {
+		return slices.DeleteFunc(slices.Clone(offered), offer.carries)
+	}) {
+		for _, used := range users {
+			asked[used]++
+		}
+	}
+	return asked
+}
+
+func (o offer) carries() bool { return o.isCarried }
+
+func mainOffers(member string, offered []offer, asked map[string]int) []offer {
+	bringsItself := func(one offer) bool { return one.member.ID == member }
+	if slices.ContainsFunc(offered, bringsItself) {
+		return nil
+	}
+	main := slices.DeleteFunc(slices.Clone(offered), offer.carries)
+	if len(main) > 0 || len(offered) == 0 {
+		return main
+	}
+	// The library is the one that others ask for. The rest only have some of its parts.
+	return []offer{slices.MaxFunc(offered, func(first, second offer) int { return cmp.Compare(asked[first.member.ID], asked[second.member.ID]) })}
+}
+
+func (l Lineup) needsFrom(choose func(member string, offered []offer) []offer) map[string][]string {
+	offers, needs := l.offers(), map[string][]string{}
 	for _, member := range l.members {
 		for _, relation := range member.relations() {
 			if relation.Kind != manifest.Required {
 				continue
 			}
-			for _, offered := range offers[relation.ID] {
+			for _, offered := range choose(member.ID, offers[relation.ID]) {
 				if offered.member.ID != member.ID {
 					needs[member.ID] = append(needs[member.ID], offered.member.ID)
 				}

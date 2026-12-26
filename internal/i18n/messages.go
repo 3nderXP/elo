@@ -590,6 +590,7 @@ type TipMessages struct {
 	Channels       string
 	ImageFile      string
 	AddonStates    string
+	Relations      string
 	NewInstance    string
 	AddHere        string
 	StatusTable    string
@@ -701,6 +702,12 @@ type WorkshopMessages struct {
 	ChosenByYou string
 	NotNeeded   string
 	NeededBy    func(names string) string
+	// CameWithAnother is for an addon whose tree already shows who uses it.
+	CameWithAnother string
+	// Relations names the tree, and Needs and UsedBy are its branches.
+	Relations string
+	Needs     string
+	UsedBy    func(count int) string
 
 	ConfirmAdoption string
 	ModifiedWarning string

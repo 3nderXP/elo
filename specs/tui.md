@@ -81,6 +81,17 @@ The goal is to feel like a native program, and to guide the future GUI.
 - The window covers almost the whole screen, and all of it below 100 columns. Pages are
   divided into areas with titles. The area with the focus has another color and `▸`. A
   page below 70 columns shows one area at a time.
+- **The details of an addon** have a tree with icons that starts at the addon: what it needs,
+  with what those need below them, and who uses it. Each needed addon appears once, as near the
+  top as possible, because most mods need the same libraries. `enter` or a click goes to that
+  addon in the list. The tree takes the focus as an area of its own, only while it is visible.
+  Where a picture does not fit it has only names, and where not even three names fit, the
+  users are a line of text.
+- The relations come from the provider and from the files of the mods, so they also work without
+  internet and for files added by hand. Many mods carry parts of a library in their own file:
+  `lineup.MainNeeds` shows the library that the others ask for by name, and not every carrier.
+  Reading the files takes longer than the list, so the tree arrives later, and only again when
+  a file changed.
 - A double click on a row opens it.
 - **Every long list can be sorted**: instances, addons of an instance, and results. The order is
   a button on the right of the title of the area, always visible, and the `s` key. It opens one

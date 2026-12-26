@@ -124,10 +124,37 @@
     source.start(at);
   }
 
-  // A wooden bar hit with a soft mallet, as in a note block.
-  function mallet(ac, out, at, note, peak) {
-    tone(ac, out, at, "sine", note, note, 0.34, peak);
-    tone(ac, out, at, "sine", note * 4, note * 4, 0.07, peak * 0.22);
+  // A sheet of paper: noise broken in small crackles, because a smooth one sounds like wind.
+  function paper(ac, out, at, color, length, peak) {
+    var size = Math.ceil(ac.sampleRate * length);
+    var buffer = ac.createBuffer(1, size, ac.sampleRate);
+    var data = buffer.getChannelData(0);
+    var crackle = 0;
+    for (var i = 0; i < size; i += 1) {
+      var progress = i / size;
+      if (Math.random() < 700 / ac.sampleRate) crackle = 0.4 + Math.random() * 0.6;
+      crackle *= 1 - 260 / ac.sampleRate;
+      data[i] = (Math.random() * 2 - 1) * (0.15 + crackle) * Math.sin(Math.PI * Math.pow(progress, 0.7));
+    }
+    var source = ac.createBufferSource();
+    var filter = ac.createBiquadFilter();
+    var gain = ac.createGain();
+    source.buffer = buffer;
+    filter.type = "bandpass";
+    filter.Q.value = 0.6;
+    filter.frequency.value = color;
+    gain.gain.value = peak;
+    source.connect(filter);
+    filter.connect(gain);
+    gain.connect(out);
+    source.start(at);
+  }
+
+  // The cover of a book that lands on its pages.
+  function cover(ac, out, at, p) {
+    noise(ac, out, at, "lowpass", 420 * p, 0.07, 1.1);
+    noise(ac, out, at, "bandpass", 1500 * p, 0.03, 0.35);
+    tone(ac, out, at, "sine", 150 * p, 85 * p, 0.08, 0.4);
   }
 
   function bell(ac, out, at, note, peak) {
@@ -167,22 +194,23 @@
       knock(ac, out, at + 0.1, LID, p);
       noise(ac, out, at + 0.1, "lowpass", 300, 0.09, 0.8);
     },
-    // Languages: a book opens on a rising note, closes on a falling one, and answers a choice
-    // with a short tune. The notes keep their pitch, so they are always in tune.
+    // Languages: a dictionary. A page turns, the cover closes, and a choice runs through the pages
+    // to the other language. It has no notes, which would sound like a notification.
     page: function (ac, out, at, p) {
-      swish(ac, out, at, 1100 * p, 3400 * p, 0.15, 0.4);
-      mallet(ac, out, at + 0.07, 523.25, 0.3);
-      mallet(ac, out, at + 0.15, 783.99, 0.3);
+      paper(ac, out, at, 3200 * p, 0.2, 1);
+      paper(ac, out, at + 0.15, 1900 * p, 0.09, 1.2);
     },
     unpage: function (ac, out, at, p) {
-      swish(ac, out, at, 3000 * p, 900 * p, 0.13, 0.4);
-      mallet(ac, out, at + 0.05, 783.99, 0.26);
-      mallet(ac, out, at + 0.13, 523.25, 0.3);
+      paper(ac, out, at, 2500 * p, 0.11, 0.9);
+      cover(ac, out, at + 0.09, p);
     },
-    translate: function (ac, out, at) {
-      [523.25, 659.26, 783.99, 1046.5].forEach(function (note, i) {
-        mallet(ac, out, at + i * 0.075, note, 0.3);
-      });
+    translate: function (ac, out, at, p) {
+      var when = at;
+      for (var i = 0; i < 8; i += 1) {
+        paper(ac, out, when, (3600 - i * 170) * p, 0.05, 0.7 + Math.random() * 0.4);
+        when += 0.028 + i * 0.004;
+      }
+      cover(ac, out, when + 0.03, p);
     },
     // Taking damage: a thud and a short grunt.
     hurt: function (ac, out, at, p) {
@@ -216,7 +244,7 @@
   };
 
   // Loudness match between effects, measured rather than guessed.
-  var LEVEL = { click: 0.63, tick: 1.2, pop: 1.2, slot: 1.2, open: 1.2, shut: 0.4, hurt: 0.66, fail: 1.1, level: 1, xp: 1.2, page: 0.85, unpage: 0.85, translate: 0.85 };
+  var LEVEL = { click: 0.63, tick: 1.2, pop: 1.2, slot: 1.2, open: 1.2, shut: 0.4, hurt: 0.66, fail: 1.1, level: 1, xp: 1.2, page: 0.45, unpage: 0.6, translate: 0.5 };
 
   function perform(ac, out, name, at, p) {
     var gain = ac.createGain();

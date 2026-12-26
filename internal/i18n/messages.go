@@ -137,6 +137,7 @@ type FlagMessages struct {
 	Share              string
 	IncludeWorlds      string
 	IncludePersonal    string
+	WithoutSettings    string
 }
 
 type PrefixMessages struct {
@@ -529,15 +530,18 @@ type ExportMessages struct {
 	PackVersionField   string
 	LoaderVersionField string
 	WorldsField        string
+	SettingsField      string
 	PersonalField      string
 	LeaveOut           string
 	Include            string
 
-	Contents        string
-	NothingInside   string
-	Linked          func(count int) string
-	Copied          func(paths []string) string
-	LeftOut         func(paths []string) string
+	Contents      string
+	NothingInside string
+	Linked        func(count int) string
+	Copied        func(paths []string) string
+	LeftOut       func(paths []string) string
+	// WithSettings appears when the settings of the game go in the file.
+	WithSettings    string
 	CompleteWarning string
 	SettingsWarning string
 
@@ -598,6 +602,7 @@ type TipMessages struct {
 	LoaderVersion  string
 	Worlds         string
 	Personal       string
+	SharedSettings string
 	Name           string
 	Version        string
 	Loader         string

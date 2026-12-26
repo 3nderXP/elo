@@ -7,7 +7,7 @@ elo instances capture <name> [--version <version>] [--loader <loader>] [--includ
 elo instances duplicate <instance> <name> [--dry-run] [--yes]
 elo instances import <name> <file.mrpack|file.elo|id-or-slug> [--provider <provider>] [--pack-version <version>] [--yes]
 elo instances update <name> [file.mrpack] [--pack-version <version>] [--channel <channel>] [--replace-changed] [--changelog] [--dry-run] [--yes]
-elo instances export <name> <file.elo|file.mrpack> [--share] [--pack-version <version>] [--loader-version <version>] [--include-worlds] [--include-personal] [--dry-run] [--yes]
+elo instances export <name> <file.elo|file.mrpack> [--share] [--pack-version <version>] [--loader-version <version>] [--include-worlds] [--include-personal] [--without-settings] [--dry-run] [--yes]
 elo instances version <name> <version> [--migrate] [--remove-incompatible] [--force] [--dry-run] [--yes]
 elo instances play <name> [--launcher <launcher>] [--mode backup|replace] [--yes]
 elo instances activate <name> [--mode backup|replace] [--yes]
@@ -81,12 +81,14 @@ instance. What Elo does not know is listed and left out, unless `--include-unkno
 
 `export` chooses the format by the extension, shows what goes in the file before it asks, and
 never overwrites a file. A `.elo` file has the whole instance with its addons, and only
-`import` reads it. With `--share` it is for friends: worlds and personal files (keys, servers,
-maps) stay out unless `--include-worlds` and `--include-personal` are used. A `.mrpack` is
-always for other people, in the same way. It needs the version of the mod loader, taken from
+`import` reads it. With `--share` it is for friends, and a `.mrpack` is always for other people.
+Both have the settings of the game (`options.txt` and the files of OptiFine: keys, video, and
+the order of the resource packs), unless `--without-settings` is used. Worlds, and the list of
+servers and the maps, stay out unless `--include-worlds` and `--include-personal` are used. A
+`.mrpack` needs the version of the mod loader, taken from
 the modpack that the instance came from or from the last game, or from `--loader-version`.
-`--pack-version` and `--loader-version` are refused with a `.elo` file, and the two
-`--include` options need `--share` there.
+`--pack-version` and `--loader-version` are refused with a `.elo` file, and the
+options that choose what other people receive need `--share` there.
 
 Activation in replace mode asks once and lists every path it will
 permanently delete, and warns about paths of the instance that it cannot link.

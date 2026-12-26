@@ -107,8 +107,15 @@ then ask for an update.
   launcher. Names that differ only in letter case are refused.
 - Names and sizes are checked before anything is extracted. The checksums of the zip find
   damage during the extraction.
-- An export leaves out, and shows, the names that would not work on every system. The one for
-  friends also leaves out worlds and personal files, unless the user includes them.
+- An export leaves out, and shows, the names that would not work on every system.
+- What other people receive has three classes, in `internal/instance/audience.go`:
+  - **Settings** (`options.txt` and the files of OptiFine) go unless the user leaves them out.
+    They are harmless, and without them nobody can play right away: the resource packs would be
+    off and out of order. The settings that every instance shares go too, from `.minecraft`.
+  - **Servers and maps** tell where the player has been. They stay out unless the user includes
+    them. The game writes the address of the last server in `options.txt`, so this line goes
+    empty when they stay out.
+  - **Worlds** stay out unless the user includes them.
 
 A `.mrpack` export asks Modrinth which addons it has, by sending only their SHA-512. The ones
 that it has become links, and the others go inside, with a warning about their licenses.

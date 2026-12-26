@@ -61,7 +61,11 @@ func (e Export) choose() (files []replica.File, leftOut []string, described inst
 			leftOut = append(leftOut, file.Path)
 		default:
 			seen[folded] = true
-			files = append(files, file)
+			shared, err := file.For(e.Audience)
+			if err != nil {
+				return nil, nil, instance.Imported{}, err
+			}
+			files = append(files, shared)
 		}
 	}
 	return files, slices.Compact(leftOut), described, nil

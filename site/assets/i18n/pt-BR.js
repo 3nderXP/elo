@@ -96,7 +96,7 @@ window.ELO_I18N["pt-BR"] = {
   "fq.q7": "Dá pra começar do Minecraft que eu já jogo?",
   "fq.a7": "Dá. O botão <b>Copiar meu Minecraft</b> cria uma instância com uma cópia dos seus mods, mundos e ajustes. Antes de copiar, o Elo mostra o que vai e o tamanho. Seus arquivos continuam onde estão.",
   "fq.q8": "Como eu mando uma instância pra um amigo?",
-  "fq.a8": "Exporte. <b>Para amigos</b> cria um arquivo <code>.elo</code> só, com os mods dentro, e deixa de fora seus mundos, suas teclas e sua lista de servidores. Seu amigo importa no Elo. Pra quem usa outro launcher, exporte um <code>.mrpack</code>. Também tem o <code>.elo</code> completo, pro seu backup ou pra outro computador.",
+  "fq.a8": "Exporte. <b>Para amigos</b> cria um arquivo <code>.elo</code> só, com os mods e os ajustes do jogo dentro, pronto pra jogar, e deixa de fora seus mundos, seus mapas e sua lista de servidores. Seu amigo importa no Elo. Pra quem usa outro launcher, exporte um <code>.mrpack</code>. Também tem o <code>.elo</code> completo, pro seu backup ou pra outro computador.",
   "fq.q9": "Minhas teclas e ajustes de vídeo mudam com a instância?",
   "fq.a9": "Cada instância guarda o próprio <code>options.txt</code> e a própria lista de servidores. Em Configurações, Arquivos, você escolhe o que é separado e o que todas compartilham, um arquivo ou pasta por vez.",
   "fq.q10": "Atualizar pode quebrar minha instância?",

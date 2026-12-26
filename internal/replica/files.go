@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 
 	"github.com/3nderXP/elo/internal/instance"
+	"github.com/3nderXP/elo/internal/settings"
 )
 
 // File is a file of an instance. It may be outside the instance while the game uses it.
@@ -25,13 +26,62 @@ func (m Manager) FilesOf(name instance.Name) ([]File, error) {
 	if err != nil {
 		return nil, err
 	}
+	found, err = m.withSharedSettings(found)
+	if err != nil {
+		return nil, err
+	}
 	var files []File
 	for _, listed := range found {
 		if !listed.info.IsDir() {
-			files = append(files, File{Path: filepath.ToSlash(listed.path), Size: listed.info.Size(), entry: listed})
+			files = append(files, fileOf(listed))
 		}
 	}
 	return files, nil
+}
+
+func fileOf(listed entry) File {
+	return File{Path: filepath.ToSlash(listed.path), Size: listed.size(), entry: listed}
+}
+
+// withSharedSettings adds the settings that the user keeps in .minecraft for every instance,
+// because the instance is played with them.
+func (m Manager) withSharedSettings(files tree) (tree, error) {
+	chosen, err := settings.Load(m.home)
+	if err != nil {
+		return nil, err
+	}
+	minecraft, err := chosen.MinecraftDirectory()
+	if err != nil {
+		return files, nil
+	}
+	ownerships := instance.OwnershipsIn(chosen)
+	for _, path := range instance.SettingsFiles() {
+		var shared tree
+		if ownerships.Of(path) != instance.Common {
+			continue
+		}
+		if err := m.add(&shared, minecraft, path); err != nil {
+			return nil, err
+		}
+		if len(shared) > 0 {
+			files = files.replace(path, shared)
+		}
+	}
+	return files, nil
+}
+
+// For returns the file as an audience may see it.
+func (f File) For(audience instance.Audience) (File, error) {
+	if !instance.IsSettingsFile(f.Path) {
+		return f, nil
+	}
+	var content []byte
+	err := f.entry.read(func(original io.Reader) (err error) {
+		content, err = io.ReadAll(original)
+		return err
+	})
+	f.entry.edited = audience.Redact(content)
+	return fileOf(f.entry), err
 }
 
 // Root is the file or folder of the instance that has it.

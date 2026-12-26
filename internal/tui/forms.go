@@ -106,22 +106,33 @@ func newFriendsExportForm(text i18n.Messages, run operations, name instance.Name
 	audience := newAudienceFields(text)
 	return newForm(text.Exports.Export, text.Workshop.Continue, text.Interface.Cancel, func([]string) tea.Cmd {
 		return run.exportParcel(parcel.Order{Instance: name, Path: path.value(), Audience: audience.chosen()})
-	}, path, audience.worlds, audience.personal).searchable(run.searchFolder(path, text.Exports.PathField))
+	}, append([]field{path}, audience.all()...)...).searchable(run.searchFolder(path, text.Exports.PathField))
 }
 
-// audienceFields leave out what is private until the user includes it.
-type audienceFields struct{ worlds, personal *choiceField }
+// audienceFields leave out what is private until the user includes it. The settings go
+// along, because without them the instance is not ready to play.
+type audienceFields struct{ settings, personal, worlds *choiceField }
 
 func newAudienceFields(text i18n.Messages) audienceFields {
 	labels, options := text.Exports, []string{text.Exports.LeaveOut, text.Exports.Include}
 	return audienceFields{
-		worlds:   &choiceField{description: description{labels.WorldsField, text.Tips.Worlds}, options: options},
+		settings: &choiceField{description: description{labels.SettingsField, text.Tips.SharedSettings}, options: options, chosen: includes},
 		personal: &choiceField{description: description{labels.PersonalField, text.Tips.Personal}, options: options},
+		worlds:   &choiceField{description: description{labels.WorldsField, text.Tips.Worlds}, options: options},
 	}
 }
 
+// includes is the position of the option in the fields of an audience.
+const includes = 1
+
+func (f audienceFields) all() []field { return []field{f.settings, f.personal, f.worlds} }
+
 func (f audienceFields) chosen() instance.Audience {
-	return instance.Audience{IncludesWorlds: f.worlds.chosen == 1, IncludesPersonal: f.personal.chosen == 1}
+	return instance.Audience{
+		LeavesOutSettings: f.settings.chosen != includes,
+		IncludesPersonal:  f.personal.chosen == includes,
+		IncludesWorlds:    f.worlds.chosen == includes,
+	}
 }
 
 func newModpackExportForm(text i18n.Messages, run operations, exported instance.Instance) *form {
@@ -130,7 +141,7 @@ func newModpackExportForm(text i18n.Messages, run operations, exported instance.
 	version := newTextField(description{labels.PackVersionField, ""}, modpack.FirstVersion)
 	loader := newTextField(description{labels.LoaderVersionField, text.Tips.LoaderVersion}, run.loaderVersion(exported.Name))
 	audience := newAudienceFields(text)
-	fields := []field{path, version, audience.worlds, audience.personal}
+	fields := append([]field{path, version}, audience.all()...)
 	if exported.Loader != instance.Vanilla {
 		fields = append(fields, loader)
 	}

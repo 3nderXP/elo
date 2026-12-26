@@ -86,9 +86,12 @@ use --version and --loader.`,
 			Details: `The name of the file decides the format:
 
   .elo     the whole instance with its mods, which another computer imports without
-           internet. Use --share to send it to friends without your worlds and personal files
-  .mrpack  a modpack for other people, which most launchers can open. Worlds and personal
-           files stay out unless you include them
+           internet. Use --share to send it to friends
+  .mrpack  a modpack for other people, which most launchers can open
+
+What goes to other people has your game settings, such as keys, video, and the order of
+the resource packs, so it is ready to play. Your worlds, your list of servers, and your
+maps stay out unless you include them.
 
 Elo shows what goes in the file first, and never overwrites another one.`,
 		},
@@ -285,9 +288,10 @@ touched.`,
 		IncludeUnknown:     "also copy the files that Elo does not know",
 		PackVersion:        "`version` of the modpack (default 1.0.0)",
 		LoaderVersion:      "`version` of the mod loader, when Elo does not know it",
-		Share:              "make a .elo file for friends, without your worlds and personal files",
+		Share:              "make a .elo file for friends, ready to play, without your worlds, servers, and maps",
 		IncludeWorlds:      "include the worlds in what you share",
-		IncludePersonal:    "include your settings, servers, and maps in what you share",
+		IncludePersonal:    "include your list of servers and your maps in what you share",
+		WithoutSettings:    "leave your keys, video, and other game settings out of what you share",
 		Mode:               "what to do with existing directories: backup or replace",
 		ResetFirst:         "Restore the original directories first if the instance is active",
 		AddonType:          "addon `type`: mod, modpack, resourcepack, or shader",
@@ -930,7 +934,8 @@ touched.`,
 		PackVersionField:   "Version of the modpack",
 		LoaderVersionField: "Version of the mod loader",
 		WorldsField:        "Worlds",
-		PersonalField:      "Personal files",
+		SettingsField:      "Game settings",
+		PersonalField:      "Servers and maps",
 		LeaveOut:           "Leave out",
 		Include:            "Include",
 
@@ -943,8 +948,9 @@ touched.`,
 			return "Not found on Modrinth, so they go inside: " + strings.Join(paths, ", ") + ". Check if their licenses let you share them."
 		},
 		LeftOut:         func(paths []string) string { return "Left out: " + strings.Join(paths, ", ") + "." },
+		WithSettings:    "Your keys, video, and the order of the resource packs go along, so the game opens ready to play.",
 		CompleteWarning: "The file has your worlds, servers, and settings. To send it to somebody else, choose the export for friends.",
-		SettingsWarning: "The settings of mods may have passwords or addresses of private servers. Check them before you share.",
+		SettingsWarning: "The files of mods in config may have passwords or addresses of private servers. Check them before you share.",
 
 		Confirm:   func(path, size string) string { return fmt.Sprintf("Save %s in %s?", size, path) },
 		Done:      func(path string) string { return "Saved in " + path },
@@ -1091,11 +1097,12 @@ Double click opens an item.`,
 		FromMinecraft:  "Makes an instance with the mods, worlds, and settings that you use now.\n\nThey are only copied: your Minecraft stays as it is.",
 		Unknown:        "Something in your Minecraft that Elo cannot tell if it belongs to the instance. You see the list before the copy.\n\nTo choose one by one, use Settings, Files.",
 		Duplicate:      "Makes another instance with everything that this one has, including the worlds. It is good to try something new without risk.",
-		Export:         "Saves the instance in one file. The complete one is for you, and the modpack is for other people.",
+		Export:         "Saves the instance in one file. The complete one is for you. The others go ready to play, without your worlds, servers, and maps.",
 		ExportPath:     "The folder must exist, and no file is overwritten.",
 		LoaderVersion:  "Whoever uses the modpack needs it. Your launcher shows it, such as 0.16.5 for Fabric.",
 		Worlds:         "Other people would receive your worlds.",
-		Personal:       "Your keys and video settings, the list of servers, and the maps of the worlds you visited.",
+		Personal:       "Your list of servers, with their addresses, and the maps of the worlds that you explored.",
+		SharedSettings: "Keys, video, language, and the order of the resource packs. With them, the game opens ready to play.\n\nThe address of the last server that you joined only goes with your servers.",
 		Name:           "Letters, numbers, _ and -.",
 		Version:        "The same one that you choose in your launcher, such as 1.21.1.",
 		Loader:         "What makes mods work. Elo does not install it: do that in your launcher. For a game without mods, use vanilla.",
@@ -1372,7 +1379,7 @@ Double click opens an item.`,
 		FileExists:       func(path string) string { return path + " already exists. Choose another name." },
 		FolderMissing:    func(path string) string { return "The folder " + path + " does not exist." },
 		UnknownFormat:    func(path string) string { return "The name '" + path + "' must end with .elo or .mrpack." },
-		ExportOption:     "--pack-version and --loader-version are only for .mrpack files. With a .elo file, --include-worlds and --include-personal need --share.",
+		ExportOption:     "--pack-version and --loader-version are only for .mrpack files. With a .elo file, --include-worlds, --include-personal, and --without-settings need --share.",
 		InvalidParcel:    func(path string) string { return path + " is damaged or is not an instance exported by Elo." },
 		NewerParcel:      "This file was made by a newer version of Elo. Update Elo and try again.",
 		PackNeedsVersion: "A modpack needs a Minecraft version. Choose Change game version, or run 'elo instances version'.",

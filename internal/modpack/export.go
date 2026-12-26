@@ -155,7 +155,11 @@ func (e *Export) choose(ctx context.Context) error {
 			addons = append(addons, file)
 			continue
 		}
-		e.overrides = append(e.overrides, file)
+		shared, err := file.For(e.Audience)
+		if err != nil {
+			return err
+		}
+		e.overrides = append(e.overrides, shared)
 	}
 	if err := e.link(ctx, addons); err != nil {
 		return err

@@ -56,6 +56,7 @@ func (a App) newExportInstanceCommand() *cobra.Command {
 	flags.BoolVar(&options.forFriends, "share", false, text.Share)
 	flags.BoolVar(&options.sharing.IncludesWorlds, "include-worlds", false, text.IncludeWorlds)
 	flags.BoolVar(&options.sharing.IncludesPersonal, "include-personal", false, text.IncludePersonal)
+	flags.BoolVar(&options.sharing.LeavesOutSettings, "without-settings", false, text.WithoutSettings)
 	flags.BoolVar(&options.dryRun, "dry-run", false, text.DryRun)
 	flags.BoolVar(&options.assumeYes, "yes", false, text.Yes)
 	return command

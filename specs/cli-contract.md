@@ -31,6 +31,7 @@ elo addons remove <instance> <id-or-slug> [--provider <provider>] [--keep-depend
 elo addons remove <instance> --file <mods|resourcepacks|shaderpacks>/<filename> [--keep-dependencies] [--force] [--yes]
 elo files [separate|share <file>]
 elo status
+elo unlock <code>
 elo update [--version <version>] [--yes]
 elo uninstall [--purge] [--yes]
 elo version
@@ -144,6 +145,9 @@ directory already chosen, it is refused.
 
 `install.sh` opens it after a first installation in a terminal, never in an update, without
 a terminal, or when Elo already has a configuration.
+
+`elo unlock` opens what a secret code gives, and keeps it, as [gifts.md](gifts.md) says. The code
+may have spaces, and running it again brings the newest version. It never changes the theme in use.
 
 `elo update` resolves GitHub's latest stable release by default. `--version`
 selects an exact SemVer release, including pre-releases; a missing leading `v`

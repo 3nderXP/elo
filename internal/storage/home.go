@@ -29,6 +29,7 @@ func (h Home) InstancesDirectory() string { return h.join("instances") }
 func (h Home) CacheDirectory() string     { return h.join("cache") }
 func (h Home) IconsDirectory() string     { return h.join("cache", "icons") }
 func (h Home) BackupsDirectory() string   { return h.join("backups", "original") }
+func (h Home) GiftsDirectory() string     { return h.join("gifts") }
 
 func (h Home) InstanceDirectory(name string) string {
 	return filepath.Join(h.InstancesDirectory(), name)

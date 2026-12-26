@@ -22,6 +22,7 @@ Area-specific specs:
 - [Addons and modpacks](addons.md)
 - [CLI contract](cli-contract.md)
 - [Interactive interface](tui.md)
+- [Gifts](gifts.md)
 - [Testing](testing.md)
 - [GitFlow and releases](release-management.md)
 - [Current limitations](limitations.md)

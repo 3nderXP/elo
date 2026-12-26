@@ -12,6 +12,7 @@ import (
 	"github.com/3nderXP/elo/assets/branding"
 	"github.com/3nderXP/elo/internal/addon"
 	"github.com/3nderXP/elo/internal/cli"
+	"github.com/3nderXP/elo/internal/gift"
 	"github.com/3nderXP/elo/internal/github"
 	"github.com/3nderXP/elo/internal/i18n"
 	"github.com/3nderXP/elo/internal/icon"
@@ -26,6 +27,7 @@ import (
 	"github.com/3nderXP/elo/internal/settings"
 	"github.com/3nderXP/elo/internal/storage"
 	"github.com/3nderXP/elo/internal/tui"
+	"github.com/3nderXP/elo/internal/tui/theme"
 	"github.com/3nderXP/elo/internal/update"
 )
 
@@ -47,6 +49,7 @@ func main() {
 	links := link.NewManager(home, library, platform.Files{})
 	replicas := replica.NewManager(home, library, links, platform.Files{})
 	launchers := launcher.NewManager(home, platform.NewLaunchers(), platform.Files{})
+	gifts := gift.NewManager(home, github.NewGifts(version, githubAddress()), nameOfTheme)
 	core := tui.Core{
 		Home:      home,
 		Library:   library,
@@ -61,6 +64,7 @@ func main() {
 		Program:   newInstalledProgram(newProgram()),
 		Files:     platform.NewFilePicker(),
 		Launchers: launchers,
+		Gifts:     gifts,
 	}
 	interactive := newInterface(core, messages, preferences)
 	app := cli.App{
@@ -73,6 +77,7 @@ func main() {
 		ModpackHost: client,
 		Publisher:   client,
 		Launchers:   launchers,
+		Gifts:       gifts,
 		Console: cli.Console{
 			Input:        cli.FileInput{File: os.Stdin},
 			Stdout:       os.Stdout,
@@ -87,6 +92,13 @@ func main() {
 	os.Exit(app.Run(os.Args[1:]))
 }
 
+func githubAddress() string { return cmp.Or(os.Getenv("ELO_GITHUB"), github.Address) }
+
+func nameOfTheme(content []byte) (string, error) {
+	read, err := theme.Read(content)
+	return read.Name, err
+}
+
 func newProgram() cli.Program {
 	return cli.Program{
 		Executable: os.Executable,
@@ -94,7 +106,7 @@ func newProgram() cli.Program {
 		System:     runtime.GOOS + "_" + runtime.GOARCH,
 		CanInstall: platform.CanInstall,
 		SearchPath: os.Getenv("PATH"),
-		Releases:   github.NewReleases(version, cmp.Or(os.Getenv("ELO_GITHUB"), github.Address)),
+		Releases:   github.NewReleases(version, githubAddress()),
 		Runner:     platform.Programs{},
 		Desktop:    platform.NewDesktop(),
 		Leave:      platform.QuietPrograms{}.Leave,

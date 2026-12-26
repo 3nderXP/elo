@@ -10,6 +10,7 @@ import (
 
 	"github.com/3nderXP/elo/internal/addon"
 	"github.com/3nderXP/elo/internal/explain"
+	"github.com/3nderXP/elo/internal/gift"
 	"github.com/3nderXP/elo/internal/i18n"
 	"github.com/3nderXP/elo/internal/instance"
 	"github.com/3nderXP/elo/internal/launcher"
@@ -43,6 +44,7 @@ type App struct {
 	// Publisher finds addons that modpacks can link to.
 	Publisher modpack.Publisher
 	Launchers launcher.Manager
+	Gifts     gift.Manager
 	Console   Console
 	Program   Program
 	// OpenInterface runs the interactive interface until the user leaves.

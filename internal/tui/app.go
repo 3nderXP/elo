@@ -49,6 +49,7 @@ type Options struct {
 type App struct {
 	options     Options
 	preferences settings.Preferences
+	themes      theme.Catalog
 	run         operations
 	look        look
 	home        *home
@@ -92,9 +93,10 @@ type App struct {
 
 func New(options Options) *App {
 	run := operations{core: options.Core, text: options.Messages, work: newWork(), saves: &saves{}}
+	themes := run.themes()
 	a := &App{
-		options: options, preferences: options.Preferences, run: run,
-		look: newLook(theme.Named(options.Preferences.Theme)), spinner: spinner.New(spinner.WithSpinner(spinner.MiniDot)),
+		options: options, preferences: options.Preferences, themes: themes, run: run,
+		look: newLook(themes.Named(options.Preferences.Theme)), spinner: spinner.New(spinner.WithSpinner(spinner.MiniDot)),
 	}
 	a.icons = newIcons(run, a.showsIcons())
 	a.desktop = desktop.New(a.isAnimated(), &desktop.Window{
@@ -139,7 +141,7 @@ func (a *App) furnish() {
 	a.home = a.newHome()
 	a.browser = newBrowserPanel(text, a.run, a.icons, preferences)
 	a.opening = newInstancePanel(text, a.run, a.icons, preferences)
-	a.settings = newSettingsPanel(text, a.run, a.options.Version, func() update.Version { return a.newer }, preferences)
+	a.settings = newSettingsPanel(text, a.run, a.themes, a.options.Version, func() update.Version { return a.newer }, preferences)
 	a.panels = map[string]panel{
 		instancesPage: newInstancesPanel(text, a.run, a.icons, preferences),
 		instancePage:  a.opening,
@@ -157,7 +159,7 @@ func (a *App) prefer(chosen settings.Preferences) tea.Cmd {
 func (a *App) preview(chosen settings.Preferences) tea.Cmd {
 	isTranslated := chosen.Language != a.preferences.Language
 	a.preferences = chosen
-	a.look.use(theme.Named(chosen.Theme))
+	a.look.use(a.themes.Named(chosen.Theme))
 	a.icons.isOn = a.showsIcons()
 	a.desktop.Animate(a.isAnimated())
 	if !isTranslated {
@@ -166,17 +168,31 @@ func (a *App) preview(chosen settings.Preferences) tea.Cmd {
 	return a.translate(chosen.Language)
 }
 
-// translate keeps the open page, and searches again because the results were in the
-// panel that it replaces.
+// wear uses a theme that was just unlocked.
+func (a *App) wear(won theme.Theme) tea.Cmd {
+	a.themes = a.themes.With(won)
+	text := a.options.Messages.Gifts
+	a.notify(&widget.Toast{Heading: text.Unlocked, Message: text.NewTheme(won.Name)})
+	chosen := a.preferences
+	chosen.Theme = strings.ToLower(won.Name)
+	return tea.Batch(a.prefer(chosen), a.refurnish())
+}
+
 func (a *App) translate(language string) tea.Cmd {
 	a.options.Messages = a.options.MessagesIn(language)
 	a.run.text = a.options.Messages
-	target := a.browser.targetName()
-	a.furnish()
-	a.show(a.data)
 	if open, isGuide := a.overlay.(*guide); isGuide {
 		open.translate(a.options.Messages)
 	}
+	return a.refurnish()
+}
+
+// refurnish makes the panels again and keeps the open page. It searches again, because the
+// results were in the panel that it replaces.
+func (a *App) refurnish() tea.Cmd {
+	target := a.browser.targetName()
+	a.furnish()
+	a.show(a.data)
 	if !slices.Contains(a.trail, browserPage) {
 		return nil
 	}
@@ -348,7 +364,7 @@ func quit() response { return response{effect: tea.Quit} }
 
 func (a *App) useNextTheme() response {
 	chosen := a.preferences
-	chosen.Theme = strings.ToLower(theme.After(chosen.Theme).Name)
+	chosen.Theme = strings.ToLower(a.themes.After(chosen.Theme).Name)
 	return prefer(chosen)
 }
 
@@ -491,6 +507,10 @@ func (a *App) receive(message tea.Msg) tea.Cmd {
 		a.notify(&widget.Toast{Heading: cmp.Or(message.heading, text.Done), Message: message.notice})
 		a.created = message.created
 		return tea.Batch(a.load(), a.icons.requestKeys(message.installed))
+	case unlocked:
+		a.stopWorking()
+		a.overlay = nil
+		return a.wear(message.theme)
 	case failed:
 		a.stopWorking()
 		a.showProblem(message)

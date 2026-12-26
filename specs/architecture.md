@@ -5,6 +5,7 @@ asset it needs. It requires no other program at run time.
 
 ```text
 cmd/elo            creates the real dependencies and starts the program
+cmd/elo-gift       gives exclusive themes, for the author of Elo
 
 internal/cli       commands, arguments, printed output, exit codes
 internal/tui       interactive interface, described in tui.md
@@ -22,11 +23,13 @@ internal/replica   instances copied from .minecraft or from another instance
 internal/launcher  the program where the user starts the game and its folders, described in launchers.md
 internal/icon      icons of projects, kept on disk, and safe decoding of images
 internal/update    releases, self-update, self-uninstall
+internal/gift      what secret codes open, described in gifts.md
+internal/giftshop  who has each code, and the publishing of the gifts, for the author of Elo
 
 internal/explain   errors and data of the core in the user's language, for cli and tui
 internal/i18n      every text shown to the user, in each language
 internal/modrinth  Modrinth API
-internal/github    published versions of Elo
+internal/github    published versions of Elo, and gifts
 internal/web       downloads, shared by the two above
 internal/storage   Elo's files on disk: paths, parsing, atomic writes
 internal/platform  differences between Linux, macOS, and Windows
@@ -42,7 +45,7 @@ cmd/elo ──> interfaces (cli, tui) ──> core ──> storage
 ```
 
 - The core (`settings`, `instance`, `link`, `launcher`, `addon`, `manifest`, `lineup`, `history`, `modpack`, `replica`,
-  `parcel`, `icon`, `update`) MUST NOT import
+  `parcel`, `icon`, `update`, `gift`) MUST NOT import
   `cli` or `tui`, print, read input, or end the process. It returns data and
   errors, so the CLI, TUI, and future GUI share it.
 - Operations that need confirmation are split in two: the core returns a plan, the
@@ -61,7 +64,7 @@ A new module needs a reason in the pull request. Accepted:
 | --- | --- |
 | `github.com/spf13/cobra` | Nested commands, flags, and help |
 | `github.com/spf13/pflag` | Cobra's flag errors, needed to translate them |
-| `github.com/BurntSushi/toml` | The files where Forge and NeoForge mods describe themselves |
+| `github.com/BurntSushi/toml` | The files where Forge and NeoForge mods describe themselves, and the ones of themes |
 | `golang.org/x/sync` | Several downloads at a time that stop when one fails |
 | `golang.org/x/image` | WebP, the format of most icons, and good scaling |
 | `golang.org/x/sys` | File locks on Windows |

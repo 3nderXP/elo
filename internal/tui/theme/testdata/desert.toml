@@ -1,0 +1,60 @@
+format = 1
+kind = "theme"
+name = "Desert"
+
+[palette]
+text = "#F7F0E1"
+muted = "#CDB98F"
+accent = "#F0C987"
+structure = "#8FD0C4"
+selection = "#E9B44C"
+alert = "#FFB057"
+ink = "#120C05"
+panel = "#33260F"
+stone = "#5F5138"
+stone-lit = "#B09A6B"
+stone-dark = "#241A0B"
+wood = "#8A6A35"
+wood-lit = "#C79F58"
+wood-dark = "#44311A"
+
+[sky]
+top = "#4F9BD8"
+bottom = "#F3DDB3"
+motes = { color = "#FFF3D1", drift = [2, 0] }
+
+[[sky.things]]
+position = "floating"
+spacing = 40
+colors = { w = "#FFFFFF" }
+art = """
+..www...
+wwwwwwww"""
+
+[[hills]]
+shape = [{ kind = "hills", middle = 3, waves = [[1.5, 18, 0.2], [0.5, 6, 0]] }]
+surface = "#D9B36A"
+soil = "#C49A52"
+cover = 0.5
+
+[[things]]
+position = "standing"
+spacing = 24
+room = 4
+stem = { rows = 1, above = 1, most = 3 }
+colors = { g = "#4C8A3A", l = "#6FB04F" }
+art = """
+.ll..
+.gg.g
+.gggg
+.gg..
+.gg.."""
+
+[ground]
+shape = [
+  { kind = "dunes", height = 2, length = 14 },
+  { kind = "plateaus", pieces = [[20, 0], [6, -1]] },
+]
+surface = "#E6C27A"
+soil = "#B98E4B"
+cover = 1

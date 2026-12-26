@@ -304,28 +304,38 @@ def stars():
     return img
 
 
+CART = """
+..0000................0000..
+.01111................11110.
+0544444444444444444444444430
+0333333333333333333333333320
+0111111111111111111111111110
+.03333333133333333133333320.
+.03422242134222242134222410.
+.03222222132222222132222210.
+.03222000132222222100022210.
+.02220332022222222033202110.
+.01103111201111110311120110.
+..000314210000000031421000..
+....0212110......0212110....
+.....02110........02110.....
+......000..........000......"""
+
+
+def stamp(image, art, left, top):
+    """Paint a drawing made of the letters of KEY."""
+    for y, line in enumerate(art.strip("\n").split("\n")):
+        for x, char in enumerate(line):
+            if char != ".":
+                image.putpixel((left + x, top + y), rgb(KEY[char]))
+
+
 def cart():
-    """Minecart carrying a chest."""
+    """Minecart carrying the chest of the icons."""
     img = Image.new("RGBA", (28, 24), (0, 0, 0, 0))
-
-    def box(x0, y0, x1, y1, color):
-        for y in range(y0, y1):
-            for x in range(x0, x1):
-                img.putpixel((x, y), rgb(color))
-
-    box(6, 0, 22, 12, "#15100c")
-    box(7, 1, 21, 5, "#b98a4e")
-    box(7, 6, 21, 12, "#a67c4a")
-    box(13, 4, 15, 8, "#d8d3cf")
-    box(1, 9, 27, 21, "#15100c")
-    box(2, 10, 26, 20, "#7d7875")
-    box(2, 10, 26, 12, "#b9b4b0")
-    box(4, 13, 24, 18, "#5f5b58")
-    box(2, 18, 26, 20, "#4a4644")
-    for x in (4, 18):
-        box(x, 19, x + 6, 24, "#15100c")
-        box(x + 1, 20, x + 5, 23, "#8b8380")
-        box(x + 2, 21, x + 4, 22, "#2b2826")
+    chest = ICONS["chest"].strip("\n").split("\n")[1:]
+    stamp(img, "\n".join(chest), 6, 0)
+    stamp(img, CART, 0, 9)
     return img
 
 
@@ -732,10 +742,7 @@ KEY = {
 def icons():
     sheet = Image.new("RGBA", (16 * len(ICONS), 16), (0, 0, 0, 0))
     for index, art in enumerate(ICONS.values()):
-        for y, line in enumerate(art.strip("\n").split("\n")):
-            for x, char in enumerate(line[:16]):
-                if char != ".":
-                    sheet.putpixel((index * 16 + x, y), rgb(KEY[char]))
+        stamp(sheet, art, index * 16, 0)
     return sheet
 
 

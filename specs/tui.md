@@ -5,9 +5,10 @@ small operating system over it.
 
 ```text
 internal/tui           the application: windows, forms, questions, and input
-internal/tui/theme     colors, by purpose
+internal/tui/theme     colors, by purpose, and what each landscape has
 internal/tui/widget    window, button, tabs, list, table, cards, grid, options, dialog, form
-internal/tui/scene     the landscape
+internal/tui/scene     draws the landscape
+internal/tui/terrain   shapes of the ground
 internal/tui/desktop   position, size, focus, and controls of the windows
 internal/tui/motion    animation of areas of the screen
 internal/tui/gallery   every widget with sample content, for developers
@@ -199,13 +200,21 @@ The goal is to feel like a native program, and to guide the future GUI.
 
 - `Overworld` is the default and uses the colors of `site/assets/css/style.css`, and `End`
   the ones of `end.css`. A test fails when they differ.
-- A new theme is one definition, added to `All`: places of the game in `biomes.go`, and the ones
-  that come from mods in `mods.go`. Text must have a contrast of at least 4.5 to 1, also with 256
-  colors, which a test verifies.
-- A new theme has its own landscape, not only other colors: `Scene` may have a ceiling, clouds,
-  pixels that float, and `Things`, such as trees, that stand, hang, or go with the wind.
-- The art of the things is text in `art.go`, one letter for each pixel. It is made for Elo:
-  a mod gives only the idea and the colors, never a file, a texture, or a logo.
+- A new theme is one file with its definition and its art, added to `All`. Text must have a contrast
+  of at least 4.5 to 1, also with 256 colors, which a test verifies.
+- The proportions are the ones of the header of the website. Everything is measured in blocks, and
+  about twelve of them fit in the height of any terminal: a tree has four or more, with a trunk
+  that shows, and a creature has its size in the game. A pixel of the art is a quarter of a block,
+  and becomes more pixels in a bigger terminal.
+- Shapes are made of blocks: the top of a tree goes in steps of half a block, and is not round.
+  `scene` gives each color a few shades, as the texture of a block has, so the art does not.
+- Each theme has a ground with its own shape, and a test fails when two are the same. The shapes are
+  in `internal/tui/terrain`: hills, dunes, plateaus, domes, spikes, and islands. Land may also have a
+  liquid, a ceiling, and hills behind it.
+- Things stand where the ground is level, never on a liquid or partly out of an island, and trunks
+  keep some distance. What is nearer comes later in the list, so a creature is not behind a tree.
+- The art is text, one letter for each pixel. It is made for Elo: a mod gives only the idea and the
+  colors, never a file, a texture, or a logo.
 - The menu of themes shows each one while the user goes through them. The windows hide, so
   the whole landscape is visible, and `esc` goes back to the theme of before.
 - Widgets use colors by purpose, such as `Accent` or `Alert`, never a fixed color.

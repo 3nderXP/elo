@@ -6,6 +6,7 @@ import (
 	"math"
 	"os"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 
@@ -76,7 +77,7 @@ func TestTextIsReadableInEveryTheme(t *testing.T) {
 
 func TestEveryPixelOfTheArtHasAColor(t *testing.T) {
 	for _, theme := range All() {
-		for position, thing := range theme.Scene.Things {
+		for position, thing := range slices.Concat(theme.Scene.Sky, theme.Scene.Things) {
 			t.Run(fmt.Sprintf("%s %d", theme.Name, position), func(t *testing.T) { requireComplete(t, thing) })
 		}
 	}
@@ -92,6 +93,9 @@ func requireComplete(t *testing.T, thing Thing) {
 		if len(row) != len(rows[0]) {
 			t.Errorf("the row %q is not as wide as the first", row)
 		}
+	}
+	if thing.Stem.Rows+thing.Stem.Above > len(rows) || (thing.Stem.Most > 0) != (thing.Stem.Rows > 0) {
+		t.Errorf("the stem %+v is not a part of the %d rows", thing.Stem, len(rows))
 	}
 	for _, letter := range strings.NewReplacer(".", "", "\n", "").Replace(thing.Art) {
 		if thing.Colors[letter] == nil {

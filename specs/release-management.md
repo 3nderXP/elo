@@ -152,6 +152,10 @@ A draft is invisible to `elo update`, so nobody receives a release without its f
 A release candidate, such as `v0.7.0-rc.1`, is tagged on `develop` and skips steps 3 to 5, so
 that `main` and the site change only with a stable version. `elo update` offers it to nobody.
 
+When `develop` already has the work of more than one version, release them from the oldest to the
+newest. Each earlier version gets a `release/vX.Y.Z` branch at its last commit of `develop`, and
+that branch takes the place of `develop` in step 3. The newest one goes from `develop`.
+
 Do not create tags locally. Do not tag a stable version before its release PR is merged.
 Published tags are immutable; corrections require a new version.
 

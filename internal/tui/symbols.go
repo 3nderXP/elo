@@ -29,4 +29,5 @@ const (
 	exportSymbol     = "↑"
 	packSymbol       = "▥"
 	pinSymbol        = "◆"
+	orderSymbol      = "↕"
 )

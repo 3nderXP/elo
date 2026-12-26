@@ -973,9 +973,10 @@ atrás. Sem ele, só a versão registrada muda. Um arquivo modificado nunca é t
 		Quit:      "Sair",
 
 		HomeHints:      "↑↓ escolhe · enter abre · q sai",
-		InstancesHints: "enter abre · p joga · n nova",
+		InstancesHints: "enter abre · p joga · s ordena",
 		WindowHints:    "enter confirma · esc volta",
 		AreaHints:      "tab muda de área · enter confirma · esc volta",
+		ListHints:      "tab muda de área · s ordena · esc volta",
 		DialogHints:    "tab avança · enter confirma · esc cancela",
 		TipHint:        " · i explica",
 
@@ -1256,6 +1257,26 @@ Clique duas vezes para abrir um item.`,
 			return fmt.Sprintf("O %s %s já está em %s, na versão %s. Nada foi baixado.", strings.ToLower(kind), name, instance, version)
 		},
 	},
+	Sorting: SortingMessages{
+		Title: "Ordenar por",
+
+		Name:    BothWays{"Nome: A a Z", "Nome: Z a A"},
+		Used:    BothWays{"Uso: mais recente primeiro", "Uso: mais antigo primeiro"},
+		Created: BothWays{"Criação: mais nova primeiro", "Criação: mais antiga primeiro"},
+		Version: BothWays{"Minecraft: versão mais nova primeiro", "Minecraft: versão mais antiga primeiro"},
+		Mods:    BothWays{"Mods: quem tem mais primeiro", "Mods: quem tem menos primeiro"},
+		Date:    BothWays{"Data: mais novos primeiro", "Data: mais antigos primeiro"},
+		Size:    BothWays{"Tamanho: maiores primeiro", "Tamanho: menores primeiro"},
+		Kind:    BothWays{"Tipo: mods primeiro", "Tipo: shaders primeiro"},
+		State:   BothWays{"Estado: com problema primeiro", "Estado: com problema no fim"},
+
+		Relevance: "Mais relevantes",
+		Downloads: "Mais baixados",
+		Followers: "Mais seguidos",
+		Newest:    "Mais novos",
+		Updated:   "Atualizados por último",
+	},
+
 	Launchers: LauncherMessages{
 		Which:     "Qual launcher você usa?",
 		Another:   "Outro programa…",

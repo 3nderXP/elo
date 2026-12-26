@@ -12,6 +12,10 @@ const (
 	keyAnimations = "ANIMATIONS"
 	keyIcons      = "ICONS"
 
+	keyInstanceOrder = "INSTANCE_ORDER"
+	keyAddonOrder    = "ADDON_ORDER"
+	keySearchOrder   = "SEARCH_ORDER"
+
 	on  = "on"
 	off = "off"
 )
@@ -26,6 +30,10 @@ type Preferences struct {
 	Icons    bool
 	// Channel is empty until the user chooses one.
 	Channel string
+	// The orders of the lists are empty until the user chooses them.
+	InstanceOrder string
+	AddonOrder    string
+	SearchOrder   string
 }
 
 // PreferencesIn returns the defaults for what was never chosen or cannot be read,
@@ -38,6 +46,10 @@ func PreferencesIn(home storage.Home) Preferences {
 		Animated: current.document.Value(keyAnimations) != off,
 		Icons:    current.document.Value(keyIcons) != off,
 		Channel:  current.PreferredChannel(),
+
+		InstanceOrder: current.document.Value(keyInstanceOrder),
+		AddonOrder:    current.document.Value(keyAddonOrder),
+		SearchOrder:   current.document.Value(keySearchOrder),
 	}
 }
 
@@ -60,6 +72,9 @@ func SetPreferences(home storage.Home, chosen Preferences) error {
 		current.document.Set(keyAnimations, switched(chosen.Animated)),
 		current.document.Set(keyIcons, switched(chosen.Icons)),
 		current.document.Set(keyPreferredChannel, chosen.Channel),
+		current.document.Set(keyInstanceOrder, chosen.InstanceOrder),
+		current.document.Set(keyAddonOrder, chosen.AddonOrder),
+		current.document.Set(keySearchOrder, chosen.SearchOrder),
 	)
 	if err != nil {
 		return err

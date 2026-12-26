@@ -17,7 +17,9 @@ line and are parsed as data. Values cannot contain newlines.
 
 `config.conf` stores `MINECRAFT_PATH`, `ACTIVE_INSTANCE`, `MANAGED_FOLDERS`,
 `PREFERRED_PROVIDER`, and `PREFERRED_CHANNEL`, and the preferences `LANGUAGE` (a code, empty for the
-language of the system), `THEME`, `ANIMATIONS`, and `ICONS` (`on` or `off`). `LAUNCHER` is the
+language of the system), `THEME`, `ANIMATIONS`, and `ICONS` (`on` or `off`). `INSTANCE_ORDER`,
+`ADDON_ORDER`, and `SEARCH_ORDER` are how the lists are sorted, such as `size` or
+`size-reversed`. `LAUNCHER` is the
 path of the launcher that the user chose, and is empty until then. A missing
 or unknown preference has its default. `MINECRAFT_PATH` changes only while no instance
 is active and nothing is linked or backed up. `OWN_PATHS` and `COMMON_PATHS`, separated by
@@ -47,6 +49,9 @@ deleted.
 `.elo-modpack.json` has the SHA-512 of everything that the installed version of the modpack
 brought, and which of the files are addons, for its next update. A duplicate has a copy. When it is missing, damaged, or about another version, Elo
 downloads that version again.
+
+`instance.conf` has `LAST_USED_AT`, written by each activation. Only the order of the library
+depends on it.
 
 Instances imported from `.mrpack` files also record `MODPACK_NAME`,
 `MODPACK_VERSION`, and local or provider source metadata in `instance.conf`.

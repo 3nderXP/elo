@@ -137,12 +137,13 @@ func (a *App) showsIcons() bool { return a.preferences.Icons && !a.options.Witho
 // furnish makes the menu and the pages in the current language.
 func (a *App) furnish() {
 	text := a.options.Messages
+	preferences := func() settings.Preferences { return a.preferences }
 	a.home = a.newHome()
-	a.browser = newBrowserPanel(text, a.run, a.icons)
-	a.opening = newInstancePanel(text, a.run, a.icons)
-	a.settings = newSettingsPanel(text, a.run, a.options.Version, func() update.Version { return a.newer }, func() settings.Preferences { return a.preferences })
+	a.browser = newBrowserPanel(text, a.run, a.icons, preferences)
+	a.opening = newInstancePanel(text, a.run, a.icons, preferences)
+	a.settings = newSettingsPanel(text, a.run, a.options.Version, func() update.Version { return a.newer }, preferences)
 	a.panels = map[string]panel{
-		instancesPage: newInstancesPanel(text, a.run, a.icons),
+		instancesPage: newInstancesPanel(text, a.run, a.icons, preferences),
 		instancePage:  a.opening,
 		browserPage:   a.browser,
 		settingsPage:  a.settings,

@@ -186,8 +186,11 @@ func TestCreateInstance(t *testing.T) {
 
 	instances, err := u.core.Library.List()
 	want := instance.Instance{Name: "quilt-t", MinecraftVersion: "1.21", Loader: "fabric"}
-	if err != nil || len(instances) != 1 || instances[0] != want {
-		t.Errorf("got %+v, %v", instances, err)
+	if err != nil || len(instances) != 1 {
+		t.Fatalf("got %+v, %v", instances, err)
+	}
+	if want.CreatedAt = instances[0].CreatedAt; instances[0] != want {
+		t.Errorf("got %+v, want %+v", instances[0], want)
 	}
 }
 
@@ -563,7 +566,7 @@ func TestHintsFitInASmallTerminal(t *testing.T) {
 	for _, language := range []i18n.Language{i18n.English, i18n.BrazilianPortuguese} {
 		text := i18n.MessagesIn(language).Interface
 		tasks := lipgloss.Width("  ◇ " + text.Instances + "  ◇ " + text.Settings + "  ")
-		for _, hint := range []string{text.HomeHints, text.InstancesHints + text.TipHint, text.WindowHints + text.TipHint, text.DialogHints} {
+		for _, hint := range []string{text.HomeHints, text.InstancesHints + text.TipHint, text.WindowHints + text.TipHint, text.ListHints, text.DialogHints} {
 			if width := tasks + lipgloss.Width(hint); width > 80 {
 				t.Errorf("%s: %q needs %d columns", language, hint, width)
 			}

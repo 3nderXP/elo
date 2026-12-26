@@ -74,7 +74,7 @@ func installedTargets(minecraft string) []instance.Target {
 		}
 	}
 	slices.SortStableFunc(targets, func(first, second instance.Target) int {
-		return compareVersions(string(second.Version), string(first.Version))
+		return second.Version.Compare(first.Version)
 	})
 	return targets
 }

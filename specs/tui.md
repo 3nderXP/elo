@@ -82,6 +82,13 @@ The goal is to feel like a native program, and to guide the future GUI.
   divided into areas with titles. The area with the focus has another color and `▸`. A
   page below 70 columns shows one area at a time.
 - A double click on a row opens it.
+- **Every long list can be sorted**: instances, addons of an instance, and results. The order is
+  a button on the right of the title of the area, always visible, and the `s` key. It opens one
+  menu with every criterion in both directions, and each option says in words what comes first,
+  because an arrow alone does not tell which end of a date or a size is up. Equal items follow
+  the name. A new order goes to the top of the list, and is remembered.
+- The results have one direction only, because Modrinth sorts them and offers no other. Sorting
+  only what already arrived would lie about the rest.
 - The search shows what is popular before anything is typed, and loads more results
   while the user scrolls.
 - The search marks what the chosen instance already has. Installing it again downloads
@@ -132,6 +139,7 @@ The goal is to feel like a native program, and to guide the future GUI.
 | `-` `+` `x` | minimize, maximize, close |
 | `shift` + arrows, `ctrl` + arrows | move and resize the window |
 | `p` `n` `o` `a` `delete` | play, new, open, activate or deactivate, and remove, in the lists |
+| `s` | sort the list |
 | `space` | mark a row, in the lists where several can be chosen |
 | `t` `?` `q` | theme, help, quit |
 

@@ -2,6 +2,7 @@
 package modrinth
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -105,6 +106,7 @@ func (c Client) Search(ctx context.Context, query addon.Query) (addon.Page, erro
 	err := c.read(ctx, "/search", url.Values{
 		"query":  {query.Text},
 		"facets": {facets(query)},
+		"index":  {cmp.Or(indexes[query.Order], "relevance")},
 		"limit":  {strconv.Itoa(query.Limit)},
 		"offset": {strconv.Itoa(query.Offset)},
 	}, &answer)
@@ -113,6 +115,13 @@ func (c Client) Search(ctx context.Context, query addon.Query) (addon.Page, erro
 		page.Results = append(page.Results, hit.result())
 	}
 	return page, err
+}
+
+var indexes = map[addon.SearchOrder]string{
+	addon.ByDownloads: "downloads",
+	addon.ByFollowers: "follows",
+	addon.ByCreation:  "newest",
+	addon.ByUpdate:    "updated",
 }
 
 // facets writes the filters of a search. Every inner list must match.

@@ -14,6 +14,7 @@ import (
 	"github.com/3nderXP/elo/internal/i18n"
 	"github.com/3nderXP/elo/internal/instance"
 	"github.com/3nderXP/elo/internal/modpack"
+	"github.com/3nderXP/elo/internal/settings"
 	"github.com/3nderXP/elo/internal/tui/theme"
 	"github.com/3nderXP/elo/internal/tui/widget"
 )
@@ -59,6 +60,9 @@ type instancePanel struct {
 	actions widget.Cursor
 	addons  widget.Cursor
 	button  int
+
+	order       sorter[addon.Installed]
+	preferences func() settings.Preferences
 }
 
 type action struct {
@@ -68,8 +72,20 @@ type action struct {
 	choose func() response
 }
 
-func newInstancePanel(text i18n.Messages, run operations, icons *icons) *instancePanel {
-	return &instancePanel{text: text, run: run, icons: icons}
+func newInstancePanel(text i18n.Messages, run operations, icons *icons, preferences func() settings.Preferences) *instancePanel {
+	panel := &instancePanel{text: text, run: run, icons: icons, order: addonSorter(text.Sorting), preferences: preferences}
+	panel.order.use(preferences().AddonOrder)
+	return panel
+}
+
+// reorder starts at the top, where the user sees what comes first.
+func (p *instancePanel) reorder() response {
+	p.opened.addons = p.order.sort(p.opened.addons)
+	p.addons.MoveTo(0, len(p.opened.addons))
+	p.focusButton(0)
+	chosen := p.preferences()
+	chosen.AddonOrder = p.order.id()
+	return prefer(chosen)
 }
 
 func (p *instancePanel) show(data loaded) {
@@ -79,6 +95,7 @@ func (p *instancePanel) show(data loaded) {
 	selected, _ := p.selected()
 	action := p.labelOfAction()
 	p.opened = data.opened
+	p.opened.addons = p.order.sort(data.opened.addons)
 	p.keepAction(action)
 	row := slices.IndexFunc(p.opened.addons, func(found addon.Installed) bool { return found.File == selected.File })
 	if row >= 0 {
@@ -313,7 +330,7 @@ func (p *instancePanel) drawActions(palette theme.Palette, size image.Point, foc
 func (p *instancePanel) drawAddons(palette theme.Palette, size image.Point, focused bool) widget.Block {
 	focused = focused && p.area == addonsArea
 	title := p.text.Workshop.Addons(len(p.opened.addons))
-	area := widget.Area{ID: areaTarget, Index: addonsArea, Title: title, Size: size, Focused: focused}
+	area := widget.Area{ID: areaTarget, Index: addonsArea, Title: title, Size: size, Focused: focused, Corner: p.order.corner()}
 	space := area.ContentSize()
 	if p.opened.problem != nil {
 		problem := explain.Error(p.opened.problem, p.text)
@@ -394,10 +411,17 @@ func (p *instancePanel) describeInWords(palette theme.Palette, selected addon.In
 	facts := widget.Facts{
 		{Label: p.text.Settings.VersionLabel, Value: cmp.Or(selected.ReleaseNumber, "-")},
 		{Label: p.text.Interface.SituationLabel, Value: explain.InstalledState(selected, p.text.Addons)},
-		{Label: labels.FileLabel, Value: selected.File.String()},
+		{Label: labels.FileLabel, Value: p.fileOf(selected)},
 	}
 	reason := lipgloss.NewStyle().Foreground(palette.Muted).Width(width).Render(p.reason(selected))
 	return widget.Stack(facts.Draw(palette, width), widget.Text(reason))
+}
+
+func (p *instancePanel) fileOf(selected addon.Installed) string {
+	if selected.State == addon.Missing {
+		return selected.File.String()
+	}
+	return selected.File.String() + " · " + p.text.Replicas.Size(selected.Size)
 }
 
 // reason tells why an addon is there, which matters before removing it.
@@ -422,6 +446,9 @@ func (p *instancePanel) reason(selected addon.Installed) string {
 }
 
 func (p *instancePanel) press(key string) response {
+	if key == "s" {
+		return p.order.pick(p.reorder)
+	}
 	rows, vertical := rowsOf(key)
 	if p.area == actionsArea {
 		if vertical {
@@ -483,6 +510,9 @@ func (p *instancePanel) click(target widget.Target) response {
 		return response{}
 	}
 	p.area = addonsArea
+	if target.ID == orderButton {
+		return p.order.pick(p.reorder)
+	}
 	return p.choose(target.ID)
 }
 

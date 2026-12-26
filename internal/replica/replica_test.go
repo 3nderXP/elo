@@ -244,7 +244,7 @@ func TestDuplicateHasEverythingOfTheOriginal(t *testing.T) {
 	p.requireContent(p.instance("second"), ".elo-modpack.json", "brought")
 	p.requireMissing(p.instance("second"), "options.txt.previous")
 	made, err := p.library.Find("second")
-	if want := (instance.Instance{Name: "second", MinecraftVersion: "1.21.1", Loader: "fabric"}); err != nil || made != want {
+	if want := (instance.Instance{Name: "second", MinecraftVersion: "1.21.1", Loader: "fabric", CreatedAt: made.CreatedAt}); err != nil || made != want {
 		t.Errorf("made %+v, %v", made, err)
 	}
 	metadata, err := storage.ReadDocument(p.library.MetadataFile("second"))

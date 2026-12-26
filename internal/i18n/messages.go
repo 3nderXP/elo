@@ -26,6 +26,7 @@ type Messages struct {
 	Guide        GuideMessages
 	Browser      BrowserMessages
 	Launchers    LauncherMessages
+	Sorting      SortingMessages
 	Errors       ErrorMessages
 }
 
@@ -784,6 +785,29 @@ type LauncherMessages struct {
 	StillActive string
 }
 
+// SortingMessages say what comes first in a list.
+type SortingMessages struct {
+	Title string
+
+	Name    BothWays
+	Used    BothWays
+	Created BothWays
+	Version BothWays
+	Mods    BothWays
+	Date    BothWays
+	Size    BothWays
+	Kind    BothWays
+	State   BothWays
+
+	Relevance string
+	Downloads string
+	Followers string
+	Newest    string
+	Updated   string
+}
+
+type BothWays struct{ Natural, Reversed string }
+
 // InterfaceMessages has the text that only the interactive interface shows.
 type InterfaceMessages struct {
 	Instances string
@@ -796,6 +820,7 @@ type InterfaceMessages struct {
 	InstancesHints string
 	WindowHints    string
 	AreaHints      string
+	ListHints      string
 	DialogHints    string
 	// TipHint follows the others when what has the focus can be explained.
 	TipHint string

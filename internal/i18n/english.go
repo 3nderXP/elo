@@ -973,9 +973,10 @@ touched.`,
 		Quit:      "Quit",
 
 		HomeHints:      "↑↓ choose · enter open · q quit",
-		InstancesHints: "enter open · p play · n new",
+		InstancesHints: "enter open · p play · s sort",
 		WindowHints:    "enter confirm · esc back",
 		AreaHints:      "tab next area · enter confirm · esc back",
+		ListHints:      "tab next area · s sort · esc back",
 		DialogHints:    "tab next · enter confirm · esc cancel",
 		TipHint:        " · i explain",
 
@@ -1256,6 +1257,26 @@ Double click opens an item.`,
 			return fmt.Sprintf("The %s %s is already in %s, with version %s. Nothing was downloaded.", strings.ToLower(kind), name, instance, version)
 		},
 	},
+	Sorting: SortingMessages{
+		Title: "Sort by",
+
+		Name:    BothWays{"Name: A to Z", "Name: Z to A"},
+		Used:    BothWays{"Use: latest first", "Use: oldest first"},
+		Created: BothWays{"Creation: newest first", "Creation: oldest first"},
+		Version: BothWays{"Minecraft: newest version first", "Minecraft: oldest version first"},
+		Mods:    BothWays{"Mods: most first", "Mods: fewest first"},
+		Date:    BothWays{"Date: newest first", "Date: oldest first"},
+		Size:    BothWays{"Size: largest first", "Size: smallest first"},
+		Kind:    BothWays{"Kind: mods first", "Kind: shaders first"},
+		State:   BothWays{"State: problems first", "State: problems last"},
+
+		Relevance: "Best match",
+		Downloads: "Most downloads",
+		Followers: "Most followers",
+		Newest:    "Newest",
+		Updated:   "Latest updates",
+	},
+
 	Launchers: LauncherMessages{
 		Which:     "Which launcher do you use?",
 		Another:   "Another program…",

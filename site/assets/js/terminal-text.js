@@ -9,7 +9,7 @@ window.ELO_TERMINAL_TEXT = {
     purposes: ["Separate games, each with mods and worlds", "Find mods, shaders, and modpacks", "Theme, language, and the game folder", "How Elo works, keys, and mouse", "Closes Elo. The game stays as it is."],
     hints: {
       home: "↑↓ choose · enter open · q quit",
-      instances: "enter open · p play · n new",
+      instances: "enter open · p play",
       page: "tab next area · enter confirm · esc back",
       explain: "tab next area · enter confirm · esc back · i explain",
       dialog: "tab next · enter confirm · esc cancel"
@@ -89,7 +89,7 @@ window.ELO_TERMINAL_TEXT = {
     purposes: ["Jogos separados, cada um com seus mods", "Busque mods, shaders e modpacks", "Tema, idioma e a pasta do jogo", "Como o Elo funciona, teclas e mouse", "Fecha o Elo. O jogo fica como está."],
     hints: {
       home: "↑↓ escolhe · enter abre · q sai",
-      instances: "enter abre · p joga · n nova",
+      instances: "enter abre · p joga",
       page: "tab muda de área · enter confirma · esc volta",
       explain: "tab muda de área · enter confirma · esc volta · i explica",
       dialog: "tab avança · enter confirma · esc cancela"

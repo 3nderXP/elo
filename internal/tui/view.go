@@ -180,11 +180,14 @@ func (a *App) hint() string {
 func (a *App) windowHint() string {
 	text := a.options.Messages.Interface
 	page, open := a.focusedPage()
+	_, isTyping := a.typing()
 	switch {
 	case a.desktop.Focused() == "":
 		return text.HomeHints
 	case open && a.trail.current() == instancesPage:
 		return text.InstancesHints
+	case open && !isTyping && slices.Contains([]string{instancePage, browserPage}, a.trail.current()):
+		return text.ListHints
 	}
 	if _, isDivided := page.(divided); isDivided || a.sidebar.focused {
 		return text.AreaHints

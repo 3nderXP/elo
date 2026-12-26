@@ -17,6 +17,20 @@ type Area struct {
 	Title   string
 	Size    image.Point
 	Focused bool
+	// Corner is a button on the right of the title.
+	Corner Corner
+}
+
+// Corner has the longest of its labels that fits, or only the symbol.
+type Corner struct{ ID, Symbol, Label, Short string }
+
+func (c Corner) fit(width int) string {
+	for _, text := range []string{c.Symbol + " " + c.Label, c.Symbol + " " + c.Short, c.Symbol} {
+		if c.ID != "" && lipgloss.Width(text) <= width {
+			return " " + text + " "
+		}
+	}
+	return ""
 }
 
 const (
@@ -41,8 +55,12 @@ func (a Area) Draw(palette theme.Palette, content Block) Block {
 	}
 	size := a.ContentSize()
 	name = strings.TrimRight(fit(name, min(lipgloss.Width(name), max(0, size.X-1))), " ")
-	rule := strings.Repeat("─", max(0, a.Size.X-lipgloss.Width(name)-5))
-	above := border.Render("┌─ ") + title.Render(name) + border.Render(" "+rule+"┐")
+	const sides, cornerSides = 5, 4
+	rule := max(0, a.Size.X-lipgloss.Width(name)-sides)
+	corner := a.Corner.fit(rule - cornerSides)
+	left := max(0, rule-lipgloss.Width(corner)-1)
+	above := border.Render("┌─ ") + title.Render(name) + border.Render(" "+strings.Repeat("─", left)) + title.Bold(false).Render(corner) +
+		border.Render(strings.Repeat("─", rule-left-lipgloss.Width(corner))+"┐")
 	below := border.Render("└" + strings.Repeat("─", max(0, a.Size.X-2)) + "┘")
 
 	source := strings.Split(content.Text, "\n")
@@ -56,6 +74,10 @@ func (a Area) Draw(palette theme.Palette, content Block) Block {
 		lines[i] = side + " " + fit(line, size.X) + " " + side
 	}
 	targets := content.targetsInside(size, image.Pt(areaSides/2, 1))
+	if corner != "" {
+		end := a.Size.X - 2
+		targets = append(targets, Target{ID: a.Corner.ID, Area: image.Rect(end-lipgloss.Width(corner), 0, end, 1)})
+	}
 	if a.ID != "" {
 		targets = append([]Target{{ID: a.ID, Index: a.Index, Area: image.Rectangle{Max: a.Size}}}, targets...)
 	}

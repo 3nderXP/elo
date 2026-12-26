@@ -12,6 +12,7 @@ import (
 	"github.com/3nderXP/elo/internal/explain"
 	"github.com/3nderXP/elo/internal/i18n"
 	"github.com/3nderXP/elo/internal/instance"
+	"github.com/3nderXP/elo/internal/settings"
 	"github.com/3nderXP/elo/internal/tui/theme"
 	"github.com/3nderXP/elo/internal/tui/widget"
 )
@@ -52,15 +53,20 @@ type instancesPanel struct {
 	area      int
 	tool      int
 	button    int
+
+	order       sorter[listedInstance]
+	preferences func() settings.Preferences
 }
 
-func newInstancesPanel(text i18n.Messages, run operations, icons *icons) *instancesPanel {
-	return &instancesPanel{text: text, run: run, icons: icons, area: libraryArea}
+func newInstancesPanel(text i18n.Messages, run operations, icons *icons, preferences func() settings.Preferences) *instancesPanel {
+	panel := &instancesPanel{text: text, run: run, icons: icons, area: libraryArea, order: instanceSorter(text.Sorting), preferences: preferences}
+	panel.order.use(preferences().InstanceOrder)
+	return panel
 }
 
 func (p *instancesPanel) show(data loaded) {
 	selected := cmp.Or(data.selected, p.selected().Name)
-	p.instances = data.instances
+	p.instances = p.order.sort(data.instances)
 	p.problem = ""
 	if data.libraryProblem != nil {
 		p.problem = explain.Error(data.libraryProblem, p.text)
@@ -77,6 +83,15 @@ func (p *instancesPanel) selected() listedInstance {
 		return listedInstance{}
 	}
 	return p.instances[p.cursor.Position()]
+}
+
+// reorder starts at the top, where the user sees what comes first.
+func (p *instancesPanel) reorder() response {
+	p.instances = p.order.sort(p.instances)
+	p.cursor.MoveTo(0, len(p.instances))
+	chosen := p.preferences()
+	chosen.InstanceOrder = p.order.id()
+	return prefer(chosen)
 }
 
 // selectInstance follows an instance to its new row.
@@ -194,6 +209,7 @@ func (p *instancesPanel) drawInstances(palette theme.Palette, size image.Point, 
 	area := widget.Area{
 		ID: areaTarget, Index: libraryArea,
 		Title: p.text.Interface.Library(len(p.instances)), Size: size, Focused: focused,
+		Corner: p.order.corner(),
 	}
 	space := area.ContentSize()
 	paragraph := lipgloss.NewStyle().Width(space.X)
@@ -284,7 +300,7 @@ func factsOf(listed listedInstance, messages i18n.Messages, palette theme.Palett
 }
 
 func (p *instancesPanel) press(key string) response {
-	shortcuts := map[string]string{"n": createButton, "p": playButton, "o": openButton, "a": p.switchButton(), "delete": removeButton}
+	shortcuts := map[string]string{"n": createButton, "p": playButton, "o": openButton, "a": p.switchButton(), "s": orderButton, "delete": removeButton}
 	if button, found := shortcuts[key]; found {
 		return p.choose(button)
 	}
@@ -390,6 +406,8 @@ func (p *instancesPanel) choose(button string) response {
 		return response{overlay: newPackFileForm(p.text, p.run, "")}
 	case findPackButton:
 		return response{effect: browse(browseRequested{kind: addon.Modpack})}
+	case orderButton:
+		return p.order.pick(p.reorder)
 	}
 	selected := p.selected().Name
 	if selected == "" {

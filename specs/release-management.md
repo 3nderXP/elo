@@ -249,14 +249,18 @@ before tagging publishes a version that does not exist yet.
 
 ## GitHub protection
 
-- `develop`: require PR, checks, conversation resolution, squash merge; block
-  force push and deletion.
+- `develop`: require PR, the `Go (ubuntu-latest)` and `Go (windows-latest)` checks, conversation
+  resolution, squash merge; block force push and deletion. Administrators can bypass it, so check the
+  result of both before a merge.
 - `main`: require PR, checks, conversation resolution, merge commit; block
   direct push, force push, and deletion.
 - `v*`: block updates and deletion while allowing authorized release creation.
 
 Do not require linear history on `main` because release merge commits are
 intentional.
+
+GitHub starts no checks for a pull request that a workflow opened, such as the one of the link preview
+banner. Close it and open it again, and they run.
 
 ## Release validation
 

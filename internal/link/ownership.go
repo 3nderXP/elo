@@ -74,8 +74,12 @@ func namesIn(directory string) ([]string, error) {
 // Uncollected tells where the newest files of an instance are when the game or a mod put
 // them in .minecraft, outside the instance.
 func (m Manager) Uncollected(name instance.Name) (map[Path]string, error) {
+	chosen, err := settings.Load(m.home)
+	if err != nil || chosen.ActiveInstance() != string(name) {
+		return nil, err
+	}
 	current, err := m.current()
-	if err != nil || current.workspace.active != name {
+	if err != nil {
 		return nil, err
 	}
 	selected, err := current.selectEverything()

@@ -21,6 +21,7 @@ const (
 	keyMinecraftVersion = "MINECRAFT_VERSION"
 	keyLoader           = "LOADER"
 	keyCreatedAt        = "CREATED_AT"
+	keyUsedAt           = "LAST_USED_AT"
 	keyNotes            = "NOTES"
 	keyManagedPaths     = "MANAGED_PATHS"
 )
@@ -126,7 +127,26 @@ func (l Library) read(name Name) (Instance, error) {
 		MinecraftVersion: MinecraftVersion(metadata.Value(keyMinecraftVersion)),
 		Loader:           Loader(metadata.Value(keyLoader)),
 		ModpackSource:    metadata.Value(keyModpackSource),
+		CreatedAt:        momentIn(metadata, keyCreatedAt),
+		UsedAt:           momentIn(metadata, keyUsedAt),
 	}, nil
+}
+
+func momentIn(metadata storage.Document, key string) time.Time {
+	moment, _ := time.Parse(time.RFC3339, metadata.Value(key))
+	return moment
+}
+
+// RecordUse remembers when an instance was activated.
+func (l Library) RecordUse(name Name) error {
+	metadata, err := storage.ReadDocument(l.MetadataFile(name))
+	if err != nil {
+		return err
+	}
+	if err := metadata.Set(keyUsedAt, l.now().UTC().Format(time.RFC3339)); err != nil {
+		return err
+	}
+	return metadata.Write(l.MetadataFile(name))
 }
 
 // Find returns one instance, or fails with NotFoundError.

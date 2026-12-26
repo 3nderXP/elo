@@ -1,8 +1,9 @@
 package replica
 
 import (
-	"strconv"
 	"strings"
+
+	"github.com/3nderXP/elo/internal/instance"
 )
 
 // requirement tells which versions of the game a mod accepts.
@@ -84,31 +85,14 @@ func forgeRequirement(text string) requirement {
 }
 
 func compareVersions(first, second string) int {
-	for i := range max(strings.Count(first, "."), strings.Count(second, ".")) + 1 {
-		if difference := numberAt(first, i) - numberAt(second, i); difference != 0 {
-			return difference
-		}
-	}
-	return 0
+	return instance.MinecraftVersion(first).Compare(instance.MinecraftVersion(second))
 }
 
 func sharesBeginning(first, second string, count int) bool {
 	for i := range count {
-		if numberAt(first, i) != numberAt(second, i) {
+		if instance.MinecraftVersion(first).Number(i) != instance.MinecraftVersion(second).Number(i) {
 			return false
 		}
 	}
 	return true
-}
-
-// numberAt is 0 for what is missing, because 1.21 and 1.21.0 are the same version.
-func numberAt(version string, position int) int {
-	version, _, _ = strings.Cut(version, "-")
-	version, _, _ = strings.Cut(version, "+")
-	parts := strings.Split(version, ".")
-	if position >= len(parts) {
-		return 0
-	}
-	number, _ := strconv.Atoi(parts[position])
-	return number
 }

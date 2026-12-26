@@ -199,7 +199,7 @@ func TestCleanupTellsWhatStays(t *testing.T) {
 	u.do(u.app.run.work.begin(u.app.run.install(addon.Order{Instance: "pack", Addon: "sodium"})))
 	u.press("enter")
 	u.openInstance()
-	u.press("tab", "delete")
+	u.press("tab", "down", "delete")
 	u.clickOn("Only this one")
 	u.requireSees("It came with another addon")
 	if err := os.WriteFile(u.path("pack", "mods/api.jar"), []byte("changed"), 0o644); err != nil {
@@ -236,7 +236,8 @@ func TestActivationCanDeleteWhatIsInTheWay(t *testing.T) {
 		t.Fatal(err)
 	}
 	u.press("enter", "a", "tab", "enter")
-	u.requireSees("deleted forever", filepath.Join("mods"))
+	u.requireReads("deleted forever")
+	u.requireReads(filepath.Dir(mine))
 	u.press("enter")
 	if _, err := os.Stat(mine); err != nil || u.active() != "" {
 		t.Fatalf("Cancel must have the focus: %v", err)

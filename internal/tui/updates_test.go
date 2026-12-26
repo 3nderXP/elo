@@ -80,7 +80,7 @@ func TestRemoveOnlyTheAddon(t *testing.T) {
 	u := newUserWith(t, "pack")
 	u.install("pack", "sodium")
 	u.openInstance()
-	u.press("tab", "delete")
+	u.press("tab", "down", "delete")
 	u.clickOn("Only this one")
 	u.requireFile("pack", "mods/sodium.jar", false)
 	u.requireFile("pack", "mods/api.jar", true)

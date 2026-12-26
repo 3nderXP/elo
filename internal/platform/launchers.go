@@ -2,140 +2,89 @@ package platform
 
 import (
 	"cmp"
-	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
 	"time"
-	"unicode"
 
 	"github.com/3nderXP/elo/internal/launcher"
 )
 
 // Launchers finds and opens the programs that start Minecraft.
-type Launchers struct{ desktop Desktop }
-
-func NewLaunchers() Launchers { return Launchers{desktop: NewDesktop()} }
-
-// launchersOfDirectory start the game from the directory of the official launcher.
-var launchersOfDirectory = []string{
-	"Minecraft", "Minecraft Launcher", "Legacy Launcher", "TLauncher", "SKlauncher", "Shiginima Launcher",
-	"HMCL", "Hello Minecraft! Launcher",
+type Launchers struct {
+	desktop Desktop
+	// optional is where programs go that the system did not install.
+	optional string
 }
 
-// launchersOfProfiles have one directory for each profile, so they only help who manages one
-// of these directories with Elo.
-var launchersOfProfiles = []string{
-	"Prism Launcher", "PolyMC", "MultiMC", "ATLauncher", "GDLauncher", "Modrinth App", "CurseForge",
-}
-
-func (l Launchers) Installed(minecraft string) []launcher.Launcher {
-	return slices.DeleteFunc(l.applications(), func(found launcher.Launcher) bool {
-		return !isNameIn(launchersOfDirectory, found.Name) &&
-			(!isNameIn(launchersOfProfiles, found.Name) || !strings.Contains(simplified(minecraft), simplified(found.Name)))
-	})
-}
-
-func isNameIn(names []string, name string) bool {
-	return slices.ContainsFunc(names, func(known string) bool { return simplified(known) == simplified(name) })
-}
-
-// simplified lets "Prism Launcher" match "PrismLauncher".
-func simplified(name string) string {
-	return strings.Map(func(letter rune) rune {
-		if unicode.IsSpace(letter) {
-			return -1
-		}
-		return unicode.ToLower(letter)
-	}, name)
-}
+func NewLaunchers() Launchers { return Launchers{desktop: NewDesktop(), optional: "/opt"} }
 
 func (l Launchers) Find(text string) (launcher.Launcher, error) {
 	if path, exists := l.desktop.locate(text); exists {
 		return named(path), nil
 	}
-	if description, err := os.Stat(text); err == nil && (!description.IsDir() || filepath.Ext(text) == ".app") {
-		path, err := filepath.Abs(text)
-		return named(path), err
+	if _, err := os.Stat(text); err == nil {
+		path, _ := filepath.Abs(text)
+		return named(path), l.checkProgram(path)
 	}
 	applications := l.applications()
-	index := slices.IndexFunc(applications, func(found launcher.Launcher) bool { return simplified(found.Name) == simplified(text) })
+	index := slices.IndexFunc(applications, func(found launcher.Launcher) bool {
+		return launcher.Simplified(found.Name) == launcher.Simplified(text)
+	})
 	if text == "" || index < 0 {
 		return launcher.Launcher{}, launcher.NotFoundError{Text: text}
 	}
 	return applications[index], nil
 }
 
+// opened are the files that open something else, by system. Any other file has to be a
+// program.
+var opened = map[string][]string{
+	"linux":   {entryExtension, ".jar"},
+	"darwin":  {".app", ".jar"},
+	"windows": {".exe", ".lnk", ".jar", ".bat", ".cmd"},
+}
+
+func (l Launchers) checkProgram(path string) error {
+	extension := strings.ToLower(filepath.Ext(path))
+	description, err := os.Stat(path)
+	if err != nil {
+		return err
+	}
+	if slices.Contains(opened[l.desktop.system], extension) && description.IsDir() == (extension == ".app") {
+		return nil
+	}
+	const canExecute = 0o111
+	if description.IsDir() || l.desktop.system == "windows" {
+		return launcher.NotProgramError{Path: path}
+	}
+	if description.Mode()&canExecute != 0 {
+		return nil
+	}
+	if extension == ".appimage" {
+		return launcher.NotExecutableError{Path: path}
+	}
+	return launcher.NotProgramError{Path: path}
+}
+
 // named uses the name of the file when it does not say another one.
 func named(path string) launcher.Launcher {
 	extension := filepath.Ext(path)
 	name := filepath.Base(path)
-	if slices.Contains([]string{".app", ".desktop", ".exe", ".jar", ".lnk"}, strings.ToLower(extension)) {
+	if slices.Contains([]string{".app", ".appimage", ".desktop", ".exe", ".jar", ".lnk"}, strings.ToLower(extension)) {
 		name = strings.TrimSuffix(name, extension)
 	}
 	if extension == entryExtension {
 		content, _ := os.ReadFile(path)
 		name = cmp.Or(parseEntry(content)["Name"], name)
 	}
-	return launcher.Launcher{Name: name, Path: path}
+	known, _ := recognize(name)
+	return launcher.Launcher{Name: name, Path: path, Product: known.name, HasProfiles: known.hasProfiles}
 }
 
 const entryExtension = ".desktop"
-
-// applications are the ones that the menu of the system shows.
-func (l Launchers) applications() []launcher.Launcher {
-	var found []launcher.Launcher
-	for _, path := range l.menu() {
-		application := named(path)
-		isRepeated := slices.ContainsFunc(found, func(other launcher.Launcher) bool { return other.Name == application.Name })
-		if !isRepeated && l.isShown(path) {
-			found = append(found, application)
-		}
-	}
-	return found
-}
-
-func (l Launchers) isShown(path string) bool {
-	if filepath.Ext(path) != entryExtension {
-		return true
-	}
-	content, err := os.ReadFile(path)
-	entry := parseEntry(content)
-	return err == nil && entry["NoDisplay"] != "true" && entry["Hidden"] != "true" && entry["Exec"] != ""
-}
-
-func (l Launchers) menu() []string {
-	switch l.desktop.system {
-	case "darwin":
-		mine, _ := filepath.Glob(filepath.Join(l.desktop.home(), "Applications", "*.app"))
-		shared, _ := filepath.Glob("/Applications/*.app")
-		return append(mine, shared...)
-	case "windows":
-		const menu = "Microsoft/Windows/Start Menu/Programs"
-		return append(filesInside(filepath.Join(l.desktop.getenv("APPDATA"), menu), ".lnk"),
-			filesInside(filepath.Join(l.desktop.getenv("PROGRAMDATA"), menu), ".lnk")...)
-	}
-	var entries []string
-	for _, folder := range l.desktop.dataFolders() {
-		found, _ := filepath.Glob(filepath.Join(folder, "applications", "*"+entryExtension))
-		entries = append(entries, found...)
-	}
-	return entries
-}
-
-// filesInside leaves out what cannot be read.
-func filesInside(folder, extension string) []string {
-	var found []string
-	_ = filepath.WalkDir(folder, func(path string, entry fs.DirEntry, err error) error {
-		if err == nil && !entry.IsDir() && strings.EqualFold(filepath.Ext(path), extension) {
-			found = append(found, path)
-		}
-		return nil
-	})
-	return found
-}
 
 func (l Launchers) Open(chosen launcher.Launcher) error {
 	command, err := l.commandFor(chosen.Path)

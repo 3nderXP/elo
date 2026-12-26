@@ -293,10 +293,10 @@ func TestInstallWithDependenciesAndRemoveThem(t *testing.T) {
 	u.requireFile("pack", "mods/api.jar", true)
 
 	u.press("esc")
-	u.requireSees("Addons (2)", "SODIUM", "You installed it.")
+	u.requireSees("Addons (2)", "SODIUM", "└─ Used by 1")
 	u.press("tab", "down")
-	u.requireSees("Used by SODIUM")
-	u.press("up", "delete")
+	u.requireSees("You installed it.")
+	u.press("delete")
 	u.requireSees("Nothing else needs these", "API", "Only this one", "▸ Cancel ◂")
 	u.clickOn("✓ Remove")
 	u.requireFile("pack", "mods/sodium.jar", false)

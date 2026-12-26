@@ -117,6 +117,7 @@ type Search struct {
 	Provider string
 	// AnyVersion looks for everything, even when an instance is active.
 	AnyVersion bool
+	Order      SearchOrder
 	Limit      int
 	Offset     int
 }
@@ -139,6 +140,7 @@ func (m Manager) Search(ctx context.Context, search Search) (Page, error) {
 		Text:   search.Text,
 		Type:   search.Type,
 		Needs:  needs,
+		Order:  search.Order,
 		Limit:  search.Limit,
 		Offset: search.Offset,
 	})

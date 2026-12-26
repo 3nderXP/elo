@@ -27,7 +27,7 @@ type statusPage struct {
 	table   widget.Table
 	run     operations
 	managed bool // Elo has something to restore
-	folder  string
+	waits   bool // for the user to have Minecraft
 	button  int
 }
 
@@ -41,8 +41,12 @@ func newStatusPage(text i18n.Messages, run operations) *statusPage {
 
 func (p *statusPage) show(data loaded) {
 	p.heading, p.problem, p.table.Rows = "", "", nil
-	p.managed = data.status.Active != ""
-	p.folder = data.status.Minecraft
+	p.managed, p.waits = data.status.Active != "", data.waitsForMinecraft
+	launcher := p.text.Launchers.Current(cmp.Or(data.launcher.Name, p.text.Launchers.NotChosen))
+	if p.waits {
+		p.heading = p.text.Folders.Waiting + "\n" + launcher + "\n\n" + p.text.Folders.WaitingPurpose
+		return
+	}
 	if data.statusProblem != nil {
 		p.problem = explain.Error(data.statusProblem, p.text)
 		return
@@ -50,7 +54,7 @@ func (p *statusPage) show(data loaded) {
 	text := p.text.Status
 	p.heading = text.Minecraft(data.status.Minecraft) + "\n" +
 		text.ActiveInstance(cmp.Or(string(data.status.Active), "-")) + "\n" +
-		p.text.Launchers.Current(cmp.Or(data.launcher.Name, p.text.Launchers.NotChosen))
+		launcher
 	if !data.status.IsConsistent() {
 		p.problem = p.text.Errors.Inconsistent
 	}
@@ -67,8 +71,12 @@ func (p *statusPage) show(data loaded) {
 }
 
 func (p *statusPage) buttons() []widget.Button {
+	folder := p.text.Settings.ChangeDirectory
+	if p.waits {
+		folder = p.text.Folders.Choose
+	}
 	choices := []widget.Button{
-		{ID: folderButton, Symbol: folderSymbol, Label: p.text.Settings.ChangeDirectory},
+		{ID: folderButton, Symbol: folderSymbol, Label: folder},
 		{ID: launcherButton, Symbol: playSymbol, Label: p.text.Launchers.Change},
 	}
 	if !p.managed {
@@ -88,6 +96,9 @@ func (p *statusPage) draw(palette theme.Palette, size image.Point, focused bool)
 		focusedButton = p.button
 	}
 	buttons := actionButtons(palette, widget.ShapeFor(size.Y), size.X, focusedButton, p.buttons()...)
+	if p.waits {
+		return aboveButtons(widget.Text(above), buttons, size.Y)
+	}
 	const gaps = 2
 	space := image.Pt(size.X, max(0, size.Y-lipgloss.Height(above)-lipgloss.Height(buttons.Text)-gaps))
 	table := p.table.Draw(palette, space, focused)
@@ -135,7 +146,7 @@ func (p *statusPage) choose(button string) response {
 	case restoreButton:
 		return response{operation: p.run.deactivate}
 	case folderButton:
-		return response{overlay: newFolderForm(p.text, p.run, p.folder)}
+		return response{operation: p.run.changeFolder}
 	case launcherButton:
 		return response{operation: p.run.changeLauncher}
 	}

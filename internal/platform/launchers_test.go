@@ -35,25 +35,64 @@ func namesOf(found []launcher.Launcher) []string {
 	return names
 }
 
-func TestOffersOnlyLaunchersOfTheDirectory(t *testing.T) {
-	desktop := newTestDesktop(t, "linux", nil)
+func TestFindsTheLaunchersOfTheMenu(t *testing.T) {
+	desktop := newTestDesktop(t, "linux", nil, "legacylauncher", "prismlauncher")
 	for file, content := range map[string]string{
 		"legacy.desktop":   "Name=Legacy Launcher\nExec=legacylauncher",
 		"official.desktop": "Name=Minecraft Launcher\nExec=minecraft-launcher",
-		"prism.desktop":    "Name=Prism Launcher\nExec=prismlauncher",
 		"hidden.desktop":   "Name=TLauncher\nExec=tlauncher\nNoDisplay=true",
 		"other.desktop":    "Name=Torbrowser Launcher\nExec=torbrowser-launcher",
 	} {
 		addEntry(t, desktop, file, content)
 	}
-	launchers := Launchers{desktop: desktop}
-	shared := []string{"Legacy Launcher", "Minecraft Launcher"}
-	if got := namesOf(launchers.Installed("/home/steve/.minecraft")); !slices.Equal(got, shared) {
-		t.Errorf("got %v, want %v", got, shared)
+	found := Launchers{desktop: desktop}.Installed()
+	if got := namesOf(found); !slices.Equal(got, []string{"Legacy Launcher", "Minecraft Launcher", "Prism Launcher"}) {
+		t.Errorf("got %v", got)
 	}
-	profile := "/home/steve/.local/share/PrismLauncher/instances/one/.minecraft"
-	if got := namesOf(launchers.Installed(profile)); !slices.Equal(got, append(shared, "Prism Launcher")) {
-		t.Errorf("got %v in a profile of Prism", got)
+	for _, one := range found {
+		if isPrism := one.Name == "Prism Launcher"; one.HasProfiles != isPrism || one.IsInMenu == isPrism {
+			t.Errorf("got %+v", one)
+		}
+	}
+}
+
+func TestFindsLaunchersThatWereOnlyDownloaded(t *testing.T) {
+	desktop := newTestDesktop(t, "linux", nil)
+	translated := filepath.Join(desktop.home(), "Área de trabalho")
+	put(t, filepath.Join(desktop.home(), ".config", "user-dirs.dirs"), "XDG_DESKTOP_DIR=\"$HOME/Área de trabalho\"\n", 0o600)
+	put(t, filepath.Join(desktop.home(), "Downloads", "TLauncher-2.9.jar"), "", 0o600)
+	put(t, filepath.Join(desktop.home(), "Downloads", "TLauncher-2.9.zip"), "", 0o600)
+	put(t, filepath.Join(desktop.home(), "Downloads", "SKlauncher-installer.jar"), "", 0o600)
+	put(t, filepath.Join(desktop.home(), "Downloads", "HMCL.AppImage"), "", 0o600)
+	put(t, filepath.Join(translated, "Modrinth App_1.0.AppImage"), "", 0o700)
+	put(t, filepath.Join(desktop.home(), "Games", "MultiMC", "MultiMC"), "", 0o700)
+	put(t, filepath.Join(desktop.home(), "Games", "MultiMC", "MultiMC.cfg"), "", 0o600)
+	want := []string{"Modrinth App_1.0", "MultiMC", "TLauncher-2.9"}
+	if got := namesOf(Launchers{desktop: desktop}.Installed()); !slices.Equal(got, want) {
+		t.Errorf("got %v, want %v", got, want)
+	}
+}
+
+func put(t *testing.T, path, content string, mode os.FileMode) {
+	t.Helper()
+	if err := errors.Join(os.MkdirAll(filepath.Dir(path), 0o755), os.WriteFile(path, []byte(content), mode)); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestExplainsWhyAFileDoesNotOpen(t *testing.T) {
+	launchers := Launchers{desktop: newTestDesktop(t, "linux", nil)}
+	folder := t.TempDir()
+	settings, image := filepath.Join(folder, "launcher.json"), filepath.Join(folder, "TLauncher.AppImage")
+	put(t, settings, "{}", 0o600)
+	put(t, image, "", 0o600)
+	for _, path := range []string{folder, settings} {
+		if _, err := launchers.Find(path); err != error(launcher.NotProgramError{Path: path}) {
+			t.Errorf("%s: got %v", path, err)
+		}
+	}
+	if _, err := launchers.Find(image); err != error(launcher.NotExecutableError{Path: image}) {
+		t.Errorf("got %v", err)
 	}
 }
 
@@ -66,16 +105,16 @@ func TestFindsALauncherByWhatPeopleType(t *testing.T) {
 	}
 	launchers := Launchers{desktop: desktop}
 	for text, want := range map[string]launcher.Launcher{
-		"minecraft-launcher": {Name: "minecraft-launcher", Path: "/usr/bin/minecraft-launcher"},
-		"legacy launcher":    {Name: "Legacy Launcher", Path: entry},
-		entry:                {Name: "Legacy Launcher", Path: entry},
-		jar:                  {Name: "TLauncher", Path: jar},
+		"minecraft-launcher": {Name: "minecraft-launcher", Path: "/usr/bin/minecraft-launcher", Product: "Minecraft Launcher"},
+		"legacy launcher":    {Name: "Legacy Launcher", Path: entry, Product: "Legacy Launcher", IsInMenu: true},
+		entry:                {Name: "Legacy Launcher", Path: entry, Product: "Legacy Launcher"},
+		jar:                  {Name: "TLauncher", Path: jar, Product: "TLauncher"},
 	} {
 		if got, err := launchers.Find(text); err != nil || got != want {
 			t.Errorf("%s: got %v, %v", text, got, err)
 		}
 	}
-	for _, text := range []string{"", "missing", t.TempDir()} {
+	for _, text := range []string{"", "missing"} {
 		_, err := launchers.Find(text)
 		if _, isMissing := errors.AsType[launcher.NotFoundError](err); !isMissing {
 			t.Errorf("%q: got %v, want NotFoundError", text, err)

@@ -35,13 +35,10 @@ var commonPaths = []string{
 	"hotbar.nbt", "command_history.txt", "servers.essential.dat",
 }
 
-// personalPaths tell where the player has been, or how they like to play.
+// personalPaths tell where the player has been.
 var personalPaths = []string{
 	"xaero", "XaeroWaypoints", "XaeroWorldMap", "journeymap", "voxelmap", "data", "moddata",
 }
-
-// IsPersonal tells what a modpack for other people should not have.
-func IsPersonal(path string) bool { return IsGameFile(path) || slices.Contains(personalPaths, path) }
 
 var untouchedPaths = []string{
 	"assets", "libraries", "versions", "natives", "runtime", "bin", "webcache2",

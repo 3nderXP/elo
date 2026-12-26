@@ -17,10 +17,12 @@ line and are parsed as data. Values cannot contain newlines.
 
 `config.conf` stores `MINECRAFT_PATH`, `ACTIVE_INSTANCE`, `MANAGED_FOLDERS`,
 `PREFERRED_PROVIDER`, and `PREFERRED_CHANNEL`, and the preferences `LANGUAGE` (a code, empty for the
-language of the system), `THEME`, `ANIMATIONS`, and `ICONS` (`on` or `off`). `LAUNCHER` is the
+language of the system), `THEME`, `ANIMATIONS`, and `ICONS` (`on` or `off`). `INSTANCE_ORDER`,
+`ADDON_ORDER`, and `SEARCH_ORDER` are how the lists are sorted, such as `size` or
+`size-reversed`. `LAUNCHER` is the
 path of the launcher that the user chose, and is empty until then. A missing
 or unknown preference has its default. `MINECRAFT_PATH` changes only while no instance
-is active and nothing is linked or backed up. `OWN_PATHS` and `COMMON_PATHS`, separated by
+is active and nothing is linked or backed up, and is empty for who does not have the game yet. `OWN_PATHS` and `COMMON_PATHS`, separated by
 commas, are what the user chose to separate and to share. `state.conf` stores `LINKED_<folder>` and
 `ORIGINAL_<folder>`, whose values are `backed_up`, `absent`, or `removed`.
 `MISSING_PATHS` are the paths that did not exist when the instance in `MISSING_FOR` became
@@ -47,6 +49,9 @@ deleted.
 `.elo-modpack.json` has the SHA-512 of everything that the installed version of the modpack
 brought, and which of the files are addons, for its next update. A duplicate has a copy. When it is missing, damaged, or about another version, Elo
 downloads that version again.
+
+`instance.conf` has `LAST_USED_AT`, written by each activation. Only the order of the library
+depends on it.
 
 Instances imported from `.mrpack` files also record `MODPACK_NAME`,
 `MODPACK_VERSION`, and local or provider source metadata in `instance.conf`.
@@ -107,8 +112,15 @@ then ask for an update.
   launcher. Names that differ only in letter case are refused.
 - Names and sizes are checked before anything is extracted. The checksums of the zip find
   damage during the extraction.
-- An export leaves out, and shows, the names that would not work on every system. The one for
-  friends also leaves out worlds and personal files, unless the user includes them.
+- An export leaves out, and shows, the names that would not work on every system.
+- What other people receive has three classes, in `internal/instance/audience.go`:
+  - **Settings** (`options.txt` and the files of OptiFine) go unless the user leaves them out.
+    They are harmless, and without them nobody can play right away: the resource packs would be
+    off and out of order. The settings that every instance shares go too, from `.minecraft`.
+  - **Servers and maps** tell where the player has been. They stay out unless the user includes
+    them. The game writes the address of the last server in `options.txt`, so this line goes
+    empty when they stay out.
+  - **Worlds** stay out unless the user includes them.
 
 A `.mrpack` export asks Modrinth which addons it has, by sending only their SHA-512. The ones
 that it has become links, and the others go inside, with a warning about their licenses.

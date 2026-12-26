@@ -120,7 +120,7 @@ func (a App) findLauncher(wanted string) (launcher.Launcher, error) {
 	if !a.Console.Input.IsTerminal() {
 		return launcher.Launcher{}, launcherNeededError{}
 	}
-	text, installed := a.Messages.Launchers, a.Launchers.Installed()
+	text, installed := a.Messages.Launchers, a.Launchers.Suitable()
 	if len(installed) == 0 {
 		return a.askLauncher(text.NoneFound)
 	}

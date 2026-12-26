@@ -124,18 +124,37 @@ func Initialize(home storage.Home, minecraftPath string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	if _, err := os.Stat(home.ConfigFile()); err == nil {
-		return "", AlreadyInitializedError{Home: home}
+	return minecraftPath, initialize(home, minecraftPath)
+}
+
+// InitializeWithoutMinecraft is for who does not have the game yet. Everything works,
+// except what needs its directory.
+func InitializeWithoutMinecraft(home storage.Home) error { return initialize(home, "") }
+
+func initialize(home storage.Home, minecraftPath string) error {
+	if IsInitialized(home) {
+		return AlreadyInitializedError{Home: home}
 	}
 	config, err := initialConfig(minecraftPath)
 	if err != nil {
-		return "", err
+		return err
 	}
 	if err := createLayout(home); err != nil {
-		return "", err
+		return err
 	}
 	// Written last: Elo counts as initialized once this file exists.
-	return minecraftPath, config.Write(home.ConfigFile())
+	return config.Write(home.ConfigFile())
+}
+
+func IsInitialized(home storage.Home) bool {
+	_, err := os.Stat(home.ConfigFile())
+	return err == nil
+}
+
+// WaitsForMinecraft tells that the user went on without the game.
+func WaitsForMinecraft(home storage.Home) bool {
+	current, err := Load(home)
+	return err == nil && current.document.Value(keyMinecraftPath) == ""
 }
 
 // usableDirectory refuses a directory that shares files with Elo's own.

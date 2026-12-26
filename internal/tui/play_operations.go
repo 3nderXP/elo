@@ -6,6 +6,7 @@ import (
 	"github.com/3nderXP/elo/internal/explain"
 	"github.com/3nderXP/elo/internal/instance"
 	"github.com/3nderXP/elo/internal/launcher"
+	"github.com/3nderXP/elo/internal/tui/widget"
 )
 
 // launcherOpened tells what to do in the program that is now in front of Elo.
@@ -54,14 +55,11 @@ func (o operations) askLauncher(after func(launcher.Launcher) tea.Msg) overlay {
 	text, installed := o.text.Launchers, o.core.Launchers.Installed()
 	another := newLauncherForm(o.text, o, after)
 	if len(installed) == 0 {
-		another.introduction = text.NoneFound
+		another.introduction = text.NoneFound + "\n\n" + another.introduction
 		return another
 	}
-	var names []string
-	for _, found := range installed {
-		names = append(names, found.Name)
-	}
-	return newPicker(text.Which, append(names, text.Another), 0, func(position int) response {
+	options := append(o.launcherItems(installed), widget.Item{Title: text.Another})
+	return newDetailedPicker(text.Which, options, 0, func(position int) response {
 		if position == len(installed) {
 			return response{overlay: another}
 		}
@@ -69,12 +67,36 @@ func (o operations) askLauncher(after func(launcher.Launcher) tea.Msg) overlay {
 	})
 }
 
+// launcherItems tells where the ones are that the menu of the system does not have, because
+// there may be more than one copy.
+func (o operations) launcherItems(launchers []launcher.Launcher) []widget.Item {
+	items := make([]widget.Item, len(launchers))
+	for i, found := range launchers {
+		items[i].Title = found.Name
+		if !found.IsInMenu {
+			items[i].Detail = shortPath(found.Path)
+		}
+	}
+	return items
+}
+
 func (o operations) chooseLauncher(path string, after func(launcher.Launcher) tea.Msg) tea.Cmd {
-	return func() tea.Msg {
+	choose := func() tea.Msg {
 		chosen, err := o.core.Launchers.Choose(path)
 		if err != nil {
 			return failed{problem: err}
 		}
 		return after(chosen)
+	}
+	return func() tea.Msg {
+		found, err := o.core.Launchers.Find(path)
+		if err != nil {
+			return failed{problem: err}
+		}
+		if o.core.Launchers.StartsHere(found) {
+			return choose()
+		}
+		// Saved only with a folder, or Play would open a launcher that does not see the instance.
+		return offered{window: o.askFolder(found, func(string) tea.Msg { return choose() })}
 	}
 }

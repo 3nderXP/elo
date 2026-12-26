@@ -15,7 +15,10 @@ type needs struct {
 }
 
 func needsIn(registered registry, mods lineup.Lineup) needs {
-	required := mods.Needs()
+	return needsWith(registered, mods.Needs())
+}
+
+func needsWith(registered registry, required map[string][]string) needs {
 	for _, record := range registered.records {
 		for _, key := range record.Dependencies {
 			if _, managed := registered.find(key); managed {
@@ -55,6 +58,27 @@ func (n needs) reach(id string, reached map[string]bool) {
 	for _, required := range n.required[id] {
 		n.reach(required, reached)
 	}
+}
+
+// Needs tells which installed addons each one requires to work. An addon is its file, because
+// the ones that Elo does not manage have no key.
+func (m Manager) Needs(name instance.Name) (map[File][]File, error) {
+	state, err := m.inspect(name)
+	if err != nil {
+		return nil, err
+	}
+	files := map[string]File{}
+	for _, record := range slices.Concat(state.registered.records, state.external) {
+		files[memberID(record)] = record.File
+	}
+	found := map[File][]File{}
+	for id, required := range needsWith(state.registered, state.mods.MainNeeds()).required {
+		slices.Sort(required)
+		for _, other := range slices.Compact(required) {
+			found[files[id]] = append(found[files[id]], files[other])
+		}
+	}
+	return found, nil
 }
 
 // Users tells what needs each managed addon. Files that Elo does not manage are identified by

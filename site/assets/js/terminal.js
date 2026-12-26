@@ -514,17 +514,18 @@
     }
 
     function askToExport(instance, isComplete) {
-      const [path, worlds, personal] = [`~/${instance.name}.elo`, Number(isComplete), Number(isComplete)].map((value) => ({ value }));
+      const [path, settings, personal, worlds] = [`~/${instance.name}.elo`, 1, Number(isComplete), Number(isComplete)].map((value) => ({ value }));
       const audience = () => {
         const names = [text().leaveOut, text().include];
         return [
-          { label: text().worlds, tip: text().tips.worlds, state: worlds, options: names },
-          { label: text().personal, tip: text().tips.personal, state: personal, options: names }
+          { label: text().settingsField, tip: text().tips.sharedSettings, state: settings, options: names },
+          { label: text().personal, tip: text().tips.personal, state: personal, options: names },
+          { label: text().worlds, tip: text().tips.worlds, state: worlds, options: names }
         ];
       };
       const fields = () => [{ label: text().whereToSave, tip: text().tips.path, state: path, isPath: true }, ...(isComplete ? [] : audience())];
       form(() => text().export, () => text().continue, fields, () => {
-        const isLeft = ([name]) => name === "saves" && !worlds.value || name === "options.txt" && !personal.value;
+        const isLeft = ([name]) => name === "saves" && !worlds.value || name === "options.txt" && !settings.value || name === "servers.dat" && !personal.value;
         const left = instance.content.filter(isLeft).map(([name]) => name);
         const content = instance.content.filter((entry) => !isLeft(entry));
         const file = path.value.replace(/^~/, HOME);
@@ -532,6 +533,7 @@
           paragraph(text().confirmExport(file, totalOf(content))),
           paragraph(text().contents),
           listOf(content),
+          ...(isComplete || !settings.value ? [] : [paragraph(text().withSettings)]),
           ...(left.length ? [paragraph(text().leftOut(left.join(", ")))] : []),
           paragraph(isComplete ? text().completeWarning : text().settingsWarning)
         ], () => text().export, () => finish(text().saved(file)));

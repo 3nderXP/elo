@@ -1,6 +1,7 @@
 package replica
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"io"
@@ -26,6 +27,15 @@ type entry struct {
 	path   string
 	source string
 	info   fs.FileInfo
+	// edited replaces the content of the source, unless it is nil.
+	edited []byte
+}
+
+func (e entry) size() int64 {
+	if e.edited != nil {
+		return int64(len(e.edited))
+	}
+	return e.info.Size()
 }
 
 func (e entry) top() string {
@@ -106,7 +116,7 @@ func (t tree) items() []Item {
 			items = append(items, Item{Path: found.top()})
 		}
 		items[position].Files++
-		items[position].Size += found.info.Size()
+		items[position].Size += found.size()
 	}
 	return items
 }
@@ -115,7 +125,7 @@ func (t tree) size() int64 {
 	var total int64
 	for _, found := range t {
 		if !found.info.IsDir() {
-			total += found.info.Size()
+			total += found.size()
 		}
 	}
 	return total
@@ -158,6 +168,9 @@ func (e entry) copyContent(destination io.Writer, meter *Meter) error {
 
 // read checks the file again, because a game that is open may write meanwhile.
 func (e entry) read(use func(io.Reader) error) error {
+	if e.edited != nil {
+		return use(bytes.NewReader(e.edited))
+	}
 	file, err := os.Open(e.source)
 	if err != nil {
 		return err

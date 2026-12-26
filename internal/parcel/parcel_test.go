@@ -293,20 +293,22 @@ func TestDamageIsFound(t *testing.T) {
 func TestFriendsDoNotReceiveWhatIsPrivate(t *testing.T) {
 	c := newComputer(t)
 	c.must(c.library.Create("adventure", "1.21.1", "fabric"))
-	for _, file := range []string{"mods/a.jar", "config/a.toml", "saves/world/level.dat", "options.txt", "servers.dat", "xaero/map"} {
+	for _, file := range []string{"mods/a.jar", "config/a.toml", "saves/world/level.dat", "servers.dat", "xaero/map"} {
 		c.put("adventure", file, "content")
 	}
+	c.put("adventure", "options.txt", "resourcePacks:[\"vanilla\",\"file/a.zip\"]\nlastServer:play.example.org\nfov:0.5\n")
 	path := filepath.Join(t.TempDir(), "friends.elo")
 	planned, err := c.manager.PlanExport(Order{Instance: "adventure", Path: path})
 	c.must(err)
 	slices.Sort(planned.LeftOut)
-	if want := []string{"options.txt", "saves", "servers.dat", "xaero"}; !slices.Equal(planned.LeftOut, want) {
+	if want := []string{"saves", "servers.dat", "xaero"}; !slices.Equal(planned.LeftOut, want) {
 		t.Errorf("left out %v, want %v", planned.LeftOut, want)
 	}
 	c.must(planned.Apply(t.Context(), ignoreProgress))
 	c.must(c.importFrom(path, "arrived"))
 	c.requireContent("arrived", "mods/a.jar", "content")
-	for _, private := range []string{"saves/world", "options.txt", "servers.dat", "xaero"} {
+	c.requireContent("arrived", "options.txt", "resourcePacks:[\"vanilla\",\"file/a.zip\"]\nlastServer:\nfov:0.5\n")
+	for _, private := range []string{"saves/world", "servers.dat", "xaero"} {
 		if _, err := os.Lstat(c.path("arrived", private)); err == nil {
 			t.Errorf("%s was shared", private)
 		}

@@ -1,7 +1,6 @@
 package link
 
 import (
-	"errors"
 	"slices"
 
 	"github.com/3nderXP/elo/internal/instance"
@@ -50,7 +49,7 @@ func (m Manager) checkUnused(name instance.Name) error {
 // checkUnlinked finds links that the records do not have.
 func (m Manager) checkUnlinked(name instance.Name) error {
 	current, err := m.current()
-	if _, missing := errors.AsType[settings.DirectoryNotFoundError](err); missing {
+	if settings.HasNoMinecraft(err) {
 		return nil
 	}
 	if err != nil {

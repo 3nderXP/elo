@@ -15,7 +15,9 @@ type computer struct {
 	failure   error
 }
 
-func (c computer) Installed(string) []Launcher { return c.installed }
+func (c computer) Installed() []Launcher { return slices.Clone(c.installed) }
+
+func (c computer) Folders() []Folder { return nil }
 
 func (c computer) Find(text string) (Launcher, error) {
 	index := slices.IndexFunc(c.installed, func(found Launcher) bool { return found.Path == text })
@@ -34,6 +36,7 @@ func (freeLock) Lock(string) (func() error, error) { return func() error { retur
 var (
 	legacy   = Launcher{Name: "Legacy Launcher", Path: "/menu/legacy.desktop"}
 	official = Launcher{Name: "Minecraft Launcher", Path: "/usr/bin/minecraft-launcher"}
+	prism    = Launcher{Name: "Prism Launcher", Path: "/menu/prism.desktop", Product: "Prism Launcher", HasProfiles: true}
 )
 
 func newHome(t *testing.T) storage.Home {
@@ -51,9 +54,11 @@ func TestTheOnlyLauncherNeedsNoChoice(t *testing.T) {
 		installed []Launcher
 		isKnown   bool
 	}{
-		"none": {nil, false},
-		"one":  {[]Launcher{legacy}, true},
-		"two":  {[]Launcher{legacy, official}, false},
+		"none":                       {nil, false},
+		"one":                        {[]Launcher{legacy}, true},
+		"one that starts from there": {[]Launcher{prism, legacy}, true},
+		"one that does not":          {[]Launcher{prism}, false},
+		"two":                        {[]Launcher{legacy, official}, false},
 	} {
 		if _, isKnown := NewManager(home, computer{installed: test.installed}, freeLock{}).Usual(); isKnown != test.isKnown {
 			t.Errorf("%s: got %v", name, isKnown)
@@ -96,5 +101,31 @@ func TestAFailureSaysWhichLauncherDidNotOpen(t *testing.T) {
 	failure, isKnown := errors.AsType[NotOpenedError](err)
 	if !isKnown || failure.Name != legacy.Name || !errors.Is(err, JavaMissingError{}) {
 		t.Errorf("got %v", err)
+	}
+}
+
+func TestLaunchersWithProfilesOnlyStartTheirOwn(t *testing.T) {
+	const profile, usual = "/home/steve/.local/share/PrismLauncher/instances/one/minecraft", "/home/steve/.minecraft"
+	if !prism.StartsFrom(profile) || prism.StartsFrom(usual) {
+		t.Error("Prism Launcher starts the wrong game")
+	}
+	if !legacy.StartsFrom(profile) || !legacy.StartsFrom(usual) || !(Launcher{Name: "mine"}).StartsFrom(usual) {
+		t.Error("a launcher without profiles was refused")
+	}
+	launchers := NewManager(newHome(t), computer{installed: []Launcher{prism, legacy}}, freeLock{})
+	if installed := launchers.Installed(); installed[0] != legacy {
+		t.Errorf("the first is %v", installed[0])
+	}
+}
+
+func TestFoldersStartWithTheOnesOfTheLauncher(t *testing.T) {
+	usual := Folder{Path: "/usual"}
+	first, second := Folder{Path: "/first", Product: "Prism Launcher"}, Folder{Path: "/second", Product: "Prism Launcher"}
+	folders := []Folder{usual, first, second}
+	if got := FoldersFor(prism, folders); !slices.Equal(got, []Folder{first, second, usual}) {
+		t.Errorf("got %v", got)
+	}
+	if got := FoldersFor(Launcher{}, folders); !slices.Equal(got, folders) {
+		t.Errorf("got %v without a launcher", got)
 	}
 }

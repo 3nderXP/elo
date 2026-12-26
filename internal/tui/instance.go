@@ -14,6 +14,7 @@ import (
 	"github.com/3nderXP/elo/internal/i18n"
 	"github.com/3nderXP/elo/internal/instance"
 	"github.com/3nderXP/elo/internal/modpack"
+	"github.com/3nderXP/elo/internal/settings"
 	"github.com/3nderXP/elo/internal/tui/theme"
 	"github.com/3nderXP/elo/internal/tui/widget"
 )
@@ -45,6 +46,8 @@ const (
 const (
 	actionsArea = iota
 	addonsArea
+	// relationsArea only takes the focus while the tree is visible.
+	relationsArea
 	instanceAreas
 )
 
@@ -59,6 +62,17 @@ type instancePanel struct {
 	actions widget.Cursor
 	addons  widget.Cursor
 	button  int
+
+	order       sorter[addon.Installed]
+	preferences func() settings.Preferences
+
+	related related
+	branch  widget.Cursor
+	hasTree bool
+	// rooted is the addon of the tree that the cursor is in.
+	rooted addon.File
+	// waits is true while there is no Minecraft to play with.
+	waits bool
 }
 
 type action struct {
@@ -68,8 +82,19 @@ type action struct {
 	choose func() response
 }
 
-func newInstancePanel(text i18n.Messages, run operations, icons *icons) *instancePanel {
-	return &instancePanel{text: text, run: run, icons: icons}
+func newInstancePanel(text i18n.Messages, run operations, icons *icons, preferences func() settings.Preferences) *instancePanel {
+	panel := &instancePanel{text: text, run: run, icons: icons, order: addonSorter(text.Sorting), preferences: preferences}
+	panel.order.use(preferences().AddonOrder)
+	return panel
+}
+
+// reorder starts at the top, where the user sees what comes first.
+func (p *instancePanel) reorder() response {
+	p.opened.addons = p.order.sort(p.opened.addons)
+	p.selectAddon(0)
+	chosen := p.preferences()
+	chosen.AddonOrder = p.order.id()
+	return prefer(chosen)
 }
 
 func (p *instancePanel) show(data loaded) {
@@ -78,7 +103,8 @@ func (p *instancePanel) show(data loaded) {
 	}
 	selected, _ := p.selected()
 	action := p.labelOfAction()
-	p.opened = data.opened
+	p.opened, p.waits = data.opened, data.waitsForMinecraft
+	p.opened.addons = p.order.sort(data.opened.addons)
 	p.keepAction(action)
 	row := slices.IndexFunc(p.opened.addons, func(found addon.Installed) bool { return found.File == selected.File })
 	if row >= 0 {
@@ -108,9 +134,19 @@ func (p *instancePanel) keepAction(label string) {
 // clear makes sure that nothing acts on the last instance while another loads.
 func (p *instancePanel) clear() { p.opened = openedInstance{} }
 
-func (p *instancePanel) focus(area int) { p.area = area }
+func (p *instancePanel) focus(area int) {
+	if area == relationsArea && !p.hasTree {
+		area = addonsArea
+	}
+	p.area = area
+}
 
-func (p *instancePanel) areas() (focused, total int) { return p.area, instanceAreas }
+func (p *instancePanel) areas() (focused, total int) {
+	if p.hasTree {
+		return p.area, instanceAreas
+	}
+	return p.area, relationsArea
+}
 
 func (p *instancePanel) tip() tip {
 	tips := p.text.Tips
@@ -120,6 +156,9 @@ func (p *instancePanel) tip() tip {
 			return tip{title: chosen.label, text: chosen.tip}
 		}
 		return tip{}
+	}
+	if p.area == relationsArea {
+		return tip{title: p.text.Workshop.Relations, text: tips.Relations}
 	}
 	return tip{title: p.text.Interface.Addons, text: tips.AddonStates}
 }
@@ -136,12 +175,14 @@ func (p *instancePanel) actionsOfInstance() []action {
 	if p.opened.Active {
 		change = action{deactivateSymbol, text.Interface.Deactivate, tips.Deactivate, operation(p.run.deactivate)}
 	}
-	actions := []action{
-		{playSymbol, text.Interface.Play, tips.Play, operation(p.run.play(name))},
-		change,
+	actions := []action{{playSymbol, text.Interface.Play, tips.Play, operation(p.run.play(name))}, change}
+	if p.waits {
+		actions = []action{{folderSymbol, text.Folders.Choose, text.Folders.WaitingPurpose, operation(p.run.changeFolder)}}
+	}
+	actions = append(actions, []action{
 		{createSymbol, text.Workshop.AddAddons, "", func() response { return response{effect: browse(browseRequested{target: name})} }},
 		{fileSymbol, text.Workshop.AddModpackFile, tips.AddModpackFile, func() response { return response{overlay: newPackFileForm(text, p.run, name)} }},
-	}
+	}...)
 	actions = append(actions, p.actionsOfAddons()...)
 	return append(actions, []action{
 		{repeatSymbol, text.Workshop.ChangeVersion, tips.ChangeVersion, func() response {
@@ -313,7 +354,7 @@ func (p *instancePanel) drawActions(palette theme.Palette, size image.Point, foc
 func (p *instancePanel) drawAddons(palette theme.Palette, size image.Point, focused bool) widget.Block {
 	focused = focused && p.area == addonsArea
 	title := p.text.Workshop.Addons(len(p.opened.addons))
-	area := widget.Area{ID: areaTarget, Index: addonsArea, Title: title, Size: size, Focused: focused}
+	area := widget.Area{ID: areaTarget, Index: addonsArea, Title: title, Size: size, Focused: focused, Corner: p.order.corner()}
 	space := area.ContentSize()
 	if p.opened.problem != nil {
 		problem := explain.Error(p.opened.problem, p.text)
@@ -359,7 +400,8 @@ func (p *instancePanel) warning(installed addon.Installed) string {
 
 func (p *instancePanel) drawSelected(palette theme.Palette, size image.Point, focused bool) widget.Block {
 	selected, found := p.selected()
-	area := widget.Area{Title: cmp.Or(selected.Name, p.text.Workshop.Selected), Size: size}
+	isInTree := focused && p.area == relationsArea
+	area := widget.Area{ID: areaTarget, Index: relationsArea, Title: cmp.Or(selected.Name, p.text.Workshop.Selected), Size: size, Focused: isInTree}
 	if !found {
 		return area.Draw(palette, widget.Text(""))
 	}
@@ -370,13 +412,19 @@ func (p *instancePanel) drawSelected(palette theme.Palette, size image.Point, fo
 	space := area.ContentSize()
 	buttons := actionButtons(palette, shapeForTools(size.Y), space.X, focusedButton, p.buttons()...)
 	free := image.Pt(space.X, space.Y-lipgloss.Height(buttons.Text))
-	return area.Draw(palette, aboveButtons(p.describe(palette, selected, free), buttons, space.Y))
+	described, hasTree := p.describeWithTree(palette, selected, free, isInTree)
+	if !hasTree {
+		described = p.describe(palette, selected, free)
+	}
+	p.hasTree = hasTree
+	p.focus(p.area)
+	return area.Draw(palette, aboveButtons(described, buttons, space.Y))
 }
 
 // describe puts the icon above the text or beside it, where it can be larger.
 func (p *instancePanel) describe(palette theme.Palette, selected addon.Installed, space image.Point) widget.Block {
-	subject := portrait{key: selected.Key, kind: selected.File.Type}
-	text := p.describeInWords(palette, selected, space.X)
+	subject, reason := portrait{key: selected.Key, kind: selected.File.Type}, p.reason(selected)
+	text := p.describeInWords(palette, selected, space.X, reason)
 	const gap, side = 1, 2
 	above, _ := p.icons.largest(image.Pt(space.X, space.Y-lipgloss.Height(text.Text)-gap))
 	beside, _ := p.icons.largest(image.Pt(space.X/3, space.Y-gap))
@@ -386,42 +434,59 @@ func (p *instancePanel) describe(palette theme.Palette, selected addon.Installed
 	if above.Y >= beside.Y {
 		return widget.Stack(widget.Centered(space.X, p.icons.draw(palette, subject, above)), widget.Text(""), text)
 	}
-	return widget.Row(side, p.icons.draw(palette, subject, beside), p.describeInWords(palette, selected, space.X-beside.X-side))
+	return widget.Row(side, p.icons.draw(palette, subject, beside), p.describeInWords(palette, selected, space.X-beside.X-side, reason))
 }
 
-func (p *instancePanel) describeInWords(palette theme.Palette, selected addon.Installed, width int) widget.Block {
+func (p *instancePanel) describeInWords(palette theme.Palette, selected addon.Installed, width int, reason string) widget.Block {
 	labels := p.text.Workshop
 	facts := widget.Facts{
 		{Label: p.text.Settings.VersionLabel, Value: cmp.Or(selected.ReleaseNumber, "-")},
 		{Label: p.text.Interface.SituationLabel, Value: explain.InstalledState(selected, p.text.Addons)},
-		{Label: labels.FileLabel, Value: selected.File.String()},
+		{Label: labels.FileLabel, Value: p.fileOf(selected)},
 	}
-	reason := lipgloss.NewStyle().Foreground(palette.Muted).Width(width).Render(p.reason(selected))
-	return widget.Stack(facts.Draw(palette, width), widget.Text(reason))
+	return widget.Stack(facts.Draw(palette, width), widget.Text(lipgloss.NewStyle().Foreground(palette.Muted).Width(width).Render(reason)))
+}
+
+func (p *instancePanel) fileOf(selected addon.Installed) string {
+	if selected.State == addon.Missing {
+		return selected.File.String()
+	}
+	return p.text.Replicas.Size(selected.Size) + " · " + selected.File.String()
 }
 
 // reason tells why an addon is there, which matters before removing it.
 func (p *instancePanel) reason(selected addon.Installed) string {
+	var users []string
+	for _, user := range p.usersOf(selected.File) {
+		users = append(users, p.addonIn(user).Name)
+	}
+	if len(users) > 0 {
+		return p.text.Workshop.NeededBy(strings.Join(users, ", "))
+	}
+	return p.origin(selected)
+}
+
+func (p *instancePanel) origin(selected addon.Installed) string {
 	if selected.State == addon.External {
 		return p.text.Workshop.AddedByHand
 	}
-	var dependents []string
-	for _, other := range p.opened.addons {
-		if slices.Contains(other.Dependencies, selected.Key) {
-			dependents = append(dependents, other.Name)
-		}
-	}
-	if len(dependents) > 0 {
-		return p.text.Workshop.NeededBy(strings.Join(dependents, ", "))
+	if selected.Origin == addon.Needed && p.related.needs != nil && len(p.usersOf(selected.File)) == 0 {
+		return p.text.Workshop.NotNeeded
 	}
 	return map[addon.Origin]string{
 		addon.Chosen:      p.text.Workshop.ChosenByYou,
 		addon.FromModpack: p.text.Workshop.FromModpack,
-		addon.Needed:      p.text.Workshop.NotNeeded,
+		addon.Needed:      p.text.Workshop.CameWithAnother,
 	}[selected.Origin]
 }
 
 func (p *instancePanel) press(key string) response {
+	if key == "s" {
+		return p.order.pick(p.reorder)
+	}
+	if p.area == relationsArea {
+		return p.pressOnTree(key)
+	}
 	rows, vertical := rowsOf(key)
 	if p.area == actionsArea {
 		if vertical {
@@ -455,8 +520,19 @@ func (p *instancePanel) pressOnAddon(key string) response {
 }
 
 func (p *instancePanel) moveAddons(rows int) {
-	p.addons.MoveBy(rows, len(p.opened.addons))
-	p.focusButton(p.button)
+	button := p.button
+	p.selectAddon(p.addons.Position() + rows)
+	p.focusButton(button)
+}
+
+// selectAddon starts at the first branch of its tree, which is below a heading.
+func (p *instancePanel) selectAddon(row int) {
+	p.addons.MoveTo(row, len(p.opened.addons))
+	p.focusButton(0)
+	if selected, _ := p.selected(); selected.File != p.rooted {
+		p.rooted, p.branch = selected.File, widget.Cursor{}
+		p.branch.MoveTo(1, len(p.relationsOf(selected.File)))
+	}
 }
 
 func (p *instancePanel) focusButton(position int) {
@@ -478,11 +554,17 @@ func (p *instancePanel) click(target widget.Target) response {
 		return p.actionsOfInstance()[target.Index].choose()
 	case addonTable:
 		p.area = addonsArea
-		p.addons.MoveTo(target.Index, len(p.opened.addons))
-		p.focusButton(0)
+		p.selectAddon(target.Index)
+		return response{}
+	case relationTree:
+		selected, _ := p.selected()
+		p.openRelation(p.relationsOf(selected.File), target.Index)
 		return response{}
 	}
 	p.area = addonsArea
+	if target.ID == orderButton {
+		return p.order.pick(p.reorder)
+	}
 	return p.choose(target.ID)
 }
 

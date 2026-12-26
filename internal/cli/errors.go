@@ -37,6 +37,10 @@ type terminalNeededError struct{}
 func (terminalNeededError) Error() string { return "a terminal is needed" }
 
 // launcherNeededError reports that there is no launcher to open, and nobody to ask.
+type minecraftOrNoneError struct{}
+
+func (minecraftOrNoneError) Error() string { return "provide a directory or go on without one" }
+
 type launcherNeededError struct{}
 
 func (launcherNeededError) Error() string { return "a launcher is needed" }

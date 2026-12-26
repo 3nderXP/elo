@@ -111,7 +111,7 @@ longer needs `jq`, `unzip`, or Gum, and removes its private copy of Gum in a lat
 elo
 ```
 
-The first time, if the installer did not do it already, a guide asks for the language, the theme, the terminal of the shortcut, and
+The first time, if the installer did not do it already, a guide asks for the language, the theme, the terminal of the shortcut, your launcher, and
 where your Minecraft is. Every question has a suggestion, so you can press Enter until the
 end. Nothing is saved before the last step.
 
@@ -122,7 +122,7 @@ end. Nothing is saved before the last step.
    in it, and the list of what will be installed appears before anything is downloaded.
 3. Choose **Play**. Elo activates the instance, opens your launcher, and says which version to
    choose there. Your own files are kept, and come back when you deactivate it.
-   **Only activate** does the same without opening the launcher.
+   **Activate instance** does the same without opening the launcher.
 4. Later, **Update addons** or **Update modpack** shows what is new and what each version
    changes. **Undo last change** goes back.
 
@@ -135,7 +135,9 @@ end. Nothing is saved before the last step.
 | Esc | close or cancel |
 
 Everything also works with the mouse: windows move, resize, minimize, and maximize.
-**Settings** has the theme, the language, the Minecraft directory, updates, and the guide.
+**Settings** has the theme, the language, the Minecraft directory, the launcher, updates, and the guide.
+Elo finds the most common launchers and their folders, and any other one can be chosen by hand.
+Without Minecraft yet, you can already create, import, and prepare instances.
 There are eleven themes, from the Overworld to the Deep Dark and the Twilight Forest, and `t`
 tries the next one.
 
@@ -189,7 +191,7 @@ links, and deactivating removes them and restores the originals.
 | Command | Purpose |
 | --- | --- |
 | `elo` | Open the interface |
-| `elo init [--minecraft-path <path>]` | Choose the Minecraft directory, or open the guide |
+| `elo init [--minecraft-path <path>\|--without-minecraft]` | Choose the Minecraft directory, or open the guide |
 | `elo files` | List what is separate or shared between instances |
 | `elo files separate <file>` | Give each instance its own file or folder |
 | `elo files share <file>` | Use the same one in every instance |

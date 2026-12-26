@@ -172,6 +172,8 @@ func (a Activation) apply() error {
 	); err != nil {
 		return IncompleteError{Cause: err}
 	}
+	// Only the order of a list depends on it, so it is not worth a failure.
+	_ = a.manager.library.RecordUse(a.Name)
 	return nil
 }
 

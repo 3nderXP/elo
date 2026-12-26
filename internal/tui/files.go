@@ -19,6 +19,8 @@ type filesPage struct {
 	run    operations
 	files  []link.ExtraFile
 	cursor widget.Cursor
+	// empty explains why there are no files.
+	empty string
 }
 
 func newFilesPage(text i18n.Messages, run operations) *filesPage {
@@ -28,7 +30,10 @@ func newFilesPage(text i18n.Messages, run operations) *filesPage {
 // show keeps the focus on the same file, because a choice may change its position.
 func (p *filesPage) show(data loaded) {
 	focused, hasFocus := p.focused()
-	p.files = data.files
+	p.files, p.empty = data.files, p.text.Files.None
+	if data.waitsForMinecraft {
+		p.empty = p.text.Folders.WaitingPurpose
+	}
 	position := slices.IndexFunc(p.files, func(file link.ExtraFile) bool { return hasFocus && file.Path == focused.Path })
 	p.cursor.MoveTo(max(0, position), len(p.files))
 }
@@ -46,7 +51,7 @@ func (p *filesPage) tip() tip {
 
 func (p *filesPage) draw(palette theme.Palette, size image.Point, focused bool) widget.Block {
 	if len(p.files) == 0 {
-		return widget.Text(lipgloss.NewStyle().Foreground(palette.Muted).Width(size.X).Render(p.text.Files.None))
+		return widget.Text(lipgloss.NewStyle().Foreground(palette.Muted).Width(size.X).Render(p.empty))
 	}
 	options := widget.Options{Cursor: &p.cursor}
 	for _, file := range p.files {

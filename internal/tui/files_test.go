@@ -89,7 +89,7 @@ func TestGuideFindsMinecraftInTheFileWindow(t *testing.T) {
 	picker := u.filePicker()
 	picker.isAvailable, picker.chosen = true, t.TempDir()
 	u.app.openGuide(nil)
-	u.press("enter", "enter")
+	u.press("enter", "enter", "enter", "down", "enter")
 	u.clickOn("Browse…")
 	u.press("enter")
 	current, err := settings.Load(u.core.Home)

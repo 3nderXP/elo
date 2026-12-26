@@ -9,7 +9,7 @@ window.ELO_TERMINAL_TEXT = {
     purposes: ["Separate games, each with mods and worlds", "Find mods, shaders, and modpacks", "Theme, language, and the game folder", "How Elo works, keys, and mouse", "Closes Elo. The game stays as it is."],
     hints: {
       home: "↑↓ choose · enter open · q quit",
-      instances: "enter open · p play · n new",
+      instances: "enter open · p play",
       page: "tab next area · enter confirm · esc back",
       explain: "tab next area · enter confirm · esc back · i explain",
       dialog: "tab next · enter confirm · esc cancel"
@@ -19,7 +19,7 @@ window.ELO_TERMINAL_TEXT = {
     instance: "Instance", actions: "Actions",
     facts: ["Status", "Minecraft", "Mod loader", "Mods", "Resource packs", "Shaders", "Worlds"],
     active: "● Active", inactive: "○ Inactive",
-    play: "Play", activate: "Only activate", deactivate: "Deactivate", open: "Open",
+    play: "Play", activate: "Activate instance", deactivate: "Deactivate instance", open: "Open",
     addAddons: "Add addons", updateAddons: "Update addons", checkProblems: "Check for problems", addFile: "Add a modpack file", changeVersion: "Change game version", changeIcon: "Change icon",
     duplicate: "Duplicate", export: "Export", cleanUp: "Remove unused addons", removeInstance: "Delete instance",
     confirmActivation: (name) => `Activate '${name}'? The files that Minecraft uses now are kept safe and come back when you deactivate it.`,
@@ -41,12 +41,13 @@ window.ELO_TERMINAL_TEXT = {
     files: (count) => `${count} ${count === 1 ? "file" : "files"}`,
     size: (text) => text,
     exports: ["Everything, for me (.elo)", "For friends (.elo)", "Modpack, for other launchers (.mrpack)"],
-    whereToSave: "Where to save", worlds: "Worlds", personal: "Personal files", leaveOut: "Leave out", include: "Include",
+    whereToSave: "Where to save", settingsField: "Game settings", worlds: "Worlds", personal: "Servers and maps", leaveOut: "Leave out", include: "Include",
     confirmExport: (path, size) => `Save ${size} in ${path}?`,
     contents: "What goes in the file:",
     leftOut: (paths) => `Left out: ${paths}.`,
     completeWarning: "The file has your worlds, servers, and settings. To send it to somebody else, choose the export for friends.",
-    settingsWarning: "The settings of mods may have passwords or addresses of private servers. Check them before you share.",
+    withSettings: "Your keys, video, and the order of the resource packs go along, so the game opens ready to play.",
+    settingsWarning: "The files of mods in config may have passwords or addresses of private servers. Check them before you share.",
     saved: (path) => `Saved in ${path}`,
     tabs: ["◐ Appearance", "◈ Addons", "▣ Files", "▤ Minecraft", "? About"],
     theme: ["Theme", "Colors and landscape"], language: ["Language", "Used here and in the commands"],
@@ -66,7 +67,8 @@ window.ELO_TERMINAL_TEXT = {
       loader: "What makes mods work. Elo does not install it: do that in your launcher. For a game without mods, use vanilla.",
       path: "The folder must exist, and no file is overwritten.",
       worlds: "Other people would receive your worlds.",
-      personal: "Your keys and video settings, the list of servers, and the maps of the worlds you visited.",
+      personal: "Your list of servers, with their addresses, and the maps of the worlds that you explored.",
+      sharedSettings: "Keys, video, language, and the order of the resource packs. With them, the game opens ready to play.\n\nThe address of the last server that you joined only goes with your servers.",
       play: "Activates this instance and opens your launcher. There, you choose the version and start the game as always.\n\nElo does not start the game itself. To change the launcher, use Settings, Minecraft.",
       activate: "Minecraft starts to use the mods, worlds, and settings of this instance. Yours are kept safe and come back when you deactivate it.\n\nNo program opens: you open the game when you want.",
       deactivate: "Your own files come back to Minecraft. The instance keeps everything it has.",
@@ -76,7 +78,7 @@ window.ELO_TERMINAL_TEXT = {
       changeVersion: "Takes the instance to another Minecraft version, and updates the addons too if you want.\n\nElo does not install Minecraft: choose the same version in your launcher.",
       cleanUp: "Some mods bring others that they need. This removes the ones that nothing uses anymore. What you installed stays.",
       duplicate: "Makes another instance with everything that this one has, including the worlds. It is good to try something new without risk.",
-      export: "Saves the instance in one file. The complete one is for you, and the modpack is for other people."
+      export: "Saves the instance in one file. The complete one is for you. The others go ready to play, without your worlds, servers, and maps."
     }
   },
   "pt-BR": {
@@ -87,7 +89,7 @@ window.ELO_TERMINAL_TEXT = {
     purposes: ["Jogos separados, cada um com seus mods", "Busque mods, shaders e modpacks", "Tema, idioma e a pasta do jogo", "Como o Elo funciona, teclas e mouse", "Fecha o Elo. O jogo fica como está."],
     hints: {
       home: "↑↓ escolhe · enter abre · q sai",
-      instances: "enter abre · p joga · n nova",
+      instances: "enter abre · p joga",
       page: "tab muda de área · enter confirma · esc volta",
       explain: "tab muda de área · enter confirma · esc volta · i explica",
       dialog: "tab avança · enter confirma · esc cancela"
@@ -97,7 +99,7 @@ window.ELO_TERMINAL_TEXT = {
     instance: "Instância", actions: "Ações",
     facts: ["Situação", "Minecraft", "Loader", "Mods", "Resource packs", "Shaders", "Mundos"],
     active: "● Ativa", inactive: "○ Inativa",
-    play: "Jogar", activate: "Só ativar", deactivate: "Desativar", open: "Abrir",
+    play: "Jogar", activate: "Ativar instância", deactivate: "Desativar instância", open: "Abrir",
     addAddons: "Adicionar addons", updateAddons: "Atualizar addons", checkProblems: "Procurar problemas", addFile: "Usar modpack baixado", changeVersion: "Mudar versão do jogo", changeIcon: "Mudar ícone",
     duplicate: "Duplicar", export: "Exportar", cleanUp: "Remover addons sem uso", removeInstance: "Apagar instância",
     confirmActivation: (name) => `Ativar '${name}'? Seus arquivos atuais do Minecraft ficam guardados e voltam quando você desativar.`,
@@ -119,12 +121,13 @@ window.ELO_TERMINAL_TEXT = {
     files: (count) => `${count} ${count === 1 ? "arquivo" : "arquivos"}`,
     size: (text) => text.replace(".", ","),
     exports: ["Tudo, para mim (.elo)", "Para amigos (.elo)", "Modpack, para outros launchers (.mrpack)"],
-    whereToSave: "Onde salvar", worlds: "Mundos", personal: "Arquivos pessoais", leaveOut: "Deixar de fora", include: "Incluir",
+    whereToSave: "Onde salvar", settingsField: "Ajustes do jogo", worlds: "Mundos", personal: "Servidores e mapas", leaveOut: "Deixar de fora", include: "Incluir",
     confirmExport: (path, size) => `Salvar ${size} em ${path}?`,
     contents: "O que vai no arquivo:",
     leftOut: (paths) => `Ficam de fora: ${paths}.`,
     completeWarning: "O arquivo tem seus mundos, servidores e ajustes. Para mandar a alguém, escolha a exportação para amigos.",
-    settingsWarning: "As configurações dos mods podem ter senhas ou endereços de servidores privados. Confira antes de compartilhar.",
+    withSettings: "Suas teclas, o vídeo e a ordem dos resource packs vão junto, para o jogo abrir pronto para jogar.",
+    settingsWarning: "Os arquivos dos mods na pasta config podem ter senhas ou endereços de servidores privados. Confira antes de compartilhar.",
     saved: (path) => `Salvo em ${path}`,
     tabs: ["◐ Aparência", "◈ Addons", "▣ Arquivos", "▤ Minecraft", "? Sobre"],
     theme: ["Tema", "Cores e paisagem"], language: ["Idioma", "Vale aqui e nos comandos"],
@@ -144,7 +147,8 @@ window.ELO_TERMINAL_TEXT = {
       loader: "É o que faz os mods funcionarem. O Elo não instala: faça isso no seu launcher. Para jogar sem mods, use vanilla.",
       path: "A pasta precisa existir, e nenhum arquivo é sobrescrito.",
       worlds: "Outras pessoas receberiam os seus mundos.",
-      personal: "Suas teclas e ajustes de vídeo, a lista de servidores e os mapas dos mundos que você visitou.",
+      personal: "Sua lista de servidores, com os endereços, e os mapas dos mundos que você explorou.",
+      sharedSettings: "Teclas, vídeo, idioma e a ordem dos resource packs. Com eles, o jogo abre pronto para jogar.\n\nO endereço do último servidor em que você entrou só vai com os seus servidores.",
       play: "Ativa esta instância e abre seu launcher. Lá, você escolhe a versão e inicia o jogo como sempre.\n\nO Elo não inicia o jogo sozinho. Para trocar de launcher, use Configurações, Minecraft.",
       activate: "O Minecraft passa a usar os mods, mundos e configurações desta instância. Os seus ficam guardados e voltam quando você desativar.\n\nNenhum programa abre: você abre o jogo quando quiser.",
       deactivate: "Seus arquivos voltam para o Minecraft. A instância continua com tudo o que tem.",
@@ -154,7 +158,7 @@ window.ELO_TERMINAL_TEXT = {
       changeVersion: "Leva a instância para outra versão do Minecraft e, se você quiser, atualiza os addons junto.\n\nO Elo não instala o Minecraft: escolha a mesma versão no seu launcher.",
       cleanUp: "Alguns mods trazem outros de que precisam. Isto remove os que ninguém usa mais. O que você instalou fica.",
       duplicate: "Cria outra instância com tudo o que esta tem, inclusive os mundos. É bom para testar algo novo sem risco.",
-      export: "Salva a instância em um arquivo só. O completo é para você, e o modpack é para outras pessoas."
+      export: "Salva a instância em um arquivo só. O completo é para você. Os outros vão prontos para jogar, sem seus mundos, servidores e mapas."
     }
   }
 };

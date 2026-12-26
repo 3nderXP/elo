@@ -13,6 +13,7 @@ import (
 	"github.com/3nderXP/elo/internal/explain"
 	"github.com/3nderXP/elo/internal/i18n"
 	"github.com/3nderXP/elo/internal/instance"
+	"github.com/3nderXP/elo/internal/settings"
 	"github.com/3nderXP/elo/internal/tui/theme"
 	"github.com/3nderXP/elo/internal/tui/widget"
 )
@@ -66,9 +67,12 @@ type browserPanel struct {
 	total     int
 	cursor    widget.Cursor
 	button    int
+
+	order       sorter[addon.Result]
+	preferences func() settings.Preferences
 }
 
-func newBrowserPanel(text i18n.Messages, run operations, icons *icons) *browserPanel {
+func newBrowserPanel(text i18n.Messages, run operations, icons *icons, preferences func() settings.Preferences) *browserPanel {
 	labels := text.Browser
 	panel := &browserPanel{
 		icons:  icons,
@@ -77,7 +81,11 @@ func newBrowserPanel(text i18n.Messages, run operations, icons *icons) *browserP
 		query:  newTextField(description{name: labels.Search}, ""),
 		kind:   &choiceField{description: description{name: labels.Kind}, options: []string{labels.Mods, labels.ResourcePacks, labels.Shaders, labels.Modpacks}},
 		target: &choiceField{description: description{name: labels.Target}, options: []string{labels.AnyVersion}},
+
+		order:       resultSorter(text.Sorting),
+		preferences: preferences,
 	}
+	panel.order.use(preferences().SearchOrder)
 	panel.focus(textArea)
 	return panel
 }
@@ -137,7 +145,14 @@ func (p *browserPanel) search() tea.Cmd {
 	target := p.targetName()
 	return p.request(addon.Search{
 		Text: p.query.value(), Type: p.chosenKind(), Instance: target, AnyVersion: target == "", Limit: resultsByPage,
+		Order: addon.SearchOrder(p.order.id()),
 	})
+}
+
+func (p *browserPanel) reorder() response {
+	chosen := p.preferences()
+	chosen.SearchOrder = p.order.id()
+	return response{effect: tea.Batch(p.search(), prefer(chosen).effect)}
 }
 
 func (p *browserPanel) request(search addon.Search) tea.Cmd {
@@ -263,6 +278,7 @@ func (p *browserPanel) drawResults(palette theme.Palette, size image.Point, focu
 	area := widget.Area{
 		ID: areaTarget, Index: resultsArea,
 		Title: p.text.Browser.Results(len(p.results), p.total), Size: size, Focused: focused,
+		Corner: p.order.corner(),
 	}
 	space := area.ContentSize()
 	if notice, style := p.notice(palette); notice != "" {
@@ -353,6 +369,9 @@ func (p *browserPanel) drawButtons(palette theme.Palette, shape widget.Shape, wi
 }
 
 func (p *browserPanel) press(key string) response {
+	if key == "s" {
+		return p.order.pick(p.reorder)
+	}
 	if p.area != resultsArea {
 		return p.pressOnFilter(key)
 	}
@@ -430,6 +449,8 @@ func (p *browserPanel) click(target widget.Target) response {
 	case areaTarget:
 		p.focus(target.Index)
 		return response{}
+	case orderButton:
+		return p.order.pick(p.reorder)
 	case resultList:
 		p.focus(resultsArea)
 		p.cursor.MoveTo(target.Index, len(p.results))

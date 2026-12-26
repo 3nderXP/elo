@@ -14,7 +14,8 @@ import (
 // top left, top right, bottom left, and bottom right.
 var quadrants = []rune(" ▘▝▀▖▌▞▛▗▚▐▜▄▙▟█")
 
-const corners = 4
+// Corners is how many pixels a cell has: top left, top right, bottom left, and bottom right.
+const Corners = 4
 
 // Draw shows an image in some cells. Each cell has four pixels but only two colors, so
 // it uses the pair that is closest to what the image has there.
@@ -27,19 +28,20 @@ func Draw(source image.Image, cells image.Point, background color.Color) string 
 	for y := range cells.Y {
 		var line strings.Builder
 		for x := range cells.X {
-			line.WriteString(drawCell([corners]color.RGBA{
+			block, lit, unlit := Cell([Corners]color.RGBA{
 				pixels.RGBAAt(2*x, 2*y), pixels.RGBAAt(2*x+1, 2*y),
 				pixels.RGBAAt(2*x, 2*y+1), pixels.RGBAAt(2*x+1, 2*y+1),
-			}))
+			})
+			line.WriteString(lipgloss.NewStyle().Foreground(lit).Background(unlit).Render(block))
 		}
 		lines[y] = line.String()
 	}
 	return strings.Join(lines, "\n")
 }
 
-func drawCell(pixels [corners]color.RGBA) string {
+// Cell returns the block that is closest to some pixels, with its two colors.
+func Cell(pixels [Corners]color.RGBA) (block string, lit, unlit color.RGBA) {
 	best, smallest := 0, -1
-	var lit, unlit color.RGBA
 	// The other half of the sets only swaps the two colors.
 	for set := range len(quadrants) / 2 {
 		foreground, foregroundError := average(pixels, set)
@@ -48,11 +50,11 @@ func drawCell(pixels [corners]color.RGBA) string {
 			best, smallest, lit, unlit = set, total, foreground, background
 		}
 	}
-	return lipgloss.NewStyle().Foreground(lit).Background(unlit).Render(string(quadrants[best]))
+	return string(quadrants[best]), lit, unlit
 }
 
 // average returns the color of a set of corners and how far they are from it.
-func average(pixels [corners]color.RGBA, set int) (color.RGBA, int) {
+func average(pixels [Corners]color.RGBA, set int) (color.RGBA, int) {
 	var red, green, blue, total int
 	for i, pixel := range pixels {
 		if set>>i&1 == 1 {

@@ -1,6 +1,7 @@
 package scene
 
 import (
+	"fmt"
 	"image"
 	"slices"
 	"strings"
@@ -32,14 +33,16 @@ func TestDrawNeverFlickers(t *testing.T) {
 }
 
 func TestEveryThingIsSeen(t *testing.T) {
-	size := image.Pt(120, 40)
+	size := image.Pt(300, 40)
 	for _, chosen := range theme.All() {
 		complete := Draw(chosen.Scene, size, 0).Render()
-		for position := range chosen.Scene.Things {
+		for position, thing := range chosen.Scene.Things {
 			without := chosen.Scene
-			without.Things = slices.Delete(slices.Clone(without.Things), position, position+1)
+			without.Things = slices.Clone(without.Things)
+			// The place of a thing depends on its order, so the others keep theirs.
+			without.Things[position].Colors = nil
 			if Draw(without, size, 0).Render() == complete {
-				t.Errorf("%s: thing %d is not in the landscape", chosen.Name, position)
+				t.Errorf("%s: thing %d, %d wide, is not in the landscape", chosen.Name, position, thing.Spacing)
 			}
 		}
 	}
@@ -55,6 +58,57 @@ func TestDrawFitsThingsInAnySize(t *testing.T) {
 	}
 }
 
+func TestThingsHaveTheSameProportionsInEveryTerminal(t *testing.T) {
+	const units = 50
+	for _, size := range []image.Point{{X: 80, Y: 24}, {X: 120, Y: 32}, {X: 190, Y: 50}, {X: 240, Y: 65}, {X: 320, Y: 90}} {
+		p := newPainting(theme.Overworld.Scene, image.Pt(size.X, 2*size.Y), 0)
+		if got := p.size.Y / p.unit; got < units*4/5 || got > units*7/5 {
+			t.Errorf("%v: %d pixels of the art fit in the height, want about %d", size, got, units)
+		}
+	}
+}
+
+func TestEveryThemeHasItsOwnGround(t *testing.T) {
+	shapes := map[string]string{}
+	for _, chosen := range theme.All() {
+		p := newPainting(chosen.Scene, image.Pt(160, 90), 0)
+		var shape strings.Builder
+		for x := range p.size.X {
+			fmt.Fprint(&shape, p.surfaceOf(chosen.Scene.Ground, x), " ")
+		}
+		if other, isTaken := shapes[shape.String()]; isTaken {
+			t.Errorf("%s has the ground of %s", chosen.Name, other)
+		}
+		shapes[shape.String()] = chosen.Name
+	}
+}
+
+func TestThingsStandOnTheGround(t *testing.T) {
+	for _, chosen := range theme.All() {
+		p := newPainting(chosen.Scene, image.Pt(320, 90), 0)
+		for _, thing := range chosen.Scene.Things {
+			if thing.Position != theme.Standing {
+				continue
+			}
+			rows := strings.Split(strings.TrimSpace(thing.Art), "\n")
+			start, width := feetOf(rows[len(rows)-1])
+			for left := range p.size.X {
+				corner, hasPlace := p.placeFor(rows, thing, left, 0)
+				if !hasPlace {
+					continue
+				}
+				first, bottom := corner.X+start*p.unit, corner.Y+len(rows)*p.unit
+				if chosen.Scene.Ground.Below != nil && !p.isLevel(first, width*p.unit) {
+					t.Fatalf("%s: something from %d on is partly out of an island", chosen.Name, first)
+				}
+				if middle := first + width*p.unit/2; !p.isDry(middle) || p.surfaceOf(chosen.Scene.Ground, middle) > bottom {
+					t.Fatalf("%s: something from %d on is in the air", chosen.Name, first)
+				}
+			}
+		}
+	}
+}
+
 func TestWindMovesOnlyTheSky(t *testing.T) {
 	size := image.Pt(80, 24)
 	before := strings.Split(Draw(theme.Overworld.Scene, size, 0).Render(), "\n")
@@ -62,7 +116,8 @@ func TestWindMovesOnlyTheSky(t *testing.T) {
 	if strings.Join(before, "") == strings.Join(after, "") {
 		t.Error("the clouds did not move")
 	}
-	for y := size.Y - size.Y/groundShare; y < size.Y; y++ {
+	const soil = 3 // rows that no hill leaves open
+	for y := size.Y - soil; y < size.Y; y++ {
 		if before[y] != after[y] {
 			t.Errorf("row %d of the ground moved", y)
 		}

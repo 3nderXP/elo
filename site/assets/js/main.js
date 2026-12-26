@@ -230,6 +230,17 @@
     });
   }
 
+  // Nobody is always the first on the wall. The free place stays at the end.
+  function shufflePeople() {
+    var wall = $("[data-people]");
+    if (!wall) return;
+    var people = $$("[data-person]", wall);
+    var free = wall.lastElementChild;
+    while (people.length) {
+      wall.insertBefore(people.splice(Math.floor(Math.random() * people.length), 1)[0], free);
+    }
+  }
+
   function initVersion() {
     var badges = $$("[data-repo-version]");
     if (!badges.length || !window.fetch) return;
@@ -258,5 +269,6 @@
   initHotbar();
   initLangMenu();
   initSpy();
+  shufflePeople();
   initVersion();
 })();

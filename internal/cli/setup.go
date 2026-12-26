@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"errors"
 	"path/filepath"
 
 	"github.com/spf13/cobra"
@@ -105,10 +106,17 @@ func (a App) chooseTerminal(setup *update.Setup, asks bool) error {
 	return setup.UseTerminal(terminals[chosen])
 }
 
+// useOtherTerminal asks again after a mistake, and gives up without an answer.
 func (a App) useOtherTerminal(setup *update.Setup) error {
-	command, err := a.Console.prompt(a.Messages.Program.TerminalCommand)
-	if err != nil {
-		return err
+	for {
+		command, err := a.Console.prompt(a.Messages.Program.TerminalCommand)
+		if err != nil {
+			return err
+		}
+		err = setup.UseCommand(command)
+		if _, isMissing := errors.AsType[update.TerminalNotFoundError](err); !isMissing || command == "" {
+			return err
+		}
+		a.warn(a.Messages.Guide.TerminalMissing(command))
 	}
-	return setup.UseCommand(command)
 }

@@ -48,7 +48,7 @@ whole. Very narrow ones have no corners. Each theme has its own wood.
 The goal is to feel like a native program, and to guide the future GUI.
 
 - **Home** is the title screen: the main menu, alone, and which instance the game is
-  using, with its icon. It is the first item of the menu, and opens the
+  using, with its icon. A line below the menu says what is inside the focused item. It is the first item of the menu, and opens the
   instance in the window, which grows from there while the menu stays behind. It is part of the background and has no window controls.
 - **Instances** is the library: what adds instances is above, the instances are tiles,
   and the selected one is beside them with what can be done to it. `enter` opens it.

@@ -18,10 +18,20 @@ Windows builds and tests run in CI, but Windows is not supported until v0.12.0.
 ## Terminals of the shortcut
 
 The Linux shortcut is written under `${XDG_DATA_HOME:-$HOME/.local/share}/applications`.
-Elo knows Warp, Kitty, GNOME Terminal and Console, Konsole, Xfce Terminal, MATE Terminal,
-Tilix, WezTerm, Alacritty, foot, QTerminal, LXTerminal, and XTerm. Another executable can
-receive a program directly, or after `--` or `-e`. Warp uses its launch configurations,
-because it does not accept a program in its command.
+Elo knows how to open a program in the common terminals, listed in
+`internal/platform/terminals.go`. It also finds the applications of the menu whose
+`Categories` have `TerminalEmulator`, and reads what goes before a program from
+`X-TerminalArgExec` or `X-ExecArg`, as `xdg-terminal-exec` does. Without that key, and for a
+command that the user types, Elo uses `-e`. Terminals that slide from the edge of the screen,
+such as Guake, are left out, because they are not made to open a program.
+
+The terminal in use is the first suggestion, and XTerm the last. Elo recognizes the one in use
+by a variable that only it sets, because most terminals say in `TERM` that they are XTerm.
+Warp uses its launch configurations, because it does not accept a program in its command.
+
+XTerm starts with an old font, a small window, and few colors, so the shortcut asks it for
+256 colors, a scalable font, and 120 by 36 characters. The arguments are chosen when the
+shortcut opens, so an update also corrects shortcuts that already exist.
 
 On macOS, the shortcut is `Elo.app` under `~/Applications`, and opens Apple Terminal by
 default. `ELO_APPLICATIONS_DIR` changes the directory on both systems.

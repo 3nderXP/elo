@@ -11,6 +11,11 @@ conversation.
 
 The board tracks issues, not pull requests, so work appears there once.
 
+Only collaborators can set labels. For everybody else, the forms in
+`.github/ISSUE_TEMPLATE` ask for the area and the system, and `labels.yml` turns the
+answers into labels. It also gives a pull request the labels of the files that it changes, from
+`.github/labeler.yml`. An option of a form and its line in `labels.yml` change together.
+
 ## Before starting
 
 Every person and every LLM MUST check GitHub before each task, even a small one:

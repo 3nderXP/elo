@@ -18,6 +18,8 @@ func (o operations) suggest(chosen settings.Preferences, minecraft, suggestedMin
 		preferences: chosen,
 		minecraft:   minecraft,
 		directory:   newTextField(description{}, cmp.Or(minecraft, suggestedMinecraft)),
+
+		otherTerminal: newTextField(description{}, ""),
 	}
 	program := o.core.Program
 	if !program.IsInstalled {
@@ -27,6 +29,7 @@ func (o operations) suggest(chosen settings.Preferences, minecraft, suggestedMin
 	if err != nil {
 		return choices
 	}
+	choices.asksTerminal = true
 	choices.terminals = program.Desktop.Terminals()
 	isKnown := slices.ContainsFunc(choices.terminals, func(known update.Terminal) bool { return known.Command == saved.Terminal.Command })
 	if saved.IsEnabled && !isKnown {
@@ -49,15 +52,30 @@ func (o operations) finishGuide(choices guideChoices) tea.Cmd {
 		if choices.terminal == choices.savedTerminal {
 			return finished{notice: notice}
 		}
-		var chosen update.Terminal
-		if choices.terminal < len(choices.terminals) {
-			chosen = choices.terminals[choices.terminal]
+		chosen, exists := o.chosenTerminal(choices)
+		if !exists {
+			return failed{problem: update.TerminalNotFoundError{Command: choices.otherTerminal.value()}}
 		}
 		if err := o.core.Program.Installation.ChangeTerminal(o.core.Program.Desktop, chosen); err != nil {
 			return failed{problem: err}
 		}
 		return finished{notice: notice}
 	}
+}
+
+// chosenTerminal is empty for no shortcut.
+func (o operations) chosenTerminal(choices guideChoices) (chosen update.Terminal, exists bool) {
+	if choices.terminal < len(choices.terminals) {
+		return choices.terminals[choices.terminal], true
+	}
+	if choices.isOtherTerminal() {
+		return o.findTerminal(choices.otherTerminal.value())
+	}
+	return update.Terminal{}, true
+}
+
+func (o operations) findTerminal(typed string) (found update.Terminal, exists bool) {
+	return o.core.Program.Desktop.FindTerminal(o.typedPath(typed))
 }
 
 func (o operations) applyDirectory(choices guideChoices) (notice string, err error) {

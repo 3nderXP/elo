@@ -294,7 +294,7 @@ func (o operations) remove(name instance.Name) tea.Cmd {
 		question := asked{
 			title:       string(name),
 			question:    o.text.Interface.ConfirmRemoval(string(name)),
-			accept:      o.text.Interface.Remove,
+			accept:      o.text.Interface.RemoveInstance,
 			destructive: true,
 		}
 		removal, err := o.core.Links.PlanRemoval(name)

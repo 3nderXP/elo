@@ -38,10 +38,10 @@ func TestActivationAsksTheRightQuestion(t *testing.T) {
 		args   []string
 		want   string
 	}{
-		"first activation": {"", []string{"alpha"}, "Activate instance 'alpha'? Real directories will be backed up."},
-		"switch":           {"beta", []string{"alpha"}, "Switch the active instance from 'beta' to 'alpha'?"},
+		"first activation": {"", []string{"alpha"}, "Activate 'alpha'? The files that Minecraft uses now are kept safe and come back when you deactivate it."},
+		"switch":           {"beta", []string{"alpha"}, "Switch from 'beta' to 'alpha'?"},
 		"replace":          {"", []string{"alpha", "--mode", "replace"}, "permanently deletes:\n  "},
-		"replace nothing":  {"beta", []string{"alpha", "--mode", "replace"}, "Switch the active instance from 'beta' to 'alpha'?"},
+		"replace nothing":  {"beta", []string{"alpha", "--mode", "replace"}, "Switch from 'beta' to 'alpha'?"},
 	}
 	for name, test := range tests {
 		t.Run(name, func(t *testing.T) {
@@ -78,12 +78,12 @@ func TestStatus(t *testing.T) {
 	s.mustRun(t, "instances", "activate", "alpha", "--yes")
 
 	want := "Minecraft: " + minecraft + "\nActive instance: alpha\n" +
-		"FOLDER           LINK                 ORIGINAL     STATE\n" +
-		"mods             alpha                backed_up    ok\n" +
-		"resourcepacks    alpha                absent       ok\n" +
-		"shaderpacks      alpha                absent       ok\n" +
-		"config           alpha                absent       ok\n" +
-		"saves            alpha                absent       ok\n"
+		"FOLDER           COMES FROM           YOUR FILES     STATE\n" +
+		"mods             alpha                kept safe      ok\n" +
+		"resourcepacks    alpha                none           ok\n" +
+		"shaderpacks      alpha                none           ok\n" +
+		"config           alpha                none           ok\n" +
+		"saves            alpha                none           ok\n"
 	if got := s.mustRun(t, "status"); got != want {
 		t.Errorf("got:\n%s\nwant:\n%s", got, want)
 	}
@@ -93,7 +93,7 @@ func TestStatus(t *testing.T) {
 	}
 	s.language = i18n.BrazilianPortuguese
 	got := s.run("status")
-	if got.code != exitFailure || !strings.Contains(got.stdout, "mods             alpha                guardado     link ausente\n") {
+	if got.code != exitFailure || !strings.Contains(got.stdout, "mods             alpha                guardados      faltando\n") {
 		t.Errorf("got %+v, want a missing link", got)
 	}
 	if want := "erro: Algo mudou fora do Elo. A coluna ESTADO mostra onde.\n"; got.stderr != want {
@@ -102,7 +102,7 @@ func TestStatus(t *testing.T) {
 }
 
 func TestResetWithoutAnActiveInstance(t *testing.T) {
-	if got := newSession(t).mustRun(t, "instances", "reset"); got != "info: Nothing to reset; Elo is not managing an instance.\n" {
+	if got := newSession(t).mustRun(t, "instances", "reset"); got != "info: No instance is active.\n" {
 		t.Errorf("got %q", got)
 	}
 }

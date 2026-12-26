@@ -74,7 +74,7 @@ test_addons() {
   assert_contains "$output" "Installation plan for sodium in fabric:"
   assert_contains "$output" "Sodium"
   assert_contains "$output" "Fabric API"
-  assert_contains "$output" "reuse verified"
+  assert_contains "$output" "already there"
   assert_absent "$ELO_HOME/instances/fabric/mods/sodium.jar"
   output="$("$ELO" addons install fabric sodium --yes 2>&1)"
   assert_contains "$output" "warning: Reusing existing verified addon file: fabric-api.jar"
@@ -83,7 +83,7 @@ test_addons() {
   output="$("$ELO" addons list fabric)"
   assert_contains "$output" "Sodium"
   assert_contains "$output" "Fabric API"
-  assert_contains "$output" "managed"
+  assert_contains "$output" "installed"
   assert_contains "$(cat "$ELO_HOME/instances/fabric/addons.conf")" "modrinth:fabric01_is_dependency="
   if grep -q 'local:.*fabric-api' "$ELO_HOME/instances/fabric/addons.conf"; then
     fail "a verified file should be managed under the name of its provider"
@@ -92,7 +92,7 @@ test_addons() {
   printf 'manual\n' >"$ELO_HOME/instances/fabric/mods/manual.jar"
   output="$("$ELO" addons list fabric)"
   assert_contains "$output" "manual.jar"
-  assert_contains "$output" "external"
+  assert_contains "$output" "by hand"
   printf 'long\n' >"$ELO_HOME/instances/fabric/mods/addon-with-a-name-that-is-much-too-long-for-the-table.jar"
   output="$("$ELO" addons list fabric)"
   assert_contains "$output" "..."
@@ -102,13 +102,13 @@ test_addons() {
   "$ELO" addons adopt fabric mods/manual.jar --yes >/dev/null
   output="$("$ELO" addons list fabric)"
   assert_contains "$output" "local:"
-  assert_contains "$output" "managed"
+  assert_contains "$output" "installed"
   if "$ELO" addons adopt fabric mods/manual.jar --yes >/dev/null 2>&1; then
     fail "adopt should refuse an already managed file"
   fi
   printf 'modified\n' >"$ELO_HOME/instances/fabric/mods/sodium.jar"
   output="$("$ELO" addons list fabric)"
-  assert_contains "$output" "modified"
+  assert_contains "$output" "changed"
   if "$ELO" addons remove fabric sodium --yes >/dev/null 2>&1; then
     fail "identifier uninstall should refuse a modified file"
   fi
@@ -235,10 +235,10 @@ test_migration() {
     fail "migration should back up replaced addons"
 
   output="$("$ELO" instances version migration 1.21.3 --migrate --dry-run 2>&1)"
-  assert_contains "$output" "unavailable"
+  assert_contains "$output" "no version"
   printf 'modified\n' >"$ELO_HOME/instances/migration/mods/sodium-new.jar"
   output="$("$ELO" instances version migration 1.21.3 --migrate --dry-run 2>&1)"
-  assert_contains "$output" "modified"
+  assert_contains "$output" "changed"
   assert_contains "$(cat "$ELO_HOME/instances/migration/instance.conf")" "MINECRAFT_VERSION=1.21.2"
 }
 

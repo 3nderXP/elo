@@ -1,0 +1,45 @@
+name: Wall of contributors
+
+# develop is protected, so new faces arrive as a pull request.
+on:
+  schedule:
+    - cron: "0 9 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: read
+  pull-requests: write
+
+jobs:
+  wall:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      BRANCH: chore/contributors
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: develop
+      - name: Install Pillow
+        run: python3 -m pip install --quiet --break-system-packages pillow
+      - name: Write the wall
+        run: python3 scripts/gen-contributors.py
+      - name: Open a pull request
+        run: |
+          git add -A site/assets/img/people site/index.html
+          if git diff --cached --quiet; then
+            echo "Nobody new."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -C "$BRANCH"
+          git commit -m "chore(site): update the wall of contributors"
+          git push --force origin "$BRANCH"
+          if [ -z "$(gh pr list --head "$BRANCH" --base develop --state open --json number --jq '.[].number')" ]; then
+            gh pr create --base develop --head "$BRANCH" \
+              --title "chore(site): update the wall of contributors" \
+              --body "Written by scripts/gen-contributors.py."
+          fi

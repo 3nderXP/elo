@@ -223,7 +223,7 @@ keeping them. Use it only when that data does not matter.
 | --- | --- |
 | `elo addons search <query>` | Search projects |
 | `elo addons install <instance> <id-or-slug\|file.mrpack>` | Install an addon or a modpack |
-| `elo addons list <instance>` | Report managed, modified, missing, and external files |
+| `elo addons list <instance>` | List the addons, and tell which files changed, are missing, or were added by hand |
 | `elo addons update <instance>` | List newer versions, and what each one means |
 | `elo addons update <instance> <id-or-slug>` | Update an addon, and what has to change with it |
 | `elo addons update <instance> --all` | Update everything that works together |
@@ -311,6 +311,9 @@ There is a file with the same name and different content. Look at it with
 `elo instances reset`.
 
 ### The interface looks wrong in my terminal
+
+XTerm opened by hand has few colors and an old font. Use the shortcut of Elo, which prepares
+it, or choose another terminal in **Settings > About > Setup guide**.
 
 `ELO_ICONS=off` hides the pictures and `ELO_MOTION=off` stops the animations. Both are also in
 **Settings > Appearance**.

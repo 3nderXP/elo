@@ -82,7 +82,7 @@ test_instance_lifecycle() {
 
   output="$("$ELO" status)"
   assert_contains "$output" "Active instance: beta"
-  assert_contains "$output" "backed_up"
+  assert_contains "$output" "kept safe"
 
   "$ELO" instances reset --yes >/dev/null
   assert_file "$MINECRAFT_PATH/mods/original.txt"
@@ -117,7 +117,7 @@ test_switch_releases_old_paths() {
   ln -s -- "$ELO_HOME/instances/modpack/options.txt" "$MINECRAFT_PATH/options.txt"
   printf 'ORIGINAL_options.txt=backed_up\nLINKED_options.txt=modpack\n' >"$ELO_HOME/state.conf"
   output="$("$ELO" instances reset --yes)"
-  assert_contains "$output" "original directories restored"
+  assert_contains "$output" "Your files are back in Minecraft"
   [[ "$(cat "$MINECRAFT_PATH/options.txt")" == "original" ]] || fail "reset should restore options.txt"
 
   pass "switch and reset release paths of earlier instances"

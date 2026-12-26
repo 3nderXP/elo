@@ -23,6 +23,6 @@
 - Cached list status relies on portable file metadata fingerprints; destructive
   addon operations always bypass it and recalculate SHA-512
 - No native Windows support
-- Custom terminal executables must support direct, `--`, or `-e` program
-  invocation
+- A terminal that Elo does not know, and that declares nothing in the menu of the system, must
+  accept a program after `-e`
 - Human-oriented output only; no JSON

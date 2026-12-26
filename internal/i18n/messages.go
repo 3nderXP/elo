@@ -491,7 +491,6 @@ type FileMessages struct {
 // ReplicaMessages are about instances made from .minecraft or from another instance.
 type ReplicaMessages struct {
 	// MyMinecraft is short, because it is beside other buttons.
-	MyMinecraft   string
 	FromMinecraft string
 	Copy          string
 	Duplicate     string
@@ -645,9 +644,13 @@ type SettingsMessages struct {
 // GuideMessages are the questions of the first start. The language and the theme use the
 // texts of the settings.
 type GuideMessages struct {
-	Title            string
-	Terminal         string
-	TerminalPurpose  string
+	Title                string
+	Terminal             string
+	TerminalPurpose      string
+	OtherTerminal        string
+	OtherTerminalPurpose string
+	// TerminalMissing also answers when nothing was typed.
+	TerminalMissing  func(command string) string
 	Minecraft        string
 	MinecraftPurpose string
 	Next             string
@@ -779,8 +782,18 @@ type InterfaceMessages struct {
 	Downloading string
 	Cancelled   string
 	HelpText    string
-	Done        string
-	Problem     string
+
+	// Each purpose has one line, below the menu.
+	InstancesPurpose string
+	AddonsPurpose    string
+	SettingsPurpose  string
+	HelpPurpose      string
+	QuitPurpose      string
+	ActivePurpose    string
+	UpdatePurpose    string
+
+	Done    string
+	Problem string
 
 	Activate       string
 	Create         string

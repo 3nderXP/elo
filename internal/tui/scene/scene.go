@@ -52,6 +52,7 @@ type painting struct {
 	level int
 	// trunks are the columns where the trees and other tall things stand.
 	trunks []int
+	rooms  []room
 }
 
 func newPainting(colors theme.Scene, size image.Point, wind int) *painting {

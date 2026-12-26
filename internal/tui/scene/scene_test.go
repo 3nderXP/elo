@@ -93,7 +93,7 @@ func TestThingsStandOnTheGround(t *testing.T) {
 			rows := strings.Split(strings.TrimSpace(thing.Art), "\n")
 			start, width := feetOf(rows[len(rows)-1])
 			for left := range p.size.X {
-				corner, hasPlace := p.placeFor(rows, thing.Position, left, 0)
+				corner, hasPlace := p.placeFor(rows, thing, left, 0)
 				if !hasPlace {
 					continue
 				}

@@ -9,7 +9,8 @@ import (
 	"github.com/3nderXP/elo/internal/tui/terrain"
 )
 
-// End uses the colors of the dark theme of the website, defined in site/assets/css/end.css.
+// End uses the colors of the dark theme of the website, defined in site/assets/css/end.css, and
+// the ground of its header.
 var End = Theme{
 	Name: "End",
 	Palette: Palette{
@@ -31,67 +32,86 @@ var End = Theme{
 	},
 	Scene: Scene{
 		SkyTop:    lipgloss.Color("#0B0711"),
-		SkyBottom: lipgloss.Color("#2B1D42"),
-		Hills: []Land{
+		SkyBottom: lipgloss.Color("#4E3879"),
+		Sky: []Thing{
 			{
-				Shape:   smallIslands.Top,
-				Below:   smallIslands.Bottom,
-				Surface: lipgloss.Color("#5B4A7C"),
-				Soil:    lipgloss.Color("#453761"),
-				Cover:   0.3,
+				Art: stars, Position: Distant, Spacing: 71,
+				Colors: map[rune]color.Color{
+					'w': lipgloss.Color("#FFFFFF"),
+					'l': lipgloss.Color("#C9B8E6"),
+					'd': lipgloss.Color("#8D7FA6"),
+				},
+			},
+			{
+				Art: distantCity, Position: Distant, Spacing: 89, Room: 6,
+				Colors: map[rune]color.Color{
+					's': lipgloss.Color("#554578"),
+					'i': lipgloss.Color("#453761"),
+					'p': lipgloss.Color("#6A5590"),
+					'q': lipgloss.Color("#574577"),
+					'w': lipgloss.Color("#D9B8F0"),
+				},
+			},
+			{
+				Art: distantIsland, Position: Distant, Spacing: 53, Room: 6,
+				Colors: map[rune]color.Color{
+					's': lipgloss.Color("#554578"),
+					'i': lipgloss.Color("#453761"),
+				},
 			},
 		},
 		Motes: Motes{Color: lipgloss.Color("#B48CE0"), Drift: image.Pt(0, -1)},
 		Things: []Thing{
 			{
-				Art: obsidianTower, Position: Standing, Spacing: 41, Stem: Stem{Rows: 1, Above: 3, Most: 11},
+				Art: obsidianPillar, Position: Standing, Spacing: 47, Room: 3, Stem: Stem{Rows: 4, Above: 2, Most: 3},
 				Colors: map[rune]color.Color{
-					'k': lipgloss.Color("#2F2446"),
-					'o': lipgloss.Color("#46386A"),
+					'k': lipgloss.Color("#2B2140"),
+					'o': lipgloss.Color("#3B2F56"),
+					'l': lipgloss.Color("#5A4A86"),
 					'p': lipgloss.Color("#F0A8E8"),
 					'h': lipgloss.Color("#FFFFFF"),
-					'f': lipgloss.Color("#F2913A"),
 					's': lipgloss.Color("#8F8A94"),
 				},
 			},
 			{
-				Art: endCity, Position: Standing, Spacing: 103,
+				Art: enderman, Position: Standing, Spacing: 61, Room: 3,
 				Colors: map[rune]color.Color{
-					'p': lipgloss.Color("#A97BA9"),
-					'q': lipgloss.Color("#7D5A86"),
-					'w': lipgloss.Color("#F0E0A0"),
-					'b': lipgloss.Color("#D65FD0"),
-					'e': lipgloss.Color("#D3CF96"),
+					'k': lipgloss.Color("#0D0A12"),
+					'r': lipgloss.Color("#1F1829"),
+					'e': lipgloss.Color("#CC4DF2"),
+					'v': lipgloss.Color("#F6C2FF"),
 				},
 			},
 			{
-				Art: chorus, Position: Standing, Spacing: 31, Stem: Stem{Rows: 1, Most: 5},
+				Art: tallChorus, Position: Standing, Spacing: 67, Room: 2, Stem: Stem{Rows: 1, Most: 4},
 				Colors: map[rune]color.Color{
 					'c': lipgloss.Color("#8D6896"),
 					'd': lipgloss.Color("#6D4C76"),
-					'f': lipgloss.Color("#E3C6E8"),
+					'f': lipgloss.Color("#D9B8DE"),
+					'w': lipgloss.Color("#FBF2FC"),
 				},
 			},
 			{
-				Art: chorusBush, Position: Standing, Spacing: 47, Stem: Stem{Rows: 1, Most: 3},
+				Art: chorus, Position: Standing, Spacing: 43, Room: 2, Stem: Stem{Rows: 1, Most: 3},
 				Colors: map[rune]color.Color{
 					'c': lipgloss.Color("#8D6896"),
 					'd': lipgloss.Color("#6D4C76"),
-					'f': lipgloss.Color("#E3C6E8"),
+					'f': lipgloss.Color("#D9B8DE"),
+					'w': lipgloss.Color("#FBF2FC"),
 				},
 			},
 			{
-				Art: enderman, Position: Standing, Spacing: 53,
+				Art: youngChorus, Position: Standing, Spacing: 29, Room: 2, Stem: Stem{Rows: 1, Most: 2},
 				Colors: map[rune]color.Color{
-					'k': lipgloss.Color("#17131C"),
-					'p': lipgloss.Color("#D77FF0"),
-					'v': lipgloss.Color("#F3C9FF"),
+					'c': lipgloss.Color("#8D6896"),
+					'd': lipgloss.Color("#6D4C76"),
+					'f': lipgloss.Color("#D9B8DE"),
+					'w': lipgloss.Color("#FBF2FC"),
 				},
 			},
 		},
 		Ground: Land{
-			Shape:   mainIslands.Top,
-			Below:   mainIslands.Bottom,
+			Shape:   terrain.Hills(0, terrain.Wave{Height: 0.5, Length: 40, Start: 0.66}, terrain.Wave{Height: 0.45, Length: 13.3, Start: 0.53}),
 			Surface: lipgloss.Color("#E6E3AC"),
 			Soil:    lipgloss.Color("#D3CF96"),
 			Cover:   0.2,
@@ -99,112 +119,162 @@ var End = Theme{
 	},
 }
 
-var (
-	mainIslands  = terrain.Islands{Every: 23, Width: 20, Lowest: 0, Highest: 0.5, Depth: 3.5}
-	smallIslands = terrain.Islands{Every: 9, Width: 5, Lowest: 3, Highest: 6.5, Depth: 1}
-)
+const stars = `
+...................................d...................................
+.....................w.................................................
+..................................................................d....
+................................................d......................
+........................l..........................l...................
+.......................................................................
+....l........................d...d.............d.................d.....
+.....................d.................................................
+.......................................................................
+......................................................................w
+..................d......d..................................d..........
+..............................................d........................
+................................................................d......
+..........d..............................................l.............
+.................................................d.....................
+.....................d.......d.........................................
+....d.................................................d................
+.......................................................................
+.d...................l............w....w.......................d......d
+.......................................................d......l........
+..........w...................................d........................
+....l.................d................................................
+..............................l...d........................l...........
+......................................................................d
+.....................................................d.................
+................l.........................l...........d................`
 
-const endCity = `
-............b.................
-............bbb...............
-............bb................
-............p.................
-......pppppppppppp............
-......pqpqpqpqpqpq............
-......qppppppppppq............
-.......ppwwppwwpp.............
-.......ppwwppwwpp.............
-.......pppppppppp.........b...
-.......qqqqqqqqqq.........bb..
-.........pppppp...........p...
-.........pppppp.......pppppppp
-.........ppwwpp.......pqpqpqpp
-.........ppwwpp.......qppppppq
-.........pppppp........pwwpwp.
-.........pppppp........pwwpwp.
-.........qqqqqq........pppppp.
-.........pppppp........qqqqqq.
-.........ppwwpppppppppppppp...
-.........ppwwppqpqpqpqppppp...
-.........ppppppqqqqqqqqpwwp...
-.........pppppp........pwwp...
-.........qqqqqq........pppp...
-.........pppppp........pppp...
-.........ppwwpp........qqqq...
-.........ppwwpp........pppp...
-.........pppppp........pppp...
-.........pppppp........pwwp...
-.......pppppppppp.....pppppp..
-.......qqqqqqqqqq.....qqqqqq..`
+const distantIsland = `
+ssssssssssssssssssssssss
+iiiiiiiiiiiiiiiiiiiiiiii
+..iiiiiiiiiiiiiiiiiii...
+....iiiiiiiiiiiiii......
+......iiiiiiiiiii.......
+........iiiiii..........
+..........iii...........`
 
-const obsidianTower = `
-...pppp...
-...phhp...
-...phhp...
-...pppp...
-...ffff...
-...ssss...
-.kkkkkkkk.
-.kokkkkkk.
-.kokkokkk.
-.kokkkkkk.
-.kkkkkkok.
-.kokkkkkk.
-.kokkkokk.
-.kokkkkkk.
-.kkkkkkkk.
-.kokkkkkk.
-.kokkokkk.
-.kokkkkkk.
-.kokkkkkk.
-.kkkkkokk.
-.kokkkkkk.`
+const distantCity = `
+...........pppppp.............
+...........pqpqpq.............
+...........pwppwp.............
+............pppp..............
+............pqqp..............
+.....pppppp.pppp..............
+.....pqpqpq.pppp..............
+.....pwppwp.pwpp..............
+......pppp..pppp..............
+......pqqppppqqp..............
+......ppppqqpppp..............
+......pppp..pppp..............
+......pwpp..ppwp..............
+......pppp..pppp..............
+ssssssssssssssssssssssssssssss
+iiiiiiiiiiiiiiiiiiiiiiiiiiiiii
+..iiiiiiiiiiiiiiiiiiiiiiiii...
+.....iiiiiiiiiiiiiiiiiiii.....
+........iiiiiiiiiiiiiii.......
+...........iiiiiiiii..........
+.............iiii.............`
 
-const chorus = `
-.ff..........ff.
-.ff..........ff.
-.cc....ff....cc.
-.cc....ff....cd.
-.cd....cc....cc.
-.cccccccc....cc.
-.cccdcccc.ff.cc.
-.......cc.ff.cd.
-.......cc.cc.cc.
-.......cccccccc.
-.......cdcccccd.
-.......cc.......
-.......cd.......
-.......cc.......
-.......dc.......
-.......cc.......`
-
-const chorusBush = `
-.....ff.
-.....ff.
-ff...cc.
-ff...cd.
-cc...cc.
-cccccc..
-dccccd..
-..cc....
-..cd....
-..cc....`
+const obsidianPillar = `
+..pppp..
+..phhp..
+..phhp..
+..pppp..
+........
+.ssssss.
+looooooo
+lkkkkkkk
+lkkokkkk
+lkkkkkok
+lkkkkkkk
+lkokkkkk
+lkkkkokk
+lkkkkkkk
+lkkkokkk
+lkkkkkkk
+lkkkkkok
+lkokkkkk
+lkkkkkkk
+lkkkokkk`
 
 const enderman = `
-.kkkk.
-.kkkk.
-.vppv.
-.kkkk.
-..kk..
-kkkkkk
-kkkkkk
-k.kk.k
-k.kk.k
-k.kk.k
-k.kk.k
-k.k..k
-k.k.kk
-..k.k.
-..k.k.
-..k.k.
-..k.k.`
+.rkkkk.
+.rkkkk.
+.evkve.
+.kkkkk.
+rkkkkkr
+rkkkkkr
+rkkkkkr
+rkkkkkr
+rkkkkkr
+r.k.k.r
+r.k.k.r
+r.k.k.r
+r.k.k.r
+r.k.k.r
+r.k.k.r
+..k.k..
+..k.k..
+..k.k..
+..k.k..
+..k.k..
+..k.k..
+..k.k..
+..k.k..`
+
+const tallChorus = `
+..........ffff........
+..........fwwf........
+..........fwwf....ffff
+ffff......ffff....fwwf
+fwwf.......cc.....fwwf
+fwwf.......cd.....ffff
+ffff.......cc......cc.
+.cc........cccccccccc.
+.cd........dccccccccd.
+.cc............cc.....
+.cc............cd.....
+.cccccccc......cc.....
+.dccccccd......cc.....
+.......cc......cd.....
+.......cccccccccc.....
+.......dccccccccd.....
+...........cc.........
+...........cd.........
+...........cc.........
+...........cc.........
+...........dc.........
+...........cc.........`
+
+const chorus = `
+ffff..........
+fwwf......ffff
+fwwf......fwwf
+ffff......fwwf
+.cc.......ffff
+.cd........cc.
+.cccccc....cd.
+.dccccd....cc.
+.....cccccccc.
+.....dccccccd.
+.......cc.....
+.......cd.....
+.......cc.....
+.......cc.....`
+
+const youngChorus = `
+ffff....
+fwwf....
+fwwf....
+ffff....
+.cc.....
+.cccccc.
+.dccccd.
+.....cc.
+.....cd.
+.....cc.
+.....cc.`

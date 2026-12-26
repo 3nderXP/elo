@@ -33,20 +33,36 @@ func (p *painting) add(thing theme.Thing, order int) {
 		chance := int(terrain.Noise(slot, order+1) >> 1)
 		left := slot*spacing + chance%max(1, spacing-width) - moved
 		grown := grow(rows, thing.Stem, chance/7)
-		if corner, hasPlace := p.placeFor(grown, thing.Position, left, chance/11); hasPlace {
+		if corner, hasPlace := p.placeFor(grown, thing, left, chance/11); hasPlace {
 			p.stamp(grown, inks, corner)
-			p.remember(grown, thing.Position, corner)
+			p.remember(grown, thing, corner)
 		}
 	}
 }
 
-// remember keeps other trunks away from a new one.
-func (p *painting) remember(rows []string, position theme.Position, corner image.Point) {
+// remember keeps other things away from a new one.
+func (p *painting) remember(rows []string, thing theme.Thing, corner image.Point) {
+	if thing.Room > 0 {
+		p.rooms = append(p.rooms, room{thing.Position, corner.X, corner.X + len(rows[0])*p.unit})
+	}
 	start, width := feetOf(rows[len(rows)-1])
 	isTrunk := len(rows)*p.unit >= p.length(leastTrunk) && width*p.unit <= p.length(widestTrunk)
-	if position == theme.Standing && isTrunk {
+	if thing.Position == theme.Standing && isTrunk {
 		p.trunks = append(p.trunks, corner.X+start*p.unit+width*p.unit/2)
 	}
+}
+
+// room is the columns that belong to one thing. What is far does not take the room of what is near.
+type room struct {
+	position    theme.Position
+	first, last int
+}
+
+func (p *painting) hasRoom(thing theme.Thing, first, width int) bool {
+	distance := thing.Room * p.unit
+	return thing.Room == 0 || !slices.ContainsFunc(p.rooms, func(taken room) bool {
+		return taken.position == thing.Position && first < taken.last+distance && taken.first < first+width+distance
+	})
 }
 
 func grow(rows []string, stem theme.Stem, chance int) []string {
@@ -55,23 +71,25 @@ func grow(rows []string, stem theme.Stem, chance int) []string {
 }
 
 // placeFor returns the corner of a picture, or false when nothing holds it there.
-func (p *painting) placeFor(rows []string, position theme.Position, left, chance int) (image.Point, bool) {
+func (p *painting) placeFor(rows []string, thing theme.Thing, left, chance int) (image.Point, bool) {
 	size := image.Pt(len(rows[0]), len(rows)).Mul(p.unit)
-	switch position {
+	switch thing.Position {
 	case theme.Hanging:
 		middle := left + size.X/2
 		return image.Pt(left, p.ceilingAt(middle)-p.unit), true
-	case theme.Floating:
+	case theme.Floating, theme.Distant:
 		highest, lowest := p.lowestCeiling()+p.unit, p.level-size.Y-4*p.block()
-		return image.Pt(left, highest+chance%max(1, lowest-highest)), true
+		return image.Pt(left, highest+chance%max(1, lowest-highest)), p.hasRoom(thing, left, size.X)
 	case theme.Afloat:
 		moved, isFound := p.nearest(left, size.X, p.isLiquid)
 		return image.Pt(moved, p.rowOf(p.scene.Ground.Liquid.Level)-size.Y+p.unit), isFound
 	}
 	start, width := feetOf(rows[len(rows)-1])
-	moved, isFound := p.nearest(left+start*p.unit, width*p.unit, p.isFree)
+	moved, isFound := p.nearest(left+start*p.unit, width*p.unit, func(feet, width int) bool {
+		return p.isFree(feet, width) && p.hasRoom(thing, feet-start*p.unit, size.X)
+	})
 	// Something wide may stand on uneven ground, but not partly out of an island.
-	if !isFound && p.scene.Ground.Below == nil {
+	if !isFound && thing.Room == 0 && p.scene.Ground.Below == nil {
 		moved, isFound = p.nearest(left+start*p.unit, width*p.unit, p.isLand)
 	}
 	return image.Pt(moved-start*p.unit, p.lowest(moved, width*p.unit)-size.Y), isFound

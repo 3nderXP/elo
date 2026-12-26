@@ -95,7 +95,9 @@ type Thing struct {
 	Position Position
 	// Spacing has the pixels from one to the next, more or less.
 	Spacing int
-	Stem    Stem
+	// Room keeps others that also have it this many pixels away, so they never overlap.
+	Room int
+	Stem Stem
 }
 
 // Stem is a part that may repeat, so the things of a kind have different heights.
@@ -113,6 +115,7 @@ const (
 	Hanging                  // from the ceiling
 	Floating                 // in the air, going with the wind
 	Afloat                   // on the liquid
+	Distant                  // in the air, too far to be seen moving
 )
 
 // PaletteFor returns the palette that a terminal can show. With 16 colors, the

@@ -213,6 +213,7 @@ The goal is to feel like a native program, and to guide the future GUI.
   liquid, a ceiling, and hills behind it.
 - Things stand where the ground is level, never on a liquid or partly out of an island, and trunks
   keep some distance. What is nearer comes later in the list, so a creature is not behind a tree.
+  Things with a `Room` never overlap, for a landscape where they have similar colors, as the End.
 - The art is text, one letter for each pixel. It is made for Elo: a mod gives only the idea and the
   colors, never a file, a texture, or a logo.
 - The menu of themes shows each one while the user goes through them. The windows hide, so

@@ -100,13 +100,36 @@
     osc.stop(at + length + 0.02);
   }
 
+  // Air moved by something light, such as a page or a lid. It has no pitch, only a color that
+  // goes from one frequency to another.
+  function swish(ac, out, at, from, to, length, peak) {
+    var size = Math.ceil(ac.sampleRate * length);
+    var buffer = ac.createBuffer(1, size, ac.sampleRate);
+    var data = buffer.getChannelData(0);
+    for (var i = 0; i < size; i += 1) data[i] = Math.random() * 2 - 1;
+    var source = ac.createBufferSource();
+    var filter = ac.createBiquadFilter();
+    var gain = ac.createGain();
+    source.buffer = buffer;
+    filter.type = "bandpass";
+    filter.Q.value = 0.8;
+    filter.frequency.setValueAtTime(from, at);
+    filter.frequency.exponentialRampToValueAtTime(to, at + length);
+    gain.gain.setValueAtTime(0.0001, at);
+    gain.gain.linearRampToValueAtTime(peak, at + length * 0.35);
+    gain.gain.linearRampToValueAtTime(0.0001, at + length);
+    source.connect(filter);
+    filter.connect(gain);
+    gain.connect(out);
+    source.start(at);
+  }
+
   function bell(ac, out, at, note, peak) {
     [[1, 1, 0.55], [2, 0.45, 0.32], [3.01, 0.22, 0.2], [5.4, 0.1, 0.09]].forEach(function (part) {
       tone(ac, out, at, "sine", note * part[0], note * part[0], part[2], peak * part[1]);
     });
   }
 
-  var HINGE = [[620, 7, 1], [1150, 9, 0.8], [2100, 10, 0.4]];
   var LID = [[98, 0.9, 0.26], [187, 0.7, 0.18], [345, 0.4, 0.11], [760, 0.16, 0.05]];
 
   // p is a small random pitch factor, so repeated clicks never sound identical.
@@ -127,15 +150,34 @@
     slot: function (ac, out, at, p) {
       tone(ac, out, at, "sine", 270 * p, 760 * p, 0.07, 0.6);
     },
-    // Chest: the hinge speeds up as the lid lifts, and the lid lands on closing.
+    // Chest: the latch lets go and the lid lifts, or the lid comes down and lands.
     open: function (ac, out, at, p) {
       knock(ac, out, at, [[205, 0.5, 0.1], [520, 0.25, 0.06]], p);
-      voice(ac, out, at + 0.03, [[0, 34], [0.16, 58], [0.3, 46], [0.44, 92]], HINGE, 0.46, p);
+      swish(ac, out, at + 0.03, 380 * p, 1100 * p, 0.2, 0.35);
+      knock(ac, out, at + 0.17, [[310, 0.3, 0.09], [690, 0.18, 0.06]], p);
     },
     shut: function (ac, out, at, p) {
-      voice(ac, out, at, [[0, 82], [0.1, 52], [0.2, 38]], HINGE, 0.22, p);
-      knock(ac, out, at + 0.2, LID, p);
-      noise(ac, out, at + 0.2, "lowpass", 300, 0.09, 0.8);
+      swish(ac, out, at, 900 * p, 320 * p, 0.12, 0.3);
+      knock(ac, out, at + 0.1, LID, p);
+      noise(ac, out, at + 0.1, "lowpass", 300, 0.09, 0.8);
+    },
+    // Languages: the board of an airport, whose wooden letters turn until the other language is
+    // there. It has no notes, which would sound like a notification.
+    boardOpen: function (ac, out, at, p) {
+      [0, 0.06, 0.13].forEach(function (when, i) {
+        knock(ac, out, at + when, [[230 + i * 22, 0.5, 0.05], [500 + i * 30, 0.25, 0.035]], p);
+      });
+    },
+    boardTurn: function (ac, out, at, p) {
+      // board.js turns the letters at the same moments.
+      window.ELO_BOARD.turns.forEach(function (when, i) {
+        knock(ac, out, at + when, i % 2 ? [[215, 0.42, 0.05], [470, 0.22, 0.03]] : [[250, 0.42, 0.05], [540, 0.22, 0.03]], p);
+      });
+      knock(ac, out, at + window.ELO_BOARD.end, [[140, 0.75, 0.14], [310, 0.35, 0.08]], p);
+    },
+    boardShut: function (ac, out, at, p) {
+      knock(ac, out, at, [[240, 0.45, 0.05], [510, 0.22, 0.03]], p);
+      knock(ac, out, at + 0.07, [[140, 0.7, 0.13], [310, 0.3, 0.07]], p);
     },
     // Taking damage: a thud and a short grunt.
     hurt: function (ac, out, at, p) {
@@ -169,7 +211,7 @@
   };
 
   // Loudness match between effects, measured rather than guessed.
-  var LEVEL = { click: 0.63, tick: 1.2, pop: 1.2, slot: 1.2, open: 1.2, shut: 0.5, hurt: 0.66, fail: 1.1, level: 1, xp: 1.2 };
+  var LEVEL = { click: 0.63, tick: 1.2, pop: 1.2, slot: 1.2, open: 1.2, shut: 0.4, hurt: 0.66, fail: 1.1, level: 1, xp: 1.2, boardOpen: 1.21, boardTurn: 0.74, boardShut: 0.76 };
 
   function perform(ac, out, name, at, p) {
     var gain = ac.createGain();
@@ -203,8 +245,10 @@
     if (target.closest("button[data-copy]")) return null;
     if (target.closest('[data-win="close"]')) return "hurt";
     if (target.closest(".alert a")) return "level";
-    if (target.closest("[data-lang-close]")) return "shut";
+    if (target.closest("[data-lang-close]")) return "boardShut";
+    if (target.closest("[data-lang]")) return "boardTurn";
     var summary = target.closest("summary");
+    if (summary && summary.closest("[data-lang-menu]")) return summary.parentNode.open ? "boardShut" : "boardOpen";
     if (summary) return summary.parentNode.open ? "shut" : "open";
     if (target.closest(".hotbar__slot")) return "slot";
     if (target.closest("button, .btn, .links a, .brand, .app__item, .app__tab, .app__choice, .app__field")) return "click";

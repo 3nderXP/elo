@@ -1664,6 +1664,7 @@ dd code {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
+  align-items: center;
   gap: 1.4rem;
   margin: 2.2rem 0 0;
   padding: 0;
@@ -1690,6 +1691,67 @@ dd code {
 .portrait:focus-visible {
   border-color: var(--alert);
   text-decoration: none;
+}
+
+/* Who made Elo and who helped the most. The art of the frame is bigger than the portrait, which is
+   in its middle. */
+
+.portrait--special {
+  margin: 18px;
+  background: none;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.portrait--special:hover,
+.portrait--special:focus-visible {
+  border-color: transparent;
+}
+
+.portrait__frame {
+  position: absolute;
+  top: -34px;
+  left: calc(50% - 80px);
+  width: 160px;
+  height: 160px;
+  background-size: 100% 100%;
+  image-rendering: pixelated;
+  pointer-events: none;
+  transition: transform 0.25s ease-out;
+}
+
+.portrait--special:hover .portrait__frame,
+.portrait--special:focus-visible .portrait__frame {
+  transform: scale(1.06);
+}
+
+.portrait__frame::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.portrait--champion .portrait__frame {
+  background-image: url("../img/portraits/champion.png");
+}
+
+/* The shine of an enchanted item, only over the rails and the corners. */
+.portrait--champion .portrait__frame::after {
+  clip-path: polygon(evenodd,
+    16px 16px, 48px 16px, 48px 24px, 112px 24px, 112px 16px, 144px 16px, 144px 48px, 136px 48px, 136px 112px, 144px 112px,
+    144px 144px, 112px 144px, 112px 136px, 48px 136px, 48px 144px, 16px 144px, 16px 112px, 24px 112px, 24px 48px, 16px 48px,
+    16px 16px, 40px 40px, 120px 40px, 120px 120px, 40px 120px, 40px 40px, 16px 16px);
+  background: linear-gradient(115deg, transparent 44%, rgba(203, 132, 255, 0.55) 44% 49%, transparent 49% 51%, rgba(203, 132, 255, 0.35) 51% 53%, transparent 53%) 100% 0 / 400% 100% no-repeat;
+  animation: enchanted 5s linear infinite;
+}
+
+.portrait--synthwave .portrait__frame {
+  background-image: url("../img/portraits/synthwave.png");
+}
+
+.portrait--synthwave .portrait__frame::after {
+  background: url("../img/portraits/synthwave-glow.png") 0 0 / 100% 100%;
+  animation: neon 3.2s ease-in-out infinite;
 }
 
 .portrait--free {
@@ -1724,6 +1786,30 @@ dd code {
 .portrait:hover .portrait__name,
 .portrait:focus-visible .portrait__name {
   opacity: 1;
+}
+
+.portrait--special .portrait__name {
+  bottom: calc(100% + 36px);
+}
+
+.portrait--champion .portrait__name {
+  color: #FFDF70;
+}
+
+.portrait--synthwave .portrait__name {
+  color: #FF7AD1;
+  background: #0B0220;
+  border-color: #FF3CAC;
+}
+
+.portrait__role {
+  display: block;
+  font-size: 11px;
+  color: #C9B8E6;
+}
+
+.portrait--synthwave .portrait__role {
+  color: #2DE2E6;
 }
 
 .footer {
@@ -2467,6 +2553,14 @@ html.has-motion {
   }
 }
 
+@keyframes enchanted {
+  50%, 100% { background-position: 0 0; }
+}
+
+@keyframes neon {
+  50% { opacity: 0.35; }
+}
+
 @keyframes drift {
   to {
     transform: translateX(1536px);
@@ -2769,6 +2863,7 @@ html.has-motion {
 
   /* Without a pointer, the names are always there, below the frames. */
   .people__wall {
+    align-items: flex-start;
     gap: 1.2rem 0.75rem;
   }
 
@@ -2792,6 +2887,19 @@ html.has-motion {
     text-overflow: ellipsis;
     background: none;
     border: 0;
+  }
+
+  .portrait--special {
+    margin-bottom: 0;
+  }
+
+  .portrait--special .portrait__name {
+    margin-top: 42px;
+    background: none;
+  }
+
+  .portrait__role {
+    white-space: normal;
   }
 }
 

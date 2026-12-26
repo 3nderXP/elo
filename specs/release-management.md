@@ -94,9 +94,83 @@ decides.
 
 ## Versioning
 
-Use `vMAJOR.MINOR.PATCH`. PATCH fixes compatibility, MINOR adds compatible
-features, and MAJOR introduces incompatibility. Document breaking behavior
-explicitly during `0.x`.
+Elo follows [Semantic Versioning 2.0.0](https://semver.org) to the letter. The number says what
+changed for the user since the last published version, and nothing else decides it.
+
+| Since the last published version there is | Raise | Example |
+| --- | --- | --- |
+| only fixes of something that worked wrong | PATCH | `v0.10.0` to `v0.10.1` |
+| at least one new feature, with any number of fixes | MINOR, and PATCH returns to 0 | `v0.10.1` to `v0.11.0` |
+| at least one change that breaks what worked | MAJOR, and the others return to 0 | `v1.4.2` to `v2.0.0` |
+
+- **Count from the last published stable version**, not from the last milestone, pull request, or
+  day.
+- **The biggest change decides, and it counts once.** Three features and twenty fixes are one
+  MINOR.
+- **Never skip a number.** The next version is always one step from the last published one. After
+  `v0.8.0` comes `v0.8.1`, `v0.9.0`, or `v1.0.0`.
+- **An improvement** of a text, of the speed, or of the look is a PATCH. It is a MINOR when the user
+  can do something new, or when it changes much of the program.
+- **A break** is a command, an option, an exit code, or a documented output that changes or
+  disappears, or data in `~/.elo` that stops working without a migration.
+- **During `0.x`**, SemVer allows any change, so a break raises MINOR, and the notes start with it,
+  under "Breaking changes". `v1.0.0` promises that the contract is stable. Only the user decides
+  when to make that promise.
+
+This lists what counts:
+
+```bash
+git fetch --tags
+last="$(git tag --list 'v*' --sort=-v:refname | grep -v rc | head -1)"
+git log --oneline "$last"..origin/develop -- cmd internal install.sh specs/cli-contract.md
+```
+
+In the titles, `fix` points to PATCH, `feat` to MINOR, and `!` to a break. Read the changes too: a
+pull request may have more than its title says.
+
+## When to release
+
+The work of each day gathers in `develop`. Finishing an issue, a pull request, a milestone, or a day
+does not release anything. When the user decides to release, everything that was not published goes
+out at once, as **one** version, either a release candidate or a stable one.
+
+Never split work that is waiting into several versions, and never publish two versions in a row. The
+only exception is a PATCH for a serious problem in what was just published.
+
+### Milestones do not choose the number
+
+A milestone is a plan, and the number in its name is a forecast. When the plan and SemVer disagree,
+SemVer wins and GitHub changes to match it:
+
+1. Move the issues that are done and not published to the milestone of the version that goes out.
+2. Give that milestone the right number, and delete the ones that became empty.
+3. Renumber the next milestones and the roadmap, so they continue from there.
+
+An LLM MUST tell the user as soon as it sees such a difference, such as two finished milestones that
+were never published. It must not wait for the release, and must not follow the milestones in
+silence.
+
+### Before asking to release
+
+An LLM shows this to the user, in a few lines, and waits for a yes:
+
+- the last published version;
+- the fixes, features, and breaks since then;
+- the number that results from them, and why;
+- what changes in the milestones, if anything;
+- release candidate or stable, with a recommendation;
+- what was not tested.
+
+The answer is about that version only. If something changes the number after it, ask again.
+
+### Release candidate or stable
+
+The user chooses. Recommend a release candidate when the change touches the installer, the update, or
+the data in `~/.elo`, or when nobody used a large feature by hand yet. Otherwise, recommend a stable
+version.
+
+A candidate has the number of the version that it prepares: `v0.11.0-rc.1`, `v0.11.0-rc.2`, and then
+`v0.11.0`. Fixes found on the way only raise the last number.
 
 ## What counts as a release
 
@@ -105,8 +179,8 @@ its commands, flags, output, exit codes and on-disk layout. The tag is the
 release. A merge is not.
 
 - A PR touching `cmd/`, `internal/`, `install.sh`, or
-  `specs/cli-contract.md` changes the contract and therefore requires a SemVer
-  release with a tag, as usual.
+  `specs/cli-contract.md` changes the program, so it counts for the number of the
+  next version. It does not release anything by itself.
 - A PR touching only `site/`, `assets/branding/`, `scripts/inject-*.py`,
   `AGENTS.md`, or documentation and non-contract specs changes no part of the
   installed program. Merge it to `main` with **no release and no tag**. Bumping
@@ -131,8 +205,8 @@ an older release — the version shown to users and the version recorded in
 
 ## Release flow
 
-1. Confirm `develop` is releasable.
-2. Choose the SemVer version.
+1. Confirm `develop` is releasable, and that the user agreed to [the proposal](#before-asking-to-release).
+2. Take the number from [Versioning](#versioning), and make the milestones match it.
 3. Open `develop → main`.
 4. Run all required checks.
 5. Use a normal merge commit.
@@ -149,12 +223,10 @@ an older release — the version shown to users and the version recorded in
 
 A draft is invisible to `elo update`, so nobody receives a release without its files.
 
+The notes cover everything since the last published version.
+
 A release candidate, such as `v0.7.0-rc.1`, is tagged on `develop` and skips steps 3 to 5, so
 that `main` and the site change only with a stable version. `elo update` offers it to nobody.
-
-Publish one version at a time. When `develop` has the work of several versions that were never
-published, release all of it as one, with the highest number that the changes need. Its notes cover
-everything since the last published version, and the issues of the other milestones move to it.
 
 Do not create tags locally. Do not tag a stable version before its release PR is merged.
 Published tags are immutable; corrections require a new version.

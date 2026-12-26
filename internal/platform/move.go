@@ -115,6 +115,9 @@ func (Files) SettleMove(source, destination string) error {
 	return os.RemoveAll(copied)
 }
 
+// SyncDirectory makes sure that new names in a directory are on the disk.
+func (Files) SyncDirectory(path string) error { return syncDirectory(path) }
+
 func makeCopy(source, copied string) error {
 	// Left by an interrupted move.
 	if err := os.RemoveAll(copied); err != nil {

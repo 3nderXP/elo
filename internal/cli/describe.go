@@ -23,7 +23,10 @@ func describe(err error, messages i18n.Messages) string {
 		explain.When(func(exportOptionError) string { return text.ExportOption }),
 		explain.When(func(versionNeededError) string { return text.VersionNeeded }),
 		explain.When(func(migrateNeededError) string { return text.MigrateNeeded }),
-		explain.When(func(e migrationFailedError) string { return text.MigrationFailed(e.backup) }),
+		explain.When(func(addonsOrAllError) string { return text.AddonsOrAll }),
+		explain.When(func(e noUpdateError) string { return text.NoUpdate(e.addon) }),
+		explain.When(func(wouldBreakError) string { return text.WouldBreak }),
+		explain.When(func(e problemsFoundError) string { return text.ProblemsFound(e.count) }),
 		explain.When(func(inconsistentError) string { return text.Inconsistent }),
 
 		explain.When(func(e *pflag.NotExistError) string { return text.UnknownFlag(typedFlag(e)) }),

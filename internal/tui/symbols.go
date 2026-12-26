@@ -26,4 +26,6 @@ const (
 	pictureSymbol    = "◩"
 	copySymbol       = "⧉"
 	exportSymbol     = "↑"
+	packSymbol       = "▥"
+	pinSymbol        = "◆"
 )

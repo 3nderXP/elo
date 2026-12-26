@@ -2,6 +2,7 @@ package tui
 
 import (
 	"errors"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -55,6 +56,8 @@ type (
 		status         link.Status
 		statusProblem  error
 		files          []link.ExtraFile
+		// interrupted has a change that stopped in the middle, if there is one.
+		interrupted instance.Name
 		// selected is an instance that was just created.
 		selected instance.Name
 		// opened has the instance of the open window. Its name is empty when there is none.
@@ -70,9 +73,10 @@ type (
 	}
 	openedInstance struct {
 		listedInstance
-		modpack string
+		modpack instance.Imported
 		addons  []addon.Installed
 		problem error
+		canUndo bool
 	}
 	setupNeeded struct{}
 	// ownershipChosen is already visible, so it says nothing.
@@ -87,8 +91,8 @@ type (
 		dismiss     tea.Cmd // runs when the user does not accept
 		another     alternative
 	}
-	// alternative is a riskier way to accept, which asks again. It has no label when there
-	// is none.
+	// alternative is another way to accept, or something to see before. It has no label when
+	// there is none.
 	alternative struct {
 		label string
 		ask   tea.Cmd
@@ -105,6 +109,14 @@ type (
 		advice  string
 	}
 )
+
+// or keeps the first alternative, because a question has space for one.
+func (a alternative) or(other alternative) alternative {
+	if a.label == "" {
+		return other
+	}
+	return a
+}
 
 // load reads everything that the windows show, with the addons of one instance.
 func (o operations) load(request int, opened, selected instance.Name) tea.Cmd {
@@ -124,6 +136,9 @@ func (o operations) load(request int, opened, selected instance.Name) tea.Cmd {
 				iconChosenAt: o.core.Portraits.ChosenAt(found.Name),
 			}
 			data.instances = append(data.instances, listed)
+			if o.core.Addons.IsInterrupted(found.Name) {
+				data.interrupted = found.Name
+			}
 			if found.Name == opened {
 				data.opened = o.inspect(listed)
 			}
@@ -136,8 +151,12 @@ func (o operations) load(request int, opened, selected instance.Name) tea.Cmd {
 }
 
 func (o operations) inspect(listed listedInstance) openedInstance {
-	opened := openedInstance{listedInstance: listed, modpack: o.core.Library.ModpackName(listed.Name)}
+	opened := openedInstance{listedInstance: listed}
+	// Without a description, the instance only looks like one without a modpack.
+	opened.modpack, _ = o.core.Library.Describe(listed.Name)
 	opened.addons, opened.problem = o.core.Addons.List(listed.Name)
+	points, _ := o.core.Addons.History(listed.Name)
+	opened.canUndo = len(points) > 0
 	return opened
 }
 
@@ -225,13 +244,15 @@ func (o operations) activate(name instance.Name) tea.Cmd {
 		if len(activation.Ignored) > 0 {
 			question += "\n\n" + o.text.Instances.IgnoredPaths(activation.Ignored)
 		}
+		another := o.offerReplacement(name)
+		if problems := o.problemsBeforeOpening(name); problems != "" {
+			question = strings.TrimSpace("▲ " + problems + "\n\n" + question)
+			another = another.or(alternative{label: o.text.Workshop.SeeProblems, ask: o.check(name)})
+		}
 		if question == "" {
 			return apply()
 		}
-		return asked{
-			title: string(name), question: question, accept: o.text.Interface.Activate, apply: apply,
-			another: o.offerReplacement(name),
-		}
+		return asked{title: string(name), question: question, accept: o.text.Interface.Activate, apply: apply, another: another}
 	}
 }
 

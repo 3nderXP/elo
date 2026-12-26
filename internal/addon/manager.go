@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"time"
 
+	"github.com/3nderXP/elo/internal/history"
 	"github.com/3nderXP/elo/internal/instance"
 	"github.com/3nderXP/elo/internal/settings"
 	"github.com/3nderXP/elo/internal/storage"
@@ -14,7 +15,7 @@ import (
 // Files changes files. Move must never overwrite. Lock must fail when another process
 // has the lock.
 type Files interface {
-	Move(source, destination string) error
+	history.Files
 	Lock(path string) (unlock func() error, err error)
 }
 
@@ -23,11 +24,11 @@ type Manager struct {
 	library   instance.Library
 	providers Providers
 	files     Files
-	now       func() time.Time
+	history   history.Keeper
 }
 
 func NewManager(home storage.Home, library instance.Library, providers Providers, files Files, now func() time.Time) Manager {
-	return Manager{home: home, library: library, providers: providers, files: files, now: now}
+	return Manager{home: home, library: library, providers: providers, files: files, history: history.NewKeeper(files, now)}
 }
 
 // exclusively keeps other Elo processes from changing anything during the work.
@@ -65,6 +66,29 @@ func (m Manager) SetPreferredProvider(name string) error {
 		return err
 	}
 	return m.exclusively(func() error { return settings.SetPreferredProvider(m.home, name) })
+}
+
+// PreferredChannel is the least finished kind of release that the user accepts.
+func (m Manager) PreferredChannel() (Channel, error) { return m.channel("") }
+
+func (m Manager) SetPreferredChannel(channel Channel) error {
+	return m.exclusively(func() error { return settings.SetPreferredChannel(m.home, string(channel)) })
+}
+
+func (m Manager) channel(chosen Channel) (Channel, error) {
+	if chosen != "" {
+		return chosen, nil
+	}
+	current, err := settings.Load(m.home)
+	if err != nil {
+		return "", err
+	}
+	// A file edited by hand may have anything.
+	preferred, err := ParseChannel(current.PreferredChannel())
+	if err != nil {
+		return Stable, nil
+	}
+	return cmp.Or(preferred, Stable), nil
 }
 
 // CheckProvider tells whether a provider can be chosen.

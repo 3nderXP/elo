@@ -34,7 +34,7 @@ func (fakeProvider) CompatibleReleases(_ context.Context, project addon.Project,
 	hash := sha512.Sum512([]byte(file))
 	release := addon.Release{
 		ID: project.ID, ProjectID: project.ID, Number: "1.0",
-		File: addon.RemoteFile{Name: file, Address: file, SHA512: hex.EncodeToString(hash[:])},
+		File: addon.RemoteFile{Name: file, Address: file, SHA512: hex.EncodeToString(hash[:]), Size: int64(len(file))},
 	}
 	if project.ID == "sodium" {
 		release.Dependencies = []addon.Dependency{{ProjectID: "api"}}
@@ -43,6 +43,20 @@ func (fakeProvider) CompatibleReleases(_ context.Context, project addon.Project,
 }
 
 func (fakeProvider) Releases(context.Context, []string) ([]addon.Release, error) { return nil, nil }
+
+func (fakeProvider) Projects(context.Context, []string) ([]addon.Project, error) { return nil, nil }
+
+func (fakeProvider) Newest(context.Context, []string, addon.Needs, addon.Channel) (map[string]addon.Release, error) {
+	return nil, nil
+}
+
+func (fakeProvider) Identify(context.Context, []string) (map[string]addon.Release, error) {
+	return nil, nil
+}
+
+func (fakeProvider) ReadPart(_ context.Context, address string, offset, length int64) ([]byte, error) {
+	return []byte(address[offset : offset+length]), nil
+}
 
 func (fakeProvider) Download(_ context.Context, address string, destination io.Writer) error {
 	_, err := io.WriteString(destination, address)
@@ -109,13 +123,66 @@ func TestRemovingARequiredAddonAsksTwice(t *testing.T) {
 	}
 }
 
-func TestKeepingTheOrphansIsNotAFailure(t *testing.T) {
+func TestRemovalTakesTheDependenciesByDefault(t *testing.T) {
+	for flag, keeps := range map[string]bool{"--keep-dependencies": true, "--remove-orphans": false} {
+		s := newAddonSession(t)
+		s.mustRun(t, "addons", "install", "pack", "sodium", "--yes")
+		s.answer = "y\n"
+		s.mustRun(t, "addons", "remove", "pack", "sodium", flag)
+		if s.has("sodium.jar") || s.has("api.jar") != keeps {
+			t.Errorf("%s: keeps the dependency is %t, want %t", flag, s.has("api.jar"), keeps)
+		}
+		s.mustRun(t, "addons", "undo", "pack", "--yes")
+		if !s.has("sodium.jar") || !s.has("api.jar") {
+			t.Errorf("%s: the undoing did not bring everything back", flag)
+		}
+	}
+}
+
+func TestChangesOfAddons(t *testing.T) {
 	s := newAddonSession(t)
 	s.mustRun(t, "addons", "install", "pack", "sodium", "--yes")
-	s.answer = "y\nn\n"
-	s.mustRun(t, "addons", "remove", "pack", "sodium", "--remove-orphans")
-	if s.has("sodium.jar") || !s.has("api.jar") {
-		t.Error("only the addon should be removed")
+	for _, test := range []struct {
+		args []string
+		code int
+		want string
+	}{
+		{[]string{"update", "pack"}, exitOK, "Every addon is up to date."},
+		{[]string{"update", "pack", "--all"}, exitOK, "Every addon is up to date."},
+		{[]string{"update", "pack", "sodium"}, exitFailure, "There is no newer version of 'sodium'"},
+		{[]string{"update", "pack", "sodium", "--all"}, exitFailure, "Choose the addons or use --all"},
+		{[]string{"update", "pack", "--channel", "nightly"}, exitFailure, "release, beta, or alpha"},
+		{[]string{"channel"}, exitOK, "release"},
+		{[]string{"channel", "beta"}, exitOK, "beta"},
+		{[]string{"channel", "nightly"}, exitFailure, "release, beta, or alpha"},
+		{[]string{"pin", "pack", "sodium"}, exitOK, "SODIUM stays at 1.0."},
+		{[]string{"list", "pack"}, exitOK, "pinned"},
+		{[]string{"unpin", "pack", "sodium"}, exitOK, "SODIUM can be updated again."},
+		{[]string{"unpin", "pack", "missing"}, exitFailure, "Addon is not installed: modrinth:missing"},
+		{[]string{"adopt", "pack"}, exitOK, "nothing new to recognize"},
+		{[]string{"history", "pack"}, exitOK, "installed SODIUM"},
+		{[]string{"undo", "pack", "--dry-run"}, exitOK, "installed SODIUM"},
+		{[]string{"undo", "pack", "--yes"}, exitOK, "Undone: installed SODIUM"},
+		{[]string{"undo", "pack", "--yes"}, exitFailure, "There is nothing to undo in 'pack'."},
+		{[]string{"history", "pack"}, exitOK, "There is nothing to undo."},
+	} {
+		got := s.run(append([]string{"addons"}, test.args...)...)
+		if got.code != test.code || !strings.Contains(got.stdout+got.stderr, test.want) {
+			t.Errorf("%q gave %+v, want %q", test.args, got, test.want)
+		}
+	}
+}
+
+func TestCheckFailsOnlyWithProblems(t *testing.T) {
+	s := newAddonSession(t)
+	s.mustRun(t, "addons", "install", "pack", "api", "--yes")
+	path := filepath.Join(s.home.InstanceDirectory("pack"), "mods", "api.jar")
+	if err := os.Remove(path); err != nil {
+		t.Fatal(err)
+	}
+	got := s.run("addons", "check", "pack")
+	if got.code != exitFailure || !strings.Contains(got.stderr, "The file of API is gone.\n  Install API again.") {
+		t.Errorf("got %+v", got)
 	}
 }
 

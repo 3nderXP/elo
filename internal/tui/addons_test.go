@@ -13,6 +13,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
 
@@ -21,13 +22,16 @@ import (
 	"github.com/3nderXP/elo/internal/modpack"
 )
 
-// shop is a provider in memory. The content of a file is its address, unless it is a
-// modpack.
+// shop is a provider in memory.
 type shop struct {
 	projects []addon.Result
-	releases map[string]addon.Release // by project
-	contents map[string]string
-	searches []addon.Query
+	releases map[string]addon.Release // the newest of each project
+	// published has every release.
+	published []addon.Release
+	contents  map[string]string
+	searches  []addon.Query
+	// packVersion is the version of the next modpack.
+	packVersion string
 	// isSlow makes downloads wait until they are cancelled.
 	isSlow bool
 	// isOutdated means that nothing works with the version of an instance.
@@ -37,7 +41,7 @@ type shop struct {
 }
 
 func newShop() *shop {
-	s := &shop{releases: map[string]addon.Release{}, contents: map[string]string{}}
+	s := &shop{releases: map[string]addon.Release{}, contents: map[string]string{}, packVersion: "2.0"}
 	s.publish(addon.Mod, "api", "api.jar")
 	s.publish(addon.Mod, "sodium", "sodium.jar", "api")
 	s.publish(addon.Shader, "bliss", "bliss.zip")
@@ -45,8 +49,26 @@ func newShop() *shop {
 }
 
 func (s *shop) publish(kind addon.Type, id, file string, needed ...string) {
-	s.contents[file] = file
+	s.contents[file] = contentOf(file)
 	s.add(kind, id, file, needed...)
+}
+
+// contentOf makes a mod with the name of its file. Other files have only their name.
+func contentOf(file string) string {
+	name, isMod := strings.CutSuffix(filepath.Base(file), ".jar")
+	if !isMod {
+		return file
+	}
+	var archive strings.Builder
+	writer := zip.NewWriter(&archive)
+	content, err := writer.Create("fabric.mod.json")
+	if err == nil {
+		_, err = fmt.Fprintf(content, `{"schemaVersion": 1, "id": %q, "version": "1.0.0"}`, strings.TrimSuffix(name, "-2"))
+	}
+	if err := errorsOf(err, writer.Close()); err != nil {
+		panic(err)
+	}
+	return archive.String()
 }
 
 func (s *shop) add(kind addon.Type, id, file string, needed ...string) {
@@ -54,11 +76,21 @@ func (s *shop) add(kind addon.Type, id, file string, needed ...string) {
 		Project:     addon.Project{ID: id, Slug: id, Name: strings.ToUpper(id), Type: kind},
 		Description: "All about " + id, Downloads: 1_234_567,
 	})
-	release := addon.Release{ID: id + "-1", ProjectID: id, Number: "1.0"}
-	release.File = addon.RemoteFile{Name: filepath.Base(file), Address: file, SHA512: hashOf(s.contents[file])}
+	s.release(id, "1.0", file, needed...)
+}
+
+// release makes a version the newest one of a project.
+func (s *shop) release(id, number, file string, needed ...string) {
+	content := s.contents[file]
+	release := addon.Release{
+		ID: id + "-" + number, ProjectID: id, Number: number, Changelog: "Everything about " + number,
+		PublishedAt: time.Unix(int64(len(s.published)), 0),
+		File:        addon.RemoteFile{Name: filepath.Base(file), Address: file, SHA512: hashOf(content), Size: int64(len(content))},
+	}
 	for _, project := range needed {
 		release.Dependencies = append(release.Dependencies, addon.Dependency{ProjectID: project})
 	}
+	s.published = append(s.published, release)
 	s.releases[id] = release
 }
 
@@ -71,15 +103,15 @@ func hashOf(content string) string {
 func (s *shop) publishPack(t *testing.T, files ...string) {
 	t.Helper()
 	index := map[string]any{
-		"formatVersion": 1, "game": "minecraft", "versionId": "2.0", "name": "Adventure",
+		"formatVersion": 1, "game": "minecraft", "versionId": s.packVersion, "name": "Adventure",
 		"dependencies": map[string]string{"minecraft": "1.20.1", "forge": "47"},
 	}
 	var described []any
 	for _, name := range files {
-		s.contents["https://shop/"+name] = name
+		s.contents["https://shop/"+name] = contentOf(name)
 		described = append(described, map[string]any{
 			"path": "mods/" + name, "downloads": []string{"https://shop/" + name},
-			"hashes": map[string]string{"sha512": hashOf(name)},
+			"hashes": map[string]string{"sha512": hashOf(contentOf(name))},
 		})
 	}
 	index["files"] = described
@@ -126,7 +158,54 @@ func (s *shop) CompatibleReleases(_ context.Context, project addon.Project, _ ad
 	return []addon.Release{s.releases[project.ID]}, nil
 }
 
-func (s *shop) Releases(context.Context, []string) ([]addon.Release, error) { return nil, nil }
+func (s *shop) Releases(_ context.Context, ids []string) ([]addon.Release, error) {
+	return s.releasesThat(func(release addon.Release) bool { return slices.Contains(ids, release.ID) }), nil
+}
+
+func (s *shop) releasesThat(isWanted func(addon.Release) bool) []addon.Release {
+	var wanted []addon.Release
+	for _, release := range s.published {
+		if isWanted(release) {
+			wanted = append(wanted, release)
+		}
+	}
+	return wanted
+}
+
+func (s *shop) Projects(_ context.Context, ids []string) ([]addon.Project, error) {
+	if s.problem != nil {
+		return nil, s.problem
+	}
+	var wanted []addon.Project
+	for _, result := range s.projects {
+		if slices.Contains(ids, result.ID) {
+			wanted = append(wanted, result.Project)
+		}
+	}
+	return wanted, nil
+}
+
+func (s *shop) Identify(_ context.Context, hashes []string) (map[string]addon.Release, error) {
+	identified := map[string]addon.Release{}
+	for _, release := range s.published {
+		if slices.Contains(hashes, release.File.SHA512) {
+			identified[release.File.SHA512] = release
+		}
+	}
+	return identified, nil
+}
+
+func (s *shop) Newest(ctx context.Context, hashes []string, _ addon.Needs, _ addon.Channel) (map[string]addon.Release, error) {
+	newest, err := s.Identify(ctx, hashes)
+	for hash, release := range newest {
+		newest[hash] = s.releases[release.ProjectID]
+	}
+	return newest, err
+}
+
+func (s *shop) ReadPart(_ context.Context, address string, offset, length int64) ([]byte, error) {
+	return []byte(s.contents[address][offset : offset+length]), nil
+}
 
 func (s *shop) Download(ctx context.Context, address string, destination io.Writer) error {
 	if s.isSlow {
@@ -199,13 +278,11 @@ func TestInstallWithDependenciesAndRemoveThem(t *testing.T) {
 	u.press("tab", "down")
 	u.requireSees("Used by SODIUM")
 	u.press("up", "delete")
-	u.requireSees("▸ Cancel ◂")
-	u.press("left", "enter")
-	u.requireSees("API", "▸ Cancel ◂")
-	u.press("left", "enter")
+	u.requireSees("Nothing else needs these", "API", "Only this one", "▸ Cancel ◂")
+	u.clickOn("✓ Remove")
 	u.requireFile("pack", "mods/sodium.jar", false)
 	u.requireFile("pack", "mods/api.jar", false)
-	u.requireSees("Addons (0)")
+	u.requireSees("Addons (0)", "Removed together: API")
 }
 
 func TestInstalledAddonIsNotInstalledAgain(t *testing.T) {
@@ -376,7 +453,7 @@ func TestChangeVersionFromTheInstance(t *testing.T) {
 	u.requireSees("New Minecraft version")
 	u.write("9")
 	u.press("tab", "tab", "enter")
-	u.requireSees("1.21.1 -> 1.21.19", "Nothing here yet.")
+	u.requireSees("1.21.1 → 1.21.19", "Nothing here yet.")
 	u.press("enter")
 	if found, err := u.core.Library.Find("pack"); err != nil || found.MinecraftVersion != "1.21.19" {
 		t.Errorf("instance is %+v, %v", found, err)

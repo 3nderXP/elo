@@ -1,13 +1,14 @@
 package addon
 
 import (
-	"context"
 	"slices"
 
+	"github.com/3nderXP/elo/internal/history"
 	"github.com/3nderXP/elo/internal/instance"
+	"github.com/3nderXP/elo/internal/lineup"
 )
 
-// Cleanup is a checked removal of dependencies that nothing needs anymore.
+// Cleanup is a checked removal of addons that nothing needs anymore.
 type Cleanup struct {
 	Orphans []Record
 	// Kept tells why other orphans stay, and with them everything that they need.
@@ -17,24 +18,46 @@ type Cleanup struct {
 }
 
 func (m Manager) PlanCleanup(name instance.Name) (Cleanup, error) {
-	registered, err := m.registry(name)
+	state, err := m.inspect(name)
 	if err != nil {
 		return Cleanup{}, err
 	}
 	planned := Cleanup{instance: name, manager: m}
-	planned.Orphans, planned.Kept = removableOrphans(registered, m.directory(name))
+	planned.Orphans, planned.Kept = state.removableOrphans(state.registered)
 	return planned, nil
+}
+
+// inspection is everything that is in an instance, read once.
+type inspection struct {
+	registered registry
+	directory  string
+	mods       lineup.Lineup
+	external   []Record
+}
+
+func (m Manager) inspect(name instance.Name) (inspection, error) {
+	registered, err := m.registry(name)
+	if err != nil {
+		return inspection{}, err
+	}
+	target, err := m.library.Find(name)
+	if err != nil {
+		return inspection{}, err
+	}
+	mods, external, err := m.lineupOf(target, registered)
+	return inspection{registered: registered, directory: m.directory(name), mods: mods, external: external}, err
 }
 
 // removableOrphans starts again whenever it finds one that must stay, because what that
 // one needs must stay too.
-func removableOrphans(registered registry, directory string) (removable []Record, kept []error) {
+func (i inspection) removableOrphans(registered registry) (removable []Record, kept []error) {
+	needed := needsIn(registered, i.mods)
 	staying := map[Key]bool{}
 	for {
-		removable = registered.orphans(staying)
+		removable = needed.orphans(i.external, staying)
 		found := false
 		for _, orphan := range removable {
-			if problem := checkRemovable(orphan, directory); problem != nil {
+			if problem := checkRemovable(orphan, i.directory); problem != nil {
 				staying[orphan.Key], found = true, true
 				kept = append(kept, problem)
 			}
@@ -48,119 +71,34 @@ func removableOrphans(registered registry, directory string) (removable []Record
 // Apply removes only what the user accepted and is still an orphan.
 func (c Cleanup) Apply() (removed int, err error) {
 	err = c.manager.exclusively(func() error {
-		registered, err := c.manager.registry(c.instance)
+		state, err := c.manager.inspect(c.instance)
 		if err != nil {
 			return err
 		}
-		directory := c.manager.directory(c.instance)
-		orphans, _ := removableOrphans(registered, directory)
-		for _, orphan := range orphans {
-			if !slices.Contains(keysOf(c.Orphans), orphan.Key) {
-				continue
-			}
-			if err := removeFile(&registered, orphan, directory); err != nil {
-				return err
-			}
-			removed++
-		}
-		return nil
+		orphans, _ := state.removableOrphans(state.registered)
+		orphans = slices.DeleteFunc(orphans, func(orphan Record) bool {
+			return !slices.Contains(keysOf(c.Orphans), orphan.Key)
+		})
+		removed = len(orphans)
+		return c.manager.takeOut(c.instance, state.registered, orphans)
 	})
 	return removed, err
 }
 
-// CompleteDependencies records the dependencies that were never recorded, such as those
-// of modpack files. Without them, something still needed could look like an orphan.
-func (m Manager) CompleteDependencies(ctx context.Context, name instance.Name) error {
-	registered, err := m.registry(name)
-	if err != nil {
-		return err
-	}
-	found, err := m.findDependencies(ctx, registered)
-	if err != nil || len(found) == 0 {
-		return err
-	}
-	return m.exclusively(func() error {
-		registered, err := m.registry(name)
-		if err != nil {
-			return err
-		}
-		for _, record := range registered.records {
-			dependencies, isNew := found[record.Key]
-			if !isNew || record.knowsDependencies {
-				continue
-			}
-			record.Dependencies, record.knowsDependencies = dependencies, true
-			if err := registered.put(record); err != nil {
-				return err
-			}
-		}
-		return registered.write()
-	})
-}
-
-func (m Manager) findDependencies(ctx context.Context, registered registry) (map[Key][]Key, error) {
-	found := map[Key][]Key{}
-	incomplete := map[string][]Record{}
-	for _, record := range registered.records {
-		if record.knowsDependencies {
-			continue
-		}
-		source := record.Key.Provider()
-		if source == localSource {
-			found[record.Key] = nil
-			continue
-		}
-		incomplete[source] = append(incomplete[source], record)
-	}
-	for source, records := range incomplete {
-		if err := m.askDependencies(ctx, source, records, found); err != nil {
-			return nil, err
-		}
-	}
-	return found, nil
-}
-
-func (m Manager) askDependencies(ctx context.Context, source string, records []Record, found map[Key][]Key) error {
-	provider, err := m.providers.find(source)
-	if err != nil {
-		return err
-	}
-	ids := make([]string, len(records))
-	for i, record := range records {
-		ids[i] = record.ReleaseID
-	}
-	releases, err := provider.Releases(ctx, ids)
-	if err != nil {
-		return err
-	}
-	byID := map[string]Release{}
-	for _, release := range releases {
-		byID[release.ID] = release
-	}
+// takeOut removes files and records together, so that the user can undo it.
+func (m Manager) takeOut(name instance.Name, registered registry, records []Record) error {
+	change := history.Change{Summary: history.Summary{Action: history.Remove}}
 	for _, record := range records {
-		release, exists := byID[record.ReleaseID]
-		if !exists {
-			return ProjectNotFoundError{Text: record.Name}
+		change.Subjects = append(change.Subjects, record.Name)
+		if record.isPresent(m.directory(name)) {
+			change.Removed = append(change.Removed, record.File.String())
 		}
-		if found[record.Key], err = dependencyKeys(ctx, source, provider, release); err != nil {
+		if record.Key == "" {
+			continue
+		}
+		if err := registered.remove(record.Key); err != nil {
 			return err
 		}
 	}
-	return nil
-}
-
-func dependencyKeys(ctx context.Context, source string, provider Provider, release Release) ([]Key, error) {
-	var keys []Key
-	for _, dependency := range release.Dependencies {
-		project := dependency.ProjectID
-		if project == "" {
-			needed, err := findRelease(ctx, provider, dependency.ReleaseID)
-			if err != nil {
-				return nil, err
-			}
-			project = needed.ProjectID
-		}
-		keys = append(keys, NewKey(source, project))
-	}
-	return keys, nil
+	return m.commit(name, registered, change)
 }

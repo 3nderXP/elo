@@ -3,12 +3,10 @@ package cli
 import (
 	"context"
 	"errors"
-	"fmt"
 
 	"github.com/spf13/cobra"
 
 	"github.com/3nderXP/elo/internal/addon"
-	"github.com/3nderXP/elo/internal/explain"
 	"github.com/3nderXP/elo/internal/instance"
 )
 
@@ -19,7 +17,9 @@ const installExamples = `  elo addons install fabric-1_21 sodium
 type installOptions struct {
 	provider  string
 	platform  string
+	channel   string
 	dryRun    bool
+	force     bool
 	assumeYes bool
 }
 
@@ -38,7 +38,9 @@ func (a App) newInstallAddonCommand() *cobra.Command {
 	flags := command.Flags()
 	flags.StringVar(&options.provider, "provider", "", a.Messages.Flags.Provider)
 	flags.StringVar(&options.platform, "platform", "", a.Messages.Flags.Platform)
+	flags.StringVar(&options.channel, "channel", "", a.Messages.Flags.Channel)
 	flags.BoolVar(&options.dryRun, "dry-run", false, a.Messages.Flags.DryRun)
+	flags.BoolVar(&options.force, "force", false, a.Messages.Flags.AcceptProblems)
 	flags.BoolVar(&options.assumeYes, "yes", false, a.Messages.Flags.Yes)
 	return command
 }
@@ -52,10 +54,14 @@ func (a App) installAddon(ctx context.Context, nameText, requested string, optio
 	if err != nil {
 		return err
 	}
+	channel, err := addon.ParseChannel(options.channel)
+	if err != nil {
+		return err
+	}
 	if isModpackFile(requested) {
 		return a.addModpack(ctx, name, requested, options)
 	}
-	order := addon.Order{Instance: name, Addon: requested, Provider: options.provider, Platform: platform}
+	order := addon.Order{Instance: name, Addon: requested, Provider: options.provider, Platform: platform, Channel: channel}
 	installation, err := a.addons().PlanInstallation(ctx, order)
 	if other, ok := errors.AsType[addon.UnsupportedTypeError](err); ok && other.Type == addon.Modpack {
 		return a.addModpack(ctx, name, requested, options)
@@ -63,60 +69,33 @@ func (a App) installAddon(ctx context.Context, nameText, requested string, optio
 	if err != nil {
 		return err
 	}
-	a.showPlan(requested, installation)
+	messages := a.Messages.Addons
+	a.showPlan(messages.Plan(requested, nameText), installation.Plan)
 	if collisions := installation.Collisions(); len(collisions) > 0 {
 		return addon.CollisionError{Files: collisions}
 	}
-	messages := a.Messages.Addons
 	if installation.LacksLoader() {
 		a.warn(messages.LacksLoader(nameText))
+	}
+	a.warnAbout(installation.Problems, installation.Unverified)
+	if len(installation.Suggestions) > 0 {
+		a.inform(a.Messages.Updates.Suggestions(projectNames(installation.Suggestions)))
 	}
 	if options.dryRun {
 		return nil
 	}
-	if err := a.confirm(messages.ConfirmInstall(requested, nameText), options.assumeYes, messages.InstallCancelled); err != nil {
+	accepted := acceptance{force: options.force, assumeYes: options.assumeYes}
+	question := messages.ConfirmInstall(requested, nameText)
+	if err := a.confirmDespite(installation.Problems, question, accepted, messages.InstallCancelled); err != nil {
 		return err
 	}
-	return a.applyInstallation(ctx, installation)
+	return a.applyPlan(ctx, installation.Plan)
 }
 
-func (a App) showPlan(requested string, installation addon.Installation) {
-	text := a.Messages.Addons
-	fmt.Fprintf(a.Console.Stdout, "%s\n\n", text.Plan(requested, string(installation.Instance)))
-	columns := table{
-		{text.KindColumn, 12}, {text.NameColumn, 34}, {text.VersionColumn, 24},
-		{text.TypeColumn, 12}, {text.ActionColumn, 18},
+func projectNames(projects []addon.Project) []string {
+	names := make([]string, len(projects))
+	for i, project := range projects {
+		names[i] = project.Name
 	}
-	columns.writeHeader(a.Console.Stdout)
-	columns.writeRule(a.Console.Stdout)
-	for i, step := range installation.Steps {
-		kind := text.Dependency
-		if i == 0 {
-			kind = text.Requested
-		}
-		columns.writeRow(a.Console.Stdout,
-			kind, step.Name, step.ReleaseNumber, string(step.File.Type), explain.AddonAction(step.Action, text))
-	}
-	fmt.Fprintln(a.Console.Stdout)
-}
-
-func (a App) applyInstallation(ctx context.Context, installation addon.Installation) error {
-	ctx, stop := stopWhenAsked(ctx)
-	defer stop()
-
-	text := a.Messages.Addons
-	err := installation.Apply(ctx, a.progressReporter(text.Downloading))
-	a.endProgress()
-	if err != nil {
-		return err
-	}
-	for _, step := range installation.Steps {
-		switch step.Action {
-		case addon.Reuse:
-			a.warn(text.Reused(step.File.Name))
-		case addon.Download:
-			a.inform(text.Installed(step.Name, step.File.Name))
-		}
-	}
-	return nil
+	return names
 }

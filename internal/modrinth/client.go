@@ -166,6 +166,8 @@ func (c Client) CompatibleReleases(ctx context.Context, project addon.Project, n
 	if needs.Loader != "" {
 		parameters.Set("loaders", list([]string{needs.Loader}))
 	}
+	// The changes of every release would be most of the answer.
+	parameters.Set("include_changelog", "false")
 	releases, err := c.readReleases(ctx, "/project/"+url.PathEscape(project.ID)+"/version", parameters)
 	if isNotFound(err) {
 		return nil, addon.ProjectNotFoundError{Text: project.ID}
@@ -195,6 +197,22 @@ func (c Client) readReleases(ctx context.Context, endpoint string, parameters ur
 		releases[i] = version.release()
 	}
 	return releases, nil
+}
+
+func (c Client) ReadPart(ctx context.Context, address string, offset, length int64) ([]byte, error) {
+	if schemeOf(address) != schemeOf(c.address) {
+		return nil, failure(web.InsecureAddressError{Address: address})
+	}
+	body, err := ask(ctx, func() (*http.Response, error) { return c.web.GetPart(ctx, address, offset, length) })
+	if err != nil {
+		return nil, failure(err)
+	}
+	defer body.Close()
+	content, err := io.ReadAll(io.LimitReader(body, length))
+	if err != nil {
+		return nil, failure(err)
+	}
+	return content, nil
 }
 
 // Download refuses an address with less protection than the API itself.

@@ -7,6 +7,8 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/3nderXP/elo/internal/addon"
+	"github.com/3nderXP/elo/internal/explain"
 	"github.com/3nderXP/elo/internal/i18n"
 	"github.com/3nderXP/elo/internal/settings"
 	"github.com/3nderXP/elo/internal/tui/theme"
@@ -30,14 +32,15 @@ type preference struct {
 	apply  func(chosen *settings.Preferences, position int)
 }
 
-// preferencesPage changes how Elo looks and speaks.
+// preferencesPage changes choices that apply at once.
 type preferencesPage struct {
 	current     func() settings.Preferences
 	preferences []preference
+	explained   tip
 	cursor      widget.Cursor
 }
 
-func newPreferencesPage(text i18n.Messages, current func() settings.Preferences) *preferencesPage {
+func newAppearancePage(text i18n.Messages, current func() settings.Preferences) *preferencesPage {
 	labels := text.Settings
 	return &preferencesPage{current: current, preferences: []preference{
 		themePreference(labels),
@@ -45,6 +48,29 @@ func newPreferencesPage(text i18n.Messages, current func() settings.Preferences)
 		switchPreference(labels, labels.Animations, labels.AnimationsPurpose, func(p *settings.Preferences) *bool { return &p.Animated }),
 		switchPreference(labels, labels.Icons, labels.IconsPurpose, func(p *settings.Preferences) *bool { return &p.Icons }),
 	}}
+}
+
+func newAddonsPage(text i18n.Messages, current func() settings.Preferences) *preferencesPage {
+	return &preferencesPage{
+		current:     current,
+		preferences: []preference{channelPreference(text)},
+		explained:   tip{title: text.Settings.Channel, text: text.Tips.Channels},
+	}
+}
+
+func channelPreference(text i18n.Messages) preference {
+	channels := addon.Channels()
+	names := make([]string, len(channels))
+	for i, channel := range channels {
+		names[i] = explain.Channel(channel, text.Updates)
+	}
+	return preference{
+		label: text.Settings.Channel, purpose: text.Settings.ChannelPurpose, options: names,
+		chosen: func(current settings.Preferences) int {
+			return max(0, slices.Index(channels, addon.Channel(current.Channel)))
+		},
+		apply: func(chosen *settings.Preferences, position int) { chosen.Channel = string(channels[position]) },
+	}
 }
 
 func themePreference(text i18n.SettingsMessages) preference {
@@ -94,9 +120,7 @@ func switchPreference(text i18n.SettingsMessages, label, purpose string, choice 
 
 func (p *preferencesPage) show(loaded) {}
 
-func (p *preferencesPage) tip() tip {
-	return tip{}
-}
+func (p *preferencesPage) tip() tip { return p.explained }
 
 func (p *preferencesPage) draw(palette theme.Palette, size image.Point, focused bool) widget.Block {
 	options := widget.Options{Cursor: &p.cursor}

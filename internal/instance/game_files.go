@@ -3,6 +3,7 @@ package instance
 import (
 	"path/filepath"
 	"slices"
+	"strings"
 
 	"github.com/3nderXP/elo/internal/storage"
 )
@@ -19,7 +20,12 @@ var gameFiles = []string{optionsFile, "optionsof.txt", "optionsshaders.txt", "se
 // itself. One that has none receives a copy of the ones in use.
 func GameFiles() []string { return slices.Clone(gameFiles) }
 
-func IsGameFile(path string) bool { return slices.Contains(gameFiles, path) }
+// IsGameFile also finds the other ways to write a name on Windows and macOS, where letter case
+// and the dots and spaces at the end do not matter.
+func IsGameFile(path string) bool {
+	name := strings.ToLower(strings.TrimRight(path, ". "))
+	return slices.Contains(gameFiles, name)
+}
 
 // UseDefaultSettings keeps a new instance from receiving a copy of the settings in use.
 // The game reads an empty file as every default.

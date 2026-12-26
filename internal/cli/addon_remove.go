@@ -3,6 +3,7 @@ package cli
 import (
 	"cmp"
 	"context"
+	"errors"
 	"fmt"
 
 	"github.com/spf13/cobra"
@@ -12,15 +13,15 @@ import (
 	"github.com/3nderXP/elo/internal/instance"
 )
 
-const removeAddonExamples = `  elo addons remove fabric-1_21 sodium --remove-orphans
+const removeAddonExamples = `  elo addons remove fabric-1_21 sodium
   elo addons remove fabric-1_21 --file mods/example.jar`
 
 type removeOptions struct {
-	provider      string
-	file          string
-	removeOrphans bool
-	force         bool
-	assumeYes     bool
+	provider         string
+	file             string
+	keepDependencies bool
+	force            bool
+	assumeYes        bool
 }
 
 func (a App) newRemoveAddonCommand() *cobra.Command {
@@ -41,7 +42,10 @@ func (a App) newRemoveAddonCommand() *cobra.Command {
 	flags := command.Flags()
 	flags.StringVar(&options.provider, "provider", "", a.Messages.Flags.Provider)
 	flags.StringVar(&options.file, "file", "", a.Messages.Flags.File)
-	flags.BoolVar(&options.removeOrphans, "remove-orphans", false, a.Messages.Flags.RemoveOrphans)
+	flags.BoolVar(&options.keepDependencies, "keep-dependencies", false, a.Messages.Flags.KeepDependencies)
+	// Until v0.8.0 it asked for what happens now by default.
+	flags.Bool("remove-orphans", true, "")
+	_ = flags.MarkHidden("remove-orphans")
 	flags.BoolVar(&options.force, "force", false, a.Messages.Flags.Force)
 	flags.BoolVar(&options.assumeYes, "yes", false, a.Messages.Flags.Yes)
 	return command
@@ -52,15 +56,18 @@ func (a App) removeAddon(ctx context.Context, args []string, options removeOptio
 	if err != nil {
 		return err
 	}
-	// First, because it may find more addons that need the one to remove.
-	if options.removeOrphans {
-		if err := a.addons().CompleteDependencies(ctx, name); err != nil {
-			return err
-		}
+	// It may find more addons that need the one to remove. Without internet, the files still
+	// tell what they need.
+	err = a.addons().CompleteRecords(ctx, name)
+	if _, isOffline := errors.AsType[addon.ProviderError](err); err != nil && !isOffline {
+		return err
 	}
 	removal, err := a.planRemoval(name, args[1:], options)
 	if err != nil {
 		return err
+	}
+	if options.keepDependencies {
+		removal = removal.KeepingDependencies()
 	}
 	if err := a.confirmRemoval(removal, options); err != nil {
 		return err
@@ -68,12 +75,13 @@ func (a App) removeAddon(ctx context.Context, args []string, options removeOptio
 	if err := removal.Apply(); err != nil {
 		return err
 	}
-	a.inform(a.Messages.Addons.Removed(removal.Record.Name))
-	if !options.removeOrphans {
-		a.adviseOrphans(removal)
-		return nil
+	text := a.Messages.Addons
+	a.inform(text.Removed(removal.Record.Name))
+	if len(removal.Unused) > 0 {
+		a.inform(text.RemovedTogether(explain.Names(removal.Unused)))
 	}
-	return a.removeOrphans(name, options.assumeYes)
+	a.inform(text.CanUndo)
+	return nil
 }
 
 func (a App) planRemoval(name instance.Name, requested []string, options removeOptions) (addon.Removal, error) {
@@ -102,50 +110,21 @@ func (a App) confirmRemoval(removal addon.Removal, options removeOptions) error 
 			return err
 		}
 	}
+	a.explainDependencies(removal)
 	return a.confirm(messages.ConfirmRemoval(name), options.assumeYes, messages.RemovalCancelled)
+}
+
+func (a App) explainDependencies(removal addon.Removal) {
+	for _, line := range explain.Dependencies(removal, a.Messages) {
+		a.inform(line)
+	}
+	if len(removal.Unverified) > 0 {
+		a.warn(a.Messages.Addons.MayNeed(removal.Unverified))
+	}
 }
 
 func (a App) listRecords(records []addon.Record) {
 	for _, record := range records {
 		fmt.Fprintf(a.Console.Stderr, "  %s (%s)\n", record.Name, record.Key)
 	}
-}
-
-func (a App) adviseOrphans(removal addon.Removal) {
-	if len(removal.Record.Dependencies) > 0 {
-		a.inform(a.Messages.Addons.OrphansKept)
-	}
-}
-
-// removeOrphans does not fail when the user keeps the dependencies, because what was
-// asked first is already done.
-func (a App) removeOrphans(name instance.Name, assumeYes bool) error {
-	cleanup, err := a.addons().PlanCleanup(name)
-	if err != nil {
-		return err
-	}
-	messages := a.Messages.Addons
-	for _, reason := range cleanup.Kept {
-		a.warn(messages.KeptOrphan(explain.Error(reason, a.Messages)))
-	}
-	if len(cleanup.Orphans) == 0 {
-		a.inform(messages.NoOrphans)
-		return nil
-	}
-	a.warn(messages.Orphans)
-	a.listRecords(cleanup.Orphans)
-	err = a.confirm(messages.ConfirmOrphans(len(cleanup.Orphans)), assumeYes, messages.CleanupCancelled)
-	if cancelled, ok := err.(cancelledError); ok {
-		a.warn(cancelled.message)
-		return nil
-	}
-	if err != nil {
-		return err
-	}
-	removed, err := cleanup.Apply()
-	if err != nil {
-		return err
-	}
-	a.inform(messages.OrphansRemoved(removed))
-	return nil
 }

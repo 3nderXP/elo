@@ -28,6 +28,15 @@ func requireAll(arguments ...string) cobra.PositionalArgs {
 	}
 }
 
+func requireFirst(argument string) cobra.PositionalArgs {
+	return func(_ *cobra.Command, args []string) error {
+		if len(args) == 0 {
+			return missingArgumentError{argument: argument}
+		}
+		return nil
+	}
+}
+
 func requireBetween(first string, minimum, maximum int) cobra.PositionalArgs {
 	return func(_ *cobra.Command, args []string) error {
 		if len(args) < minimum {

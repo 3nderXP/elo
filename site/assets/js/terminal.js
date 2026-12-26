@@ -33,7 +33,7 @@
     { press: "Enter", wait: 900 },
     { press: "ArrowDown", wait: 900 },
     { press: "Enter", wait: 1100 },
-    ...Array(6).fill({ press: "ArrowDown", wait: 130 }),
+    ...Array(8).fill({ press: "ArrowDown", wait: 130 }),
     { wait: 500 },
     { press: "Enter", wait: 900 },
     { press: "ArrowDown", wait: 700 },
@@ -46,7 +46,8 @@
     ...Array(2).fill({ press: "ArrowDown", wait: 300 }),
     { press: "Enter", wait: 1100 },
     { press: "Tab", wait: 200 },
-    { press: "ArrowRight", wait: 1800 },
+    { press: "ArrowRight", wait: 1500 },
+    { press: "ArrowRight", wait: 1500 },
     { press: "Escape", wait: 500 },
     { press: "q", wait: 700 },
     { type: STATUS, wait: 500 },
@@ -88,7 +89,7 @@
       toast = "";
       library = [...INSTANCES];
       active = "cool-mine";
-      options = { animations: true, icons: true, common: { screenshots: true } };
+      options = { animations: true, icons: true, channel: 0, common: { screenshots: true } };
       isMinimized = false;
       isSmall = false;
     }
@@ -263,9 +264,15 @@
       const { tips } = text();
       const add = area();
       const isActive = instance.name === active;
+      const hasAddons = instance.counts.slice(0, 3).some(Boolean);
+      const forAddons = [
+        ["↻", text().updateAddons, onlyInProgram, tips.updateAddons],
+        ["⌕", text().checkProblems, onlyInProgram, tips.checkProblems]
+      ];
       const actions = [
         [isActive ? "○" : "●", isActive ? text().deactivate : text().activate, () => toggleActive(instance.name), isActive ? tips.deactivate : tips.activate],
         ["+", text().addAddons, openAddons],
+        ...(hasAddons ? forAddons : []),
         ["↓", text().addFile, onlyInProgram, tips.addFile],
         ["↻", text().changeVersion, onlyInProgram, tips.changeVersion],
         ["◩", text().changeIcon, onlyInProgram],
@@ -296,7 +303,7 @@
         const open = () => { page.tab = i; };
         return { run: open, onFocus: open };
       });
-      const draws = [drawAppearance, drawFiles, drawStatus, drawAbout];
+      const draws = [drawAppearance, drawChannel, drawFiles, drawStatus, drawAbout];
       return { title: text().settings, hint: text().hints.page, section: 2, body: [tabs, ...draws[page.tab]()] };
     }
 
@@ -317,6 +324,12 @@
         choice(add, text().animations, nameOf(options.animations), toggle("animations")),
         choice(add, text().icons, nameOf(options.icons), toggle("icons"))
       ];
+    }
+
+    function drawChannel() {
+      const names = text().channels;
+      const change = () => { options.channel = (options.channel + 1) % names.length; };
+      return [choice(area(), text().channel, names[options.channel], change)];
     }
 
     function drawFiles() {

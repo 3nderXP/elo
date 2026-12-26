@@ -5,9 +5,10 @@ elo init --minecraft-path <path>
 elo instances create <name> [--version <version>] [--loader <loader>] [--default-settings]
 elo instances capture <name> [--version <version>] [--loader <loader>] [--include-unknown] [--dry-run] [--yes]
 elo instances duplicate <instance> <name> [--dry-run] [--yes]
-elo instances import <name> <file.mrpack|file.elo|id-or-slug> [--provider <provider>] [--yes]
+elo instances import <name> <file.mrpack|file.elo|id-or-slug> [--provider <provider>] [--pack-version <version>] [--yes]
+elo instances update <name> [file.mrpack] [--pack-version <version>] [--channel <channel>] [--replace-changed] [--changelog] [--dry-run] [--yes]
 elo instances export <name> <file.elo|file.mrpack> [--share] [--pack-version <version>] [--loader-version <version>] [--include-worlds] [--include-personal] [--dry-run] [--yes]
-elo instances version <name> <version> [--migrate] [--remove-incompatible] [--dry-run] [--yes]
+elo instances version <name> <version> [--migrate] [--remove-incompatible] [--force] [--dry-run] [--yes]
 elo instances activate <name> [--mode backup|replace] [--yes]
 elo instances reset [--yes]
 elo instances list
@@ -15,11 +16,18 @@ elo instances remove <name> [--reset] [--yes]
 elo instances icon <name> <image>|--remove
 elo addons provider [show|list|set <provider> [--yes]]
 elo addons search <query> [--type <type>] [--instance <name>] [--provider <provider>] [--limit <number>]
-elo addons install <instance> <id-or-slug|file.mrpack> [--provider <provider>] [--platform iris|optifine] [--dry-run] [--yes]
+elo addons install <instance> <id-or-slug|file.mrpack> [--provider <provider>] [--platform iris|optifine] [--channel <channel>] [--force] [--dry-run] [--yes]
 elo addons list <instance>
-elo addons adopt <instance> <mods|resourcepacks|shaderpacks>/<filename> [--yes]
-elo addons remove <instance> <id-or-slug> [--provider <provider>] [--remove-orphans] [--force] [--yes]
-elo addons remove <instance> --file <mods|resourcepacks|shaderpacks>/<filename> [--remove-orphans] [--force] [--yes]
+elo addons update <instance> [id-or-slug...] [--all] [--include-modpack] [--channel <channel>] [--changelog] [--force] [--dry-run] [--yes]
+elo addons check <instance>
+elo addons history <instance>
+elo addons undo <instance> [--dry-run] [--yes]
+elo addons adopt <instance> [<mods|resourcepacks|shaderpacks>/<filename>] [--yes]
+elo addons pin <instance> <id-or-slug> [--provider <provider>]
+elo addons unpin <instance> <id-or-slug> [--provider <provider>]
+elo addons channel [release|beta|alpha]
+elo addons remove <instance> <id-or-slug> [--provider <provider>] [--keep-dependencies] [--force] [--yes]
+elo addons remove <instance> --file <mods|resourcepacks|shaderpacks>/<filename> [--keep-dependencies] [--force] [--yes]
 elo files [separate|share <file>]
 elo status
 elo update [--version <version>] [--yes]
@@ -128,7 +136,19 @@ entries and releases needed for recovery must never be removed.
 `modpack`, `resourcepack`, `shader`; limits: 1 through 100. Install uses type-specific
 instance compatibility, recursively installs required dependencies, never
 overwrites files, and records managed files. Remove deletes only matching
-regular registry files; dependencies remain for explicit cleanup.
+regular registry files, with the dependencies that nothing else needs.
+
+How changes are planned, checked, and undone is in [addons.md](addons.md). In the commands:
+
+- `--dry-run` shows the plan and stops. `--yes` accepts it, but never something that would
+  stop working, which needs `--force`.
+- `update` without addons only lists what is available, with the verdict of each one.
+  `--all` installs what works together. Names and `--all` exclude each other.
+- `check` reads only files, works offline, and exits with `1` when it finds a problem.
+- `undo` goes back one change, and repeating it goes further. `history` shows what each one
+  was and how much disk it takes.
+- `channel` saves the preferred channel, and `--channel` replaces it once.
+- `instances activate` warns when the instance has problems, and activates it anyway.
 
 `elo addons provider` shows the preferred provider, `list` lists available
 provider modules, and `set` persists a validated preference after confirmation.
@@ -137,17 +157,17 @@ Search, install, and identifier-based removal use it unless their explicit
 
 `instances version` classifies the change as an upgrade, downgrade, or opaque
 version change and analyzes every managed addon before confirmation. Migration
-downloads and verifies all compatible replacements before publishing changes,
-keeps modified or colliding files, and stores replaced files plus registry and
-instance metadata in a timestamped `.elo-migrations` backup. Without
+downloads and verifies all compatible replacements, and what they newly need, before
+publishing changes, and keeps modified or colliding files. It also tells what would not work in
+the new version, which needs `--force` like any other plan. `addons undo` goes back. Without
 `--migrate`, only instance metadata changes and all addon files remain.
 
 Install reuses an unregistered regular file only when its SHA-512 matches the
 provider metadata, emits a warning, and records it as managed. A different or
 unverifiable file remains a blocking collision; symlinks are never reused.
 Before confirmation, install displays the root addon and recursively resolved
-required dependencies with `download`, `already managed`, `reuse verified`, or
-`collision` actions. `--dry-run` prints this plan without filesystem changes.
+required dependencies with `download`, `update`, `already managed`, `reuse verified`, or
+`collision` actions, and what would stop working. `--dry-run` prints this plan without filesystem changes.
 `--yes` skips confirmation but does not hide the plan.
 
 `elo addons list` scans addon directories on demand. Registered files are
@@ -199,8 +219,7 @@ Installing downloads and verifies every file before it changes the
 instance, so a failure or an interruption leaves it as it was. A managed addon whose
 file is missing is downloaded again by `install`, and `remove` only takes it out of
 the registry. A download without a SHA-512 is refused. The question about dependents
-and the regular one are separate, and the declined cleanup of orphans is not a
-failure. Installing also brings back missing dependencies of what is already managed. A
+and the regular one are separate. Installing also brings back missing dependencies of what is already managed. A
 file that the user adopted or asked for never becomes an orphan. Orphans that were
 modified are kept with everything they need, and missing ones only leave the registry.
 If the addon or its dependents change after the question, nothing is removed.
@@ -215,35 +234,34 @@ the launcher (`versions`, `libraries`, `assets`, `logs`, and others in
 message. An active instance that receives such files must be activated again, and Elo says
 so.
 
-`instances version` gives each addon one of these states: `update`, `restore`, `keep`,
-`unavailable`, `blocked`, `unmanaged`, `modified`, `collision`, or `external`. An addon
-is blocked when one that it needs will not work. `--remove-incompatible` requires
-`--migrate` and moves the unavailable, blocked, and unmanaged ones to the backup, never
+`instances version` gives each addon one of these states: `update`, `restore`, `download`,
+`keep`, `unavailable`, `blocked`, `unmanaged`, `modified`, `collision`, or `external`. An
+addon is blocked when one that it needs will not work. `--remove-incompatible` requires
+`--migrate` and also takes out the unavailable, blocked, and unmanaged ones, never
 the modified ones. If anything fails, every file, the registry, and the version go back
-to what they were. Repeating a migration that was killed continues it. A modpack with
+to what they were. A modpack with
 two paths that differ only in letter case is refused, because many disks cannot have both.
 
-`addons remove --remove-orphans` computes reachability from every remaining
-direct addon using persisted required-dependency edges. Only unreachable dependency
-entries with matching SHA-512 are offered for removal. Modified, missing,
-irregular, or incompletely mapped entries are retained or abort cleanup safely.
-Optional provider relationships and usage by external addons may be unknown,
-so users MUST review the proposed list before confirming cleanup.
+`addons remove` shows which dependencies leave together, and which ones stay and why. Only
+the ones with a matching SHA-512 leave. When Elo cannot read the requirements of some mod, it
+names that mod, because it may still need something. `--keep-dependencies` removes only the
+addon.
 
 Both `addons remove` forms check recorded required dependencies first. When
 another installed addon requires the target, Elo lists the dependents on stderr
 and asks for a separate confirmation. `--yes` and non-interactive runs refuse
 with exit code `1`; only `--force` skips this check, and it does not replace
-`--yes`. Addons without recorded dependencies, such as modpack files and adopted
-files, are not reported.
+`--yes`. The dependents come from the provider and from what the files of the mods say.
 
 The interactive interface suggests the default Minecraft directory of the current
 system: `~/Library/Application Support/minecraft` on macOS and `~/.minecraft`
 elsewhere. Its `.mrpack` pickers refuse other file types and offer another choice.
 
-`elo addons adopt` records an external regular file as a local managed addon
-without moving or copying it. It stores the file's SHA-512, refuses files already
-managed, and requires confirmation. Symlinks and nested paths are refused.
+`elo addons adopt` manages external files without moving or copying them. Without a path, it
+looks for all of them at the provider, by their SHA-512, and lists the ones that were not
+recognized. With a path, a file that the provider does not have becomes a local addon, which
+has no updates. It refuses files already managed, and requires confirmation. Symlinks and
+nested paths are refused.
 
 `elo uninstall` works only from an installer-managed active release. It first
 restores original Minecraft directories, removes only installer-owned command

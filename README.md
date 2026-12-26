@@ -50,7 +50,10 @@ a modpack, and a clean vanilla setup do not need to share the same files.
 - Switch mods, resource packs, shaders, configuration, and worlds together.
 - Search and install compatible projects and modpacks from Modrinth.
 - Install the addons that another one needs, and remove them when nothing uses them.
-- Detect modified, missing, and external addon files.
+- Update addons and modpacks without losing settings, controls, and worlds, and see first
+  what would stop working.
+- Find what may keep the game from opening, and undo the last changes.
+- Recognize the mods that you added by hand.
 - Preserve the original `.minecraft` directories before managing them.
 - Use windows with the keyboard or the mouse, or script-friendly commands.
 - English and Brazilian Portuguese.
@@ -118,7 +121,9 @@ end. Nothing is saved before the last step.
 2. Press Enter on the instance and choose **Add addons**. The search shows only what works
    in it, and the list of what will be installed appears before anything is downloaded.
 3. Choose **Activate**. Your own files are kept, and come back when you deactivate it.
-4. Open Minecraft in your usual launcher, with the same version and loader.
+4. Later, **Update addons** or **Update modpack** shows what is new and what each version
+   changes. **Undo last change** goes back.
+5. Open Minecraft in your usual launcher, with the same version and loader.
 
 | Keys | Action |
 | --- | --- |
@@ -201,6 +206,7 @@ links, and deactivating removes them and restores the originals.
 | `elo instances export <name> <file.elo> --share` | Save it for friends, who import without internet |
 | `elo instances export <name> <file.mrpack>` | Make a modpack for other launchers |
 | `elo instances import <name> <file.mrpack\|file.elo\|id-or-slug>` | Create an instance from a modpack or a .elo file |
+| `elo instances update <name> [file.mrpack]` | Update the modpack, and keep what you changed |
 | `elo instances version <name> <version>` | Change the Minecraft version, and migrate the addons with `--migrate` |
 | `elo instances activate <name>` | Activate an instance or switch to it |
 | `elo instances list` | List instances, versions, loaders, and the active one |
@@ -218,15 +224,34 @@ keeping them. Use it only when that data does not matter.
 | `elo addons search <query>` | Search projects |
 | `elo addons install <instance> <id-or-slug\|file.mrpack>` | Install an addon or a modpack |
 | `elo addons list <instance>` | Report managed, modified, missing, and external files |
-| `elo addons adopt <instance> <path>` | Let Elo take care of a file that you added |
-| `elo addons remove <instance> <id-or-slug>` | Remove an addon |
+| `elo addons update <instance>` | List newer versions, and what each one means |
+| `elo addons update <instance> <id-or-slug>` | Update an addon, and what has to change with it |
+| `elo addons update <instance> --all` | Update everything that works together |
+| `elo addons check <instance>` | Find missing, incompatible, repeated, and damaged mods |
+| `elo addons undo <instance>` | Undo the last change |
+| `elo addons history <instance>` | List the changes that can be undone, and their size |
+| `elo addons adopt <instance> [path]` | Recognize the files that you added by hand |
+| `elo addons pin <instance> <id-or-slug>` | Keep an addon at its version, until `unpin` |
+| `elo addons channel [release\|beta\|alpha]` | Choose which versions Elo offers |
+| `elo addons remove <instance> <id-or-slug>` | Remove an addon and what only it needed |
 | `elo addons provider` | Show or choose the preferred provider |
 
-`install --dry-run` and `instances version --dry-run` show the plan and change nothing.
+`--dry-run` shows the plan of an installation, an update, or an undo, and changes nothing.
 Shaders need `--platform iris` or `--platform optifine`, because that is not the mod loader.
 
 Elo never overwrites an addon with different content. A file with the same name and the
 exact content is reused, and anything else stops the installation.
+
+### Updates that do not break the instance
+
+Mods say which versions of other mods they need, and Elo reads that before it changes
+anything. Each new version is marked as safe, as one that changes others, or as one that breaks
+another addon, and `--all` leaves the last ones out.
+
+Your settings stay as they are. When both you and a modpack changed the same file, yours
+stays and Elo tells which one. The last five changes of each instance can be undone. Worlds are
+never changed, and never go back: one that you opened with newer mods may not open with the
+old ones.
 
 ### For scripts
 
@@ -241,7 +266,8 @@ Elo treats Minecraft data as user-owned data:
 - Links that Elo did not create are not removed.
 - Downloads are checked before they are used.
 - A modified addon is removed only by its exact path, with `--file`.
-- An addon that others need is removed only after another question, or with `--force`.
+- What would stop another addon from working needs another question, or `--force`.
+- An interrupted change of addons is undone before the next one.
 - A failed deactivation keeps what is needed to recover.
 - Tests use temporary directories and never access real Minecraft data.
 
@@ -274,6 +300,11 @@ export PATH="$HOME/.local/bin:$PATH"
 There is a file with the same name and different content. Look at it with
 `elo addons list <instance>`, and move or remove it before trying again.
 
+### The game does not open after a change
+
+`elo addons check <instance>` tells what is wrong and how to solve it, and
+`elo addons undo <instance>` goes back.
+
 ### Links or backups look wrong
 
 `elo status` tells what is missing, broken, or not from Elo. Read it before running
@@ -288,7 +319,6 @@ There is a file with the same name and different content. Look at it with
 
 - One `.minecraft` directory at a time.
 - Modrinth is the only provider.
-- Addons are not updated one by one yet. Changing the version of an instance migrates them.
 - Minecraft, Java, loaders, and launcher profiles are not installed.
 - Native Windows is not supported.
 - There is no JSON output.

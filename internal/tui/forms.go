@@ -175,6 +175,14 @@ func newPackFileForm(text i18n.Messages, run operations, target instance.Name) *
 	}, newTextField(description{text.Interface.NameField, text.Tips.Name}, ""), path).searchable(run.searchFile(path, text.Workshop.ImportField, "mrpack", "elo"))
 }
 
+// newPackUpdateForm asks for a newer file of a modpack that Elo cannot look for.
+func newPackUpdateForm(text i18n.Messages, run operations, name instance.Name) *form {
+	path := newTextField(description{text.Workshop.PathField, text.Tips.PackFile}, "")
+	return newForm(text.Workshop.UpdateModpack, text.Workshop.Continue, text.Interface.Cancel, func(values []string) tea.Cmd {
+		return run.updatePack(modpack.UpdateOrder{Instance: name, Path: run.typedPath(values[0])})
+	}, path).searchable(run.searchFile(path, text.Workshop.PathField, "mrpack"))
+}
+
 func newIconForm(text i18n.Messages, run operations, name instance.Name) *form {
 	image := newTextField(description{text.Workshop.ImageField, text.Tips.ImageFile}, "")
 	return newForm(text.Workshop.ChangeIcon, text.Interface.Save, text.Interface.Cancel, func(values []string) tea.Cmd {

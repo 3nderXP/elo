@@ -203,3 +203,15 @@ func TestDialogAlignsListsToTheLeft(t *testing.T) {
 		t.Errorf("%q is not centered", line)
 	}
 }
+
+func TestTableDropsColumnsThatDoNotFit(t *testing.T) {
+	table := Table{Cursor: &Cursor{}, Columns: []string{"NAME", "VERSION", "STATE"}, Rows: [][]string{{"sodium-extra", "0.8.15-fabric", "managed"}}}
+	wide := plain(table.Draw(palette, image.Pt(60, 4), true))
+	narrow := plain(table.Draw(palette, image.Pt(30, 4), true))
+	if !strings.Contains(wide, "managed") {
+		t.Errorf("a column is missing:\n%s", wide)
+	}
+	if strings.Contains(narrow, "STATE") || !strings.Contains(narrow, "0.8.15-") {
+		t.Errorf("the last column should give its space:\n%s", narrow)
+	}
+}

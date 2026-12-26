@@ -92,41 +92,53 @@ func (i Installation) Apply(ctx context.Context, report func(addon.Progress)) er
 	}
 	defer os.RemoveAll(staging)
 
-	if i.Pack, err = i.download(ctx, staging, report); err != nil {
+	if i.Pack.Files, err = i.manager.downloadFiles(ctx, i.Pack.Files, staging, report); err != nil {
 		return err
 	}
-	if err := i.Pack.extractOverrides(staging); err != nil {
+	if err := i.Pack.extractOverrides(staging, func(string) bool { return true }); err != nil {
 		return err
 	}
-	return i.manager.exclusively(func() error {
+	brought, err := i.Pack.baseline(i.manager.host)
+	if err != nil {
+		return err
+	}
+	err = i.manager.exclusively(func() error {
 		if i.isNew {
-			return i.publishNew(staging)
+			return i.publishNew(staging, brought)
 		}
-		return i.publishInto(staging)
+		return i.publishInto(staging, brought)
 	})
+	if err != nil {
+		return err
+	}
+	i.manager.nameAddons(ctx, i.Name)
+	return nil
 }
 
-func (i Installation) imported() instance.Imported {
+func (p Pack) imported() instance.Imported {
 	return instance.Imported{
-		Target:        i.Pack.Target,
-		LoaderVersion: i.Pack.LoaderVersion,
-		Modpack:       i.Pack.Name,
-		Version:       i.Pack.Version,
-		Source:        i.Pack.source.provider,
-		SourceVersion: i.Pack.source.release,
-		ExtraPaths:    i.Pack.Extras(),
+		Target:        p.Target,
+		LoaderVersion: p.LoaderVersion,
+		Modpack:       p.Name,
+		Version:       p.Version,
+		Source:        p.source.provider,
+		SourceVersion: p.source.release,
+		ExtraPaths:    p.Extras(),
 	}
 }
 
-func (i Installation) publishNew(staging string) error {
+func (i Installation) publishNew(staging string, brought baseline) error {
 	if err := addon.Register(staging, i.Pack.records(i.manager.host)); err != nil {
 		return err
 	}
-	return i.manager.library.Adopt(i.Name, staging, i.imported())
+	if err := brought.write(staging); err != nil {
+		return err
+	}
+	return i.manager.library.Adopt(i.Name, staging, i.Pack.imported())
 }
 
 // publishInto takes back what it moved when it cannot finish.
-func (i Installation) publishInto(staging string) error {
+func (i Installation) publishInto(staging string, brought baseline) error {
 	current, err := i.manager.PlanInstallation(i.Name, i.Pack)
 	if err != nil {
 		return err
@@ -144,8 +156,12 @@ func (i Installation) publishInto(staging string) error {
 	if err == nil {
 		err = addon.Register(directory, i.Pack.records(i.manager.host))
 	}
+	// The one of another modpack is useless, because the instance follows the last one.
 	if err == nil {
-		err = i.manager.library.AddModpack(i.Name, i.imported(), current.IsEmpty)
+		err = brought.write(directory)
+	}
+	if err == nil {
+		err = i.manager.library.AddModpack(i.Name, i.Pack.imported(), current.IsEmpty)
 	}
 	if err != nil {
 		return errors.Join(err, removeAll(moved), bringBack(), restore())

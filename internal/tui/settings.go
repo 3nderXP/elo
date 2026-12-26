@@ -33,7 +33,8 @@ type settingsPanel struct {
 func newSettingsPanel(text i18n.Messages, run operations, version string, newer func() update.Version, current func() settings.Preferences) *settingsPanel {
 	labels := text.Settings
 	return &settingsPanel{area: pageArea, pages: []page{
-		{widget.TabItem{Symbol: appearanceSymbol, Label: labels.Appearance}, newPreferencesPage(text, current)},
+		{widget.TabItem{Symbol: appearanceSymbol, Label: labels.Appearance}, newAppearancePage(text, current)},
+		{widget.TabItem{Symbol: addonsSymbol, Label: text.Interface.Addons}, newAddonsPage(text, current)},
 		{widget.TabItem{Symbol: blockSymbol, Label: labels.Files}, newFilesPage(text, run)},
 		{widget.TabItem{Symbol: folderSymbol, Label: labels.Minecraft}, newStatusPage(text, run)},
 		{widget.TabItem{Symbol: helpSymbol, Label: labels.About}, newAboutPage(text, run, version, newer)},

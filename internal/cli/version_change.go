@@ -3,7 +3,6 @@ package cli
 import (
 	"cmp"
 	"context"
-	"errors"
 	"fmt"
 	"slices"
 
@@ -21,6 +20,7 @@ type migrationOptions struct {
 	migrate            bool
 	removeIncompatible bool
 	dryRun             bool
+	force              bool
 	assumeYes          bool
 }
 
@@ -40,6 +40,7 @@ func (a App) newChangeVersionCommand() *cobra.Command {
 	flags.BoolVar(&options.migrate, "migrate", false, a.Messages.Flags.Migrate)
 	flags.BoolVar(&options.removeIncompatible, "remove-incompatible", false, a.Messages.Flags.RemoveIncompatible)
 	flags.BoolVar(&options.dryRun, "dry-run", false, a.Messages.Flags.DryRun)
+	flags.BoolVar(&options.force, "force", false, a.Messages.Flags.AcceptProblems)
 	flags.BoolVar(&options.assumeYes, "yes", false, a.Messages.Flags.Yes)
 	return command
 }
@@ -64,6 +65,9 @@ func (a App) changeVersion(ctx context.Context, nameText string, version instanc
 	}
 	a.warn(text.Warning(explain.Relation(relation, text), string(migration.From), string(version)))
 	a.showMigration(migration)
+	if options.migrate || options.dryRun {
+		a.warnAbout(migration.Problems, migration.Unverified)
+	}
 	if options.dryRun {
 		return nil
 	}
@@ -112,19 +116,19 @@ func (a App) migrate(ctx context.Context, migration addon.Migration, options mig
 	if options.removeIncompatible && slices.ContainsFunc(migration.Changes, addon.Change.IsIncompatible) {
 		question = text.ConfirmMigrationAndRemoval(string(migration.Instance), string(migration.To))
 	}
-	if err := a.confirm(question, options.assumeYes, text.MigrationCancelled); err != nil {
+	accepted := acceptance{force: options.force, assumeYes: options.assumeYes}
+	if err := a.confirmDespite(migration.Problems, question, accepted, text.MigrationCancelled); err != nil {
 		return err
 	}
 	ctx, stop := stopWhenAsked(ctx)
 	defer stop()
-	backup, err := migration.Apply(ctx, options.removeIncompatible, a.progressReporter(a.Messages.Addons.Downloading))
+	err := migration.Apply(ctx, options.removeIncompatible, a.progressReporter(a.Messages.Addons.Downloading))
 	a.endProgress()
-	if err != nil && backup != "" {
-		return errors.Join(err, migrationFailedError{backup: backup})
-	}
 	if err != nil {
 		return err
 	}
-	a.inform(text.Migrated(string(migration.To), backup))
+	a.inform(text.Migrated(string(migration.To)))
+	a.inform(a.Messages.Addons.CanUndo)
+	a.warnProblems(migration.Instance)
 	return nil
 }

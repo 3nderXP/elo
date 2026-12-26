@@ -14,6 +14,12 @@ type InvalidPlatformError struct {
 
 func (e InvalidPlatformError) Error() string { return "invalid shader platform: " + e.Text }
 
+type InvalidChannelError struct {
+	Text string
+}
+
+func (e InvalidChannelError) Error() string { return "invalid release channel: " + e.Text }
+
 type InvalidLimitError struct{}
 
 func (InvalidLimitError) Error() string { return "invalid number of results" }
@@ -127,3 +133,11 @@ type InvalidRegistryError struct {
 }
 
 func (e InvalidRegistryError) Error() string { return "invalid registry entry: " + string(e.Key) }
+
+// ReleaseNotFoundError reports a version that a project does not have.
+type ReleaseNotFoundError struct {
+	Name    string
+	Release string
+}
+
+func (e ReleaseNotFoundError) Error() string { return e.Name + " has no version " + e.Release }

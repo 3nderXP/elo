@@ -32,6 +32,7 @@ func (a App) newInstancesCommand() *cobra.Command {
 		a.newDuplicateInstanceCommand(),
 		a.newExportInstanceCommand(),
 		a.newChangeVersionCommand(),
+		a.newUpdateModpackCommand(),
 		a.newCreateInstanceCommand(),
 		a.newInstanceIconCommand(),
 		a.newImportInstanceCommand(),

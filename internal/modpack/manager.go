@@ -55,16 +55,27 @@ type Order struct {
 	Modpack  string
 	Provider string
 	Instance instance.Name
+	// Release is empty for the newest one of the channel.
+	Release string
+	Channel addon.Channel
+}
+
+func (o Order) toAddon() addon.Order {
+	return addon.Order{Instance: o.Instance, Addon: o.Modpack, Provider: o.Provider, Release: o.Release, Channel: o.Channel}
 }
 
 // Fetch downloads a modpack and checks it. discard deletes what was downloaded, and
 // must always be called.
 func (m Manager) Fetch(ctx context.Context, order Order) (pack Pack, discard func(), err error) {
-	discard = func() {}
-	found, err := m.addons.Find(ctx, addon.Order{Instance: order.Instance, Addon: order.Modpack, Provider: order.Provider})
+	found, err := m.addons.Find(ctx, order.toAddon())
 	if err != nil {
-		return Pack{}, discard, err
+		return Pack{}, func() {}, err
 	}
+	return m.fetch(ctx, found)
+}
+
+func (m Manager) fetch(ctx context.Context, found addon.Found) (pack Pack, discard func(), err error) {
+	discard = func() {}
 	if found.Project.Type != addon.Modpack {
 		return Pack{}, discard, NotAModpackError{Name: found.Project.Name}
 	}
@@ -79,6 +90,7 @@ func (m Manager) Fetch(ctx context.Context, order Order) (pack Pack, discard fun
 	}
 	pack, err = m.Open(path)
 	pack.source = source{provider: string(found.Key), release: found.Release.ID}
+	pack.Changelog = found.Release.Changelog
 	return pack, discard, err
 }
 

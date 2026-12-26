@@ -1054,7 +1054,7 @@ dd code {
 }
 
 .app__tab {
-  padding: 0.15rem 0.6rem;
+  padding: 0.15rem 0.45rem;
   margin-bottom: -2px;
   color: var(--dim);
   border-bottom: 2px solid transparent;

@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 
 	"github.com/3nderXP/elo/internal/instance"
+	"github.com/3nderXP/elo/internal/manifest"
 )
 
 type State string
@@ -44,7 +45,29 @@ func (m Manager) List(name instance.Name) ([]Installed, error) {
 	_ = known.save()
 
 	external, err := externalFiles(registered, m.directory(name))
-	return append(list, external...), err
+	for _, installed := range external {
+		list = append(list, installed.described(m.directory(name)))
+	}
+	return list, err
+}
+
+// described uses the name that a mod gives itself, if it can be read.
+func (i Installed) described(directory string) Installed {
+	if i.File.Type != Mod {
+		return i
+	}
+	file, err := os.Open(i.File.in(directory))
+	if err != nil {
+		return i
+	}
+	defer file.Close()
+	info, err := file.Stat()
+	if err != nil {
+		return i
+	}
+	contents, _ := manifest.ReadAlone(file, info.Size())
+	i.Record = externalRecord(i.File, contents)
+	return i
 }
 
 // Present returns the addons that Elo manages and whose files are in place. Unlike List, it

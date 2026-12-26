@@ -180,4 +180,44 @@ if find "$ELO_HOME/instances" -maxdepth 1 -name '.elo-mrpack-*' | grep . >/dev/n
 fi
 
 printf 'ok 1 - safe atomic Modrinth modpack import\n'
-printf '1..1\n'
+
+UPDATED="$ELO_HOME/instances/updated"
+"$ELO" instances import updated --provider modrinth fixture-pack --yes >/dev/null 2>&1
+output="$("$ELO" instances update updated --yes 2>&1)"
+assert_contains "$output" "newest"
+NEXT_DIR="$TEST_ROOT/next-pack"
+NEXT_PACK="$TEST_ROOT/downloads/fixture-2.mrpack"
+create_pack "$NEXT_DIR" "$NEXT_PACK"
+printf 'next config\n' >"$NEXT_DIR/client-overrides/config/example.txt"
+printf 'new file\n' >"$NEXT_DIR/overrides/config/added.txt"
+jq '.versionId = "pack-2.0" | del(.files[2])' "$NEXT_DIR/modrinth.index.json" >"$NEXT_DIR/index.tmp"
+mv "$NEXT_DIR/index.tmp" "$NEXT_DIR/modrinth.index.json"
+rm -f -- "$NEXT_PACK"
+(cd "$NEXT_DIR" && zip -qr "$NEXT_PACK" .)
+file_sha512 "$NEXT_PACK" >"$NEXT_PACK.sha512"
+mkdir -p "$UPDATED/saves/world"
+printf 'my world\n' >"$UPDATED/saves/world/level.dat"
+printf 'my options\n' >"$UPDATED/options.txt"
+
+output="$("$ELO" instances update updated --dry-run 2>&1)"
+assert_contains "$output" "pack-1.0 → pack-2.0"
+assert_absent "$UPDATED/config/added.txt"
+"$ELO" instances update updated --yes >/dev/null 2>&1
+assert_contains "$(cat "$UPDATED/instance.conf")" "MODPACK_VERSION=pack-2.0"
+assert_file "$UPDATED/config/added.txt"
+assert_absent "$UPDATED/resourcepacks/optional-copy.zip"
+[[ "$(cat "$UPDATED/config/example.txt")" == "next config" ]] || fail "the update should bring the new settings"
+[[ "$(cat "$UPDATED/options.txt")" == "my options" ]] || fail "the update should keep the options"
+[[ "$(cat "$UPDATED/saves/world/level.dat")" == "my world" ]] || fail "the update should keep the worlds"
+
+"$ELO" addons undo updated --yes >/dev/null 2>&1
+assert_contains "$(cat "$UPDATED/instance.conf")" "MODPACK_VERSION=pack-1.0"
+assert_absent "$UPDATED/config/added.txt"
+assert_file "$UPDATED/resourcepacks/optional-copy.zip"
+printf 'my own config\n' >"$UPDATED/config/example.txt"
+output="$("$ELO" instances update updated "$NEXT_PACK" --yes 2>&1)"
+assert_contains "$output" "config/example.txt"
+[[ "$(cat "$UPDATED/config/example.txt")" == "my own config" ]] || fail "the update should keep what the user changed"
+
+printf 'ok 2 - modpack update that keeps what the user did\n'
+printf '1..2\n'

@@ -3,12 +3,12 @@ package addon
 import (
 	"context"
 	"errors"
-	"os"
 	"slices"
 
 	"golang.org/x/sync/errgroup"
 
 	"github.com/3nderXP/elo/internal/instance"
+	"github.com/3nderXP/elo/internal/lineup"
 )
 
 // Fate is what a change of the Minecraft version means for one addon.
@@ -19,6 +19,8 @@ const (
 	Update Fate = "update"
 	// Restore downloads a file that was missing.
 	Restore Fate = "restore"
+	// Added is something that the instance does not have, and that a new file needs.
+	Added Fate = "add"
 	// Unchanged already is the best file for the new version.
 	Unchanged Fate = "keep"
 	// Unavailable has nothing for the new version.
@@ -40,13 +42,14 @@ type Change struct {
 	Current Record
 	Target  Record
 	Fate    Fate
-	remote  RemoteFile
-	needs   []Dependency
+	release Release
+	// needs leaves out what the user copied to the folder.
+	needs []Dependency
 }
 
-func (c Change) isReplaced() bool { return c.Fate == Update || c.Fate == Restore }
+func (c Change) isDownloaded() bool { return c.Fate == Update || c.Fate == Restore || c.Fate == Added }
 
-func (c Change) works() bool { return c.isReplaced() || c.Fate == Unchanged }
+func (c Change) works() bool { return c.isDownloaded() || c.Fate == Unchanged }
 
 // IsIncompatible tells whether the user may want to remove the addon.
 func (c Change) IsIncompatible() bool {
@@ -59,17 +62,18 @@ type Migration struct {
 	From     instance.MinecraftVersion
 	To       instance.MinecraftVersion
 	Changes  []Change
-	manager  Manager
+	// Problems has what would not work together in the new version.
+	Problems []lineup.Problem
+	// Unverified has the names of the mods whose requirements are not known.
+	Unverified []string
+	manager    Manager
 }
-
-// A few requests at a time are much faster and stay within the limits of a provider.
-const simultaneousRequests = 6
 
 func (m Manager) PlanMigration(ctx context.Context, name instance.Name, version instance.MinecraftVersion) (Migration, error) {
 	if err := version.Check(); err != nil {
 		return Migration{}, err
 	}
-	target, err := m.library.Find(name)
+	planner, target, err := m.newPlanner(name, "")
 	if err != nil {
 		return Migration{}, err
 	}
@@ -77,54 +81,45 @@ func (m Manager) PlanMigration(ctx context.Context, name instance.Name, version 
 	if planned.From.RelationTo(version) == instance.Same {
 		return planned, nil
 	}
-	registered, err := m.registry(name)
-	if err != nil {
-		return Migration{}, err
-	}
 	target.MinecraftVersion = version
-	advisor := advisor{manager: m, needs: needsOf(target), directory: m.directory(name), registered: registered}
-	if planned.Changes, err = advisor.changes(ctx, registered.records); err != nil {
+	planner.needs = needsOf(target)
+	if planned.Changes, planned.Problems, err = planner.migrate(ctx); err != nil {
 		return Migration{}, err
 	}
-	refuseRepeatedFiles(planned.Changes)
-	block(planned.Changes)
-	external, err := externalFiles(registered, m.directory(name))
+	planned.Unverified = planner.unverified
+	external, err := externalFiles(planner.registered, planner.directory)
 	for _, installed := range external {
 		planned.Changes = append(planned.Changes, Change{Current: installed.Record, Fate: Foreign})
 	}
 	return planned, err
 }
 
-// advisor finds out what a new version means for each addon.
-type advisor struct {
-	manager    Manager
-	needs      Needs
-	directory  string
-	registered registry
-}
-
-func (a advisor) changes(ctx context.Context, records []Record) ([]Change, error) {
-	changes := make([]Change, len(records))
-	group, ctx := errgroup.WithContext(ctx)
+// migrate finds out what a new version of the game means for each addon.
+func (p *planner) migrate(ctx context.Context) ([]Change, []lineup.Problem, error) {
+	changes := make([]Change, len(p.registered.records))
+	group, running := errgroup.WithContext(ctx)
 	group.SetLimit(simultaneousRequests)
-	for i, record := range records {
+	for i, record := range p.registered.records {
 		group.Go(func() (err error) {
-			changes[i], err = a.change(ctx, record)
+			changes[i], err = p.change(running, record)
 			return err
 		})
 	}
-	return changes, group.Wait()
+	if err := group.Wait(); err != nil {
+		return nil, nil, err
+	}
+	return p.settleMigration(ctx, changes)
 }
 
-func (a advisor) change(ctx context.Context, record Record) (Change, error) {
+func (p *planner) change(ctx context.Context, record Record) (Change, error) {
 	change := Change{Current: record, Fate: Unmanaged}
-	state, err := physicalState(record, a.directory)
+	state, err := physicalState(record, p.directory)
 	if err != nil {
 		return change, err
 	}
-	provider, err := a.manager.providers.find(record.Key.Provider())
+	source, err := p.sources.find(record.Key.Provider())
 	if err == nil && record.File.isValid() {
-		change, err = a.compatible(ctx, provider, record, state)
+		change, err = p.compatible(ctx, source, record, state)
 	}
 	if _, unknown := errors.AsType[UnknownProviderError](err); unknown {
 		err = nil
@@ -133,69 +128,38 @@ func (a advisor) change(ctx context.Context, record Record) (Change, error) {
 		return change, err
 	}
 	change.Fate = Changed
-	placed, err := change.isPlaced(a.directory)
-	if placed {
-		change.Fate = Update
-	}
-	return change, err
+	return change, nil
 }
 
-// isPlaced tells that an interrupted migration already put the new file in the place of
-// the old one, without recording it.
-func (c Change) isPlaced(directory string) (bool, error) {
-	if c.Target.File != c.Current.File {
-		return false, nil
-	}
-	state, err := physicalState(c.Target, directory)
-	return state == Managed, err
-}
-
-// physicalState reads the file, because the answer decides what will be replaced.
-func physicalState(record Record, directory string) (State, error) {
-	if !record.File.isValid() {
-		return Missing, nil
-	}
-	path := record.File.in(directory)
-	if _, err := os.Lstat(path); os.IsNotExist(err) {
-		return Missing, nil
-	}
-	regular, err := isRegular(path)
-	if err != nil || !regular {
-		return Modified, err
-	}
-	hash, err := hashFile(path)
-	if err != nil || hash != record.SHA512 {
-		return Modified, err
-	}
-	return Managed, nil
-}
-
-func (a advisor) compatible(ctx context.Context, provider Provider, record Record, state State) (Change, error) {
+func (p *planner) compatible(ctx context.Context, provider Provider, record Record, state State) (Change, error) {
 	change := Change{Current: record, Fate: Unavailable}
-	project, releases, err := a.newest(ctx, provider, record)
-	if _, missing := errors.AsType[ProjectNotFoundError](err); missing || (err == nil && len(releases) == 0) {
+	project, releases, err := p.newestFor(ctx, provider, record)
+	if isMissing(err) || (err == nil && len(releases) == 0) {
 		return change, nil
 	}
 	if err != nil {
 		return change, err
 	}
 	target := newRecord(record.Key, project, releases[0])
-	if !target.File.isValid() || target.SHA512 == "" {
+	if !target.isDownloadable() {
 		return change, nil
 	}
-	target.IsDependency = record.IsDependency
-	change.Target, change.remote, change.needs = target, releases[0].File, releases[0].Dependencies
-	change.Fate, err = a.fate(change, state)
+	target.Origin, target.IsPinned, target.IsLibrary = record.Origin, record.IsPinned, record.IsLibrary
+	change.Target, change.release, change.needs = target, releases[0], releases[0].Dependencies
+	change.Fate, err = p.fate(change, state)
 	return change, err
 }
 
-func (a advisor) newest(ctx context.Context, provider Provider, record Record) (Project, []Release, error) {
+func (p *planner) newestFor(ctx context.Context, provider Provider, record Record) (Project, []Release, error) {
 	project := Project{ID: record.Key.Project(), Slug: record.Slug, Name: record.Name, Type: record.File.Type}
 	platform, err := shaderPlatform(ctx, provider, record)
 	if err != nil {
 		return project, nil, err
 	}
-	releases, err := provider.CompatibleReleases(ctx, project, needsFor(project.Type, a.needs, platform))
+	releases, err := provider.CompatibleReleases(ctx, project, needsFor(project.Type, p.needs, platform))
+	if len(releases) > 0 {
+		releases = []Release{p.bestFor(record, releases)}
+	}
 	// Files of modpacks are named after the old file, which will not exist anymore.
 	if err != nil || len(releases) == 0 || record.Name != record.File.Name {
 		return project, releases, err
@@ -205,15 +169,28 @@ func (a advisor) newest(ctx context.Context, provider Provider, record Record) (
 	return project, releases, err
 }
 
-func (a advisor) fate(change Change, state State) (Fate, error) {
+// bestFor never goes back to an older release than the installed one, when it also serves. A
+// pinned addon only changes when it does not.
+func (p *planner) bestFor(record Record, releases []Release) Release {
+	at := slices.IndexFunc(releases, func(release Release) bool { return release.ID == record.ReleaseID })
+	if at < 0 {
+		return p.channel.firstOf(releases)
+	}
+	if record.IsPinned {
+		return releases[at]
+	}
+	return p.channel.with(releases[at].Channel).firstOf(releases[:at+1])
+}
+
+func (p *planner) fate(change Change, state State) (Fate, error) {
 	if state == Managed && change.Target.ReleaseID == change.Current.ReleaseID {
 		return Unchanged, nil
 	}
 	if state != Missing && change.Target.File == change.Current.File {
 		return Update, nil
 	}
-	owner, managed := a.registered.findByFile(change.Target.File)
-	free, err := isFreeFor(change.Target, a.directory)
+	owner, managed := p.registered.findByFile(change.Target.File)
+	free, err := isFreeFor(change.Target, p.directory)
 	if err != nil || !free || (managed && owner.Key != change.Current.Key) {
 		return Occupied, err
 	}
@@ -221,12 +198,6 @@ func (a advisor) fate(change Change, state State) (Fate, error) {
 		return Restore, nil
 	}
 	return Update, nil
-}
-
-// isFreeFor also accepts the very same file, which an interrupted migration leaves.
-func isFreeFor(record Record, directory string) (bool, error) {
-	state, err := physicalState(record, directory)
-	return state != Modified, err
 }
 
 // shaderPlatform keeps the platform of the installed release, because the registry does
@@ -239,19 +210,14 @@ func shaderPlatform(ctx context.Context, provider Provider, record Record) (Plat
 	if err != nil || len(releases) == 0 {
 		return "", err
 	}
-	for _, platform := range []Platform{Iris, Optifine} {
-		if slices.Contains(releases[0].Loaders, string(platform)) {
-			return platform, nil
-		}
-	}
-	return "", nil
+	return platformOf(releases[0]), nil
 }
 
 // refuseRepeatedFiles keeps only the first of two new releases with the same file name.
 func refuseRepeatedFiles(changes []Change) {
 	taken := map[File]bool{}
 	for i, change := range changes {
-		if !change.isReplaced() {
+		if !change.isDownloaded() {
 			continue
 		}
 		if taken[change.Target.File] {

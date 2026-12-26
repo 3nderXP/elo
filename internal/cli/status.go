@@ -39,6 +39,9 @@ func (a App) showStatus() error {
 			explain.Original(listed.Original, text.Originals),
 			explain.State(listed.State, text.States))
 	}
+	if err := a.warnInterrupted(); err != nil {
+		return err
+	}
 	if !status.IsConsistent() {
 		return inconsistentError{}
 	}

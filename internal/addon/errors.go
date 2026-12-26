@@ -37,6 +37,13 @@ type UnknownProviderError struct {
 
 func (e UnknownProviderError) Error() string { return "unknown provider: " + e.Name }
 
+// ModpacksOnlyError reports a provider that cannot be the preferred one.
+type ModpacksOnlyError struct {
+	Name string
+}
+
+func (e ModpacksOnlyError) Error() string { return "only has modpacks: " + e.Name }
+
 // ProviderError reports a provider that did not answer, or answered something wrong.
 type ProviderError struct {
 	Provider string

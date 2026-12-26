@@ -52,9 +52,7 @@ func (m Manager) registry(name instance.Name) (registry, error) {
 	return readRegistry(filepath.Join(m.directory(name), registryFile))
 }
 
-func (m Manager) Providers() []string {
-	return m.providers.Names()
-}
+func (m Manager) Providers() Providers { return m.providers }
 
 func (m Manager) PreferredProvider() (string, error) {
 	current, err := settings.Load(m.home)
@@ -62,7 +60,7 @@ func (m Manager) PreferredProvider() (string, error) {
 }
 
 func (m Manager) SetPreferredProvider(name string) error {
-	if _, err := m.providers.find(name); err != nil {
+	if err := m.CheckProvider(name); err != nil {
 		return err
 	}
 	return m.exclusively(func() error { return settings.SetPreferredProvider(m.home, name) })
@@ -91,9 +89,12 @@ func (m Manager) channel(chosen Channel) (Channel, error) {
 	return cmp.Or(preferred, Stable), nil
 }
 
-// CheckProvider tells whether a provider can be chosen.
+// CheckProvider tells whether a provider can be the preferred one, which has to have mods.
 func (m Manager) CheckProvider(name string) error {
-	_, err := m.providers.find(name)
+	provider, err := m.providers.find(name)
+	if err == nil && !provider.About().has(Mod) {
+		err = ModpacksOnlyError{Name: name}
+	}
 	return err
 }
 

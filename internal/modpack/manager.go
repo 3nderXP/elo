@@ -25,6 +25,14 @@ type Host interface {
 	Download(ctx context.Context, address string, destination io.Writer) error
 }
 
+// Hosts has who keeps the files of each kind of modpack.
+type Hosts struct {
+	// Archives is for every .mrpack file, wherever it came from.
+	Archives Host
+	// Lists has the providers without archives, by name.
+	Lists map[string]Lister
+}
+
 // Files changes files. Move must never overwrite. Lock must fail when another process
 // has the lock.
 type Files interface {
@@ -36,17 +44,17 @@ type Manager struct {
 	home    storage.Home
 	library instance.Library
 	addons  addon.Manager
-	host    Host
+	hosts   Hosts
 	files   Files
 }
 
-func NewManager(home storage.Home, library instance.Library, addons addon.Manager, host Host, files Files) Manager {
-	return Manager{home: home, library: library, addons: addons, host: host, files: files}
+func NewManager(home storage.Home, library instance.Library, addons addon.Manager, hosts Hosts, files Files) Manager {
+	return Manager{home: home, library: library, addons: addons, hosts: hosts, files: files}
 }
 
 // Open checks a modpack that is on the disk.
 func (m Manager) Open(path string) (Pack, error) {
-	return open(path, m.host)
+	return open(path, m.hosts.Archives)
 }
 
 // Order asks a provider for a modpack. With an instance, only a version for its game
@@ -75,13 +83,27 @@ func (m Manager) Fetch(ctx context.Context, order Order) (pack Pack, discard fun
 }
 
 func (m Manager) fetch(ctx context.Context, found addon.Found) (pack Pack, discard func(), err error) {
-	discard = func() {}
 	if found.Project.Type != addon.Modpack {
-		return Pack{}, discard, NotAModpackError{Name: found.Project.Name}
+		return Pack{}, func() {}, NotAModpackError{Name: found.Project.Name}
 	}
+	pack, discard, err = m.fetchContents(ctx, found)
+	pack.source = source{provider: string(found.Key), release: found.Release.ID}
+	pack.Changelog = found.Release.Changelog
+	return pack, discard, err
+}
+
+func (m Manager) fetchContents(ctx context.Context, found addon.Found) (pack Pack, discard func(), err error) {
+	if lister, isList := m.hosts.Lists[found.Key.Provider()]; isList {
+		pack, err = m.fetchListing(ctx, lister, found)
+		return pack, func() {}, err
+	}
+	return m.fetchArchive(ctx, found)
+}
+
+func (m Manager) fetchArchive(ctx context.Context, found addon.Found) (pack Pack, discard func(), err error) {
 	directory, err := os.MkdirTemp(m.home.InstancesDirectory(), ".elo-mrpack-source-*")
 	if err != nil {
-		return Pack{}, discard, err
+		return Pack{}, func() {}, err
 	}
 	discard = func() { _ = os.RemoveAll(directory) }
 	path := filepath.Join(directory, "modpack"+Extension)
@@ -89,8 +111,6 @@ func (m Manager) fetch(ctx context.Context, found addon.Found) (pack Pack, disca
 		return Pack{}, discard, err
 	}
 	pack, err = m.Open(path)
-	pack.source = source{provider: string(found.Key), release: found.Release.ID}
-	pack.Changelog = found.Release.Changelog
 	return pack, discard, err
 }
 

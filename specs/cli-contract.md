@@ -183,7 +183,8 @@ it asks, and fails when nobody can answer. The launcher is known before anything
 it does not open, the instance stays active and the exit code is `1`.
 
 `elo addons provider` shows the preferred provider, `list` lists available
-provider modules, and `set` persists a validated preference after confirmation.
+provider modules, and `set` persists a validated preference after confirmation. A provider
+that only has modpacks says so in the list, and is refused by `set`.
 Search, install, and identifier-based removal use it unless their explicit
 `--provider` option overrides it. The initial preference is `modrinth`.
 
@@ -235,9 +236,9 @@ the instance are refused. Optional client files are
 included. Existing instances and files are never overwritten. Loader metadata
 is recorded, but the loader itself is not installed.
 
-`addons install` accepts Modrinth modpack project IDs and slugs. It resolves a
+`addons install` accepts modpack project IDs and slugs. It resolves a
 compatible version through the provider API, downloads and verifies its
-`.mrpack`, then installs indexed client files and overrides into the chosen
+`.mrpack`, or the files that the provider lists, then installs indexed client files and overrides into the chosen
 instance. A local `.mrpack` path uses the same pipeline. A non-empty target
 instance always emits a warning recommending an empty instance before collision
 checks; an empty instance emits no warning and adopts the pack's Minecraft and
@@ -255,7 +256,7 @@ and the regular one are separate. Installing also brings back missing dependenci
 file that the user adopted or asked for never becomes an orphan. Orphans that were
 modified are kept with everything they need, and missing ones only leave the registry.
 If the addon or its dependents change after the question, nothing is removed.
-`ELO_MODRINTH_API` selects another address for the Modrinth API, for tests.
+`ELO_MODRINTH_API` and `ELO_FTB_API` select another address for these APIs, for tests.
 
 `instances import` also accepts a project, which it downloads, and
 `--provider`, which is refused with a local file. A path is recognized by the `.mrpack`

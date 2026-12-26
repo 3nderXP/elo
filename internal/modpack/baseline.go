@@ -45,9 +45,9 @@ func (b baseline) find(location string, isSame func(first, second string) bool) 
 }
 
 // baseline leaves out what an update never touches.
-func (p Pack) baseline(host Host) (baseline, error) {
+func (p Pack) baseline() (baseline, error) {
 	brought := baseline{Modpack: p.Name, Version: p.Version, Addons: map[addon.Key]string{}, Files: map[string]string{}}
-	for _, record := range p.records(host) {
+	for _, record := range p.records() {
 		brought.Addons[record.Key] = record.File.String()
 	}
 	for _, packed := range p.Files {
@@ -55,9 +55,16 @@ func (p Pack) baseline(host Host) (baseline, error) {
 			brought.Files[packed.Path] = packed.sha512
 		}
 	}
+	return brought, p.hashOverrides(brought.Files)
+}
+
+func (p Pack) hashOverrides(hashes map[string]string) error {
+	if len(p.overrides) == 0 {
+		return nil
+	}
 	archive, err := zip.OpenReader(p.path)
 	if err != nil {
-		return baseline{}, InvalidArchiveError{Path: p.path}
+		return InvalidArchiveError{Path: p.path}
 	}
 	defer archive.Close()
 	for _, override := range p.overrides {
@@ -66,14 +73,14 @@ func (p Pack) baseline(host Host) (baseline, error) {
 		}
 		content, err := archive.Open(override.entry)
 		if err != nil {
-			return baseline{}, err
+			return err
 		}
-		brought.Files[override.path], err = hashOf(content)
+		hashes[override.path], err = hashOf(content)
 		if err != nil {
-			return baseline{}, err
+			return err
 		}
 	}
-	return brought, nil
+	return nil
 }
 
 // belongsToThePlayer finds the worlds and the choices of the player. A modpack may start

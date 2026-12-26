@@ -40,6 +40,10 @@ type catalog struct {
 	isOffline      bool
 }
 
+func (c *catalog) About() addon.About {
+	return addon.About{Title: "Modrinth", Types: []addon.Type{addon.Mod, addon.ResourcePack, addon.Shader, addon.Modpack}}
+}
+
 func (c *catalog) Search(_ context.Context, query addon.Query) (addon.Page, error) {
 	c.query = query
 	return addon.Page{}, nil

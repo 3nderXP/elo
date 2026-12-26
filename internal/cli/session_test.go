@@ -52,7 +52,7 @@ func (s session) run(args ...string) result {
 		Home:      s.home,
 		Now:       time.Now,
 		Files:     platform.Files{},
-		Providers: addon.Providers{"modrinth": s.provider},
+		Providers: addon.Providers{"modrinth": s.provider, "packs": packProvider{}},
 		Publisher: fakePublisher{},
 		Launchers: s.launchers(),
 		Gifts:     gift.NewManager(s.home, s.gifts, func([]byte) (string, error) { return "Desert", nil }),

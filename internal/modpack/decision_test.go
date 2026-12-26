@@ -25,6 +25,8 @@ type provider struct {
 	knows string
 }
 
+func (provider) About() addon.About { return addon.About{Types: []addon.Type{addon.Mod}} }
+
 func (provider) Search(context.Context, addon.Query) (addon.Page, error) { return addon.Page{}, nil }
 
 func (provider) Project(_ context.Context, id string) (addon.Project, error) {
@@ -86,7 +88,7 @@ func newWorldWith(t *testing.T, files host, known provider) world {
 	}
 	library := instance.NewLibrary(home, time.Now)
 	addons := addon.NewManager(home, library, addon.Providers{"modrinth": known}, platform.Files{}, time.Now)
-	return world{t: t, home: home, library: library, addons: addons, manager: modpack.NewManager(home, library, addons, files, platform.Files{})}
+	return world{t: t, home: home, library: library, addons: addons, manager: modpack.NewManager(home, library, addons, modpack.Hosts{Archives: files}, platform.Files{})}
 }
 
 func (w world) importVersion(files []packedFile, entries ...entry) {

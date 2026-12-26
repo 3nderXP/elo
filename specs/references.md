@@ -63,6 +63,11 @@ Also: [NO_COLOR](https://no-color.org/).
 - [Modrinth API](https://docs.modrinth.com/api/), with its limit of requests
 - [`.mrpack` format](https://support.modrinth.com/en/articles/8802351-modrinth-modpack-format-mrpack)
 
+## Feed The Beast
+
+- [Who may use the API](https://www.feed-the-beast.com/blog/p/ftb-api); its endpoints have no
+  documentation yet
+
 ## Website
 
 - GSAP: [README](https://raw.githubusercontent.com/greensock/GSAP/master/README.md)

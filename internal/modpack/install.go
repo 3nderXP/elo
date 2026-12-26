@@ -81,7 +81,7 @@ func (i Installation) checkFree() error {
 	if len(taken) > 0 {
 		return CollisionError{Paths: taken}
 	}
-	return i.manager.addons.CheckUnmanaged(i.Name, i.Pack.records(i.manager.host))
+	return i.manager.addons.CheckUnmanaged(i.Name, i.Pack.records())
 }
 
 // Apply prepares everything in a separate directory, so a failure changes nothing.
@@ -92,13 +92,13 @@ func (i Installation) Apply(ctx context.Context, report func(addon.Progress)) er
 	}
 	defer os.RemoveAll(staging)
 
-	if i.Pack.Files, err = i.manager.downloadFiles(ctx, i.Pack.Files, staging, report); err != nil {
+	if i.Pack.Files, err = i.Pack.download(ctx, i.Pack.Files, staging, report); err != nil {
 		return err
 	}
 	if err := i.Pack.extractOverrides(staging, func(string) bool { return true }); err != nil {
 		return err
 	}
-	brought, err := i.Pack.baseline(i.manager.host)
+	brought, err := i.Pack.baseline()
 	if err != nil {
 		return err
 	}
@@ -128,7 +128,7 @@ func (p Pack) imported() instance.Imported {
 }
 
 func (i Installation) publishNew(staging string, brought baseline) error {
-	if err := addon.Register(staging, i.Pack.records(i.manager.host)); err != nil {
+	if err := addon.Register(staging, i.Pack.records()); err != nil {
 		return err
 	}
 	if err := brought.write(staging); err != nil {
@@ -154,7 +154,7 @@ func (i Installation) publishInto(staging string, brought baseline) error {
 	}
 	moved, err := i.moveFiles(staging, directory)
 	if err == nil {
-		err = addon.Register(directory, i.Pack.records(i.manager.host))
+		err = addon.Register(directory, i.Pack.records())
 	}
 	// The one of another modpack is useless, because the instance follows the last one.
 	if err == nil {

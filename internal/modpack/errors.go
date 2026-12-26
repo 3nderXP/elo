@@ -18,6 +18,12 @@ type InvalidIndexError struct{}
 
 func (InvalidIndexError) Error() string { return "invalid modpack index" }
 
+// InvalidListingError reports a list of files of a provider that Elo cannot trust or
+// understand.
+type InvalidListingError struct{}
+
+func (InvalidListingError) Error() string { return "invalid list of files" }
+
 type UnsafePathError struct {
 	Path string
 }

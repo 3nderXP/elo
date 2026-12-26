@@ -152,7 +152,8 @@ instances already have are kept, and come back if you separate it again.`,
 		},
 		SearchAddons: CommandHelp{
 			Summary: "Search public projects",
-			Details: `Search public projects. Types: mod, modpack, resourcepack, shader.
+			Details: `Search public projects. Types: mod, modpack, resourcepack, shader. The modpacks of
+Feed The Beast are in --provider ftb.
 
 The instance filters by Minecraft version, and also by loader when the type is
 mod. Without --instance, the active one is used.`,
@@ -245,7 +246,8 @@ goes back.`,
 		},
 		Provider: CommandHelp{
 			Summary: "Show or change the preferred provider",
-			Details: `Show, list, or change the provider used to search and install addons.`,
+			Details: `Show, list, or change the provider used to search and install addons. The option --provider
+chooses another one for a single command.`,
 		},
 		ShowProvider: CommandHelp{
 			Summary: "Show the preferred provider",
@@ -261,9 +263,9 @@ goes back.`,
 		},
 		ImportInstance: CommandHelp{
 			Summary: "Create an instance from a modpack",
-			Details: `Create an instance from a Modrinth modpack, which is a local .mrpack file or a project that
-Elo downloads, or from a .elo file that Elo exported. Everything is checked before the
-instance appears.
+			Details: `Create an instance from a modpack, which is a local .mrpack file or a project that Elo
+downloads, or from a .elo file that Elo exported. Everything is checked before the instance
+appears. The projects come from Modrinth, or from Feed The Beast with --provider ftb.
 
 Elo records the loader of the modpack, but does not install it.`,
 		},
@@ -579,7 +581,8 @@ touched.`,
 		Preferred: func(provider string) string {
 			return "Preferred provider: " + provider
 		},
-		Providers: "AVAILABLE PROVIDERS",
+		Providers:    "AVAILABLE PROVIDERS",
+		ModpacksOnly: func(provider string) string { return provider + " (only modpacks)" },
 		ConfirmProvider: func(provider string) string {
 			return fmt.Sprintf("Set '%s' as the preferred provider?", provider)
 		},
@@ -1266,6 +1269,7 @@ Double click opens an item.`,
 	Browser: BrowserMessages{
 		Search:        "Search",
 		Kind:          "Type",
+		Provider:      "Provider",
 		Target:        "Install in",
 		PlatformField: "Shader mod",
 
@@ -1542,6 +1546,9 @@ Double click opens an item.`,
 		UnknownProvider: func(name string) string {
 			return "Provider is not available: " + name
 		},
+		NotPreferable: func(provider string) string {
+			return "'" + provider + "' only has modpacks, so it cannot be the preferred provider. Choose it with --provider " + provider + "."
+		},
 		ProviderFailed: func(provider, cause string) string {
 			return fmt.Sprintf("%s did not answer as expected. Check your connection and try again. %s", provider, cause)
 		},
@@ -1598,6 +1605,7 @@ Double click opens an item.`,
 			return "Not a valid .mrpack file: " + path
 		},
 		InvalidModpackIndex: "The modpack has an invalid or unsupported modrinth.index.json.",
+		InvalidListing:      "The provider described the files of this modpack in a way that Elo cannot trust or understand.",
 		UnsafeModpackPath: func(path string) string {
 			return "The modpack was refused, because it has an unsafe path: " + path
 		},
@@ -1605,7 +1613,7 @@ Double click opens an item.`,
 			return "The modpack has a file in a place that Elo does not use: " + path
 		},
 		UntrustedAddress: func(address string) string {
-			return "The modpack was refused, because it downloads from an address that Modrinth does not allow: " + address
+			return "The modpack was refused, because it downloads from an address that its provider does not allow: " + address
 		},
 		NotAModpack: func(name string) string {
 			return "Not a modpack: " + name

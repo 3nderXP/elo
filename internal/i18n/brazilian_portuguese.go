@@ -152,7 +152,8 @@ instâncias já têm ficam guardados e voltam se você separar de novo.`,
 		},
 		SearchAddons: CommandHelp{
 			Summary: "Buscar projetos públicos",
-			Details: `Busca projetos públicos. Tipos: mod, modpack, resourcepack, shader.
+			Details: `Busca projetos públicos. Tipos: mod, modpack, resourcepack, shader. Os modpacks do
+Feed The Beast ficam em --provider ftb.
 
 A instância filtra pela versão do Minecraft e, quando o tipo é mod, também pelo
 loader. Sem --instance, vale a instância ativa.`,
@@ -246,7 +247,8 @@ atrás.`,
 		},
 		Provider: CommandHelp{
 			Summary: "Mostrar ou trocar o provedor preferido",
-			Details: `Mostra, lista ou troca o provedor usado para buscar e instalar addons.`,
+			Details: `Mostra, lista ou troca o provedor usado para buscar e instalar addons. A opção --provider
+escolhe outro em um comando só.`,
 		},
 		ShowProvider: CommandHelp{
 			Summary: "Mostrar o provedor preferido",
@@ -262,9 +264,9 @@ atrás.`,
 		},
 		ImportInstance: CommandHelp{
 			Summary: "Criar uma instância a partir de um modpack",
-			Details: `Cria uma instância a partir de um modpack do Modrinth, que é um arquivo .mrpack local ou um
-projeto que o Elo baixa, ou de um arquivo .elo que o Elo exportou. Tudo é conferido antes de
-a instância aparecer.
+			Details: `Cria uma instância a partir de um modpack, que é um arquivo .mrpack local ou um projeto que
+o Elo baixa, ou de um arquivo .elo que o Elo exportou. Tudo é conferido antes de a instância
+aparecer. Os projetos vêm do Modrinth, ou do Feed The Beast com --provider ftb.
 
 O Elo registra o loader do modpack, mas não o instala.`,
 		},
@@ -579,7 +581,8 @@ atrás. Sem ele, só a versão registrada muda. Um arquivo modificado nunca é t
 		Preferred: func(provider string) string {
 			return "Provedor preferido: " + provider
 		},
-		Providers: "PROVEDORES DISPONÍVEIS",
+		Providers:    "PROVEDORES DISPONÍVEIS",
+		ModpacksOnly: func(provider string) string { return provider + " (só modpacks)" },
 		ConfirmProvider: func(provider string) string {
 			return fmt.Sprintf("Usar '%s' como provedor preferido?", provider)
 		},
@@ -1266,6 +1269,7 @@ Clique duas vezes para abrir um item.`,
 	Browser: BrowserMessages{
 		Search:        "Buscar",
 		Kind:          "Tipo",
+		Provider:      "Provedor",
 		Target:        "Instalar em",
 		PlatformField: "Mod de shaders",
 
@@ -1544,6 +1548,9 @@ Clique duas vezes para abrir um item.`,
 		UnknownProvider: func(name string) string {
 			return "Provedor indisponível: " + name
 		},
+		NotPreferable: func(provider string) string {
+			return "'" + provider + "' só tem modpacks, então não pode ser o provedor preferido. Use --provider " + provider + " quando quiser ele."
+		},
 		ProviderFailed: func(provider, cause string) string {
 			return fmt.Sprintf("%s não respondeu como esperado. Confira sua conexão e tente de novo. %s", provider, cause)
 		},
@@ -1600,6 +1607,7 @@ Clique duas vezes para abrir um item.`,
 			return "Não é um arquivo .mrpack válido: " + path
 		},
 		InvalidModpackIndex: "O modpack tem um modrinth.index.json inválido ou não suportado.",
+		InvalidListing:      "O provedor descreveu os arquivos deste modpack de um jeito que o Elo não entende ou não pode confiar.",
 		UnsafeModpackPath: func(path string) string {
 			return "O modpack foi recusado porque tem um caminho inseguro: " + path
 		},
@@ -1607,7 +1615,7 @@ Clique duas vezes para abrir um item.`,
 			return "O modpack tem um arquivo em um lugar que o Elo não usa: " + path
 		},
 		UntrustedAddress: func(address string) string {
-			return "O modpack foi recusado porque baixa de um endereço que o Modrinth não permite: " + address
+			return "O modpack foi recusado porque baixa de um endereço que o provedor dele não permite: " + address
 		},
 		NotAModpack: func(name string) string {
 			return "Não é um modpack: " + name

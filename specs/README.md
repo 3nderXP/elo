@@ -20,6 +20,7 @@ Area-specific specs:
 - [Storage](storage.md)
 - [Symlinks and backups](linking.md)
 - [Addons and modpacks](addons.md)
+- [Providers](providers.md), and how to add one
 - [CLI contract](cli-contract.md)
 - [Interactive interface](tui.md)
 - [Gifts](gifts.md)

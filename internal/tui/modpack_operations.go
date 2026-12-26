@@ -15,11 +15,16 @@ import (
 	"github.com/3nderXP/elo/internal/modpack"
 )
 
-// packSource is a file on the disk or a project of the provider.
+// packSource is a file on the disk or a project of a provider.
 type packSource struct {
-	file    string
-	project string
-	name    string // of the project
+	file     string
+	project  string
+	provider string
+	name     string // of the project
+}
+
+func sourceOf(chosen addon.Result) packSource {
+	return packSource{project: chosen.ID, provider: chosen.Key.Provider(), name: chosen.Name}
 }
 
 type packOpening struct {
@@ -47,7 +52,7 @@ func (o operations) readPack(ctx context.Context, opening packOpening, report fu
 		return pack, func() {}, err
 	}
 	report(addon.Progress{Name: source.name, Total: 1})
-	return o.core.Modpacks.Fetch(ctx, modpack.Order{Modpack: source.project, Instance: opening.target})
+	return o.core.Modpacks.Fetch(ctx, modpack.Order{Modpack: source.project, Provider: source.provider, Instance: opening.target})
 }
 
 // importPack creates an instance from a modpack.

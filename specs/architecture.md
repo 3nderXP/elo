@@ -29,8 +29,9 @@ internal/giftshop  who has each code, and the publishing of the gifts, for the a
 internal/explain   errors and data of the core in the user's language, for cli and tui
 internal/i18n      every text shown to the user, in each language
 internal/modrinth  Modrinth API
+internal/ftb       Feed The Beast API, described in providers.md
 internal/github    published versions of Elo, and gifts
-internal/web       downloads, shared by the two above
+internal/web       downloads, shared by the three above
 internal/storage   Elo's files on disk: paths, parsing, atomic writes
 internal/platform  differences between Linux, macOS, and Windows
 ```
@@ -41,7 +42,7 @@ A package is created together with its first real code, never empty.
 
 ```text
 cmd/elo ──> interfaces (cli, tui) ──> core ──> storage
-   └──────> adapters (modrinth, github, platform) ──> core interfaces
+   └──────> adapters (modrinth, ftb, github, platform) ──> core interfaces
 ```
 
 - The core (`settings`, `instance`, `link`, `launcher`, `addon`, `manifest`, `lineup`, `history`, `modpack`, `replica`,

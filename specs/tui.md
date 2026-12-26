@@ -112,8 +112,10 @@ The goal is to feel like a native program, and to guide the future GUI.
   menu with every criterion in both directions, and each option says in words what comes first,
   because an arrow alone does not tell which end of a date or a size is up. Equal items follow
   the name. A new order goes to the top of the list, and is remembered.
-- The results have one direction only, because Modrinth sorts them and offers no other. Sorting
+- The results have one direction only, because the provider sorts them and offers no other. Sorting
   only what already arrived would lie about the rest.
+- The search has a filter for the provider only where more than one has what the tab shows, which
+  today are the modpacks.
 - The search shows what is popular before anything is typed, and loads more results
   while the user scrolls.
 - The search marks what the chosen instance already has. Installing it again downloads

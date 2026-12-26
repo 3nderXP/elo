@@ -85,7 +85,7 @@ window.ELO_I18N["pt-BR"] = {
   "rq.s3.t": "onde instalar",
   "rq.s3.d": "<code>~/.local/share/elo</code> pras releases, <code>~/.local/bin/elo</code> pro comando.",
   "rq.s6.t": "providers",
-  "rq.s6.d": "Modrinth, o único até agora. Uma pasta <code>.minecraft</code> por vez.",
+  "rq.s6.d": "Modrinth, e Feed The Beast para modpacks. Uma pasta <code>.minecraft</code> por vez.",
   "rq.note": "Se <code>~/.local/bin</code> não está no <code>PATH</code>, adicione <code>export PATH=\"$HOME/.local/bin:$PATH\"</code> no seu shell e rode <code>elo --help</code>.",
 
   "fq.title": "Respostas rápidas",

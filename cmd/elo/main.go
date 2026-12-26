@@ -12,6 +12,7 @@ import (
 	"github.com/3nderXP/elo/assets/branding"
 	"github.com/3nderXP/elo/internal/addon"
 	"github.com/3nderXP/elo/internal/cli"
+	"github.com/3nderXP/elo/internal/ftb"
 	"github.com/3nderXP/elo/internal/gift"
 	"github.com/3nderXP/elo/internal/github"
 	"github.com/3nderXP/elo/internal/i18n"
@@ -43,8 +44,10 @@ func main() {
 	preferences := settings.PreferencesIn(home)
 	messages := i18n.MessagesIn(i18n.Choose(os.Getenv, preferences.Language, platform.SystemLanguage()))
 	client := modrinth.NewClient(version, cmp.Or(os.Getenv("ELO_MODRINTH_API"), modrinth.Address))
+	feedTheBeast := ftb.NewClient(version, cmp.Or(os.Getenv("ELO_FTB_API"), ftb.Address), time.Now)
 	library := instance.NewLibrary(home, time.Now)
-	providers := addon.Providers{modrinth.Name: client}
+	providers := addon.Providers{modrinth.Name: client, ftb.Name: feedTheBeast}
+	hosts := modpack.Hosts{Archives: client, Lists: map[string]modpack.Lister{ftb.Name: feedTheBeast}}
 	addons := addon.NewManager(home, library, providers, platform.Files{}, time.Now)
 	links := link.NewManager(home, library, platform.Files{})
 	replicas := replica.NewManager(home, library, links, platform.Files{})
@@ -55,11 +58,11 @@ func main() {
 		Library:   library,
 		Links:     links,
 		Addons:    addons,
-		Modpacks:  modpack.NewManager(home, library, addons, client, platform.Files{}),
+		Modpacks:  modpack.NewManager(home, library, addons, hosts, platform.Files{}),
 		Replicas:  replicas,
 		Parcels:   parcel.NewManager(home, library, replicas, platform.Files{}),
 		Exporter:  modpack.NewExporter(home, library, replicas, client, platform.Files{}),
-		Icons:     icon.NewCache(home, icon.Catalogs{modrinth.Name: client}, time.Now),
+		Icons:     icon.NewCache(home, icon.Catalogs{modrinth.Name: client, ftb.Name: feedTheBeast}, time.Now),
 		Portraits: icon.NewPortraits(home, library, platform.Files{}),
 		Program:   newInstalledProgram(newProgram()),
 		Files:     platform.NewFilePicker(),
@@ -68,16 +71,16 @@ func main() {
 	}
 	interactive := newInterface(core, messages, preferences)
 	app := cli.App{
-		Version:     version,
-		Messages:    messages,
-		Home:        home,
-		Now:         time.Now,
-		Files:       platform.Files{},
-		Providers:   providers,
-		ModpackHost: client,
-		Publisher:   client,
-		Launchers:   launchers,
-		Gifts:       gifts,
+		Version:      version,
+		Messages:     messages,
+		Home:         home,
+		Now:          time.Now,
+		Files:        platform.Files{},
+		Providers:    providers,
+		ModpackHosts: hosts,
+		Publisher:    client,
+		Launchers:    launchers,
+		Gifts:        gifts,
 		Console: cli.Console{
 			Input:        cli.FileInput{File: os.Stdin},
 			Stdout:       os.Stdout,

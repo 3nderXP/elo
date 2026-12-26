@@ -8,7 +8,8 @@
 - Trees that a modpack brings (`icon.png`, `data`, `defaultconfigs`, `kubejs`, `scripts`)
   are tracked per instance through `MANAGED_PATHS`; transient logs, caches, crash
   reports and screenshots remain unmanaged
-- Modrinth only; no CurseForge provider or provider authentication
+- Addons come only from Modrinth, and modpacks from Modrinth and Feed The Beast; no CurseForge
+  provider or provider authentication; see [providers.md](providers.md)
 - No automatic loader installation
 - `.mrpack` files that belong to the launcher are skipped
 - Shader ZIP installation does not install or configure Iris or OptiFine; Elo

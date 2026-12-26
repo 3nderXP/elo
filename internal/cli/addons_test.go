@@ -17,6 +17,17 @@ import (
 // fakeProvider has two mods: "sodium" needs "api".
 type fakeProvider struct{}
 
+func (fakeProvider) About() addon.About {
+	return addon.About{Title: "Modrinth", Types: []addon.Type{addon.Mod, addon.ResourcePack, addon.Shader, addon.Modpack}}
+}
+
+// packProvider only has modpacks.
+type packProvider struct{ fakeProvider }
+
+func (packProvider) About() addon.About {
+	return addon.About{Title: "Packs", Types: []addon.Type{addon.Modpack}}
+}
+
 func (fakeProvider) Search(_ context.Context, query addon.Query) (addon.Page, error) {
 	if query.Text == "nothing" {
 		return addon.Page{}, nil
@@ -204,6 +215,7 @@ func TestAddonArguments(t *testing.T) {
 		{[]string{"search", "x", "--type", "plugin"}, "Invalid type"},
 		{[]string{"search", "x", "--limit", "0"}, "--limit must be between 1 and 100."},
 		{[]string{"search", "x", "--provider", "other"}, "Provider is not available: other"},
+		{[]string{"provider", "set", "packs", "--yes"}, "'packs' only has modpacks"},
 		{[]string{"adopt", "pack", "saves/world"}, "Use a file directly inside an addon folder"},
 		{[]string{"adopt", "pack", "mods/none.jar"}, "There is no regular file in mods/none.jar."},
 	} {

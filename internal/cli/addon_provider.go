@@ -2,8 +2,11 @@ package cli
 
 import (
 	"fmt"
+	"slices"
 
 	"github.com/spf13/cobra"
+
+	"github.com/3nderXP/elo/internal/addon"
 )
 
 func (a App) newProviderCommand() *cobra.Command {
@@ -61,8 +64,15 @@ func (a App) showProvider() error {
 
 func (a App) listProviders() error {
 	fmt.Fprintln(a.Console.Stdout, a.Messages.Addons.Providers)
-	for _, name := range a.addons().Providers() {
+	known := a.addons().Providers()
+	withMods := known.NamesFor(addon.Mod)
+	for _, name := range withMods {
 		fmt.Fprintln(a.Console.Stdout, name)
+	}
+	for _, name := range known.Names() {
+		if !slices.Contains(withMods, name) {
+			fmt.Fprintln(a.Console.Stdout, a.Messages.Addons.ModpacksOnly(name))
+		}
 	}
 	return nil
 }

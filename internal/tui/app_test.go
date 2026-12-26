@@ -57,7 +57,7 @@ func newUser(t *testing.T) *user {
 		Exporter: modpack.NewExporter(home, library, replicas, shop, platform.Files{}),
 		Home:     home, Library: library, Links: links,
 		Replicas: replicas,
-		Addons:   addons, Modpacks: modpack.NewManager(home, library, addons, shop, platform.Files{}),
+		Addons:   addons, Modpacks: modpack.NewManager(home, library, addons, modpack.Hosts{Archives: shop}, platform.Files{}),
 		Icons:     icon.NewCache(home, icon.Catalogs{"modrinth": shop}, time.Now),
 		Portraits: icon.NewPortraits(home, library, platform.Files{}),
 		Files:     &files{FilePicker: platform.NewFilePicker()},

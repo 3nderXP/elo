@@ -54,7 +54,7 @@ downloads that version again.
 `instance.conf` has `LAST_USED_AT`, written by each activation. Only the order of the library
 depends on it.
 
-Instances imported from `.mrpack` files also record `MODPACK_NAME`,
+Instances that came from a modpack also record `MODPACK_NAME`,
 `MODPACK_VERSION`, and local or provider source metadata in `instance.conf`.
 Imported direct addon files are added to
 `addons.conf`; nested configuration files remain instance data.

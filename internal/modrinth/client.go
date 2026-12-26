@@ -5,7 +5,6 @@ import (
 	"cmp"
 	"context"
 	"encoding/json"
-	"errors"
 	"io"
 	"net/http"
 	"net/url"
@@ -18,6 +17,7 @@ import (
 
 const (
 	Name    = "modrinth"
+	title   = "Modrinth"
 	Address = "https://api.modrinth.com/v2"
 
 	largestAnswer    = 32 << 20
@@ -31,47 +31,13 @@ type Client struct {
 	web     web.Client
 }
 
-// NewClient identifies Elo to Modrinth, which requires it. Tests use another address.
+// NewClient answers from another address in tests.
 func NewClient(version, address string) Client {
-	return Client{
-		address: address,
-		web: web.Client{
-			UserAgent: "3nderXP/elo/" + version + " (https://github.com/3nderXP/elo)",
-			Patience:  web.Patience,
-		},
-	}
+	return Client{address: address, web: web.NewClient(version)}
 }
 
-func (c Client) open(ctx context.Context, address string) (io.ReadCloser, error) {
-	return ask(ctx, func() (*http.Response, error) { return c.web.Get(ctx, address) })
-}
-
-// ask waits and asks again when Modrinth wants fewer requests.
-func ask(ctx context.Context, send func() (*http.Response, error)) (io.ReadCloser, error) {
-	for range mostWaits {
-		body, err := answerOf(send())
-		limit, limited := errors.AsType[rateLimitError](err)
-		if !limited {
-			return body, err
-		}
-		if err := wait(ctx, limit.reset); err != nil {
-			return nil, err
-		}
-	}
-	return answerOf(send())
-}
-
-func answerOf(response *http.Response, err error) (io.ReadCloser, error) {
-	if err != nil {
-		return nil, err
-	}
-	if response.StatusCode == http.StatusTooManyRequests {
-		return nil, errors.Join(rateLimitError{reset: resetOf(response.Header)}, response.Body.Close())
-	}
-	if response.StatusCode != http.StatusOK {
-		return nil, errors.Join(web.StatusError{Code: response.StatusCode}, response.Body.Close())
-	}
-	return response.Body, nil
+func (c Client) About() addon.About {
+	return addon.About{Title: title, Types: []addon.Type{addon.Mod, addon.ResourcePack, addon.Shader, addon.Modpack}}
 }
 
 func (c Client) read(ctx context.Context, endpoint string, parameters url.Values, answer any) error {
@@ -79,7 +45,7 @@ func (c Client) read(ctx context.Context, endpoint string, parameters url.Values
 	if len(parameters) > 0 {
 		address += "?" + parameters.Encode()
 	}
-	body, err := c.open(ctx, address)
+	body, err := c.web.Open(ctx, address)
 	if err != nil {
 		return failure(err)
 	}
@@ -87,15 +53,14 @@ func (c Client) read(ctx context.Context, endpoint string, parameters url.Values
 }
 
 func decode(body io.ReadCloser, answer any) error {
-	defer body.Close()
-	if err := json.NewDecoder(io.LimitReader(body, largestAnswer)).Decode(answer); err != nil {
+	if err := web.Decode(body, largestAnswer, answer); err != nil {
 		return failure(err)
 	}
 	return nil
 }
 
 func failure(err error) error {
-	return addon.ProviderError{Provider: "Modrinth", Cause: err}
+	return addon.ProviderError{Provider: title, Cause: err}
 }
 
 func (c Client) Search(ctx context.Context, query addon.Query) (addon.Page, error) {
@@ -146,7 +111,7 @@ func list[T any](values []T) string {
 func (c Client) Project(ctx context.Context, idOrSlug string) (addon.Project, error) {
 	var answer project
 	err := c.read(ctx, "/project/"+url.PathEscape(idOrSlug), nil, &answer)
-	if isNotFound(err) {
+	if web.IsNotFound(err) {
 		return addon.Project{}, addon.ProjectNotFoundError{Text: idOrSlug}
 	}
 	return answer.project(), err
@@ -178,7 +143,7 @@ func (c Client) CompatibleReleases(ctx context.Context, project addon.Project, n
 	// The changes of every release would be most of the answer.
 	parameters.Set("include_changelog", "false")
 	releases, err := c.readReleases(ctx, "/project/"+url.PathEscape(project.ID)+"/version", parameters)
-	if isNotFound(err) {
+	if web.IsNotFound(err) {
 		return nil, addon.ProjectNotFoundError{Text: project.ID}
 	}
 	return releases, err
@@ -209,10 +174,10 @@ func (c Client) readReleases(ctx context.Context, endpoint string, parameters ur
 }
 
 func (c Client) ReadPart(ctx context.Context, address string, offset, length int64) ([]byte, error) {
-	if schemeOf(address) != schemeOf(c.address) {
+	if !web.IsAsSafeAs(address, c.address) {
 		return nil, failure(web.InsecureAddressError{Address: address})
 	}
-	body, err := ask(ctx, func() (*http.Response, error) { return c.web.GetPart(ctx, address, offset, length) })
+	body, err := web.Ask(ctx, func() (*http.Response, error) { return c.web.GetPart(ctx, address, offset, length) })
 	if err != nil {
 		return nil, failure(err)
 	}
@@ -226,25 +191,9 @@ func (c Client) ReadPart(ctx context.Context, address string, offset, length int
 
 // Download refuses an address with less protection than the API itself.
 func (c Client) Download(ctx context.Context, address string, destination io.Writer) error {
-	if schemeOf(address) != schemeOf(c.address) {
-		return failure(web.InsecureAddressError{Address: address})
-	}
-	body, err := c.open(ctx, address)
-	if err != nil {
-		return failure(err)
-	}
-	defer body.Close()
-	connection, output := web.Copy(destination, body)
+	connection, output := c.web.Download(ctx, address, c.address, destination)
 	if connection != nil {
 		return failure(connection)
 	}
 	return output
-}
-
-func schemeOf(address string) string {
-	parsed, err := url.Parse(address)
-	if err != nil {
-		return ""
-	}
-	return parsed.Scheme
 }

@@ -7,6 +7,7 @@ import (
 	"slices"
 
 	"github.com/3nderXP/elo/internal/addon"
+	"github.com/3nderXP/elo/internal/web"
 )
 
 const hashesByQuestion = 500
@@ -77,7 +78,7 @@ func (c Client) askAbout(ctx context.Context, endpoint string, hashes []string, 
 		if err != nil {
 			return nil, err
 		}
-		body, err := ask(ctx, func() (*http.Response, error) { return c.web.PostJSON(ctx, c.address+endpoint, content) })
+		body, err := web.Ask(ctx, func() (*http.Response, error) { return c.web.PostJSON(ctx, c.address+endpoint, content) })
 		if err != nil {
 			return nil, failure(err)
 		}

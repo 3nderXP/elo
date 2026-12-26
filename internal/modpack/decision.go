@@ -57,7 +57,7 @@ func (d *decision) settle(paths ...string) {
 func (d *decision) isSettled(path string) bool { return d.settled[strings.ToLower(path)] }
 
 func (d *decision) wantedAddons() error {
-	for _, record := range d.Pack.records(d.manager.host) {
+	for _, record := range d.Pack.records() {
 		current, isInstalled := d.installedAs(record)
 		if !isInstalled {
 			if err := d.newAddon(record); err != nil {

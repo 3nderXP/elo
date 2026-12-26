@@ -1,12 +1,11 @@
-package modrinth
+package web
 
 import (
+	"cmp"
 	"context"
 	"net/http"
 	"strconv"
 	"time"
-
-	"github.com/3nderXP/elo/internal/web"
 )
 
 const (
@@ -15,17 +14,19 @@ const (
 	usualWait   = 5 * time.Second
 )
 
-// rateLimitError reports too many requests. See https://docs.modrinth.com/api/#ratelimits
+// rateLimitError reports too many requests.
 type rateLimitError struct {
 	reset time.Duration
 }
 
 func (rateLimitError) Error() string {
-	return web.StatusError{Code: http.StatusTooManyRequests}.Error()
+	return StatusError{Code: http.StatusTooManyRequests}.Error()
 }
 
+// resetOf reads the header of Modrinth, and then the one of the standard.
+// See https://docs.modrinth.com/api/#ratelimits
 func resetOf(header http.Header) time.Duration {
-	seconds, err := strconv.Atoi(header.Get("X-Ratelimit-Reset"))
+	seconds, err := strconv.Atoi(cmp.Or(header.Get("X-Ratelimit-Reset"), header.Get("Retry-After")))
 	if err != nil || seconds < 0 {
 		return usualWait
 	}

@@ -293,6 +293,7 @@ type AddonMessages struct {
 
 	Preferred         func(provider string) string
 	Providers         string
+	ModpacksOnly      func(provider string) string
 	ConfirmProvider   func(provider string) string
 	ProviderCancelled string
 }
@@ -767,6 +768,7 @@ type WorkshopMessages struct {
 type BrowserMessages struct {
 	Search        string
 	Kind          string
+	Provider      string
 	Target        string
 	PlatformField string
 
@@ -1048,6 +1050,7 @@ type ErrorMessages struct {
 	InvalidLimit         string
 	InvalidAddonPath     string
 	UnknownProvider      func(name string) string
+	NotPreferable        func(provider string) string
 	ProviderFailed       func(provider, cause string) string
 	ProjectNotFound      func(text string) string
 	NoCompatibleRelease  func(name string) string
@@ -1073,6 +1076,7 @@ type ErrorMessages struct {
 	ImageTooLarge          func(path string, side int) string
 	InvalidModpack         func(path string) string
 	InvalidModpackIndex    string
+	InvalidListing         string
 	UnsafeModpackPath      func(path string) string
 	UnsupportedModpackPath func(path string) string
 	UntrustedAddress       func(address string) string

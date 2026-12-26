@@ -39,8 +39,8 @@ type App struct {
 	Files    Files
 	// Providers has the public catalogs of addons.
 	Providers addon.Providers
-	// ModpackHost has the files of modpacks.
-	ModpackHost modpack.Host
+	// ModpackHosts have the files of modpacks.
+	ModpackHosts modpack.Hosts
 	// Publisher finds addons that modpacks can link to.
 	Publisher modpack.Publisher
 	Launchers launcher.Manager

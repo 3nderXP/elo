@@ -128,6 +128,10 @@ func (s *shop) publishPack(t *testing.T, files ...string) {
 	s.add(addon.Modpack, "adventure", "adventure.mrpack")
 }
 
+func (s *shop) About() addon.About {
+	return addon.About{Title: "Modrinth", Types: []addon.Type{addon.Mod, addon.ResourcePack, addon.Shader, addon.Modpack}}
+}
+
 func (s *shop) Search(_ context.Context, query addon.Query) (addon.Page, error) {
 	s.searches = append(s.searches, query)
 	if s.problem != nil {

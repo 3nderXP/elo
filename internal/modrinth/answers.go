@@ -2,13 +2,9 @@ package modrinth
 
 import (
 	"cmp"
-	"errors"
-	"net/http"
 	"path"
 	"slices"
-	"strings"
 	"time"
-	"unicode"
 
 	"github.com/3nderXP/elo/internal/addon"
 	"github.com/3nderXP/elo/internal/modpack"
@@ -27,7 +23,7 @@ type hit struct {
 
 func (h hit) result() addon.Result {
 	found := project{ID: h.ID, Slug: h.Slug, Type: h.Type, Title: h.Title, Icon: h.Icon}
-	return addon.Result{Project: found.project(), Description: printable(h.Description), Downloads: h.Downloads}
+	return addon.Result{Project: found.project(), Description: web.Printable(h.Description), Downloads: h.Downloads}
 }
 
 type project struct {
@@ -42,10 +38,10 @@ type project struct {
 
 func (p project) project() addon.Project {
 	return addon.Project{
-		ID:          printable(p.ID),
-		Slug:        printable(p.Slug),
-		Name:        printable(p.Title),
-		Type:        addon.Type(printable(p.Type)),
+		ID:          web.Printable(p.ID),
+		Slug:        web.Printable(p.Slug),
+		Name:        web.Printable(p.Title),
+		Type:        addon.Type(web.Printable(p.Type)),
 		IconAddress: p.Icon,
 		IsLibrary:   slices.Contains(p.Categories, "library"),
 	}
@@ -83,12 +79,12 @@ type dependency struct {
 func (v version) release() addon.Release {
 	main := v.mainFile()
 	return addon.Release{
-		ID:                printable(v.ID),
-		ProjectID:         printable(v.ProjectID),
-		Number:            printable(v.Number),
+		ID:                web.Printable(v.ID),
+		ProjectID:         web.Printable(v.ProjectID),
+		Number:            web.Printable(v.Number),
 		Channel:           v.channel(),
 		PublishedAt:       v.PublishedAt,
-		Changelog:         printableLines(v.Changelog),
+		Changelog:         web.PrintableLines(v.Changelog),
 		Loaders:           v.Loaders,
 		MinecraftVersions: v.Games,
 		File:              addon.RemoteFile{Name: main.Name, Address: main.Address, SHA512: main.Hashes.SHA512, Size: main.Size},
@@ -134,30 +130,4 @@ func (v version) mainFile() file {
 		return file{}
 	}
 	return candidates[0]
-}
-
-// printable drops what could control the terminal or break a line of a .conf file.
-// Anyone can choose the name of a project.
-func printable(text string) string {
-	return strings.TrimSpace(strings.Map(func(character rune) rune {
-		if unicode.IsControl(character) || unicode.Is(unicode.Cf, character) {
-			return -1
-		}
-		return character
-	}, text))
-}
-
-func printableLines(text string) string {
-	lines := strings.Split(text, "\n")
-	for i, line := range lines {
-		// Lists of changes use the spaces at the start.
-		indentation := line[:len(line)-len(strings.TrimLeft(line, " "))]
-		lines[i] = indentation + printable(line)
-	}
-	return strings.TrimSpace(strings.Join(lines, "\n"))
-}
-
-func isNotFound(err error) bool {
-	status, ok := errors.AsType[web.StatusError](err)
-	return ok && status.Code == http.StatusNotFound
 }

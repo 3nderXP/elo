@@ -23,6 +23,12 @@ type Client struct {
 	Patience time.Duration
 }
 
+// NewClient tells who asks and where the code is, which Modrinth requires and Feed The
+// Beast wants.
+func NewClient(version string) Client {
+	return Client{UserAgent: "3nderXP/elo/" + version + " (https://github.com/3nderXP/elo)", Patience: Patience}
+}
+
 var transport = &http.Client{CheckRedirect: refuseWeakerRedirect}
 
 type StatusError struct{ Code int }

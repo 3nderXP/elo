@@ -236,7 +236,8 @@ func TestActivationCanDeleteWhatIsInTheWay(t *testing.T) {
 		t.Fatal(err)
 	}
 	u.press("enter", "a", "tab", "enter")
-	u.requireSees("deleted forever", filepath.Join("mods"))
+	u.requireReads("deleted forever")
+	u.requireReads(filepath.Dir(mine))
 	u.press("enter")
 	if _, err := os.Stat(mine); err != nil || u.active() != "" {
 		t.Fatalf("Cancel must have the focus: %v", err)

@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 	"time"
+	"unicode"
 
 	"charm.land/bubbles/v2/spinner"
 	tea "charm.land/bubbletea/v2"
@@ -162,6 +163,25 @@ func (u *user) requireSees(texts ...string) {
 	}
 }
 
+// requireReads finds a sentence of the open dialog wherever its lines break, which depends on
+// how long the temporary folders in it are.
+func (u *user) requireReads(sentence string) {
+	u.Helper()
+	dialog, _ := u.app.drawOverlay()
+	if !strings.Contains(withoutBreaks(ansi.Strip(dialog.Text)), withoutBreaks(sentence)) {
+		u.Fatalf("the dialog does not say %q:\n%s", sentence, u.screen())
+	}
+}
+
+func withoutBreaks(text string) string {
+	return strings.Map(func(r rune) rune {
+		if unicode.IsSpace(r) || strings.ContainsRune("▐▌│█", r) {
+			return -1
+		}
+		return r
+	}, text)
+}
+
 // clickOn clicks the last place where a text appears.
 func (u *user) clickOn(text string) {
 	u.Helper()
@@ -297,7 +317,8 @@ func TestProblemsAreExplained(t *testing.T) {
 		t.Skip("cannot make links:", err)
 	}
 	u.press("enter", "a")
-	u.requireSees("It did not work", "did not create")
+	u.requireSees("It did not work")
+	u.requireReads("is a link that Elo did not create")
 	u.press("enter")
 	if u.app.overlay != nil || u.active() != "" {
 		t.Error("the problem was not dismissed, or something was activated")
@@ -482,7 +503,8 @@ func TestLongProblemsKeepTheButtonOnTheScreen(t *testing.T) {
 	for range 40 {
 		u.press("down")
 	}
-	u.requireSees("saves", "OK")
+	u.requireReads("saves is a link that Elo did not create")
+	u.requireSees("OK")
 }
 
 func TestTypedTextStaysVisibleInANarrowTerminal(t *testing.T) {

@@ -193,7 +193,7 @@ func TestUninstallCanDeleteEverything(t *testing.T) {
 	u.openAbout()
 	u.clickOn("Uninstall")
 	u.clickOn("Delete everything")
-	u.requireSees("worlds included?")
+	u.requireReads("worlds included?")
 	u.press("enter")
 	if u.left {
 		t.Fatal("Cancel must have the focus")

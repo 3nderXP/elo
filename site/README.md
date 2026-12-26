@@ -139,6 +139,12 @@ sky and grass through dirt and stone to deepslate.
   script and rerun it (needs Pillow) instead of touching the PNG files. The
   exception is `sign.png`, which the script cuts from `banner.png`. The art of the End is
   in `img/end/`, with the same file names.
+- **Icons** are 16x16 drawings in `ICONS`, in the same script. The light comes from the top left,
+  and the outline is the darkest tone of each material. Solid cubes have the three-quarter view of an
+  inventory slot, chests, signs and screens are seen from the front, and tools lie on the diagonal.
+  An icon means one thing on the whole page: the ender chest is the backup, the barrier is a
+  refusal, the spyglass is a check of the files. To add one, draw it at the end of `ICONS` and give
+  its place to `--icon` in `style.css`. `--size` is always a multiple of 16px.
 - **Scale:** art is drawn at integer multiples (3x for the world, 2x or 3x for
   icons) with `image-rendering: pixelated`.
 - **Kit:** `.panel` (planks in a stone frame), wells (`.block`, `.def`,
@@ -172,7 +178,7 @@ sky and grass through dirt and stone to deepslate.
 - **Relink stage:** a circuit made of `.wire` elements, with no SVG, so the pixels never
   stretch. `motion.js` sets `data-step`, and CSS has the animations: gold carries the
   original files to the backup and back, and the color of the active instance runs from its
-  chest and lights the lamp of each folder. Keep one shared trunk; a line for each folder
+  block and lights the lamp of each folder. Keep one shared trunk; a line for each folder
   becomes a tangle. While pinned, each step takes its `STEP_SCROLL` pixels, and the
   animations follow the scroll instead of the clock. Never make the scroll wait for one: the
   scrollbar, the keyboard, and touch pass through, and steps are lost.

@@ -204,25 +204,39 @@ dd code {
 }
 
 .ico {
+  --size: 32px;
   display: block;
-  width: 32px;
-  height: 32px;
-  background: url("../img/icons.png") 0 0 / 224px 32px;
+  width: var(--size);
+  height: var(--size);
+  background: url("../img/icons.png") calc(var(--icon) * -1 * var(--size)) 0 / auto var(--size);
 }
 
 .slot .ico {
-  width: 48px;
-  height: 48px;
-  background-size: 336px 48px;
+  --size: 48px;
 }
 
-.ico--book { background-position: 0 0; }
-.ico--terminal { background-position: 16.6667% 0; }
-.ico--chest { background-position: 33.3333% 0; }
-.ico--shield { background-position: 50% 0; }
-.ico--table { background-position: 66.6667% 0; }
-.ico--sign { background-position: 83.3333% 0; }
-.ico--pickaxe { background-position: 100% 0; }
+/* The place in the sheet, which follows the order of ICONS in scripts/gen-pixel-art.py. */
+.ico--book { --icon: 0; }
+.ico--terminal { --icon: 1; }
+.ico--chest { --icon: 2; }
+.ico--shield { --icon: 3; }
+.ico--table { --icon: 4; }
+.ico--sign { --icon: 5; }
+.ico--pickaxe { --icon: 6; }
+.ico--rocket { --icon: 7; }
+.ico--bundle { --icon: 8; }
+.ico--lever { --icon: 9; }
+.ico--spyglass { --icon: 10; }
+.ico--barrier { --icon: 11; }
+.ico--command { --icon: 12; }
+.ico--grass { --icon: 13; }
+.ico--snow { --icon: 14; }
+.ico--ender { --icon: 15; }
+.ico--chain { --icon: 16; }
+.ico--nametag { --icon: 17; }
+.ico--tnt { --icon: 18; }
+.ico--totem { --icon: 19; }
+.ico--quill { --icon: 20; }
 
 .btn,
 .copy,
@@ -1667,9 +1681,7 @@ dd code {
 }
 
 .tag .ico {
-  width: 32px;
-  height: 32px;
-  background-size: 224px 32px;
+  --size: 32px;
 }
 
 .sec > .wrap > .note,
@@ -1830,13 +1842,9 @@ dd code {
   top: 90px;
 }
 
-.split--faq .split__copy::after {
-  content: "";
-  display: block;
-  width: 192px;
-  height: 192px;
+.faq__sign {
+  --size: 192px;
   margin-top: 1.6rem;
-  background: url("../img/icons.png") 83.3333% 0 / 1344px 192px;
 }
 
 .split .faq {
@@ -1844,7 +1852,7 @@ dd code {
 }
 
 /* 03: the relink stage. A circuit that is always there, and only the active instance powers
-   it: the signal leaves the chest, runs along the wires, and lights a lamp in each folder. */
+   it: the signal leaves its block, runs along the wires, and lights a lamp in each folder. */
 
 .relink__stage {
   --off: 0.15s;
@@ -1910,7 +1918,7 @@ dd code {
   margin-left: 3px;
 }
 
-/* Where each folder is, and how far the signal of each chest travels to it. */
+/* Where each folder is, and how far the signal of each block travels to it. */
 .row--1 { --y: 10%; --from-a: 1; --from-b: 3; }
 .row--2 { --y: 30%; --from-a: 1; --from-b: 1; }
 .row--3 { --y: 50%; --from-a: 2; --from-b: 0; }
@@ -1918,11 +1926,11 @@ dd code {
 .row--5 { --y: 90%; --from-a: 4; --from-b: 3; }
 
 .circuit--a,
-.node--a { --chest: 16.67%; --power: var(--grass-lit); }
+.node--a { --source: 16.67%; --power: var(--grass-lit); }
 .circuit--b,
-.node--b { --chest: 50%; --power: var(--sky-lit); }
+.node--b { --source: 50%; --power: var(--sky-lit); }
 .circuit--bak,
-.node--bak { --chest: 83.33%; --power: var(--oak); }
+.node--bak { --source: 83.33%; --power: var(--oak); }
 
 /* The wire has 6px. Without power it is a trail of dust. */
 .wire {
@@ -1953,7 +1961,7 @@ dd code {
 }
 
 .wire--trunk {
-  top: var(--chest);
+  top: var(--source);
   left: 0;
   right: calc(50% - 3px);
 }
@@ -1978,12 +1986,12 @@ dd code {
   --current: current-up;
   --unlit: inset(100% -3px 0 -3px);
   top: calc(10% - 3px);
-  bottom: calc(100% - var(--chest) - 3px);
+  bottom: calc(100% - var(--source) - 3px);
 }
 
 .wire--down {
   --unlit: inset(0 -3px 100% -3px);
-  top: calc(var(--chest) - 3px);
+  top: calc(var(--source) - 3px);
   bottom: calc(10% - 3px);
 }
 
@@ -2180,6 +2188,10 @@ dd code {
 
 .bento__cell b {
   color: var(--oak);
+}
+
+.bento__cell .ico {
+  --size: 48px;
 }
 
 .bento__cell--1 { grid-column: span 5; font-size: 18px; }
@@ -2493,9 +2505,7 @@ html.has-motion {
   }
 
   .relink.is-pinned .node .ico {
-    width: 32px;
-    height: 32px;
-    background-size: 224px 32px;
+    --size: 32px;
   }
 }
 
@@ -2510,7 +2520,7 @@ html.has-motion {
     position: static;
   }
 
-  .split--faq .split__copy::after {
+  .faq__sign {
     display: none;
   }
 
@@ -2602,9 +2612,7 @@ html.has-motion {
   }
 
   .node .ico {
-    width: 32px;
-    height: 32px;
-    background-size: 224px 32px;
+    --size: 32px;
   }
 
   .relink__folders li {

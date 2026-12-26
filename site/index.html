@@ -269,32 +269,32 @@
         <dl class="dig__cards">
           <div class="def">
             <dt data-i18n="why.d1.t">Works with your launcher</dt>
-            <dd class="def__icon" aria-hidden="true"><span class="slot"><span class="ico ico--terminal"></span></span></dd>
+            <dd class="def__icon" aria-hidden="true"><span class="slot"><span class="ico ico--rocket"></span></span></dd>
             <dd data-i18n="why.d1.d">Most launchers don't manage modpacks — vanilla, Legacy Launcher, Shiginima just point at one folder. Prism, PolyMC, MultiMC use profiles. Elo works at the content layer, so you keep your launcher and just swap folder contents. Your <code>.minecraft</code> stays put; only what belongs to a setup becomes a link.</dd>
           </div>
           <div class="def">
             <dt data-i18n="why.d2.t">Owns content, nothing else</dt>
-            <dd class="def__icon" aria-hidden="true"><span class="slot"><span class="ico ico--chest"></span></span></dd>
+            <dd class="def__icon" aria-hidden="true"><span class="slot"><span class="ico ico--bundle"></span></span></dd>
             <dd data-i18n="why.d2.d">Mods, resource packs, shaders, config, worlds and game settings. Java, Minecraft versions, accounts and the game itself stay entirely your launcher's business.</dd>
           </div>
           <div class="def">
             <dt data-i18n="why.d3.t">Switching is a relink</dt>
-            <dd class="def__icon" aria-hidden="true"><span class="slot"><span class="ico ico--pickaxe"></span></span></dd>
+            <dd class="def__icon" aria-hidden="true"><span class="slot"><span class="ico ico--lever"></span></span></dd>
             <dd data-i18n="why.d3.d">Changing setups moves a handful of symlinks. No copying, no duplicated worlds, no waiting on gigabytes to finish duplicating.</dd>
           </div>
           <div class="def">
             <dt data-i18n="why.d4.t">Knows if a file is still original</dt>
-            <dd class="def__icon" aria-hidden="true"><span class="slot"><span class="ico ico--book"></span></span></dd>
+            <dd class="def__icon" aria-hidden="true"><span class="slot"><span class="ico ico--spyglass"></span></span></dd>
             <dd data-i18n="why.d4.d">Every file that Elo installed is verified by SHA-512, so a mod you edited by hand is reported as changed instead of being silently replaced.</dd>
           </div>
           <div class="def">
             <dt data-i18n="why.d5.t">Refuses instead of overwriting</dt>
-            <dd class="def__icon" aria-hidden="true"><span class="slot"><span class="ico ico--shield"></span></span></dd>
+            <dd class="def__icon" aria-hidden="true"><span class="slot"><span class="ico ico--barrier"></span></span></dd>
             <dd data-i18n="why.d5.d">A name collision, an unknown symlink or a mismatched hash stops the command and tells you what it found.</dd>
           </div>
           <div class="def">
             <dt data-i18n="why.d6.t">Same engine, two front-ends</dt>
-            <dd class="def__icon" aria-hidden="true"><span class="slot"><span class="ico ico--sign"></span></span></dd>
+            <dd class="def__icon" aria-hidden="true"><span class="slot"><span class="ico ico--command"></span></span></dd>
             <dd data-i18n="why.d6.d">The guided menu and the command line call the same handlers, with the same checks and the same exit codes.</dd>
           </div>
         </dl>
@@ -378,9 +378,9 @@
         <p class="relink__title">~/.elo/</p>
         <p class="relink__title relink__title--right">~/.minecraft/</p>
         <ul class="relink__nodes">
-          <li class="node node--a"><span class="slot"><span class="ico ico--chest"></span></span><code>instances/cool-mine</code><i class="wire wire--start"></i></li>
-          <li class="node node--b"><span class="slot"><span class="ico ico--chest"></span></span><code>instances/clean-world</code><i class="wire wire--start"></i></li>
-          <li class="node node--bak"><span class="slot"><span class="ico ico--shield"></span></span><code>backups/original</code><i class="wire wire--start"></i></li>
+          <li class="node node--a"><span class="slot"><span class="ico ico--grass"></span></span><code>instances/cool-mine</code><i class="wire wire--start"></i></li>
+          <li class="node node--b"><span class="slot"><span class="ico ico--snow"></span></span><code>instances/clean-world</code><i class="wire wire--start"></i></li>
+          <li class="node node--bak"><span class="slot"><span class="ico ico--ender"></span></span><code>backups/original</code><i class="wire wire--start"></i></li>
         </ul>
         <div class="relink__links">
           <div class="circuit circuit--a"><i class="wire wire--trunk"></i><i class="wire wire--up"></i><i class="wire wire--down"></i><i class="wire wire--branch row--1"></i><i class="wire wire--branch row--2"></i><i class="wire wire--branch row--3"></i><i class="wire wire--branch row--4"></i><i class="wire wire--branch row--5"></i></div>
@@ -420,14 +420,14 @@
         <p class="lede" data-i18n="sa.lede">Elo never destroys what it can't put back. Every destructive path has a reversible counterpart, and the reversible one runs by default.</p>
       </div>
       <ul class="bento" data-bento>
-        <li class="bento__cell bento__cell--1"><span class="ico ico--chest" aria-hidden="true"></span><span data-i18n="sa.g1">Your original folders are moved aside <b>once</b>, and never overwritten.</span></li>
-        <li class="bento__cell bento__cell--2"><span class="ico ico--sign" aria-hidden="true"></span><span data-i18n="sa.g2">Symlinks Elo does not own are reported, never removed.</span></li>
-        <li class="bento__cell bento__cell--3"><span class="ico ico--book" aria-hidden="true"></span><span data-i18n="sa.g3">Every addon that Elo installed is verified by SHA-512 before it is reused and before it is removed.</span></li>
-        <li class="bento__cell bento__cell--4"><span class="ico ico--shield" aria-hidden="true"></span><span data-i18n="sa.g4">A file that already exists with a different hash stops the install, instead of being overwritten.</span></li>
-        <li class="bento__cell bento__cell--5"><span class="ico ico--pickaxe" aria-hidden="true"></span><span data-i18n="sa.g5">Removing a file that you changed requires you to name it explicitly with <code>--file</code>.</span></li>
+        <li class="bento__cell bento__cell--1"><span class="ico ico--ender" aria-hidden="true"></span><span data-i18n="sa.g1">Your original folders are moved aside <b>once</b>, and never overwritten.</span></li>
+        <li class="bento__cell bento__cell--2"><span class="ico ico--chain" aria-hidden="true"></span><span data-i18n="sa.g2">Symlinks Elo does not own are reported, never removed.</span></li>
+        <li class="bento__cell bento__cell--3"><span class="ico ico--spyglass" aria-hidden="true"></span><span data-i18n="sa.g3">Every addon that Elo installed is verified by SHA-512 before it is reused and before it is removed.</span></li>
+        <li class="bento__cell bento__cell--4"><span class="ico ico--barrier" aria-hidden="true"></span><span data-i18n="sa.g4">A file that already exists with a different hash stops the install, instead of being overwritten.</span></li>
+        <li class="bento__cell bento__cell--5"><span class="ico ico--nametag" aria-hidden="true"></span><span data-i18n="sa.g5">Removing a file that you changed requires you to name it explicitly with <code>--file</code>.</span></li>
         <li class="bento__cell bento__cell--6"><span class="ico ico--terminal" aria-hidden="true"></span><span data-i18n="sa.g6">Commands that change something ask first. <code>--yes</code> is the only way past that, and you have to type it.</span></li>
-        <li class="bento__cell bento__cell--7"><span class="ico ico--table" aria-hidden="true"></span><span data-i18n="sa.g7">The last <b>five</b> changes to the addons of an instance can be undone.</span></li>
-        <li class="bento__cell bento__cell--8"><span class="ico ico--chest" aria-hidden="true"></span><span data-i18n="sa.g8">Uninstalling keeps <code>~/.elo</code> by default, so your instances survive.</span></li>
+        <li class="bento__cell bento__cell--7"><span class="ico ico--clock" aria-hidden="true"></span><span data-i18n="sa.g7">The last <b>five</b> changes to the addons of an instance can be undone.</span></li>
+        <li class="bento__cell bento__cell--8"><span class="ico ico--totem" aria-hidden="true"></span><span data-i18n="sa.g8">Uninstalling keeps <code>~/.elo</code> by default, so your instances survive.</span></li>
         <li class="bento__cell bento__cell--status">
           <figure class="figure">
           <figcaption class="figure__label" data-i18n="sa.fig.label">elo status — where every folder comes from right now</figcaption>
@@ -522,6 +522,7 @@ options.txt      cool-mine            kept safe      ok</pre>
         <p class="sec__label" data-i18n="sec.faq">faq</p>
       </div>
         <h2 data-i18n="fq.title">Quick answers</h2>
+        <span class="ico ico--sign faq__sign" aria-hidden="true"></span>
       </div>
       <div class="faq">
           <details class="qa">
@@ -637,7 +638,7 @@ options.txt      cool-mine            kept safe      ok</pre>
     </span>
   </div>
   <div class="toast__body">
-    <span class="slot" aria-hidden="true"><span class="ico ico--book"></span></span>
+    <span class="slot" aria-hidden="true"><span class="ico ico--quill"></span></span>
     <div role="status">
       <p data-toast-ok hidden><b data-i18n="toast.ok.t">Command copied!</b><span data-i18n="toast.ok.d">Paste it into your terminal.</span></p>
       <p data-toast-fail hidden><b data-i18n="toast.fail.t">Could not copy</b><span data-i18n="toast.fail.d">Select the command and copy it by hand.</span></p>

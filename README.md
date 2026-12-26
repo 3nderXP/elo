@@ -139,7 +139,8 @@ Everything also works with the mouse: windows move, resize, minimize, and maximi
 Elo finds the most common launchers and their folders, and any other one can be chosen by hand.
 Without Minecraft yet, you can already create, import, and prepare instances.
 There are eleven themes, from the Overworld to the Deep Dark and the Twilight Forest, and `t`
-tries the next one.
+tries the next one. Somebody may also give you a secret code, which opens an exclusive one in
+**Settings > Appearance**.
 
 ## Quick start: direct commands
 
@@ -196,6 +197,7 @@ links, and deactivating removes them and restores the originals.
 | `elo files separate <file>` | Give each instance its own file or folder |
 | `elo files share <file>` | Use the same one in every instance |
 | `elo status` | Diagnose links, backups, and the active instance |
+| `elo unlock <code>` | Open something exclusive with a secret code |
 | `elo update` | Install the newest stable version |
 | `elo uninstall` | Remove Elo and keep the instances |
 | `elo version` (`--version`, `-v`) | Print the installed version |

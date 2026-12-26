@@ -44,6 +44,10 @@ O Elo registra a versão e o loader, mas não os instala.`,
 			Summary: "Lista as instâncias",
 			Details: "Lista as instâncias com versão, loader e qual está ativa.",
 		},
+		Unlock: CommandHelp{
+			Summary: "Abre algo exclusivo com um código secreto",
+			Details: `Usa a internet só uma vez. O que o código abre fica neste computador.`,
+		},
 		Update: CommandHelp{
 			Summary: "Atualiza o Elo",
 			Details: `Instala a versão estável mais nova, ou a de --version. Se algo falhar, a versão atual
@@ -1086,7 +1090,14 @@ Clique duas vezes para abrir um item.`,
 			return fmt.Sprintf("A instância '%s' está em uso.\n\nDesativar, trazer seus arquivos de volta e apagar para sempre? Os mods, as configurações e os mundos dela vão junto.", name)
 		},
 	},
+	Gifts: GiftMessages{
+		Unlock:   "Desbloquear",
+		Unlocked: "Desbloqueado!",
+		NewTheme: func(name string) string { return "O tema " + name + " é seu." },
+		HowToUse: "Para usar, abra o Elo e escolha em Configurações, Aparência.",
+	},
 	Tips: TipMessages{
+		SecretCode:     "É parecido com K7QX-9M2D-TR4H. Maiúsculas e hífens não fazem diferença.",
 		Play:           "Ativa esta instância e abre seu launcher. Lá, você escolhe a versão e inicia o jogo como sempre.\n\nO Elo não inicia o jogo sozinho. Para trocar de launcher, use Configurações, Minecraft.",
 		Activate:       "O Minecraft passa a usar os mods, mundos e configurações desta instância. Os seus ficam guardados e voltam quando você desativar.\n\nNenhum programa abre: você abre o jogo quando quiser.",
 		Deactivate:     "Seus arquivos voltam para o Minecraft. A instância continua com tudo o que tem.",
@@ -1165,6 +1176,9 @@ Clique duas vezes para abrir um item.`,
 		AnimationsPurpose: "Janelas e nuvens que se movem",
 		Icons:             "Ícones",
 		IconsPurpose:      "Imagens dos addons e das instâncias",
+		Code:              "Código secreto",
+		CodePurpose:       "Abre algo exclusivo",
+		TypeCode:          "Digitar",
 		On:                "Ligado",
 		Off:               "Desligado",
 		Channel:           "Versões dos addons",
@@ -1386,6 +1400,13 @@ Clique duas vezes para abrir um item.`,
 		},
 		CorruptRelease: func(file string) string {
 			return "O download foi recusado porque não é igual ao que foi publicado: " + file
+		},
+		InvalidCode: "Isto não é um código. Um código tem 12 letras e números, como K7QX-9M2D-TR4H.",
+		UnknownCode: "Nada abre com este código. Confira cada letra.",
+		DamagedGift: "O que este código abre chegou com defeito. Tente de novo mais tarde.",
+		NewerGift:   "Este código precisa de uma versão mais nova do Elo. Atualize e tente de novo.",
+		GiftsFailed: func(cause string) string {
+			return "Não foi possível conferir o código. Veja sua internet: " + cause
 		},
 		ReleasesFailed: func(cause string) string {
 			return "Não foi possível acessar as versões do Elo: " + cause

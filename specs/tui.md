@@ -70,6 +70,8 @@ The goal is to feel like a native program, and to guide the future GUI.
 - **Settings** has everything that applies to all of Elo: appearance, which versions of addons
   are offered, what each instance has for itself, the Minecraft directory with the state of its links, and what Elo is. A choice applies at once. Its last page
   updates and uninstalls Elo.
+- **Secret code**, in the appearance, opens an exclusive theme and starts to use it. See
+  [gifts.md](gifts.md). An option that opens something has no arrows beside its value.
 - **A new version** of Elo is looked for every time that the interface opens, in the background.
   While one waits, the menu has its name in the alert color above the button that installs it,
   and in the title. It stays until the update, at every size and also without internet. A notice
@@ -227,6 +229,8 @@ The goal is to feel like a native program, and to guide the future GUI.
   pixels half as wide, drawn with the blocks of `picture`. What is far is also paler.
 - The art is text, one letter for each pixel. It is made for Elo: a mod gives only the idea and the
   colors, never a file, a texture, or a logo.
+- Themes that a code opened come from files, are checked when they are read, and stay after the ones
+  of the program, in the menu, in the guide, and for `t`.
 - The menu of themes shows each one while the user goes through them. The windows hide, so
   the whole landscape is visible, and `esc` goes back to the theme of before.
 - Widgets use colors by purpose, such as `Accent` or `Alert`, never a fixed color.

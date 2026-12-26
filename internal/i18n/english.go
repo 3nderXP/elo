@@ -44,6 +44,10 @@ Elo records the version and the loader, but does not install them.`,
 			Summary: "List existing instances",
 			Details: "List every instance with its version, loader, and active status.",
 		},
+		Unlock: CommandHelp{
+			Summary: "Open something exclusive with a secret code",
+			Details: `Uses the internet only once. What the code opens stays in this computer.`,
+		},
 		Update: CommandHelp{
 			Summary: "Update Elo",
 			Details: `Installs the newest stable version, or the one in --version. If something fails, the
@@ -1086,7 +1090,14 @@ Double click opens an item.`,
 			return fmt.Sprintf("Instance '%s' is in use.\n\nDeactivate it, get your files back, and delete it forever? Its mods, settings, and worlds go with it.", name)
 		},
 	},
+	Gifts: GiftMessages{
+		Unlock:   "Unlock",
+		Unlocked: "Unlocked!",
+		NewTheme: func(name string) string { return "The theme " + name + " is yours." },
+		HowToUse: "To use it, open Elo and choose it in Settings, Appearance.",
+	},
 	Tips: TipMessages{
+		SecretCode:     "It looks like K7QX-9M2D-TR4H. Capital letters and hyphens do not matter.",
 		Play:           "Activates this instance and opens your launcher. There, you choose the version and start the game as always.\n\nElo does not start the game itself. To change the launcher, use Settings, Minecraft.",
 		Activate:       "Minecraft starts to use the mods, worlds, and settings of this instance. Yours are kept safe and come back when you deactivate it.\n\nNo program opens: you open the game when you want.",
 		Deactivate:     "Your own files come back to Minecraft. The instance keeps everything it has.",
@@ -1165,6 +1176,9 @@ Double click opens an item.`,
 		AnimationsPurpose: "Windows and clouds that move",
 		Icons:             "Icons",
 		IconsPurpose:      "Pictures of addons and instances",
+		Code:              "Secret code",
+		CodePurpose:       "Opens something exclusive",
+		TypeCode:          "Type it",
 		On:                "On",
 		Off:               "Off",
 		Channel:           "Addon versions",
@@ -1386,6 +1400,13 @@ Double click opens an item.`,
 		},
 		CorruptRelease: func(file string) string {
 			return "The download was refused because it does not match what was published: " + file
+		},
+		InvalidCode: "This is not a code. A code has 12 letters and numbers, like K7QX-9M2D-TR4H.",
+		UnknownCode: "Nothing opens with this code. Check each letter.",
+		DamagedGift: "What this code opens arrived damaged. Try again later.",
+		NewerGift:   "This code needs a newer version of Elo. Update it and try again.",
+		GiftsFailed: func(cause string) string {
+			return "Could not check the code. Look at your internet connection: " + cause
 		},
 		ReleasesFailed: func(cause string) string {
 			return "Could not reach the Elo releases: " + cause

@@ -8,7 +8,7 @@
   `update-desktop-database` when it exists
 - `install.sh` needs `curl`, `tar`, `awk`, and `sha256sum` or `shasum`; with
   `--source`, only Go
-- `ELO_GITHUB` replaces `https://github.com` in `elo update`, for tests
+- `ELO_GITHUB` replaces `https://github.com` in `elo update` and `elo unlock`, for tests
 - The build sets the version with `-ldflags "-X main.version=<tag>"`; other
   builds report `development`
 - No authentication required for public Modrinth API access

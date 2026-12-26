@@ -6,6 +6,7 @@ import (
 	"errors"
 
 	"github.com/3nderXP/elo/internal/addon"
+	"github.com/3nderXP/elo/internal/gift"
 	"github.com/3nderXP/elo/internal/history"
 	"github.com/3nderXP/elo/internal/i18n"
 	"github.com/3nderXP/elo/internal/icon"
@@ -72,6 +73,12 @@ func explanations(text i18n.ErrorMessages) []Explanation {
 		When(func(e update.SetupFailedError) string { return text.UpdateFailed(e.Cause.Error()) }),
 		When(func(e update.UnsafeHomeError) string { return text.UnsafeHome(e.Path) }),
 		When(func(e update.DataInsideError) string { return text.DataInside(e.Path) }),
+
+		When(func(gift.InvalidCodeError) string { return text.InvalidCode }),
+		When(func(gift.UnknownCodeError) string { return text.UnknownCode }),
+		When(func(gift.DamagedError) string { return text.DamagedGift }),
+		When(func(gift.NewerError) string { return text.NewerGift }),
+		When(func(e gift.ShelfError) string { return text.GiftsFailed(e.Cause.Error()) }),
 
 		When(func(settings.NotInitializedError) string { return text.NotInitialized }),
 		When(func(e settings.AlreadyInitializedError) string { return text.AlreadyInitialized(string(e.Home)) }),

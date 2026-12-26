@@ -17,6 +17,7 @@ type Messages struct {
 	History      HistoryMessages
 	Status       StatusMessages
 	Files        FileMessages
+	Gifts        GiftMessages
 	Replicas     ReplicaMessages
 	Exports      ExportMessages
 	Interface    InterfaceMessages
@@ -76,6 +77,7 @@ type CommandMessages struct {
 	Setup             CommandHelp
 	Launch            CommandHelp
 	Look              CommandHelp
+	Unlock            CommandHelp
 }
 
 // CommandHelp has the line shown in lists of commands and the full explanation.
@@ -618,6 +620,15 @@ type TipMessages struct {
 	Platform       string
 	Policy         string
 	MinecraftPath  string
+	SecretCode     string
+}
+
+// GiftMessages are about what a secret code opens.
+type GiftMessages struct {
+	Unlock   string
+	Unlocked string
+	NewTheme func(name string) string
+	HowToUse string
 }
 
 // SettingsMessages are the texts of the window with the choices of the user.
@@ -636,6 +647,9 @@ type SettingsMessages struct {
 	AnimationsPurpose string
 	Icons             string
 	IconsPurpose      string
+	Code              string
+	CodePurpose       string
+	TypeCode          string
 	On                string
 	Off               string
 	Channel           string
@@ -968,6 +982,11 @@ type ErrorMessages struct {
 	ReleaseNotFound       func(version string) string
 	CorruptRelease        func(file string) string
 	ReleasesFailed        func(cause string) string
+	InvalidCode           string
+	UnknownCode           string
+	DamagedGift           string
+	NewerGift             string
+	GiftsFailed           func(cause string) string
 	UpdateFailed          func(cause string) string
 	UnsafeHome            func(path string) string
 	DataInside            func(path string) string

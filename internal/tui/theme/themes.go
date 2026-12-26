@@ -7,26 +7,42 @@ import (
 	"charm.land/lipgloss/v2"
 )
 
-// All lists the themes in the order they are offered. The first is the default.
-func All() []Theme {
-	return []Theme{
+// Catalog has the themes in the order they are offered. The first is the default.
+type Catalog []Theme
+
+// All has the themes of the program, without the ones that a user unlocked.
+func All() Catalog {
+	return Catalog{
 		Overworld, Nether, End, CherryGrove, LushCaves, DeepDark, OceanMonument,
 		Aether, TwilightForest, Betweenlands, Undergarden,
 	}
 }
 
-// Named ignores letter case, and returns the default for an unknown name.
-func Named(name string) Theme {
-	themes := All()
-	at := slices.IndexFunc(themes, func(offered Theme) bool { return strings.EqualFold(offered.Name, name) })
-	return themes[max(0, at)]
+// With adds a theme at the end, or in the place of the one with the same name.
+func (c Catalog) With(added Theme) Catalog {
+	if at := c.position(added.Name); at >= 0 {
+		return slices.Replace(slices.Clone(c), at, at+1, added)
+	}
+	return append(slices.Clip(c), added)
 }
 
+// position ignores letter case, and is negative for an unknown name.
+func (c Catalog) position(name string) int {
+	return slices.IndexFunc(c, func(offered Theme) bool { return strings.EqualFold(offered.Name, name) })
+}
+
+// Named returns the default for an unknown name.
+func (c Catalog) Named(name string) Theme { return c[max(0, c.position(name))] }
+
 // After returns the theme that follows another, to try all of them.
-func After(name string) Theme {
-	themes, current := All(), Named(name).Name
-	at := slices.IndexFunc(themes, func(offered Theme) bool { return offered.Name == current })
-	return themes[(at+1)%len(themes)]
+func (c Catalog) After(name string) Theme { return c[(max(0, c.position(name))+1)%len(c)] }
+
+func (c Catalog) Names() []string {
+	names := make([]string, len(c))
+	for i, offered := range c {
+		names[i] = offered.Name
+	}
+	return names
 }
 
 // People recognize the window controls by color, so every theme shares them.

@@ -39,7 +39,7 @@ const (
 )
 
 type Gallery struct {
-	themes  []theme.Theme
+	themes  theme.Catalog
 	theme   int
 	size    image.Point
 	profile colorprofile.Profile
@@ -60,9 +60,9 @@ type Gallery struct {
 	toastOpen    bool
 }
 
-func New() *Gallery {
+func New(themes theme.Catalog) *Gallery {
 	g := &Gallery{
-		themes:    theme.All(),
+		themes:    themes,
 		profile:   colorprofile.TrueColor,
 		menu:      sampleMenu(),
 		table:     sampleTable(),

@@ -110,6 +110,7 @@ git diff --check
 ├── state.conf           # LINKED_*, ORIGINAL_*, MISSING_*
 ├── instances/<name>/    # mods, resourcepacks, shaderpacks, config, saves, options.txt, servers.dat, instance.conf, addons.conf, .elo-history, .elo-modpack.json
 ├── cache/addons/        # integrity (not blobs)
+├── gifts/               # themes that secret codes opened
 └── backups/original/    # at-most-once, never overwritten
 ```
 
@@ -125,6 +126,7 @@ git diff --check
 | `files` | `internal/cli/files.go`, `internal/instance`, `internal/link` |
 | `status` | `internal/cli/status.go`, `internal/link` |
 | `update` / `uninstall` | `internal/cli`, `internal/update` |
+| `unlock`, and `cmd/elo-gift` for the author | `internal/gift`, `internal/giftshop`; rules in `specs/gifts.md` |
 
 ### Helper scripts
 - `scripts/inject-ascii.py` — injects ASCII wordmark

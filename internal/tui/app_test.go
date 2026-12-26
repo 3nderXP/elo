@@ -313,8 +313,8 @@ func TestMouseDoesEverything(t *testing.T) {
 	u := newUserWith(t, "first", "second")
 	u.clickOn("Instances")
 	u.clickOn("second")
-	u.clickOn("● Only activate")
-	u.clickOn("✓ Only activate")
+	u.clickOn("● Activate instance")
+	u.clickOn("✓ Activate instance")
 	if u.active() != "second" {
 		t.Errorf("active = %q", u.active())
 	}

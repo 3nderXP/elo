@@ -122,7 +122,7 @@ end. Nothing is saved before the last step.
    in it, and the list of what will be installed appears before anything is downloaded.
 3. Choose **Play**. Elo activates the instance, opens your launcher, and says which version to
    choose there. Your own files are kept, and come back when you deactivate it.
-   **Only activate** does the same without opening the launcher.
+   **Activate instance** does the same without opening the launcher.
 4. Later, **Update addons** or **Update modpack** shows what is new and what each version
    changes. **Undo last change** goes back.
 

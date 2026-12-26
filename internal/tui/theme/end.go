@@ -43,7 +43,7 @@ var End = Theme{
 				},
 			},
 			{
-				Art: distantCity, Position: Distant, Spacing: 89, Room: 6,
+				Art: distantCity, Position: Distant, Spacing: 89, Room: 6, Distance: 2,
 				Colors: map[rune]color.Color{
 					's': lipgloss.Color("#554578"),
 					'i': lipgloss.Color("#453761"),
@@ -53,7 +53,7 @@ var End = Theme{
 				},
 			},
 			{
-				Art: distantIsland, Position: Distant, Spacing: 53, Room: 6,
+				Art: distantIsland, Position: Distant, Spacing: 53, Room: 6, Distance: 1,
 				Colors: map[rune]color.Color{
 					's': lipgloss.Color("#554578"),
 					'i': lipgloss.Color("#453761"),
@@ -75,7 +75,9 @@ var End = Theme{
 			},
 			{
 				Art: enderman, Position: Standing, Spacing: 61, Room: 3,
+				Smaller: []string{farEnderman, fartherEnderman},
 				Colors: map[rune]color.Color{
+					'h': lipgloss.Color("#362A50"),
 					'k': lipgloss.Color("#0D0A12"),
 					'r': lipgloss.Color("#1F1829"),
 					'e': lipgloss.Color("#CC4DF2"),
@@ -278,3 +280,23 @@ ffff....
 .....cd.
 .....cc.
 .....cc.`
+
+// The farther ones are small, so they have only the head, the body, and the legs.
+const farEnderman = `
+hhh
+eve
+hhh
+hhh
+hhh
+h.h
+h.h
+h.h
+h.h`
+
+const fartherEnderman = `
+hh
+ee
+hh
+hh
+hh
+hh`

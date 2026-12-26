@@ -97,10 +97,17 @@ func requireComplete(t *testing.T, thing Thing) {
 	if thing.Stem.Rows+thing.Stem.Above > len(rows) || (thing.Stem.Most > 0) != (thing.Stem.Rows > 0) {
 		t.Errorf("the stem %+v is not a part of the %d rows", thing.Stem, len(rows))
 	}
-	for _, letter := range strings.NewReplacer(".", "", "\n", "").Replace(thing.Art) {
+	for _, letter := range strings.NewReplacer(".", "", "\n", "").Replace(thing.Art + strings.Join(thing.Smaller, "")) {
 		if thing.Colors[letter] == nil {
 			t.Errorf("%q has no color", letter)
 		}
+	}
+	nearer := thing.Art
+	for _, art := range thing.Smaller {
+		if strings.Count(art, "\n") >= strings.Count(nearer, "\n") {
+			t.Errorf("is as tall far away as it is nearer:\n%s", art)
+		}
+		nearer = art
 	}
 }
 

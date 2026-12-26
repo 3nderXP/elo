@@ -98,6 +98,10 @@ type Thing struct {
 	// Room keeps others that also have it this many pixels away, so they never overlap.
 	Room int
 	Stem Stem
+	// Distance is 0 for what is near. Creatures may stand on something Distant that has it.
+	Distance int
+	// Smaller has the art of a creature that teleports, as it is seen at each distance from 1 on.
+	Smaller []string
 }
 
 // Stem is a part that may repeat, so the things of a kind have different heights.

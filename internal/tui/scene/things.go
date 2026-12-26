@@ -16,14 +16,28 @@ const (
 	betweenTrunks, leastTrunk, widestTrunk = 1.5, 2, 1.5
 )
 
-// add repeats a thing along the landscape. Its order makes two things with the same spacing
-// stand in different places.
-func (p *painting) add(thing theme.Thing, order int) {
+// sprite is a picture in its place.
+type sprite struct {
+	rows   []string
+	inks   map[rune]texture
+	corner image.Point
+}
+
+func rowsOf(art string) []string { return strings.Split(strings.TrimSpace(art), "\n") }
+
+func inksOf(thing theme.Thing) map[rune]texture {
 	inks := make(map[rune]texture, len(thing.Colors))
 	for letter, ink := range thing.Colors {
 		inks[letter] = newTexture(ink, 1)
 	}
-	rows := strings.Split(strings.TrimSpace(thing.Art), "\n")
+	return inks
+}
+
+// place repeats a thing along the landscape. Its order makes two things with the same spacing
+// stand in different places.
+func (p *painting) place(thing theme.Thing, order int) []sprite {
+	var sprites []sprite
+	rows, inks := rowsOf(thing.Art), inksOf(thing)
 	width, spacing, moved := len(rows[0])*p.unit, thing.Spacing*p.unit, 0
 	if thing.Position == theme.Floating {
 		moved = p.wind / (1 + order%2)
@@ -34,10 +48,11 @@ func (p *painting) add(thing theme.Thing, order int) {
 		left := slot*spacing + chance%max(1, spacing-width) - moved
 		grown := grow(rows, thing.Stem, chance/7)
 		if corner, hasPlace := p.placeFor(grown, thing, left, chance/11); hasPlace {
-			p.stamp(grown, inks, corner)
+			sprites = append(sprites, sprite{grown, inks, corner})
 			p.remember(grown, thing, corner)
 		}
 	}
+	return sprites
 }
 
 // remember keeps other things away from a new one.
@@ -49,6 +64,12 @@ func (p *painting) remember(rows []string, thing theme.Thing, corner image.Point
 	isTrunk := len(rows)*p.unit >= p.length(leastTrunk) && width*p.unit <= p.length(widestTrunk)
 	if thing.Position == theme.Standing && isTrunk {
 		p.trunks = append(p.trunks, corner.X+start*p.unit+width*p.unit/2)
+	}
+}
+
+func (p *painting) rememberAll(pictures []sprite, thing theme.Thing) {
+	for _, picture := range pictures {
+		p.remember(picture.rows, thing, picture.corner)
 	}
 }
 
@@ -79,20 +100,28 @@ func (p *painting) placeFor(rows []string, thing theme.Thing, left, chance int) 
 		return image.Pt(left, p.ceilingAt(middle)-p.unit), true
 	case theme.Floating, theme.Distant:
 		highest, lowest := p.lowestCeiling()+p.unit, p.level-size.Y-4*p.block()
+		if thing.Distance > 0 {
+			highest = max(highest, p.tallestAt(thing.Distance)-floorOf(rows)*p.unit)
+		}
 		return image.Pt(left, highest+chance%max(1, lowest-highest)), p.hasRoom(thing, left, size.X)
 	case theme.Afloat:
 		moved, isFound := p.nearest(left, size.X, p.isLiquid)
 		return image.Pt(moved, p.rowOf(p.scene.Ground.Liquid.Level)-size.Y+p.unit), isFound
 	}
 	start, width := feetOf(rows[len(rows)-1])
-	moved, isFound := p.nearest(left+start*p.unit, width*p.unit, func(feet, width int) bool {
-		return p.isFree(feet, width) && p.hasRoom(thing, feet-start*p.unit, size.X)
+	moved, isFound := p.nearest(left+start*p.unit, width*p.unit, func(feet, _ int) bool {
+		return p.canStand(rows, thing, feet-start*p.unit)
 	})
 	// Something wide may stand on uneven ground, but not partly out of an island.
 	if !isFound && thing.Room == 0 && p.scene.Ground.Below == nil {
 		moved, isFound = p.nearest(left+start*p.unit, width*p.unit, p.isLand)
 	}
 	return image.Pt(moved-start*p.unit, p.lowest(moved, width*p.unit)-size.Y), isFound
+}
+
+func (p *painting) canStand(rows []string, thing theme.Thing, left int) bool {
+	start, width := feetOf(rows[len(rows)-1])
+	return p.isFree(left+start*p.unit, width*p.unit) && p.hasRoom(thing, left, len(rows[0])*p.unit)
 }
 
 func feetOf(row string) (start, width int) {
@@ -158,14 +187,19 @@ func (p *painting) lowest(left, width int) int {
 	return lowest
 }
 
-func (p *painting) stamp(rows []string, inks map[rune]texture, corner image.Point) {
-	area := image.Rectangle{Max: p.size}
-	for y := range len(rows) * p.unit {
-		for x := range len(rows[0]) * p.unit {
-			ink, isDrawn := inks[rune(rows[y/p.unit][x/p.unit])]
-			if at := corner.Add(image.Pt(x, y)); isDrawn && at.In(area) {
+func (p *painting) stamp(picture sprite) {
+	screen := image.Rectangle{Max: p.size}
+	for y := range len(picture.rows) * p.unit {
+		for x := range len(picture.rows[0]) * p.unit {
+			ink, isDrawn := picture.inks[rune(picture.rows[y/p.unit][x/p.unit])]
+			if at := picture.corner.Add(image.Pt(x, y)); isDrawn && at.In(screen) {
 				p.set(at.X, at.Y, ink.at(x, y))
 			}
 		}
 	}
+}
+
+func (p *painting) areaOf(picture sprite) image.Rectangle {
+	size := image.Pt(len(picture.rows[0]), len(picture.rows)).Mul(p.unit)
+	return image.Rectangle{Min: picture.corner, Max: picture.corner.Add(size)}
 }

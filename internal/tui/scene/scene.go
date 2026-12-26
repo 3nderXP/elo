@@ -24,20 +24,61 @@ const (
 // which makes them almost square. The wind is how far the clouds went.
 func Draw(colors theme.Scene, size image.Point, wind int) *lipgloss.Canvas {
 	p := newPainting(colors, image.Pt(max(0, size.X), 2*max(0, size.Y)), wind)
+	far, near := p.placeThings()
 	p.addSky()
-	for order, thing := range colors.Sky {
-		p.add(thing, order)
-	}
+	p.addAll(far)
 	for _, hills := range colors.Hills {
 		p.addLand(hills, 0)
 	}
 	p.addMotes()
-	for order, thing := range colors.Things {
-		p.add(thing, order)
-	}
+	p.addAll(near)
 	p.addCeiling()
 	p.addLand(colors.Ground, deepest)
 	return p.canvas()
+}
+
+// layer is what has the same distance: pictures, and the sparks of who teleports.
+type layer struct {
+	pictures []sprite
+	sparks   []image.Rectangle
+}
+
+func (p *painting) placeThings() (far, near layer) {
+	var lands []distantLand
+	for order, thing := range p.scene.Sky {
+		placed := p.place(thing, order)
+		far.pictures = append(far.pictures, placed...)
+		for _, picture := range placed {
+			lands = append(lands, distantLand{picture, thing.Distance})
+		}
+	}
+	placed := make([][]sprite, len(p.scene.Things))
+	for order, thing := range p.scene.Things {
+		placed[order] = p.place(thing, order)
+	}
+	// Who teleports leaves its room to the others.
+	p.rooms, p.trunks = nil, nil
+	for order, thing := range p.scene.Things {
+		if len(thing.Smaller) == 0 {
+			near.pictures = append(near.pictures, placed[order]...)
+			p.rememberAll(placed[order], thing)
+		}
+	}
+	for order, thing := range p.scene.Things {
+		if len(thing.Smaller) > 0 {
+			p.teleport(p.gather(thing, placed[order], lands), &far, &near)
+		}
+	}
+	return far, near
+}
+
+func (p *painting) addAll(things layer) {
+	for _, picture := range things.pictures {
+		p.stamp(picture)
+	}
+	for _, area := range things.sparks {
+		p.addSparks(area)
+	}
 }
 
 // painting is a landscape whose pixels can still change.

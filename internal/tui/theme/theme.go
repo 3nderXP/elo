@@ -93,8 +93,14 @@ type Thing struct {
 	Art      string
 	Colors   map[rune]color.Color
 	Position Position
+	// Finer is the same picture with pixels half as big, for who needs more details than the
+	// landscape. A small terminal cannot show them, and has the first art.
+	Finer string
 	// Spacing has the pixels from one to the next, more or less.
 	Spacing int
+	// At is the part of the width where the middle of something is, such as 0.5, when it appears
+	// only once. Without it, the thing repeats.
+	At float64
 	// Room keeps others that also have it this many pixels away, so they never overlap.
 	Room int
 	Stem Stem

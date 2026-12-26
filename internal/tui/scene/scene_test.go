@@ -3,6 +3,7 @@ package scene
 import (
 	"fmt"
 	"image"
+	"image/color"
 	"slices"
 	"strings"
 	"testing"
@@ -90,21 +91,43 @@ func TestThingsStandOnTheGround(t *testing.T) {
 			if thing.Position != theme.Standing {
 				continue
 			}
-			rows := strings.Split(strings.TrimSpace(thing.Art), "\n")
-			start, width := feetOf(rows[len(rows)-1])
+			drawn := p.spriteOf(thing)
+			start, width := drawn.feet()
 			for left := range p.size.X {
-				corner, hasPlace := p.placeFor(rows, thing, left, 0)
+				corner, hasPlace := p.placeFor(drawn, thing, left, 0)
 				if !hasPlace {
 					continue
 				}
-				first, bottom := corner.X+start*p.unit, corner.Y+len(rows)*p.unit
-				if chosen.Scene.Ground.Below != nil && !p.isLevel(first, width*p.unit) {
+				first, bottom := corner.X+start, corner.Y+drawn.size().Y
+				if chosen.Scene.Ground.Below != nil && !p.isLevel(first, width) {
 					t.Fatalf("%s: something from %d on is partly out of an island", chosen.Name, first)
 				}
-				if middle := first + width*p.unit/2; !p.isDry(middle) || p.surfaceOf(chosen.Scene.Ground, middle) > bottom {
+				if middle := first + width/2; !p.isDry(middle) || p.surfaceOf(chosen.Scene.Ground, middle) > bottom {
 					t.Fatalf("%s: something from %d on is in the air", chosen.Name, first)
 				}
 			}
+		}
+	}
+}
+
+func TestThingWithAPlaceAppearsOnce(t *testing.T) {
+	const share = 0.25
+	guest := theme.Thing{Art: "gg\ngg", Finer: "ggg\nggg\nggg\nggg", Colors: map[rune]color.Color{'g': color.White}, At: share}
+	for size, pixel := range map[image.Point]int{
+		{X: 80, Y: 24}: 1, {X: 160, Y: 45}: 1, {X: 240, Y: 65}: 1, {X: 320, Y: 90}: 2,
+	} {
+		p := newPainting(theme.Overworld.Scene, image.Pt(size.X, 2*size.Y), 0)
+		placed := p.place(guest, 0)
+		if len(placed) != 1 {
+			t.Fatalf("%v: appears %d times", size, len(placed))
+		}
+		only := placed[0]
+		if isFine := len(only.rows) == 4; only.pixel != pixel || isFine != (p.unit > 1) {
+			t.Errorf("%v: has %d rows with pixels of %d", size, len(only.rows), only.pixel)
+		}
+		middle, want := only.area().Min.X+only.size().X/2, int(share*float64(p.size.X))
+		if away := max(middle-want, want-middle); away > farthest*p.block()+1 {
+			t.Errorf("%v: is %d pixels away from its place", size, away)
 		}
 	}
 }

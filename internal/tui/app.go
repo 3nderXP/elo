@@ -233,8 +233,8 @@ func (a *App) homeTitle() string {
 }
 
 func (a *App) newHome() *home {
-	const helpButton, quitButton = "help", "quit"
-	text := a.options.Messages.Interface
+	const helpButton, quitButton, secretButton = "help", "quit", "secret"
+	text, gifts := a.options.Messages.Interface, a.options.Messages.Gifts
 	open := func(page string) func() response { return func() response { return a.openSection(page) } }
 	menu := &home{
 		title:   a.homeTitle(),
@@ -250,6 +250,7 @@ func (a *App) newHome() *home {
 			return response{effect: a.openInstance(a.data.status.Active)}
 		},
 		activePurpose: text.ActivePurpose,
+		twinkles:      a.look.twinkles,
 		rows: [][]homeButton{
 			{{id: instancesPage, symbol: instancesSymbol, label: text.Instances, purpose: text.InstancesPurpose, choose: open(instancesPage)}},
 			{{id: browserPage, symbol: addonsSymbol, label: text.Addons, purpose: text.AddonsPurpose, choose: open(browserPage)}},
@@ -257,6 +258,9 @@ func (a *App) newHome() *home {
 			{
 				{id: helpButton, symbol: helpSymbol, label: text.Help, purpose: text.HelpPurpose, choose: a.openHelp},
 				{id: quitButton, symbol: closeSymbol, label: text.Quit, purpose: text.QuitPurpose, choose: quit},
+				{id: secretButton, symbol: secretSymbol, purpose: gifts.Purpose, choose: func() response {
+					return response{overlay: newUnlockForm(a.options.Messages, a.run)}
+				}},
 			},
 		},
 	}

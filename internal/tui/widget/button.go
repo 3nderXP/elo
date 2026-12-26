@@ -34,7 +34,9 @@ type Button struct {
 	Symbol  string
 	Label   string
 	Focused bool
-	Shape   Shape
+	// Shines draws the symbol in a color that calls the attention, more quietly than the focus.
+	Shines bool
+	Shape  Shape
 	// Width is the smallest width, to make buttons of a column alike.
 	Width int
 }
@@ -50,11 +52,16 @@ func (b Button) Draw(palette theme.Palette) Block {
 	}
 	width := lipgloss.Width(label)
 	shadow := lipgloss.NewStyle().Foreground(palette.StoneDark)
-	lines := []string{face.Render(label)}
+	middle := face.Render(label)
+	if b.Shines && !b.Focused {
+		before, after, _ := strings.Cut(label, b.Symbol)
+		middle = face.Render(before) + face.Foreground(palette.Selection).Bold(true).Render(b.Symbol) + face.Render(after)
+	}
+	lines := []string{middle}
 	if b.Shape == Tall {
 		// The face has half a row on each side of the label, or it would look off center.
 		top := lipgloss.NewStyle().Foreground(color)
-		lines = []string{top.Render(strings.Repeat("▄", width)), face.Render(label)}
+		lines = []string{top.Render(strings.Repeat("▄", width)), middle}
 		shadow = top.Background(palette.StoneDark)
 	}
 	lines = append(lines, shadow.Render(strings.Repeat("▀", width)))

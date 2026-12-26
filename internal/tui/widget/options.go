@@ -22,8 +22,6 @@ type Option struct {
 	Label   string
 	Purpose string
 	Value   string
-	// IsAction is for what opens something, and has no other value to go to.
-	IsAction bool
 }
 
 const optionHeight = 3
@@ -54,26 +52,20 @@ func (o Option) draw(palette theme.Palette, index, width int, focused bool) Bloc
 		marker, label = "▸ ", label.Foreground(palette.Selection)
 		face = lipgloss.NewStyle().Foreground(palette.Ink).Background(palette.Accent).Bold(true)
 	}
-	value := o.face()
+	value := " ◂ " + o.Value + " ▸ "
 	space := max(0, width-lipgloss.Width(value))
 	const arrow = 3
 	purpose := lipgloss.NewStyle().Foreground(palette.Muted).Render(fit("  "+o.Purpose, width))
 	target := func(id string, left, right int) Target {
 		return Target{ID: id, Index: index, Area: image.Rect(left, 0, right, 1)}
 	}
-	buttons := []Target{target(OptionPrevious, space, space+arrow), target(OptionValue, space+arrow, width-arrow), target(OptionNext, width-arrow, width)}
-	if o.IsAction {
-		buttons = []Target{target(OptionValue, space, width)}
-	}
 	return Block{
-		Text:    label.Render(fit(marker+o.Label, space)) + face.Render(value) + "\n" + purpose + "\n" + strings.Repeat(" ", width),
-		Targets: append([]Target{{ID: OptionRow, Index: index, Area: image.Rect(0, 0, width, optionHeight-1)}}, buttons...),
+		Text: label.Render(fit(marker+o.Label, space)) + face.Render(value) + "\n" + purpose + "\n" + strings.Repeat(" ", width),
+		Targets: []Target{
+			{ID: OptionRow, Index: index, Area: image.Rect(0, 0, width, optionHeight-1)},
+			target(OptionPrevious, space, space+arrow),
+			target(OptionValue, space+arrow, width-arrow),
+			target(OptionNext, width-arrow, width),
+		},
 	}
-}
-
-func (o Option) face() string {
-	if o.IsAction {
-		return "   " + o.Value + "   "
-	}
-	return " ◂ " + o.Value + " ▸ "
 }

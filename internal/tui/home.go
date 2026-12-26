@@ -2,6 +2,7 @@ package tui
 
 import (
 	"image"
+	"slices"
 	"strings"
 
 	"charm.land/lipgloss/v2"
@@ -27,12 +28,15 @@ const (
 const focusMark = "▸ "
 
 type homeButton struct {
-	id      string
-	symbol  string
+	id     string
+	symbol string
+	// label is empty in a small button, which shines and leaves the space to the others.
 	label   string
 	purpose string
 	choose  func() response
 }
+
+func (b homeButton) isSmall() bool { return b.label == "" }
 
 // home is the main menu. It stays behind the windows and has no controls, like the
 // title screen of the game.
@@ -48,9 +52,11 @@ type home struct {
 	openActive func() response
 	// activePurpose is for the active instance what the purpose is for a button.
 	activePurpose string
-	rows          [][]homeButton
-	row           int
-	column        int
+	// twinkles tells if the small button has its other symbol now.
+	twinkles func() bool
+	rows     [][]homeButton
+	row      int
+	column   int
 }
 
 func (h *home) draw(palette theme.Palette, screen image.Point, focused bool) (widget.Block, image.Rectangle) {
@@ -152,14 +158,16 @@ func (h *home) drawButtons(palette theme.Palette, shape widget.Shape, focused bo
 	rows := make([]widget.Block, len(h.rows))
 	for i, row := range h.rows {
 		buttons := make([]widget.Block, len(row))
+		widths := h.widthsOf(row)
 		for j, button := range row {
 			buttons[j] = widget.Button{
 				ID:      button.id,
 				Shape:   shape,
-				Symbol:  button.symbol,
+				Symbol:  h.symbolOf(button),
 				Label:   button.label,
 				Focused: focused && i == h.row && j == h.column,
-				Width:   (h.width() - buttonGap*(len(row)-1)) / len(row),
+				Shines:  button.isSmall(),
+				Width:   widths[j],
 			}.Draw(palette)
 		}
 		rows[i] = widget.Row(buttonGap, buttons...)
@@ -169,6 +177,32 @@ func (h *home) drawButtons(palette theme.Palette, shape widget.Shape, focused bo
 	}
 	news := lipgloss.NewStyle().Foreground(palette.Alert).Bold(true).Render(h.news)
 	return widget.Stack(append([]widget.Block{widget.Centered(h.width(), widget.Text(news))}, rows...)...)
+}
+
+// widthsOf shares the space between the buttons with a label. What remains goes to the first
+// one, because the symbol of a small one would not be in the middle.
+func (h *home) widthsOf(row []homeButton) []int {
+	const small = 5
+	space, labels := h.width()-buttonGap*(len(row)-1), len(row)
+	if slices.ContainsFunc(row, homeButton.isSmall) {
+		space, labels = space-small, labels-1
+	}
+	widths := make([]int, len(row))
+	for i, button := range row {
+		widths[i] = space / labels
+		if button.isSmall() {
+			widths[i] = small
+		}
+	}
+	widths[0] += space % labels
+	return widths
+}
+
+func (h *home) symbolOf(button homeButton) string {
+	if button.isSmall() && h.twinkles() {
+		return twinkleSymbol
+	}
+	return button.symbol
 }
 
 func (h *home) press(key string) response {

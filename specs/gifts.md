@@ -44,8 +44,8 @@ address, for tests. Anybody can count the files of the branch, and nothing else.
 
 ## In the program
 
-`elo unlock <code>`, and **Settings > Appearance > Secret code**, which also starts to use the
-theme. The theme joins the list after the ones of the program. Typing the code again brings the
+`elo unlock <code>`, and the `✦` button of the main menu, which also starts to use the theme. The
+button is not in a page of the settings, because a code may open anything. The theme joins the list after the ones of the program. Typing the code again brings the
 newest version of the gift. A code that does not exist, no internet, a damaged gift, and a gift
 for a newer Elo have different messages. When the file of a theme is gone, Elo uses the default.
 
@@ -86,7 +86,12 @@ complete example in `internal/tui/theme/testdata/desert.toml`.
 
 Colors are `"#RRGGBB"`. A **thing** has `art`, `colors = { letter = color }`, `position` (`standing`,
 `hanging`, `floating`, `afloat`, `distant`), `spacing`, and maybe `room`, `distance`,
-`stem = { rows, above, most }`, and `smaller`. Art has up to 64 rows and columns.
+`stem = { rows, above, most }`, `finer`, and `smaller`. Art has up to 64 rows and columns.
+
+- With `at` instead of `spacing`, a thing appears once, and `at` is the part of the width where its
+  middle is. The main menu covers the center, so a character goes near `0.175`.
+- `finer` is the same picture with twice the pixels, for a character. Terminals smaller than about
+  144×42 show `art`, which may be simpler.
 
 A **land** has `shape`, `surface`, `soil`, `cover`, and maybe `glow` and `liquid = { color, level }`.
 Its shape is a list, and what is in it is added together:

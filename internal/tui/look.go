@@ -36,9 +36,6 @@ func (l *look) adaptTo(profile colorprofile.Profile) {
 }
 
 func (l *look) use(chosen theme.Theme) {
-	if chosen.Name == l.theme.Name {
-		return
-	}
 	l.theme = chosen
 	l.drawLandscape()
 }
@@ -46,6 +43,12 @@ func (l *look) use(chosen theme.Theme) {
 func (l *look) blow() {
 	l.wind++
 	l.drawLandscape()
+}
+
+// twinkles is true during one breeze of several.
+func (l *look) twinkles() bool {
+	const pause = 6
+	return l.wind%pause == pause-1
 }
 
 // The landscape is kept because drawing it is slow compared to the windows.

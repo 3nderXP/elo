@@ -11,8 +11,8 @@ import (
 type unlocked struct{ theme theme.Theme }
 
 func newUnlockForm(text i18n.Messages, run operations) *form {
-	code := newTextField(description{text.Settings.Code, text.Tips.SecretCode}, "")
-	return newForm(text.Settings.Code, text.Gifts.Unlock, text.Interface.Cancel, func(values []string) tea.Cmd {
+	code := newTextField(description{text.Gifts.Code, text.Tips.SecretCode}, "")
+	return newForm(text.Gifts.Code, text.Gifts.Unlock, text.Interface.Cancel, func(values []string) tea.Cmd {
 		return run.unlock(values[0])
 	}, code)
 }

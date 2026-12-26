@@ -48,43 +48,71 @@ func inksOf(thing theme.Thing) map[rune]texture {
 	return inks
 }
 
-// place repeats a thing along the landscape. Its order makes two things with the same spacing
-// stand in different places.
+// spriteOf returns the picture of a thing, still without a place. Finer art needs pixels that
+// can be divided.
+func (p *painting) spriteOf(thing theme.Thing) sprite {
+	if half := p.unit / 2; thing.Finer != "" && half > 0 {
+		return sprite{rows: rowsOf(thing.Finer), inks: inksOf(thing), pixel: half}
+	}
+	return sprite{rows: rowsOf(thing.Art), inks: inksOf(thing), pixel: p.unit}
+}
+
 func (p *painting) place(thing theme.Thing, order int) []sprite {
 	var sprites []sprite
-	rows, inks := rowsOf(thing.Art), inksOf(thing)
-	width, spacing, moved := len(rows[0])*p.unit, thing.Spacing*p.unit, 0
-	if thing.Position == theme.Floating {
-		moved = p.wind / (1 + order%2)
-	}
-	first, last := (moved-width)/spacing-1, (moved+p.size.X)/spacing
-	for slot := first; slot <= last; slot++ {
-		chance := int(terrain.Noise(slot, order+1) >> 1)
-		left := slot*spacing + chance%max(1, spacing-width) - moved
-		grown := grow(rows, thing.Stem, chance/7)
-		if corner, hasPlace := p.placeFor(grown, thing, left, chance/11); hasPlace {
-			sprites = append(sprites, sprite{grown, inks, corner, p.unit})
-			p.remember(grown, thing, corner)
+	drawn := p.spriteOf(thing)
+	for _, begin := range p.startsOf(thing, order, drawn.size().X) {
+		grown := drawn
+		grown.rows = grow(drawn.rows, thing.Stem, begin.chance/7)
+		corner, hasPlace := p.placeFor(grown, thing, begin.left, begin.chance/11)
+		if !hasPlace {
+			continue
 		}
+		grown.corner = corner
+		sprites = append(sprites, grown)
+		p.remember(grown, thing)
 	}
 	return sprites
 }
 
-// remember keeps other things away from a new one.
-func (p *painting) remember(rows []string, thing theme.Thing, corner image.Point) {
-	if thing.Room > 0 {
-		p.rooms = append(p.rooms, room{thing.Position, corner.X, corner.X + len(rows[0])*p.unit})
+// start is where something would be, before it looks for a suitable place.
+type start struct{ left, chance int }
+
+// startsOf repeats a thing along the landscape, unless it has a place of its own. Its order
+// makes two things with the same spacing stand in different places.
+func (p *painting) startsOf(thing theme.Thing, order, width int) []start {
+	chanceOf := func(slot int) int { return int(terrain.Noise(slot, order+1) >> 1) }
+	if thing.At > 0 {
+		return []start{{int(thing.At*float64(p.size.X)) - width/2, chanceOf(0)}}
 	}
-	start, width := feetOf(rows[len(rows)-1])
-	isTrunk := len(rows)*p.unit >= p.length(leastTrunk) && width*p.unit <= p.length(widestTrunk)
+	spacing, moved := thing.Spacing*p.unit, 0
+	if thing.Position == theme.Floating {
+		moved = p.wind / (1 + order%2)
+	}
+	var starts []start
+	first, last := (moved-width)/spacing-1, (moved+p.size.X)/spacing
+	for slot := first; slot <= last; slot++ {
+		chance := chanceOf(slot)
+		starts = append(starts, start{slot*spacing + chance%max(1, spacing-width) - moved, chance})
+	}
+	return starts
+}
+
+// remember keeps other things away from a new one.
+func (p *painting) remember(placed sprite, thing theme.Thing) {
+	area := placed.area()
+	if thing.Room > 0 {
+		p.rooms = append(p.rooms, room{thing.Position, area.Min.X, area.Max.X})
+	}
+	first, width := placed.feet()
+	isTrunk := area.Dy() >= p.length(leastTrunk) && width <= p.length(widestTrunk)
 	if thing.Position == theme.Standing && isTrunk {
-		p.trunks = append(p.trunks, corner.X+start*p.unit+width*p.unit/2)
+		p.trunks = append(p.trunks, area.Min.X+first+width/2)
 	}
 }
 
 func (p *painting) rememberAll(pictures []sprite, thing theme.Thing) {
 	for _, picture := range pictures {
-		p.remember(picture.rows, thing, picture.corner)
+		p.remember(picture, thing)
 	}
 }
 
@@ -107,15 +135,15 @@ func grow(rows []string, stem theme.Stem, chance int) []string {
 }
 
 // placeFor returns the corner of a picture, or false when nothing holds it there.
-func (p *painting) placeFor(rows []string, thing theme.Thing, left, chance int) (image.Point, bool) {
-	size := image.Pt(len(rows[0]), len(rows)).Mul(p.unit)
+func (p *painting) placeFor(drawn sprite, thing theme.Thing, left, chance int) (image.Point, bool) {
+	size := drawn.size()
 	switch thing.Position {
 	case theme.Hanging:
 		middle := left + size.X/2
 		return image.Pt(left, p.ceilingAt(middle)-p.unit), true
 	case theme.Floating, theme.Distant:
 		highest, lowest := p.lowestCeiling()+p.unit, p.level-size.Y-4*p.block()
-		floor := floorOf(rows) * p.unit
+		floor := floorOf(drawn.rows) * drawn.pixel
 		if thing.Distance > 0 {
 			highest = max(highest, p.tallestAt(thing.Distance)-floor)
 		}
@@ -129,20 +157,26 @@ func (p *painting) placeFor(rows []string, thing theme.Thing, left, chance int) 
 		moved, isFound := p.nearest(left, size.X, p.isLiquid)
 		return image.Pt(moved, p.rowOf(p.scene.Ground.Liquid.Level)-size.Y+p.unit), isFound
 	}
-	start, width := feetOf(rows[len(rows)-1])
-	moved, isFound := p.nearest(left+start*p.unit, width*p.unit, func(feet, _ int) bool {
-		return p.canStand(rows, thing, feet-start*p.unit)
+	first, width := drawn.feet()
+	moved, isFound := p.nearest(left+first, width, func(feet, _ int) bool {
+		return p.canStand(drawn, thing, feet-first)
 	})
 	// Something wide may stand on uneven ground, but not partly out of an island.
 	if !isFound && thing.Room == 0 && p.scene.Ground.Below == nil {
-		moved, isFound = p.nearest(left+start*p.unit, width*p.unit, p.isLand)
+		moved, isFound = p.nearest(left+first, width, p.isLand)
 	}
-	return image.Pt(moved-start*p.unit, p.lowest(moved, width*p.unit)-size.Y), isFound
+	return image.Pt(moved-first, p.lowest(moved, width)-size.Y), isFound
 }
 
-func (p *painting) canStand(rows []string, thing theme.Thing, left int) bool {
-	start, width := feetOf(rows[len(rows)-1])
-	return p.isFree(left+start*p.unit, width*p.unit) && p.hasRoom(thing, left, len(rows[0])*p.unit)
+func (p *painting) canStand(drawn sprite, thing theme.Thing, left int) bool {
+	first, width := drawn.feet()
+	return p.isFree(left+first, width) && p.hasRoom(thing, left, drawn.size().X)
+}
+
+// feet returns where the last row starts and how wide it is.
+func (s sprite) feet() (first, width int) {
+	first, width = feetOf(s.rows[len(s.rows)-1])
+	return first * s.pixel, width * s.pixel
 }
 
 func feetOf(row string) (start, width int) {

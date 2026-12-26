@@ -625,6 +625,8 @@ type TipMessages struct {
 
 // GiftMessages are about what a secret code opens.
 type GiftMessages struct {
+	Code     string
+	Purpose  string
 	Unlock   string
 	Unlocked string
 	NewTheme func(name string) string
@@ -647,9 +649,6 @@ type SettingsMessages struct {
 	AnimationsPurpose string
 	Icons             string
 	IconsPurpose      string
-	Code              string
-	CodePurpose       string
-	TypeCode          string
 	On                string
 	Off               string
 	Channel           string

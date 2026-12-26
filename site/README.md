@@ -7,7 +7,7 @@ dependency, no analytics.
 ## Publish with Netlify
 
 This folder is the published root. The production site is
-`https://elo-cli.netlify.app/`, with `site/` configured as the publish
+`https://elomc.netlify.app/`, with `site/` configured as the publish
 directory in the Netlify UI; the repository holds no deploy config, so there is
 no `netlify.toml` to keep in sync.
 
@@ -84,7 +84,7 @@ so a `--force` render keeps its name.
 template changes, and opens a pull request against `develop`.
 
 Image URLs in the social tags are **absolute** and hardcoded to
-`https://elo-cli.netlify.app/`, matching `<link rel="canonical">` and
+`https://elomc.netlify.app/`, matching `<link rel="canonical">` and
 `og:url`. Crawlers resolve relative paths inconsistently, so a relative
 `og:image` is the most common reason a preview renders without an image. See
 "Publish with Netlify" above for the full list of places the host appears.

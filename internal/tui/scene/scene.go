@@ -8,6 +8,7 @@ import (
 	"charm.land/lipgloss/v2"
 	uv "github.com/charmbracelet/ultraviolet"
 
+	"github.com/3nderXP/elo/internal/tui/picture"
 	"github.com/3nderXP/elo/internal/tui/terrain"
 	"github.com/3nderXP/elo/internal/tui/theme"
 )
@@ -40,7 +41,7 @@ func Draw(colors theme.Scene, size image.Point, wind int) *lipgloss.Canvas {
 // layer is what has the same distance: pictures, and the sparks of who teleports.
 type layer struct {
 	pictures []sprite
-	sparks   []image.Rectangle
+	sparks   []spot
 }
 
 func (p *painting) placeThings() (far, near layer) {
@@ -76,8 +77,8 @@ func (p *painting) addAll(things layer) {
 	for _, picture := range things.pictures {
 		p.stamp(picture)
 	}
-	for _, area := range things.sparks {
-		p.addSparks(area)
+	for _, place := range things.sparks {
+		p.addSparks(place)
 	}
 }
 
@@ -86,6 +87,8 @@ type painting struct {
 	scene  theme.Scene
 	size   image.Point
 	pixels []color.Color
+	// halves has the few pixels with two colors, left and right, for what is far away.
+	halves map[image.Point][2]color.Color
 	wind   int
 	// unit is how many pixels of the screen, in each direction, a pixel of the art has.
 	unit int
@@ -101,6 +104,7 @@ func newPainting(colors theme.Scene, size image.Point, wind int) *painting {
 		scene:  colors,
 		size:   size,
 		pixels: make([]color.Color, size.X*size.Y),
+		halves: map[image.Point][2]color.Color{},
 		wind:   wind,
 		unit:   max(1, min(size.X/leastWidth, size.Y/leastHeight)),
 		level:  size.Y - size.Y*groundShare/100,
@@ -109,9 +113,28 @@ func newPainting(colors theme.Scene, size image.Point, wind int) *painting {
 
 func (p *painting) block() int { return p.unit * theme.PixelsInBlock }
 
-func (p *painting) set(x, y int, ink color.Color) { p.pixels[y*p.size.X+x] = ink }
+func (p *painting) set(x, y int, ink color.Color) {
+	p.pixels[y*p.size.X+x] = ink
+	if len(p.halves) > 0 {
+		delete(p.halves, image.Pt(x, y))
+	}
+}
+
+// setHalf counts columns that are half as wide.
+func (p *painting) setHalf(x, y int, ink color.Color) {
+	sides := p.sidesOf(x/2, y)
+	sides[x%2] = ink
+	p.halves[image.Pt(x/2, y)] = sides
+}
 
 func (p *painting) at(x, y int) color.Color { return p.pixels[y*p.size.X+x] }
+
+func (p *painting) sidesOf(x, y int) [2]color.Color {
+	if sides, isSplit := p.halves[image.Pt(x, y)]; isSplit {
+		return sides
+	}
+	return [2]color.Color{p.at(x, y), p.at(x, y)}
+}
 
 func (p *painting) addSky() {
 	horizon := p.level
@@ -144,5 +167,14 @@ func (p *painting) canvas() *lipgloss.Canvas {
 			canvas.SetCell(x, y, &uv.Cell{Content: "▀", Width: 1, Style: uv.Style{Fg: p.at(x, 2*y), Bg: p.at(x, 2*y+1)}})
 		}
 	}
+	for split := range p.halves {
+		canvas.SetCell(split.X, split.Y/2, p.splitCell(split.X, split.Y/2))
+	}
 	return canvas
+}
+
+func (p *painting) splitCell(x, y int) *uv.Cell {
+	upper, lower := p.sidesOf(x, 2*y), p.sidesOf(x, 2*y+1)
+	block, lit, unlit := picture.Cell([picture.Corners]color.RGBA{solid(upper[0]), solid(upper[1]), solid(lower[0]), solid(lower[1])})
+	return &uv.Cell{Content: block, Width: 1, Style: uv.Style{Fg: lit, Bg: unlit}}
 }

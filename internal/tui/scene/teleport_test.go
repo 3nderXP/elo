@@ -89,9 +89,9 @@ func TestFarCreaturesStandOnLand(t *testing.T) {
 			t.Errorf("%v: no creature fits far away", size)
 		}
 		for _, far := range creatures.spots[creatures.near:] {
-			feet := p.areaOf(far.sprite)
+			feet := far.sprite.area()
 			if !slices.ContainsFunc(lands, func(land distantLand) bool {
-				area := p.areaOf(land.sprite)
+				area := land.sprite.area()
 				isOnFloor := feet.Max.Y == area.Min.Y+floorOf(land.rows)*p.unit
 				return land.distance > 0 && isOnFloor && feet.Min.X >= area.Min.X && feet.Max.X <= area.Max.X
 			}) {

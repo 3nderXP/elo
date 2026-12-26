@@ -77,7 +77,6 @@ var End = Theme{
 				Art: enderman, Position: Standing, Spacing: 61, Room: 3,
 				Smaller: []string{farEnderman, fartherEnderman},
 				Colors: map[rune]color.Color{
-					'h': lipgloss.Color("#362A50"),
 					'k': lipgloss.Color("#0D0A12"),
 					'r': lipgloss.Color("#1F1829"),
 					'e': lipgloss.Color("#CC4DF2"),
@@ -281,22 +280,32 @@ ffff....
 .....cc.
 .....cc.`
 
-// The farther ones are small, so they have only the head, the body, and the legs.
+// Four pixels of the finer art share a cell, which has only two colors. That is why the head has
+// whole cells, and there is a gap between arms and legs.
 const farEnderman = `
-hhh
-eve
-hhh
-hhh
-hhh
-h.h
-h.h
-h.h
-h.h`
+..kkkkkk..
+..eekkee..
+..kkkkkk..
+.rkkkkkkr.
+.rkkkkkkr.
+.rkkkkkkr.
+.rkkkkkkr.
+.r.k..k.r.
+.r.k..k.r.
+.r.k..k.r.
+...k..k...
+...k..k...
+...k..k...
+...k..k...`
 
 const fartherEnderman = `
-hh
-ee
-hh
-hh
-hh
-hh`
+..kkkk..
+..ekke..
+.rkkkkr.
+.rkkkkr.
+.rkkkkr.
+.rk..kr.
+.rk..kr.
+..k..k..
+..k..k..
+..k..k..`

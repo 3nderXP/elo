@@ -18,16 +18,20 @@ const (
 	betweenPlaces = 4  // in pixels of the art
 	sparkChance   = 12 // in a hundred
 	sparkMargin   = 2  // in pixels of the art
+
+	hazeLight = 0.75 // of the light of the horizon, for each creature that is far
 )
 
 // nowhere is the place of a creature that is not in the landscape.
 const nowhere = -1
 
-// spot is where a creature may be. Its area has some space around the picture.
+// spot is where a creature may be, with some space around the picture.
 type spot struct {
 	sprite
-	area image.Rectangle
+	around image.Rectangle
 }
+
+func (s sprite) sparkSize() int { return max(1, s.pixel) }
 
 // crowd has the creatures of a kind that teleport. The spots never change, so nothing else
 // moves when a creature leaves.
@@ -51,18 +55,18 @@ func (p *painting) gather(thing theme.Thing, start []sprite, lands []distantLand
 	for left := 0; left+len(rows[0])*p.unit <= p.size.X; left += betweenPlaces * p.unit {
 		if p.canStand(rows, thing, left) {
 			corner, _ := p.placeFor(rows, thing, left, 0)
-			places = append(places, sprite{rows, inks, corner})
+			places = append(places, sprite{rows, inks, corner, p.unit})
 		}
 	}
 	near := len(places)
 	for _, land := range lands {
-		if land.distance > 0 && land.distance <= len(thing.Smaller) {
-			places = append(places, p.placesOn(land, rowsOf(thing.Smaller[land.distance-1]), inks)...)
+		if land.distance > 0 {
+			places = append(places, p.placesOn(land, p.seenFrom(land.distance, thing))...)
 		}
 	}
 	found := crowd{near: near, count: len(start)}
 	for _, place := range places {
-		found.spots = append(found.spots, spot{place, p.areaOf(place).Inset(-sparkMargin * p.unit)})
+		found.spots = append(found.spots, spot{place, place.area().Inset(-sparkMargin * place.sparkSize())})
 	}
 	return found
 }
@@ -71,11 +75,26 @@ func (p *painting) gather(thing theme.Thing, start []sprite, lands []distantLand
 func (p *painting) tallestAt(distance int) int {
 	tallest := 0
 	for _, thing := range p.scene.Things {
-		if distance <= len(thing.Smaller) {
-			tallest = max(tallest, len(rowsOf(thing.Smaller[distance-1]))*p.unit)
+		if len(thing.Smaller) > 0 {
+			tallest = max(tallest, p.seenFrom(distance, thing).size().Y)
 		}
 	}
 	return tallest
+}
+
+// seenFrom returns a creature that each distance makes half as big. It is the same picture with
+// smaller pixels, or finer art where they would be smaller than the ones of the terminal.
+func (p *painting) seenFrom(distance int, thing theme.Thing) sprite {
+	air := lit(p.scene.SkyBottom, hazeLight)
+	inks := make(map[rune]texture, len(thing.Colors))
+	for letter, ink := range thing.Colors {
+		inks[letter] = newTexture(hazy(ink, air), 1)
+	}
+	halves := 2 * p.unit >> distance
+	if halves < 2 {
+		return sprite{rows: rowsOf(thing.Smaller[1-halves]), inks: inks}
+	}
+	return sprite{rows: rowsOf(thing.Art), inks: inks, pixel: halves / 2}
 }
 
 // floorOf returns the first row without gaps, which is where creatures stand.
@@ -83,12 +102,14 @@ func floorOf(rows []string) int {
 	return slices.IndexFunc(rows, func(row string) bool { return !strings.Contains(row, ".") })
 }
 
-func (p *painting) placesOn(land distantLand, rows []string, inks map[rune]texture) []sprite {
+func (p *painting) placesOn(land distantLand, creature sprite) []sprite {
 	var places []sprite
-	for x := len(rows[0]); x+len(rows[0]) < len(land.rows[0]); x += betweenPlaces {
-		place := sprite{rows, inks, land.corner.Add(image.Pt(x, floorOf(land.rows)-len(rows)).Mul(p.unit))}
-		if p.areaOf(place).In(image.Rectangle{Max: p.size}) {
-			places = append(places, place)
+	size, area := creature.size(), land.area()
+	floor := area.Min.Y + floorOf(land.rows)*land.pixel
+	for left := area.Min.X + size.X/2; left+size.X*3/2 <= area.Max.X; left += betweenPlaces * p.unit {
+		creature.corner = image.Pt(left, floor-size.Y)
+		if creature.area().In(image.Rectangle{Max: p.size}) {
+			places = append(places, creature)
 		}
 	}
 	return places
@@ -107,7 +128,7 @@ func (c crowd) spotsAt(wind int) []int {
 }
 
 func (c crowd) isOver(one, other int) bool {
-	return one != nowhere && other != nowhere && c.spots[one].area.Overlaps(c.spots[other].area)
+	return one != nowhere && other != nowhere && c.spots[one].around.Overlaps(c.spots[other].around)
 }
 
 func (c crowd) choose(creature, wind int) int {
@@ -141,16 +162,16 @@ func (p *painting) teleport(creatures crowd, far, near *layer) {
 			chosen.pictures = append(chosen.pictures, place.sprite)
 		}
 		if isHere != slices.Contains(before, index) {
-			chosen.sparks = append(chosen.sparks, place.area)
+			chosen.sparks = append(chosen.sparks, place)
 		}
 	}
 }
 
-func (p *painting) addSparks(area image.Rectangle) {
-	area = area.Intersect(image.Rectangle{Max: p.size})
+func (p *painting) addSparks(place spot) {
+	area, size := place.around.Intersect(image.Rectangle{Max: p.size}), place.sparkSize()
 	for y := area.Min.Y; y < area.Max.Y; y++ {
 		for x := area.Min.X; x < area.Max.X; x++ {
-			if terrain.Noise(x/p.unit, y/p.unit+p.wind)%100 < sparkChance {
+			if terrain.Noise(x/size, y/size+p.wind)%100 < sparkChance {
 				p.set(x, y, p.scene.Motes.Color)
 			}
 		}

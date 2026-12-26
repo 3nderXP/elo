@@ -21,6 +21,21 @@ type sprite struct {
 	rows   []string
 	inks   map[rune]texture
 	corner image.Point
+	// pixel is the size of the ones of the art, or 0 when they are half as wide as usual.
+	pixel int
+}
+
+func (s sprite) isFine() bool { return s.pixel == 0 }
+
+func (s sprite) size() image.Point {
+	if s.isFine() {
+		return image.Pt(len(s.rows[0])/2, len(s.rows))
+	}
+	return image.Pt(len(s.rows[0]), len(s.rows)).Mul(s.pixel)
+}
+
+func (s sprite) area() image.Rectangle {
+	return image.Rectangle{Min: s.corner, Max: s.corner.Add(s.size())}
 }
 
 func rowsOf(art string) []string { return strings.Split(strings.TrimSpace(art), "\n") }
@@ -48,7 +63,7 @@ func (p *painting) place(thing theme.Thing, order int) []sprite {
 		left := slot*spacing + chance%max(1, spacing-width) - moved
 		grown := grow(rows, thing.Stem, chance/7)
 		if corner, hasPlace := p.placeFor(grown, thing, left, chance/11); hasPlace {
-			sprites = append(sprites, sprite{grown, inks, corner})
+			sprites = append(sprites, sprite{grown, inks, corner, p.unit})
 			p.remember(grown, thing, corner)
 		}
 	}
@@ -100,10 +115,16 @@ func (p *painting) placeFor(rows []string, thing theme.Thing, left, chance int) 
 		return image.Pt(left, p.ceilingAt(middle)-p.unit), true
 	case theme.Floating, theme.Distant:
 		highest, lowest := p.lowestCeiling()+p.unit, p.level-size.Y-4*p.block()
+		floor := floorOf(rows) * p.unit
 		if thing.Distance > 0 {
-			highest = max(highest, p.tallestAt(thing.Distance)-floorOf(rows)*p.unit)
+			highest = max(highest, p.tallestAt(thing.Distance)-floor)
 		}
-		return image.Pt(left, highest+chance%max(1, lowest-highest)), p.hasRoom(thing, left, size.X)
+		top := highest + chance%max(1, lowest-highest)
+		if thing.Distance > 0 {
+			// Two rows share the colors of a cell, so the feet of a creature need one of their own.
+			top += (top + floor) % 2
+		}
+		return image.Pt(left, top), p.hasRoom(thing, left, size.X)
 	case theme.Afloat:
 		moved, isFound := p.nearest(left, size.X, p.isLiquid)
 		return image.Pt(moved, p.rowOf(p.scene.Ground.Liquid.Level)-size.Y+p.unit), isFound
@@ -188,18 +209,18 @@ func (p *painting) lowest(left, width int) int {
 }
 
 func (p *painting) stamp(picture sprite) {
-	screen := image.Rectangle{Max: p.size}
-	for y := range len(picture.rows) * p.unit {
-		for x := range len(picture.rows[0]) * p.unit {
-			ink, isDrawn := picture.inks[rune(picture.rows[y/p.unit][x/p.unit])]
-			if at := picture.corner.Add(image.Pt(x, y)); isDrawn && at.In(screen) {
-				p.set(at.X, at.Y, ink.at(x, y))
+	pixel, corner, screen, set := picture.pixel, picture.corner, image.Rectangle{Max: p.size}, p.set
+	if picture.isFine() {
+		pixel, set = 1, p.setHalf
+		corner.X *= 2
+		screen.Max.X *= 2
+	}
+	for y := range len(picture.rows) * pixel {
+		for x := range len(picture.rows[0]) * pixel {
+			ink, isDrawn := picture.inks[rune(picture.rows[y/pixel][x/pixel])]
+			if at := corner.Add(image.Pt(x, y)); isDrawn && at.In(screen) {
+				set(at.X, at.Y, ink.at(x, y))
 			}
 		}
 	}
-}
-
-func (p *painting) areaOf(picture sprite) image.Rectangle {
-	size := image.Pt(len(picture.rows[0]), len(picture.rows)).Mul(p.unit)
-	return image.Rectangle{Min: picture.corner, Max: picture.corner.Add(size)}
 }

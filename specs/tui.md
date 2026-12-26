@@ -215,9 +215,11 @@ The goal is to feel like a native program, and to guide the future GUI.
   keep some distance. What is nearer comes later in the list, so a creature is not behind a tree.
   Things with a `Room` never overlap, for a landscape where they have similar colors, as the End.
 - A creature with `Smaller` art teleports, as the endermen do: it is on the ground, on a land far
-  away, or nowhere. The farther it is, the smaller its art. Where it is depends only on the breeze,
-  its places never change, and nothing else moves when it leaves. Without animations it stays on
-  the ground.
+  away, or nowhere. Where it is depends only on the breeze, its places never change, and nothing
+  else moves when it leaves. Without animations it stays on the ground.
+- Each distance makes a creature half as big, but its shape stays whole: it is the same art with
+  smaller pixels. Where they would be smaller than the ones of the terminal it has finer art, with
+  pixels half as wide, drawn with the blocks of `picture`. What is far is also paler.
 - The art is text, one letter for each pixel. It is made for Elo: a mod gives only the idea and the
   colors, never a file, a texture, or a logo.
 - The menu of themes shows each one while the user goes through them. The windows hide, so

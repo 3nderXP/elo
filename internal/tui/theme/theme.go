@@ -100,7 +100,8 @@ type Thing struct {
 	Stem Stem
 	// Distance is 0 for what is near. Creatures may stand on something Distant that has it.
 	Distance int
-	// Smaller has the art of a creature that teleports, as it is seen at each distance from 1 on.
+	// Smaller has finer art of a creature that teleports, for where it is too far for the pixels
+	// of the landscape. Its pixels are half as wide, and the first art is the bigger one.
 	Smaller []string
 }
 

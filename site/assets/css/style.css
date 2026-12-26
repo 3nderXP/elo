@@ -1680,11 +1680,24 @@ dd code {
   margin-bottom: 1.8rem;
 }
 
+/* A section that stays on screen while the scroll walks through it. */
+
+.hold::after {
+  content: "";
+  display: block;
+  height: var(--hold-scroll, 0);
+}
+
+.hold > .is-pinned {
+  position: sticky;
+  top: var(--hold-top);
+}
+
 /* 01: a tunnel dug sideways */
 
 .sec--dig {
   padding-block: 0;
-  overflow: hidden;
+  overflow: clip;
 }
 
 .dig {

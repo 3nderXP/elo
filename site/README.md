@@ -170,16 +170,18 @@ sky and grass through dirt and stone to deepslate.
   recipe (05), a sticky title with answers (06) and a full-height ending (07).
   Do not go back to seven equal panels.
 - **Relink stage:** a circuit made of `.wire` elements, with no SVG, so the pixels never
-  stretch. `motion.js` only sets `data-step`, and CSS does the rest: gold carries the
+  stretch. `motion.js` sets `data-step`, and CSS has the animations: gold carries the
   original files to the backup and back, and the color of the active instance runs from its
   chest and lights the lamp of each folder. Keep one shared trunk; a line for each folder
-  becomes a tangle. While pinned, each step takes `STEP_SCROLL` pixels, and the first time
-  it also holds the wheel for its `READING_TIME`, so that a quick scroll does not skip it.
-  Clicks, the hotbar, touch, and scrolling back are never held.
+  becomes a tangle. While pinned, each step takes its `STEP_SCROLL` pixels, and the
+  animations follow the scroll instead of the clock. Never make the scroll wait for one: the
+  scrollbar, the keyboard, and touch pass through, and steps are lost.
 - **Motion:** `assets/js/motion.js`, on self-hosted GSAP, ScrollTrigger and
   Lenis in `assets/vendor/`. It only enhances: the page must stay complete with
   the script blocked, with JavaScript off and under `prefers-reduced-motion`. A
-  section is pinned only when it fits between the top bar and the hotbar.
+  section is pinned only when it fits between the top bar and the hotbar. Pinning is
+  `position: sticky` inside a `.hold`, because a section moved by a script shakes while the
+  scrollbar is dragged.
 - **Strata:** `.sec--dirt`, `.sec--stone`, `.sec--deep`. Add `.sec--edge` to the
   first section of a new stratum to get the ragged transition.
 - **Level:** the number over the XP bar is a visit counter in `localStorage`

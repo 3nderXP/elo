@@ -118,6 +118,10 @@ window.ELO_I18N["pt-BR"] = {
   "it.l2": "readme ↗",
   "it.l3": "issues ↗",
 
+  "pe.title": "Quem faz o Elo",
+  "pe.lede": "Gente que escreveu código, avisou de um problema ou deu uma ideia.",
+  "pe.you": "Seu lugar aqui",
+
   "ft.1": "elo — gerenciador de instâncias do minecraft",
   "ft.2": "GPL-3.0",
   "ft.3": "html estático, sem build, sem trackers",

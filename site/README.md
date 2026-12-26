@@ -104,6 +104,16 @@ copies:
 python3 scripts/inject-ascii.py
 ```
 
+### Wall of contributors
+
+`scripts/gen-contributors.py` writes the people between the `people:start` and `people:end`
+marks of `index.html`, and their pictures in `assets/img/people/`. Who opened an issue counts
+too. Bots and language models are left out, and so are issues with the label `invalid`. A
+workflow runs it each week and opens a pull request when something changed. `main.js` only
+changes the order at each visit, so the wall also works without it.
+
+A person who does not want to be there goes to `LEFT_OUT` in the script.
+
 ## Version
 
 Two slots show the CLI version: the navbar chip and the title of the first window in the

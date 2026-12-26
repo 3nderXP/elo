@@ -1645,6 +1645,86 @@ dd code {
   padding: 0.45rem 0.9rem 0.55rem;
 }
 
+/* The wall of who helps, with a frame of the game for each one. */
+
+.people {
+  padding-block: 2.5rem 3rem;
+  background: var(--panel) var(--img-planks) 0 0 / 192px 96px;
+  border-top: 3px solid var(--ink);
+  text-align: center;
+}
+
+.people__lede {
+  color: var(--muted);
+  margin-top: 0.4rem;
+}
+
+.people__wall {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 1.4rem;
+  margin: 2.2rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.portrait {
+  position: relative;
+  display: block;
+  padding: 6px;
+  background: var(--slot-line);
+  border: 6px solid var(--oak);
+  box-shadow: inset 3px 3px 0 var(--edge-dark), 0 0 0 3px var(--ink), 6px 6px 0 3px rgba(0, 0, 0, 0.35);
+}
+
+.portrait img,
+.portrait__empty {
+  display: block;
+  width: 80px;
+  height: 80px;
+}
+
+.portrait:hover,
+.portrait:focus-visible {
+  border-color: var(--alert);
+  text-decoration: none;
+}
+
+.portrait--free {
+  border-style: dashed;
+  background: var(--well);
+}
+
+.portrait__empty {
+  display: grid;
+  place-items: center;
+  font: 2rem/1 var(--pixel);
+  color: var(--dim);
+}
+
+.portrait__name {
+  position: absolute;
+  bottom: calc(100% + 14px);
+  left: 50%;
+  z-index: 2;
+  transform: translateX(-50%);
+  padding: 0.15rem 0.6rem 0.25rem;
+  font-family: var(--pixel);
+  font-size: 13px;
+  white-space: nowrap;
+  color: #FFF;
+  background: #1A0B1F;
+  border: 2px solid #4B2A86;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.portrait:hover .portrait__name,
+.portrait:focus-visible .portrait__name {
+  opacity: 1;
+}
+
 .footer {
   background: rgba(0, 0, 0, 0.6);
   border-top: 3px solid var(--ink);
@@ -2684,6 +2764,33 @@ html.has-motion {
 @media (hover: none) {
   .hotbar__slot:hover .hotbar__tip {
     opacity: 0;
+  }
+
+  /* Without a pointer, the names are always there, below the frames. */
+  .people__wall {
+    gap: 1.2rem 0.75rem;
+  }
+
+  .portrait {
+    width: 104px;
+  }
+
+  .portrait--free .portrait__name {
+    white-space: normal;
+  }
+
+  .portrait__name {
+    position: static;
+    display: block;
+    transform: none;
+    opacity: 1;
+    margin-top: 6px;
+    padding: 0;
+    font-size: 11px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    background: none;
+    border: 0;
   }
 }
 

@@ -139,8 +139,8 @@ Everything also works with the mouse: windows move, resize, minimize, and maximi
 Elo finds the most common launchers and their folders, and any other one can be chosen by hand.
 Without Minecraft yet, you can already create, import, and prepare instances.
 There are eleven themes, from the Overworld to the Deep Dark and the Twilight Forest, and `t`
-tries the next one. Somebody may also give you a secret code, which opens an exclusive one in
-**Settings > Appearance**.
+tries the next one. Somebody may also give you a secret code, which opens something exclusive:
+type it in the `✦` button of the main menu.
 
 ## Quick start: direct commands
 

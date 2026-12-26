@@ -47,6 +47,8 @@ type writtenSky struct {
 
 type writtenThing struct {
 	Art      string
+	Finer    string
+	At       float64
 	Colors   map[string]ink
 	Position string
 	Spacing  int
@@ -203,15 +205,19 @@ func (f *faults) thing(name string, file writtenThing) Thing {
 	}
 	colors := f.colors(name, file.Colors)
 	width, height := f.art(name, file.Art, colors)
-	f.requireBetween(name+".spacing", float64(file.Spacing), float64(max(1, width)), mostSpacing)
+	if file.Finer != "" {
+		finer, _ := f.art(name+".finer", file.Finer, colors)
+		width = max(width, (finer+1)/2)
+	}
+	f.requirePlace(name, file, width)
 	f.requireBetween(name+".room", float64(file.Room), 0, mostSpacing)
 	f.requireBetween(name+".distance", float64(file.Distance), 0, mostBlocks)
-	f.requireStem(name, file.Stem, height)
+	f.requireStem(name, file, height)
 	for _, art := range file.Smaller {
 		f.requireCells(name+".smaller", art, colors)
 	}
 	return Thing{
-		Art: file.Art, Colors: colors, Position: position, Spacing: file.Spacing,
+		Art: file.Art, Finer: file.Finer, Colors: colors, Position: position, Spacing: file.Spacing, At: file.At,
 		Room: file.Room, Stem: file.Stem, Distance: file.Distance, Smaller: file.Smaller,
 	}
 }
@@ -228,7 +234,23 @@ func (f *faults) colors(name string, inks map[string]ink) map[rune]color.Color {
 	return colors
 }
 
-func (f *faults) requireStem(name string, stem Stem, height int) {
+// requirePlace accepts either a place or a distance between copies.
+func (f *faults) requirePlace(name string, file writtenThing, width int) {
+	if file.At == 0 {
+		f.requireBetween(name+".spacing", float64(file.Spacing), float64(max(1, width)), mostSpacing)
+		return
+	}
+	f.requireBetween(name+".at", file.At, 0, 1)
+	if file.Spacing != 0 {
+		f.add("%s has a place, so it appears once and has no spacing", name)
+	}
+}
+
+func (f *faults) requireStem(name string, file writtenThing, height int) {
+	stem := file.Stem
+	if stem.Most > 0 && file.Finer != "" {
+		f.add("%s: finer art cannot have a stem", name)
+	}
 	f.requireBetween(name+".stem.most", float64(stem.Most), 0, mostStems)
 	isPart := stem.Rows >= 0 && stem.Above >= 0 && stem.Rows+stem.Above <= height
 	if !isPart || (stem.Most > 0) != (stem.Rows > 0) {

@@ -50,6 +50,20 @@ art = """
 .gg..
 .gg.."""
 
+[[things]]
+position = "standing"
+at = 0.2
+room = 2
+colors = { s = "#8C6239", e = "#2B1B10" }
+art = """
+.ss
+sss"""
+finer = """
+...ss.
+..sses
+ssssss
+s.ss.s"""
+
 [ground]
 shape = [
   { kind = "dunes", height = 2, length = 14 },

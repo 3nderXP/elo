@@ -70,8 +70,11 @@ The goal is to feel like a native program, and to guide the future GUI.
 - **Settings** has everything that applies to all of Elo: appearance, which versions of addons
   are offered, what each instance has for itself, the Minecraft directory with the state of its links, and what Elo is. A choice applies at once. Its last page
   updates and uninstalls Elo.
-- **Secret code**, in the appearance, opens an exclusive theme and starts to use it. See
-  [gifts.md](gifts.md). An option that opens something has no arrows beside its value.
+- **Secret code** is the small button with a `✦` at the end of the menu, like the ones with only an
+  icon in the title screen of the game. It has no label, because few people have a code: the
+  symbol has the color of the selection and twinkles now and then, and the line below the menu says
+  what it is. What it opens is a surprise, so no page of the settings mentions it. See
+  [gifts.md](gifts.md).
 - **A new version** of Elo is looked for every time that the interface opens, in the background.
   While one waits, the menu has its name in the alert color above the button that installs it,
   and in the title. It stays until the update, at every size and also without internet. A notice

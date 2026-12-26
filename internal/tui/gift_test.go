@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"bytes"
 	"context"
 	"os"
 	"testing"
@@ -38,20 +39,33 @@ func TestSecretCodeUnlocksAThemeAtOnce(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	u.app.run.core.Gifts = gift.NewManager(u.core.Home, giftShelf{name: wrapped}, nameOfTheme)
+	shelf := giftShelf{name: wrapped}
+	u.app.run.core.Gifts = gift.NewManager(u.core.Home, shelf, nameOfTheme)
 	u.app.furnish()
 
-	u.openSettings()
-	u.press("down", "down", "down", "down", "enter")
+	u.press("down", "down", "down", "right", "right")
+	u.requireSees("Got a secret code? Type it here")
+	u.press("enter")
 	u.requireSees("Secret code", "Unlock")
 	u.send(tea.PasteMsg{Content: "0000-0000-0000"})
 	u.press("enter", "enter")
 	u.requireSees("Nothing opens with this code")
 	u.press("esc")
-	u.clickOn("Type it")
+	u.clickOn(secretSymbol)
 	u.send(tea.PasteMsg{Content: code.String()})
 	u.press("enter", "enter")
-	u.requireSees("The theme Desert is yours.", "◂ Desert ▸")
+	u.requireSees("The theme Desert is yours.")
+	before := u.app.look.theme.Scene.SkyTop
+	_, shelf[name], err = gift.Wrap(code, bytes.Replace(content, []byte("#4F9BD8"), []byte("#101820"), 1))
+	if err != nil {
+		t.Fatal(err)
+	}
+	u.press("down", "down", "down", "right", "right", "enter")
+	u.send(tea.PasteMsg{Content: code.String()})
+	u.press("enter", "enter")
+	if u.app.look.theme.Scene.SkyTop == before {
+		t.Error("the newer version of the gift is not on the screen")
+	}
 	if saved := settings.PreferencesIn(u.core.Home).Theme; saved != "desert" || u.app.look.theme.Name != "Desert" {
 		t.Errorf("saved %q, uses %q", saved, u.app.look.theme.Name)
 	}

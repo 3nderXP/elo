@@ -50,12 +50,12 @@ type distantLand struct {
 
 // gather returns a crowd that starts in some places, and finds where else it may go.
 func (p *painting) gather(thing theme.Thing, start []sprite, lands []distantLand) crowd {
-	rows, inks := rowsOf(thing.Art), inksOf(thing)
+	creature := p.spriteOf(thing)
 	places := slices.Clone(start)
-	for left := 0; left+len(rows[0])*p.unit <= p.size.X; left += betweenPlaces * p.unit {
-		if p.canStand(rows, thing, left) {
-			corner, _ := p.placeFor(rows, thing, left, 0)
-			places = append(places, sprite{rows, inks, corner, p.unit})
+	for left := 0; left+creature.size().X <= p.size.X; left += betweenPlaces * p.unit {
+		if p.canStand(creature, thing, left) {
+			creature.corner, _ = p.placeFor(creature, thing, left, 0)
+			places = append(places, creature)
 		}
 	}
 	near := len(places)

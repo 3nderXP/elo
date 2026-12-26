@@ -29,13 +29,16 @@ func TestThemeComesFromAFile(t *testing.T) {
 		t.Error(problems)
 	}
 	scene := desert.Scene
-	if len(scene.Sky) != 1 || len(scene.Hills) != 1 || len(scene.Things) != 1 || scene.Ceiling.Shape != nil || scene.Motes.Drift.X != 2 {
+	if len(scene.Sky) != 1 || len(scene.Hills) != 1 || len(scene.Things) != 2 || scene.Ceiling.Shape != nil || scene.Motes.Drift.X != 2 {
 		t.Fatalf("got %+v", scene)
 	}
 	cactus := scene.Things[0]
 	requireComplete(t, cactus)
 	if cactus.Stem != (Stem{Rows: 1, Above: 1, Most: 3}) || cactus.Room != 4 || cactus.Position != Standing {
 		t.Errorf("got %+v", cactus)
+	}
+	if lizard := scene.Things[1]; lizard.At != 0.2 || strings.Count(lizard.Finer, "\n") != 3 {
+		t.Errorf("got %+v", lizard)
 	}
 	dunes, pits := terrain.Dunes(2, 14), terrain.Plateaus(terrain.Piece{Width: 20}, terrain.Piece{Width: 6, Height: -1})
 	for distance := range 40 {
@@ -92,6 +95,11 @@ func TestFileThatCannotBeDrawnIsRefused(t *testing.T) {
 		"letter without a color":   {".gg.g", ".gg.z"},
 		"stem out of the art":      {"above = 1", "above = 9"},
 		"stem that never repeats":  {"most = 3", "most = 0"},
+		"place out of the screen":  {"at = 0.2", "at = 1.2"},
+		"place and copies":         {"at = 0.2", "at = 0.2\nspacing = 24"},
+		"no place":                 {"at = 0.2", ""},
+		"uneven finer rows":        {"..sses", "..sse"},
+		"finer art with a stem":    {"at = 0.2", "at = 0.2\nstem = { rows = 1, above = 0, most = 2 }"},
 		"unknown shape":            {`"dunes"`, `"holes"`},
 		"no shape":                 {hillsOfTheDesert, ""},
 		"length of nothing":        {"length = 14", "length = 0"},

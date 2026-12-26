@@ -32,15 +32,6 @@ type preference struct {
 	apply  func(chosen *settings.Preferences, position int)
 	// isScenic shows each option on the screen while the user goes through them.
 	isScenic bool
-	// open is for what is not a choice, and is nil in the others. Its only option is what it does.
-	open func() response
-}
-
-func (p preference) value(current settings.Preferences) string {
-	if p.open != nil {
-		return p.options[0]
-	}
-	return p.options[p.chosen(current)]
 }
 
 // preferencesPage changes choices that apply at once.
@@ -51,16 +42,12 @@ type preferencesPage struct {
 	cursor      widget.Cursor
 }
 
-func newAppearancePage(text i18n.Messages, run operations, themes theme.Catalog, current func() settings.Preferences) *preferencesPage {
-	labels := text.Settings
+func newAppearancePage(labels i18n.SettingsMessages, themes theme.Catalog, current func() settings.Preferences) *preferencesPage {
 	return &preferencesPage{current: current, preferences: []preference{
 		themePreference(labels, themes),
 		languagePreference(labels),
 		switchPreference(labels, labels.Animations, labels.AnimationsPurpose, func(p *settings.Preferences) *bool { return &p.Animated }),
 		switchPreference(labels, labels.Icons, labels.IconsPurpose, func(p *settings.Preferences) *bool { return &p.Icons }),
-		{label: labels.Code, purpose: labels.CodePurpose, options: []string{labels.TypeCode}, open: func() response {
-			return response{overlay: newUnlockForm(text, run)}
-		}},
 	}}
 }
 
@@ -139,7 +126,7 @@ func (p *preferencesPage) draw(palette theme.Palette, size image.Point, focused 
 	options := widget.Options{Cursor: &p.cursor}
 	for _, one := range p.preferences {
 		options.Items = append(options.Items, widget.Option{
-			Label: one.label, Purpose: one.purpose, Value: one.value(p.current()), IsAction: one.open != nil,
+			Label: one.label, Purpose: one.purpose, Value: one.options[one.chosen(p.current())],
 		})
 	}
 	return options.Draw(palette, size, focused)
@@ -163,9 +150,6 @@ func (p *preferencesPage) press(key string) response {
 
 func (p *preferencesPage) change(delta int) response {
 	focused := p.preferences[p.cursor.Position()]
-	if focused.open != nil {
-		return response{}
-	}
 	total := len(focused.options)
 	return p.choose((focused.chosen(p.current()) + delta + total) % total)
 }
@@ -179,9 +163,6 @@ func (p *preferencesPage) choose(position int) response {
 // pick shows every option when there are more than two.
 func (p *preferencesPage) pick() response {
 	focused := p.preferences[p.cursor.Position()]
-	if focused.open != nil {
-		return focused.open()
-	}
 	if len(focused.options) == 2 {
 		return p.change(1)
 	}

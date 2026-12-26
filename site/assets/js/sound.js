@@ -169,12 +169,11 @@
       });
     },
     boardTurn: function (ac, out, at, p) {
-      var when = at;
-      for (var i = 0; i < 11; i += 1) {
-        knock(ac, out, when, i % 2 ? [[215, 0.42, 0.05], [470, 0.22, 0.03]] : [[250, 0.42, 0.05], [540, 0.22, 0.03]], p);
-        when += 0.032 + i * 0.006;
-      }
-      knock(ac, out, when + 0.02, [[140, 0.75, 0.14], [310, 0.35, 0.08]], p);
+      // board.js turns the letters at the same moments.
+      window.ELO_BOARD.turns.forEach(function (when, i) {
+        knock(ac, out, at + when, i % 2 ? [[215, 0.42, 0.05], [470, 0.22, 0.03]] : [[250, 0.42, 0.05], [540, 0.22, 0.03]], p);
+      });
+      knock(ac, out, at + window.ELO_BOARD.end, [[140, 0.75, 0.14], [310, 0.35, 0.08]], p);
     },
     boardShut: function (ac, out, at, p) {
       knock(ac, out, at, [[240, 0.45, 0.05], [510, 0.22, 0.03]], p);

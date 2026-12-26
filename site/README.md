@@ -45,7 +45,7 @@ site/
     ├── css/{style,end}.css
     ├── fonts/{monocraft.woff2,OFL.txt}
     ├── i18n/pt-BR.js
-    ├── js/{theme,main,i18n,terminal-text,terminal,sound,motion}.js
+    ├── js/{theme,main,i18n,terminal-text,terminal,sound,board,motion}.js
     ├── vendor/{gsap,ScrollTrigger,lenis}.min.js
     └── img/   # brand icons, social card and generated pixel art
 ```
@@ -183,6 +183,10 @@ sky and grass through dirt and stone to deepslate.
   motion, and `prefers-reduced-motion` stops them. Animate `transform` with
   continuous easing, never `steps()` (the caret blink aside): the art is
   pixelated, the frame rate is not.
+- **Change of language:** `board.js` turns the letters on the screen like an airport board, and
+  `sound.js` knocks at the same moments. It only changes letters, and the fonts give all of them
+  the same width, so the layout never moves. Text that a screen reader announces is left alone,
+  and `prefers-reduced-motion` shows the new words at once.
 - **Terminal colors** still come from `internal/tui/theme`: `--grass`,
   `--wood`, `--sky`, `--text`, `--alert`. The `-lit` variants and `--oak` are
   lighter versions for small text on wood. A test in `internal/tui/theme` compares both

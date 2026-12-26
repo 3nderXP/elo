@@ -35,7 +35,11 @@ releases, merge, rebase, revert, force push, and SemVer implications.
 - Inspect the full tree before staging.
 - Do not rewrite shared history by default.
 - Never move, recreate, convert, or reuse a published tag.
-- Tag only releasable commits after their merge into `main`.
+- Tag only releasable commits after their merge into `main`, or on `develop` for a release
+  candidate.
+- Take the version from what changed since the last published one, never from a milestone. Say so
+  when they disagree.
+- Release everything that is waiting as one version, only after the user agrees to its proposal.
 - Validate tests and repository state before releases.
 - Keep branch, commit, PR, tag, and release text in English.
 - Every new LLM task uses a new branch based on freshly fast-forwarded

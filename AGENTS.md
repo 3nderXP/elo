@@ -36,6 +36,7 @@ planned tasks. Steps and commands: `specs/project-tracking.md`.
 - Features in `feat/<name>` from `develop`
 - Commits follow Conventional Commits
 - `git diff --check` must pass before commit
+- Versions follow SemVer: the number comes from what changed since the last published version, never from a milestone. Work gathers in `develop` and goes out as one version, only when the user agrees; rules in `specs/release-management.md`, "Versioning" and "When to release"
 - Delete a branch on the remote and locally once its PR is merged; checks and commands in `specs/release-management.md`, "Cleaning up merged branches"
 
 ### Mandatory validation (run before PR/commit)
@@ -59,7 +60,7 @@ git diff --check
 ```
 
 ### Landing page publishing
-- `site/` folder is the Netlify publish directory (production: `https://elo-cli.netlify.app/`)
+- `site/` folder is the Netlify publish directory (production: `https://elomc.netlify.app/`)
 - Relative assets only (`assets/...`, no leading `/`)
 - `.nojekyll` already present
 - `scripts/inject-ascii.py` injects ASCII wordmark from `assets/branding/elo.asc` into `data-ascii-logo` slots

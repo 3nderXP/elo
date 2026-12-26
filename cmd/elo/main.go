@@ -78,6 +78,7 @@ func main() {
 			Stdout:       os.Stdout,
 			Stderr:       os.Stderr,
 			ShowsScreens: term.IsTerminal(int(os.Stdout.Fd())),
+			ShowsNotices: term.IsTerminal(int(os.Stdout.Fd())) && term.IsTerminal(int(os.Stderr.Fd())),
 		},
 		Program:       newProgram(),
 		OpenInterface: interactive.Run,
@@ -96,6 +97,7 @@ func newProgram() cli.Program {
 		Releases:   github.NewReleases(version, cmp.Or(os.Getenv("ELO_GITHUB"), github.Address)),
 		Runner:     platform.Programs{},
 		Desktop:    platform.NewDesktop(),
+		Leave:      platform.QuietPrograms{}.Leave,
 		OpenIn:     platform.OpenIn,
 	}
 }

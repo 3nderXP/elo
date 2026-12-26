@@ -4,8 +4,6 @@ import (
 	"context"
 
 	"github.com/spf13/cobra"
-
-	"github.com/3nderXP/elo/internal/update"
 )
 
 const updateExamples = `  elo update
@@ -32,15 +30,9 @@ func (a App) newUpdateCommand() *cobra.Command {
 }
 
 func (a App) update(ctx context.Context, version string, assumeYes bool) error {
-	installed, err := a.Program.installation()
+	updater, err := a.Program.updater()
 	if err != nil {
 		return err
-	}
-	updater := update.Updater{
-		Installation: installed,
-		Releases:     a.Program.Releases,
-		Runner:       a.Program.Runner,
-		System:       a.Program.System,
 	}
 	planned, err := updater.Plan(ctx, version)
 	if err != nil {

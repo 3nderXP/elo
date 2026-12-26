@@ -5,11 +5,13 @@ package tui
 import (
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
 
@@ -21,6 +23,13 @@ import (
 type releases struct{ update.Releases }
 
 func (releases) Latest(context.Context, string) (string, error) { return "v2.0.0", nil }
+
+// offline has no internet.
+type offline struct{ update.Releases }
+
+func (offline) Latest(context.Context, string) (string, error) {
+	return "", update.ReleasesError{Cause: errors.New("offline")}
+}
 func (releases) Download(context.Context, string, update.Version, string, io.Writer) error {
 	return update.ReleasesError{Cause: errors.New("offline")}
 }
@@ -60,6 +69,12 @@ func newInstalledUser(t *testing.T) (u *user, root string) {
 	return u, root
 }
 
+func (u *user) reopen() {
+	u.app.newer = ""
+	u.app.furnish()
+	u.do(u.app.Init())
+}
+
 func TestNewVersionIsAnnounced(t *testing.T) {
 	u, _ := newInstalledUser(t)
 	u.requireSees("elo v1 → v2.0.0", "Elo v2.0.0 is out")
@@ -67,11 +82,50 @@ func TestNewVersionIsAnnounced(t *testing.T) {
 	u.requireSees("Update to v2.0.0", "Uninstall")
 }
 
+// The last answer was v1.0.0, a minute before v2.0.0 was published.
+func TestNewVersionIsFoundEveryTimeEloOpens(t *testing.T) {
+	u, root := newInstalledUser(t)
+	answered := fmt.Sprintf("LATEST_VERSION=v1.0.0\nLAST_CHECK_TIME=%d\n", time.Now().Add(-time.Minute).Unix())
+	if err := os.WriteFile(filepath.Join(root, "update_notice.conf"), []byte(answered), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	u.reopen()
+	u.requireSees("Elo v2.0.0 is out", "Update to v2.0.0")
+}
+
+func TestNewVersionStaysInTheMenuWithoutInternet(t *testing.T) {
+	u, _ := newInstalledUser(t)
+	u.app.run.core.Program.Updater.Releases = offline{}
+	u.reopen()
+	for _, size := range []tea.WindowSizeMsg{{Width: 120, Height: 40}, {Width: smallest.X, Height: smallest.Y}} {
+		u.send(size)
+		u.requireSees("Elo v2.0.0 is out", "Update to v2.0.0", "Quit")
+	}
+	if u.app.toast != nil || strings.Contains(u.screen(), "offline") {
+		t.Error("nobody asked for it, so it must not complain")
+	}
+}
+
+func TestNewVersionIsAnnouncedOverAnOpenWindow(t *testing.T) {
+	u, _ := newInstalledUser(t)
+	u.openAbout()
+	u.send(newerFound{version: "v2.1.0"})
+	u.requireSees("Elo v2.1.0 is out", "To install it")
+}
+
+func TestNewerVersionTakesThePlaceOfTheNews(t *testing.T) {
+	u, _ := newInstalledUser(t)
+	u.send(newerFound{version: "v2.1.0"})
+	u.requireSees("elo v1 → v2.1.0", "Elo v2.1.0 is out", "Update to v2.1.0")
+	if strings.Contains(u.screen(), "v2.0.0") {
+		t.Error("the older news is still there")
+	}
+}
+
 func TestUpdateStartsInTheMenu(t *testing.T) {
 	u, _ := newInstalledUser(t)
 	for _, size := range []tea.WindowSizeMsg{{Width: 120, Height: 40}, {Width: smallest.X, Height: smallest.Y}} {
 		u.send(size)
-		u.app.toast = nil
 		u.requireSees("Update to v2.0.0", "Instances", "Settings", "Quit")
 		u.clickOn("Update to v2.0.0")
 		u.requireSees("Update Elo from v1 to v2.0.0?")

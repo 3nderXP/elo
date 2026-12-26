@@ -288,8 +288,8 @@ elo uninstall                  # restore Minecraft, remove Elo, and keep ~/.elo
 elo uninstall --purge          # delete the instances and their worlds too
 ```
 
-The interface tells when there is a new version, and updates and uninstalls in
-**Settings > About**. The previous version stays on the disk for recovery.
+Elo tells when there is a new version, in the menu and at the end of the commands. The
+interface also updates and uninstalls in **Settings > About**. The previous version stays on the disk for recovery.
 
 ## Troubleshooting
 

@@ -21,6 +21,8 @@ type Program struct {
 	Releases   update.Releases
 	Runner     update.Runner
 	Desktop    update.Desktop
+	// Leave starts a program that goes on alone, after this one ends.
+	Leave func(program string, arguments ...string) error
 	// OpenIn puts a terminal running a program in the place of this process.
 	OpenIn func(terminal update.Terminal, program string) error
 }
@@ -31,6 +33,14 @@ func (p Program) installation() (update.Installation, error) {
 		return update.Installation{}, err
 	}
 	return update.Locate(executable)
+}
+
+func (p Program) updater() (update.Updater, error) {
+	installed, err := p.installation()
+	if err != nil {
+		return update.Updater{}, err
+	}
+	return update.Updater{Installation: installed, Releases: p.Releases, Runner: p.Runner, System: p.System}, nil
 }
 
 func (p Program) isInSearchPath(folder string) bool {

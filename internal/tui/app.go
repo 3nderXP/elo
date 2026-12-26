@@ -245,10 +245,12 @@ func (a *App) newHome() *home {
 		},
 	}
 	if a.newer != "" {
-		menu.offer(a.updateButton())
+		menu.announce(a.homeTitle(), a.news(), a.updateButton())
 	}
 	return menu
 }
+
+func (a *App) news() string { return a.options.Messages.Program.Available(string(a.newer)) }
 
 func (a *App) updateButton() homeButton {
 	return homeButton{
@@ -355,7 +357,7 @@ func (a *App) openHelp() response {
 	return response{overlay: newNotice(text.Help, text.HelpText, text.Accept)}
 }
 
-func (a *App) Init() tea.Cmd { return tea.Batch(a.load(), a.run.lookForNewer) }
+func (a *App) Init() tea.Cmd { return tea.Batch(a.load(), a.run.recallNewer, a.run.lookForNewer) }
 
 func (a *App) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 	if moved, isMotion := message.(tea.MouseMotionMsg); isMotion && a.ignores(image.Pt(moved.X, moved.Y)) {
@@ -465,10 +467,15 @@ func (a *App) receive(message tea.Msg) tea.Cmd {
 		// What comes before a question may have changed something.
 		return a.load()
 	case newerFound:
+		// What was recalled may arrive after the answer.
+		if !message.version.IsNewerThan(string(a.newer)) {
+			return nil
+		}
 		a.newer = message.version
-		a.home.title = a.homeTitle()
-		a.home.offer(a.updateButton())
-		a.notify(&widget.Toast{Heading: a.options.Messages.Program.Available(string(message.version)), Message: a.options.Messages.Program.WhereToUpdate})
+		a.home.announce(a.homeTitle(), a.news(), a.updateButton())
+		if a.desktop.Focused() != "" {
+			a.notify(&widget.Toast{Heading: a.news(), Message: a.options.Messages.Program.WhereToUpdate})
+		}
 	case updated:
 		a.leave = a.options.Core.Program.Restart
 		return tea.Quit

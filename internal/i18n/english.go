@@ -62,6 +62,10 @@ unless you use --purge.`,
 			Summary: "Open Elo in the chosen terminal",
 			Details: `Opens Elo in the terminal chosen during the installation. The shortcut runs it.`,
 		},
+		Look: CommandHelp{
+			Summary: "Look for a new version of Elo",
+			Details: `Asks GitHub which version of Elo is the newest, and shows nothing. The other commands run it.`,
+		},
 		InstanceIcon: CommandHelp{
 			Summary: "Choose the image of an instance",
 			Details: `Use an image from the computer as the icon of an instance. Elo keeps a copy, so the
@@ -381,6 +385,9 @@ touched.`,
 		},
 		Available: func(version string) string {
 			return "Elo " + version + " is out"
+		},
+		HowToUpdate: func(version string) string {
+			return "Elo " + version + " is out. To install it, run: elo update"
 		},
 
 		NoDataFound: func(home string) string {

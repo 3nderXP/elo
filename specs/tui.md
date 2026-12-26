@@ -69,7 +69,12 @@ The goal is to feel like a native program, and to guide the future GUI.
   because any other suggestion is a guess.
 - **Settings** has everything that applies to all of Elo: appearance, which versions of addons
   are offered, what each instance has for itself, the Minecraft directory with the state of its links, and what Elo is. A choice applies at once. Its last page
-  updates and uninstalls Elo, and a new version also shows in the title of the menu.
+  updates and uninstalls Elo.
+- **A new version** of Elo is looked for every time that the interface opens, in the background.
+  While one waits, the menu has its name in the alert color above the button that installs it,
+  and in the title. It stays until the update, at every size and also without internet. A notice
+  shows only over an open window, which hides the menu. A search that fails says nothing.
+  The GUI of v0.14.0 follows this rule.
 - **The window** is one, and everything opens inside it. The sidebar goes to a section,
   and has only symbols below 100 columns. The title tells the way, such as
   `Instances › fabric`. `esc` returns one page, and closes the window at the first one.

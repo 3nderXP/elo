@@ -75,6 +75,7 @@ type CommandMessages struct {
 	Uninstall         CommandHelp
 	Setup             CommandHelp
 	Launch            CommandHelp
+	Look              CommandHelp
 }
 
 // CommandHelp has the line shown in lists of commands and the full explanation.
@@ -180,6 +181,7 @@ type ProgramMessages struct {
 	DeleteEverything string
 	UpdateTo         func(version string) string
 	Available        func(version string) string
+	HowToUpdate      func(version string) string
 
 	NoDataFound        func(home string) string
 	ConfirmUninstall   func(home string) string

@@ -58,6 +58,9 @@ func (a App) Run(args []string) int {
 	root.SetOut(a.Console.Stdout)
 	root.SetErr(a.Console.Stderr)
 
+	command, _, _ := root.Find(args)
+	defer a.lookForNewer(command)()
+
 	err := root.ExecuteContext(context.Background())
 	if err == nil {
 		return exitOK

@@ -100,10 +100,18 @@ others, explains each problem, keeps the instance active, and exits with `1`.
 `elo version` (aliases `--version` and `-v`) prints the installed Elo version
 and takes no options. Outside an installed release it prints `development`.
 
-Opening the interactive interface (`elo` with no arguments) always checks for
-a newer stable release, caching the result for 24 hours. It shows in the title of the menu
-and is offered in Settings, About. Direct CLI commands never perform this check
-implicitly.
+Elo tells about a newer stable release without being asked, and never makes the user wait for it:
+
+- The interactive interface asks GitHub every time that it opens, in the background, and shows
+  the answer as [tui.md](tui.md) says. Until it arrives, and without internet, the last answer
+  counts.
+- A command ends with one line on stderr that names the version and says to run `elo update`. It
+  shows only when stdout and stderr are both terminals, so scripts read the same as before, and
+  it never changes the exit code. `elo update`, `elo uninstall`, and the hidden commands do not
+  have it.
+- A command only reads the last answer. When that answer is more than one hour old, it leaves
+  `elo look` running alone, whose answer is for the next command.
+- A failure of this search says nothing.
 
 After a successful update from the interactive interface, Elo
 restarts itself in place (`exec`) using the original invocation, so the new
@@ -112,9 +120,10 @@ cancelled or failed update never restarts the process. Direct CLI
 `elo update` never restarts the invoking shell; the next command already runs
 the new release.
 
-Two commands are hidden from the help. `elo setup` installs the program
+Three commands are hidden from the help. `elo setup` installs the program
 that runs it, and is called by `install.sh` and `elo update`; its options are the ones of
 `install.sh`, except `--source`. `elo launch` opens Elo in the terminal of the shortcut.
+`elo look` asks which version is the newest, remembers it, and prints nothing.
 `setup` asks nothing: the shortcut opens the terminal in use, or is not created when Elo
 finds none, and the setup guide lets the user change it. Only `--configure-shortcut` asks,
 in a terminal.

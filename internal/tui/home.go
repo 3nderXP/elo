@@ -39,6 +39,8 @@ type homeButton struct {
 type home struct {
 	title   string
 	tagline string
+	// news stays above the buttons until it is no longer true.
+	news    string
 	summary func(palette theme.Palette, focused bool) string
 	// card shows the active instance, where there is space for it.
 	card       func(palette theme.Palette, width int, focused bool) (widget.Block, bool)
@@ -59,9 +61,16 @@ func (h *home) draw(palette theme.Palette, screen image.Point, focused bool) (wi
 	return block, image.Rectangle{Min: corner, Max: corner.Add(size)}
 }
 
-// offer puts a button above the others. The focus stays on the same button, or a key that
-// was already on its way would choose the new one.
-func (h *home) offer(button homeButton) {
+// announce puts the news and its button above the others, in the place of older news. The
+// focus stays on the same button, or a key that was already on its way would choose the new
+// one.
+func (h *home) announce(title, news string, button homeButton) {
+	isFirst := h.news == ""
+	h.title, h.news = title, news
+	if !isFirst {
+		h.rows[0] = []homeButton{button}
+		return
+	}
 	h.rows = append([][]homeButton{{button}}, h.rows...)
 	if h.row != activeRow {
 		h.row++
@@ -155,7 +164,11 @@ func (h *home) drawButtons(palette theme.Palette, shape widget.Shape, focused bo
 		}
 		rows[i] = widget.Row(buttonGap, buttons...)
 	}
-	return widget.Stack(rows...)
+	if h.news == "" {
+		return widget.Stack(rows...)
+	}
+	news := lipgloss.NewStyle().Foreground(palette.Alert).Bold(true).Render(h.news)
+	return widget.Stack(append([]widget.Block{widget.Centered(h.width(), widget.Text(news))}, rows...)...)
 }
 
 func (h *home) press(key string) response {

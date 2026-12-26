@@ -62,6 +62,10 @@ a menos que você use --purge.`,
 			Summary: "Abre o Elo no terminal escolhido",
 			Details: `Abre o Elo no terminal escolhido na instalação. Quem usa é o atalho.`,
 		},
+		Look: CommandHelp{
+			Summary: "Busca uma versão nova do Elo",
+			Details: `Pergunta ao GitHub qual é a versão mais nova do Elo e não mostra nada. Quem usa são os outros comandos.`,
+		},
 		InstanceIcon: CommandHelp{
 			Summary: "Escolhe a imagem de uma instância",
 			Details: `Usa uma imagem do computador como ícone de uma instância. O Elo guarda uma cópia, então
@@ -381,6 +385,9 @@ atrás. Sem ele, só a versão registrada muda. Um arquivo modificado nunca é t
 		},
 		Available: func(version string) string {
 			return "Saiu o Elo " + version
+		},
+		HowToUpdate: func(version string) string {
+			return "Saiu o Elo " + version + ". Para instalar, rode: elo update"
 		},
 
 		NoDataFound: func(home string) string {

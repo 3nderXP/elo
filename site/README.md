@@ -114,6 +114,12 @@ changes the order at each visit, so the wall also works without it.
 
 A person who does not want to be there goes to `LEFT_OUT` in the script.
 
+Two frames are special, on the same wall. `CREATOR` has a synthwave one, after the portfolio of
+its owner. The `CHAMPIONS` are the people with the most commits and issues closed as completed,
+and need at least `LEAST`. The script chooses them again at each run. Their art comes from
+`scripts/gen-portrait-frames.py`, drawn around a portrait of 40x40 in a canvas of 80x80, and is
+the same in both themes.
+
 ## Version
 
 Two slots show the CLI version: the navbar chip and the title of the first window in the
@@ -173,8 +179,8 @@ sky and grass through dirt and stone to deepslate.
   `assets/fonts/OFL.txt`) for headings, labels and buttons. `--mono` for prose
   and everything inside a terminal, where legibility and alignment matter.
 - **Edges:** square corners, hard bevels, no blur, no glassmorphism, no smooth
-  gradients. Clouds and the splash text are the only ambient
-  motion, and `prefers-reduced-motion` stops both. Animate `transform` with
+  gradients. Clouds, the splash text, and the special frames of the wall are the only ambient
+  motion, and `prefers-reduced-motion` stops them. Animate `transform` with
   continuous easing, never `steps()` (the caret blink aside): the art is
   pixelated, the frame rate is not.
 - **Terminal colors** still come from `internal/tui/theme`: `--grass`,

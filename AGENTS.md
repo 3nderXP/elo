@@ -130,6 +130,7 @@ git diff --check
 - `scripts/og-banner.sh` — renders the og/twitter card from `scripts/og-banner.html`; never edit the image
 - `scripts/gen-pixel-art.py` — generates the site pixel art (needs Pillow)
 - `scripts/gen-contributors.py` — writes the wall of contributors into the site (needs Pillow)
+- `scripts/gen-portrait-frames.py` — generates the special frames of that wall (needs Pillow)
 - `scripts/check-release-files.sh` — checks the archives that GoReleaser built
 - `scripts/` — only build tools, never part of the installed program
 

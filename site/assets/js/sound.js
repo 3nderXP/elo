@@ -100,13 +100,42 @@
     osc.stop(at + length + 0.02);
   }
 
+  // Air moved by something light, such as a page or a lid. It has no pitch, only a color that
+  // goes from one frequency to another.
+  function swish(ac, out, at, from, to, length, peak) {
+    var size = Math.ceil(ac.sampleRate * length);
+    var buffer = ac.createBuffer(1, size, ac.sampleRate);
+    var data = buffer.getChannelData(0);
+    for (var i = 0; i < size; i += 1) data[i] = Math.random() * 2 - 1;
+    var source = ac.createBufferSource();
+    var filter = ac.createBiquadFilter();
+    var gain = ac.createGain();
+    source.buffer = buffer;
+    filter.type = "bandpass";
+    filter.Q.value = 0.8;
+    filter.frequency.setValueAtTime(from, at);
+    filter.frequency.exponentialRampToValueAtTime(to, at + length);
+    gain.gain.setValueAtTime(0.0001, at);
+    gain.gain.linearRampToValueAtTime(peak, at + length * 0.35);
+    gain.gain.linearRampToValueAtTime(0.0001, at + length);
+    source.connect(filter);
+    filter.connect(gain);
+    gain.connect(out);
+    source.start(at);
+  }
+
+  // A wooden bar hit with a soft mallet, as in a note block.
+  function mallet(ac, out, at, note, peak) {
+    tone(ac, out, at, "sine", note, note, 0.34, peak);
+    tone(ac, out, at, "sine", note * 4, note * 4, 0.07, peak * 0.22);
+  }
+
   function bell(ac, out, at, note, peak) {
     [[1, 1, 0.55], [2, 0.45, 0.32], [3.01, 0.22, 0.2], [5.4, 0.1, 0.09]].forEach(function (part) {
       tone(ac, out, at, "sine", note * part[0], note * part[0], part[2], peak * part[1]);
     });
   }
 
-  var HINGE = [[620, 7, 1], [1150, 9, 0.8], [2100, 10, 0.4]];
   var LID = [[98, 0.9, 0.26], [187, 0.7, 0.18], [345, 0.4, 0.11], [760, 0.16, 0.05]];
 
   // p is a small random pitch factor, so repeated clicks never sound identical.
@@ -127,15 +156,33 @@
     slot: function (ac, out, at, p) {
       tone(ac, out, at, "sine", 270 * p, 760 * p, 0.07, 0.6);
     },
-    // Chest: the hinge speeds up as the lid lifts, and the lid lands on closing.
+    // Chest: the latch lets go and the lid lifts, or the lid comes down and lands.
     open: function (ac, out, at, p) {
       knock(ac, out, at, [[205, 0.5, 0.1], [520, 0.25, 0.06]], p);
-      voice(ac, out, at + 0.03, [[0, 34], [0.16, 58], [0.3, 46], [0.44, 92]], HINGE, 0.46, p);
+      swish(ac, out, at + 0.03, 380 * p, 1100 * p, 0.2, 0.35);
+      knock(ac, out, at + 0.17, [[310, 0.3, 0.09], [690, 0.18, 0.06]], p);
     },
     shut: function (ac, out, at, p) {
-      voice(ac, out, at, [[0, 82], [0.1, 52], [0.2, 38]], HINGE, 0.22, p);
-      knock(ac, out, at + 0.2, LID, p);
-      noise(ac, out, at + 0.2, "lowpass", 300, 0.09, 0.8);
+      swish(ac, out, at, 900 * p, 320 * p, 0.12, 0.3);
+      knock(ac, out, at + 0.1, LID, p);
+      noise(ac, out, at + 0.1, "lowpass", 300, 0.09, 0.8);
+    },
+    // Languages: a book opens on a rising note, closes on a falling one, and answers a choice
+    // with a short tune. The notes keep their pitch, so they are always in tune.
+    page: function (ac, out, at, p) {
+      swish(ac, out, at, 1100 * p, 3400 * p, 0.15, 0.4);
+      mallet(ac, out, at + 0.07, 523.25, 0.3);
+      mallet(ac, out, at + 0.15, 783.99, 0.3);
+    },
+    unpage: function (ac, out, at, p) {
+      swish(ac, out, at, 3000 * p, 900 * p, 0.13, 0.4);
+      mallet(ac, out, at + 0.05, 783.99, 0.26);
+      mallet(ac, out, at + 0.13, 523.25, 0.3);
+    },
+    translate: function (ac, out, at) {
+      [523.25, 659.26, 783.99, 1046.5].forEach(function (note, i) {
+        mallet(ac, out, at + i * 0.075, note, 0.3);
+      });
     },
     // Taking damage: a thud and a short grunt.
     hurt: function (ac, out, at, p) {
@@ -169,7 +216,7 @@
   };
 
   // Loudness match between effects, measured rather than guessed.
-  var LEVEL = { click: 0.63, tick: 1.2, pop: 1.2, slot: 1.2, open: 1.2, shut: 0.5, hurt: 0.66, fail: 1.1, level: 1, xp: 1.2 };
+  var LEVEL = { click: 0.63, tick: 1.2, pop: 1.2, slot: 1.2, open: 1.2, shut: 0.4, hurt: 0.66, fail: 1.1, level: 1, xp: 1.2, page: 0.85, unpage: 0.85, translate: 0.85 };
 
   function perform(ac, out, name, at, p) {
     var gain = ac.createGain();
@@ -203,8 +250,10 @@
     if (target.closest("button[data-copy]")) return null;
     if (target.closest('[data-win="close"]')) return "hurt";
     if (target.closest(".alert a")) return "level";
-    if (target.closest("[data-lang-close]")) return "shut";
+    if (target.closest("[data-lang-close]")) return "unpage";
+    if (target.closest("[data-lang]")) return "translate";
     var summary = target.closest("summary");
+    if (summary && summary.closest("[data-lang-menu]")) return summary.parentNode.open ? "unpage" : "page";
     if (summary) return summary.parentNode.open ? "shut" : "open";
     if (target.closest(".hotbar__slot")) return "slot";
     if (target.closest("button, .btn, .links a, .brand, .app__item, .app__tab, .app__choice, .app__field")) return "click";

@@ -8,8 +8,6 @@
   var root = document.documentElement;
   var relink = document.querySelector("[data-relink]");
   var goToStep = null;
-  // Set while the relink stage is pinned: how far a scroll may go for now.
-  var scrollLimit = null;
   var pins = {};
   var lenis = null;
 
@@ -101,6 +99,9 @@
   var BAR = 59;
   var HOTBAR = 88;
 
+  // ScrollTrigger keeps the value it finds first, and the smooth scroll of the browser would
+  // then work against Lenis.
+  root.style.scrollBehavior = "auto";
   gsap.registerPlugin(ScrollTrigger);
   ScrollTrigger.config({ ignoreMobileResize: true });
 
@@ -109,7 +110,7 @@
   gsap.fromTo("[data-xp]", { scaleX: 0 }, {
     scaleX: 1,
     ease: "none",
-    scrollTrigger: { start: 0, endTrigger: "#install", end: "top 80px", scrub: true, refreshPriority: -10 }
+    scrollTrigger: { start: 0, endTrigger: "#install", end: "top 80px", scrub: true }
   });
 
   // Orbs jump out of the full bar, tumble and fall, like a broken XP bottle.
@@ -142,7 +143,7 @@
   }
 
   ScrollTrigger.create({
-    trigger: "#install", start: "top 80px", refreshPriority: -10,
+    trigger: "#install", start: "top 80px",
     onEnter: function () {
       // The burst and its chime are the reward for a level, so no level, no show.
       if (!levelUp() || !root.classList.contains("has-motion")) return;
@@ -160,21 +161,22 @@
 
     if (window.Lenis) {
       // A low lerp is a heavy page: it takes a while to start, and glides for about two seconds.
-      lenis = new window.Lenis({ lerp: 0.045, autoRaf: false, virtualScroll: holdAtLimit });
+      lenis = new window.Lenis({ lerp: 0.045, autoRaf: false });
       lenis.on("scroll", ScrollTrigger.update);
       gsap.ticker.lagSmoothing(0);
-    }
-    function holdAtLimit(scroll) {
-      var limit = scrollLimit && !/^touch/.test(scroll.event.type) ? scrollLimit() : Infinity;
-      if (scroll.deltaY <= 0 || lenis.targetScroll > limit + 1) return true;
-      // Never zero: Lenis would leave that event to the browser. The pixel above is for that.
-      scroll.deltaY = Math.min(scroll.deltaY, Math.max(limit - lenis.targetScroll, 0.01));
-      return true;
     }
     function raf(time) {
       if (lenis) lenis.raf(time * 1000);
     }
     gsap.ticker.add(raf);
+
+    // While it glides, Lenis ignores the scrollbar and the keyboard, and the page would go
+    // back and forth between the two. Whoever scrolls by hand wins.
+    function giveWay() {
+      if (!lenis || lenis.isScrolling !== "smooth") return;
+      if (Math.abs(window.scrollY - lenis.animatedScroll) > 2) lenis.reset();
+    }
+    window.addEventListener("scroll", giveWay, { passive: true });
 
     function onAnchor(event) {
       var link = event.target.closest && event.target.closest('a[href^="#"]:not(.skip-link)');
@@ -235,11 +237,29 @@
     return function () {
       root.classList.remove("has-motion");
       document.removeEventListener("click", onAnchor);
+      window.removeEventListener("scroll", giveWay);
       gsap.ticker.remove(raf);
       if (lenis) lenis.destroy();
       lenis = null;
     };
   });
+
+  // A held section stays on screen while the page scrolls past it. It is sticky, and not
+  // moved by a script, because the scrollbar moves the page before a script can follow.
+  function hold(section, measure) {
+    function apply() {
+      var size = measure();
+      section.parentNode.style.setProperty("--hold-top", size.top + "px");
+      section.parentNode.style.setProperty("--hold-scroll", size.scroll + "px");
+    }
+    apply();
+    ScrollTrigger.addEventListener("refreshInit", apply);
+    return function release() {
+      ScrollTrigger.removeEventListener("refreshInit", apply);
+      section.parentNode.removeAttribute("style");
+      section.classList.remove("is-pinned");
+    };
+  }
 
   // Tunnel: vertical scroll drives the track sideways. Smaller screens swipe it.
   media.add("(prefers-reduced-motion: no-preference) and (min-width: 861px) and (min-height: 600px)", function () {
@@ -255,9 +275,10 @@
     function distance() {
       return Math.max(0, track.scrollWidth - dig.clientWidth);
     }
+    var release = hold(dig, function () { return { top: BAR, scroll: distance() }; });
     var trigger = {
-      trigger: dig, start: "top " + BAR, end: function () { return "+=" + distance(); },
-      pin: true, scrub: true, invalidateOnRefresh: true, refreshPriority: 2
+      trigger: dig.parentNode, start: "top " + BAR, end: function () { return "+=" + distance(); },
+      scrub: true, invalidateOnRefresh: true
     };
     var tunnel = gsap.timeline({ defaults: { ease: "none" }, scrollTrigger: trigger })
       .to(track, { x: function () { return -distance(); } }, 0)
@@ -266,89 +287,94 @@
 
     return function () {
       delete pins.why;
-      dig.classList.remove("is-pinned");
+      release();
     };
   });
 
-  // Relink: the stage holds still while the scroll walks through the four steps. The first
-  // time, each step also waits for its animation and some reading before the next one.
-  var STEP_SCROLL = 900;
-  var READING_TIME = [1200, 4500, 2800, 2800];
+  // Relink: the stage holds still while the scroll walks through the four steps. The
+  // animations follow the scroll and not the clock, so nothing makes the reader wait, and
+  // every step shows at any speed, forward and back.
+  var STEP_SCROLL = [500, 1500, 900, 1100];
+  // The end of each step, with everything in place, is for reading.
+  var READING = 0.25;
 
   media.add("(prefers-reduced-motion: no-preference) and (min-height: 600px)", function () {
     if (!relink) return;
+    var stage = $(".relink__stage", relink);
+    var scenes = [];
+    var sceneTime = 0;
+
+    function spare() {
+      return window.innerHeight - BAR - HOTBAR - relink.offsetHeight;
+    }
     relink.classList.add("is-pinned");
-    // Pin only what fits between the two bars; otherwise the steps stay buttons.
-    var spare = window.innerHeight - BAR - HOTBAR - relink.offsetHeight;
-    if (spare < 0) {
+    // Hold only what fits between the two bars; otherwise the steps stay buttons.
+    if (spare() < 0) {
       relink.classList.remove("is-pinned");
       return;
     }
-    setStep(1);
-    var clicked = 0;
-    var reading = 0;
-    var isRead = [false, false, false, false];
 
-    function currentStep() {
-      return Number(relink.getAttribute("data-step"));
+    function top() {
+      return Math.round(BAR + Math.max(0, spare()) / 2);
     }
-    function read() {
-      var step = currentStep();
-      window.clearTimeout(reading);
-      if (isRead[step - 1]) return;
-      reading = window.setTimeout(function () { isRead[step - 1] = true; }, READING_TIME[step - 1]);
+    function scrollBefore(step) {
+      return STEP_SCROLL.slice(0, step - 1).reduce(function (sum, length) { return sum + length; }, 0);
     }
-    function show(step) {
-      if (step === currentStep()) return;
+    var walk = scrollBefore(STEP_SCROLL.length + 1);
+
+    function endOf(animation) {
+      return animation.effect.getComputedTiming().endTime;
+    }
+    function arrange(step) {
       setStep(step);
-      read();
-    }
-    // A quick scroll does not cut the files on their way to the backup, or back from it.
-    function isMovingFiles() {
-      return relink.getAnimations({ subtree: true }).some(function (animation) {
-        return animation.animationName === "passage" && animation.playState === "running";
+      return stage.getAnimations({ subtree: true }).filter(function (animation) {
+        return Number.isFinite(endOf(animation));
       });
     }
-    function follow() {
-      relink.style.setProperty("--walked", (pin.progress * 4) % 1);
-      if (clicked || isMovingFiles()) return;
-      show(Math.min(4, Math.floor(pin.progress * 4) + 1));
+    // A step always starts from the one before it, also when the scroll comes back.
+    function prepare(step) {
+      scenes.concat(arrange(Math.max(1, step - 1))).forEach(function (animation) { animation.finish(); });
+      scenes = arrange(step);
+      scenes.forEach(function (animation) { animation.pause(); });
+      sceneTime = Math.max.apply(null, scenes.map(endOf).concat(0));
     }
-    function onArrival(event) {
-      if (event.animationName === "passage") follow();
+    function follow(pin) {
+      var walked = pin.progress * walk;
+      var step = 1;
+      while (step < STEP_SCROLL.length && walked >= scrollBefore(step + 1)) step += 1;
+      if (Number(relink.getAttribute("data-step")) !== step) prepare(step);
+      var part = (walked - scrollBefore(step)) / STEP_SCROLL[step - 1];
+      var time = Math.min(1, part / (1 - READING)) * sceneTime;
+      scenes.forEach(function (animation) { animation.currentTime = time; });
+      relink.style.setProperty("--walked", part);
     }
-    relink.addEventListener("animationend", onArrival);
 
+    prepare(1);
+    var release = hold(relink, function () { return { top: top(), scroll: walk }; });
     var pin = ScrollTrigger.create({
-      trigger: relink, start: "top " + Math.round(BAR + spare / 2), end: "+=" + STEP_SCROLL * 4, pin: true, refreshPriority: 1,
-      onEnter: read,
-      onUpdate: follow
+      trigger: relink.parentNode, start: function () { return "top " + top(); }, end: "+=" + walk,
+      onUpdate: follow,
+      onRefresh: follow
     });
     pins.instances = pin;
-    scrollLimit = function () {
-      var unread = isRead.indexOf(false);
-      return unread < 0 ? Infinity : pin.start + STEP_SCROLL * (unread + 1) - 2;
-    };
+
     goToStep = function (step) {
-      var y = pin.start + STEP_SCROLL * (step - 0.5);
-      // A click answers at once, without the steps on the way.
-      show(step);
-      window.clearTimeout(clicked);
-      clicked = window.setTimeout(function () {
-        clicked = 0;
-        follow();
-      }, 900);
-      if (lenis) lenis.scrollTo(y, { duration: 0.8 });
-      else window.scrollTo(0, y);
+      var from = pin.start + scrollBefore(step);
+      var to = from + STEP_SCROLL[step - 1] * (1 - READING / 2);
+      if (!lenis) {
+        window.scrollTo(0, to);
+        return;
+      }
+      lenis.scrollTo(from + 1, { immediate: true });
+      ScrollTrigger.update();
+      lenis.scrollTo(to, { duration: Math.max(0.4, sceneTime / 1000), easing: function (time) { return time; } });
     };
     return function () {
       goToStep = null;
-      scrollLimit = null;
-      window.clearTimeout(clicked);
-      window.clearTimeout(reading);
-      relink.removeEventListener("animationend", onArrival);
       delete pins.instances;
-      relink.classList.remove("is-pinned");
+      scenes.forEach(function (animation) { animation.finish(); });
+      release();
+      relink.style.removeProperty("--walked");
       setStep(2);
     };
   });

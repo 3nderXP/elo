@@ -76,7 +76,7 @@ func TestNewInstanceCanStartWithTheDefaults(t *testing.T) {
 	u.press("enter", "enter")
 	u.write("clean")
 	u.press("tab", "tab", "tab", "right", "enter", "enter")
-	u.requireSees("Instance created: clean")
+	u.requireSees("Instance 'clean' created.")
 	content, err := os.ReadFile(filepath.Join(u.core.Home.InstanceDirectory("clean"), "options.txt"))
 	if err != nil || len(content) != 0 {
 		t.Errorf("options.txt has %q, %v", content, err)

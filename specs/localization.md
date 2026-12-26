@@ -32,11 +32,31 @@ language selects English. Scripts that read Elo's output should set
 - Write as a person would say it, in short sentences and with the words of players. Say
   what the user gets, not how Elo does it. Avoid terms such as "orphan" or "adopt" on
   the screen.
+- An action has the name of its result, and a purpose or a tip says the rest. Each section of
+  the menu says what is inside it.
 - Check that screens fit the longer language, and measure text by its displayed
   width, not by bytes.
 
 A new language is one catalog file plus its entries in `languagesByCode` and
 `catalogs`.
+
+## Words of the interface
+
+One word for each idea, on every screen, in the commands, and on the website.
+
+| Idea | English | Portuguese | Not |
+| --- | --- | --- | --- |
+| Minecraft uses the instance | activate, active | ativar, ativa | link, relink |
+| The user takes something out, and can undo it | remove | remover | |
+| Something is gone forever | delete | apagar | remove |
+| A file that Elo installed or takes care of | installed | instalado | managed |
+| A file that the user put there | by hand | manual | external |
+| A file that is not what Elo installed | changed | alterado | modified |
+| An addon that updates leave alone | locked | travado | pinned |
+| A mod or folder that is not there | missing | faltando | absent |
+| The original files of the user | your files | seus arquivos | original directories |
+
+Commands, options, and stored values keep their own names, such as `elo addons pin`.
 
 ## What never changes with the language
 

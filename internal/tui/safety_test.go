@@ -206,7 +206,7 @@ func TestCleanupTellsWhatStays(t *testing.T) {
 		t.Fatal(err)
 	}
 	u.do(u.app.run.work.begin(u.app.run.cleanUp("pack")))
-	u.requireHides("No orphaned dependencies")
+	u.requireHides("There is nothing to remove")
 	u.requireSees("API")
 	u.requireFile("pack", "mods/api.jar", true)
 }

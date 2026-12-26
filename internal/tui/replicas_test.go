@@ -23,13 +23,13 @@ func TestCopyOfMinecraftIsShownBeforeItIsMade(t *testing.T) {
 	u := newUserWith(t)
 	u.fillMinecraft()
 	u.press("enter")
-	u.clickOn("⧉ My Minecraft")
+	u.clickOn("⧉ Copy my Minecraft")
 	u.requireSees("1.20.4", "quilt", "Files that Elo does not know", "Leave out")
 	u.write("mine")
 	u.press("tab", "tab", "tab", "tab", "enter")
 	u.requireSees("Create 'mine' with a copy of 8 B?", "saves  5 B  1 file", "Left out, because Elo does not know them: strange", "Your files stay where they are.")
 	u.press("enter")
-	u.requireSees("Instance created: mine")
+	u.requireSees("Instance 'mine' created.")
 
 	made, err := u.core.Library.Find("mine")
 	if err != nil || made.Target() != (instance.Target{Version: "1.20.4", Loader: "quilt"}) {
@@ -44,7 +44,7 @@ func TestCopyOfMinecraftNeedsTheFilesOfTheUser(t *testing.T) {
 	u := newUserWith(t, "first")
 	u.fillMinecraft()
 	u.press("enter", "a", "enter")
-	u.clickOn("⧉ My Minecraft")
+	u.clickOn("⧉ Copy my Minecraft")
 	u.requireSees("Deactivate 'first' first")
 }
 
@@ -54,7 +54,7 @@ func TestDuplicateFromThePageOfTheInstance(t *testing.T) {
 	u.openInstance()
 	u.clickOn("⧉ Duplicate")
 	u.press("tab", "enter", "enter")
-	u.requireSees("Instance created: first-2")
+	u.requireSees("Instance 'first-2' created.")
 	if _, err := u.core.Library.Find("first-2"); err != nil {
 		t.Error(err)
 	}
@@ -67,6 +67,6 @@ func TestToolsKeepTheirNamesInAUsualTerminal(t *testing.T) {
 		u.send(tea.WindowSizeMsg{Width: 110, Height: 32})
 		u.press("enter")
 		text := i18n.MessagesIn(language)
-		u.requireSees(text.Interface.Create, text.Replicas.MyMinecraft, text.Interface.FindModpack, text.Interface.Import)
+		u.requireSees(text.Interface.Create, text.Replicas.FromMinecraft, text.Interface.FindModpack, text.Interface.Import)
 	}
 }

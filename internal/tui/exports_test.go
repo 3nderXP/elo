@@ -46,7 +46,7 @@ func TestInstanceIsExportedAndImported(t *testing.T) {
 	u.press("tab", "enter")
 	u.requireSees("Create 'second' with 3 B?", "Minecraft 1.21.1 (fabric)")
 	u.press("enter")
-	u.requireSees("Instance created: second")
+	u.requireSees("Instance 'second' created.")
 	u.requireFile("second", "mods/own.jar", true)
 }
 

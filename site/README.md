@@ -104,6 +104,16 @@ copies:
 python3 scripts/inject-ascii.py
 ```
 
+### Wall of contributors
+
+`scripts/gen-contributors.py` writes the people between the `people:start` and `people:end`
+marks of `index.html`, and their pictures in `assets/img/people/`. Who opened an issue counts
+too. Bots and language models are left out, and so are issues with the label `invalid`. A
+workflow runs it each week and opens a pull request when something changed. `main.js` only
+changes the order at each visit, so the wall also works without it.
+
+A person who does not want to be there goes to `LEFT_OUT` in the script.
+
 ## Version
 
 Two slots show the CLI version: the navbar chip and the title of the first window in the
@@ -139,6 +149,12 @@ sky and grass through dirt and stone to deepslate.
   script and rerun it (needs Pillow) instead of touching the PNG files. The
   exception is `sign.png`, which the script cuts from `banner.png`. The art of the End is
   in `img/end/`, with the same file names.
+- **Icons** are 16x16 drawings in `ICONS`, in the same script. The light comes from the top left,
+  and the outline is the darkest tone of each material. Solid cubes have the three-quarter view of an
+  inventory slot, chests, signs and screens are seen from the front, and tools lie on the diagonal.
+  An icon means one thing on the whole page: the ender chest is the backup, the barrier is a
+  refusal, the spyglass is a check of the files. To add one, draw it at the end of `ICONS` and give
+  its place to `--icon` in `style.css`. `--size` is always a multiple of 16px.
 - **Scale:** art is drawn at integer multiples (3x for the world, 2x or 3x for
   icons) with `image-rendering: pixelated`.
 - **Kit:** `.panel` (planks in a stone frame), wells (`.block`, `.def`,
@@ -170,16 +186,18 @@ sky and grass through dirt and stone to deepslate.
   recipe (05), a sticky title with answers (06) and a full-height ending (07).
   Do not go back to seven equal panels.
 - **Relink stage:** a circuit made of `.wire` elements, with no SVG, so the pixels never
-  stretch. `motion.js` only sets `data-step`, and CSS does the rest: gold carries the
+  stretch. `motion.js` sets `data-step`, and CSS has the animations: gold carries the
   original files to the backup and back, and the color of the active instance runs from its
-  chest and lights the lamp of each folder. Keep one shared trunk; a line for each folder
-  becomes a tangle. While pinned, each step takes `STEP_SCROLL` pixels, and the first time
-  it also holds the wheel for its `READING_TIME`, so that a quick scroll does not skip it.
-  Clicks, the hotbar, touch, and scrolling back are never held.
+  block and lights the lamp of each folder. Keep one shared trunk; a line for each folder
+  becomes a tangle. While pinned, each step takes its `STEP_SCROLL` pixels, and the
+  animations follow the scroll instead of the clock. Never make the scroll wait for one: the
+  scrollbar, the keyboard, and touch pass through, and steps are lost.
 - **Motion:** `assets/js/motion.js`, on self-hosted GSAP, ScrollTrigger and
   Lenis in `assets/vendor/`. It only enhances: the page must stay complete with
   the script blocked, with JavaScript off and under `prefers-reduced-motion`. A
-  section is pinned only when it fits between the top bar and the hotbar.
+  section is pinned only when it fits between the top bar and the hotbar. Pinning is
+  `position: sticky` inside a `.hold`, because a section moved by a script shakes while the
+  scrollbar is dragged.
 - **Strata:** `.sec--dirt`, `.sec--stone`, `.sec--deep`. Add `.sec--edge` to the
   first section of a new stratum to get the ragged transition.
 - **Level:** the number over the XP bar is a visit counter in `localStorage`
@@ -199,8 +217,8 @@ verbatim.
 | --- | --- |
 | Texts of the live terminal | `internal/i18n`, compared by a test there |
 | `elo status` output and its columns | the output of the command, in each language |
-| Managed folder names | `specs/storage.md` |
-| Link states and `ORIGINAL` values | `internal/link`, with the words of `internal/i18n` |
+| Names of the folders | `specs/storage.md` |
+| States and values of `YOUR FILES` | `internal/link`, with the words of `internal/i18n` |
 | Commands shown in the example | repository `README.md` |
 
 Run the program to copy its output, with `ELO_LANG=en` and `ELO_LANG=pt`, and an

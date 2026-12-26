@@ -20,14 +20,17 @@ func newTestDesktop(t *testing.T, system string, variables map[string]string, co
 	return Desktop{
 		system: system,
 		getenv: func(name string) string {
-			if name == "HOME" {
+			switch name {
+			case "HOME":
 				return home
+			case "XDG_DATA_DIRS":
+				return filepath.Join(home, "shared")
 			}
 			return variables[name]
 		},
 		lookPath: func(command string) (string, error) {
-			if slices.Contains(commands, command) {
-				return "/usr/bin/" + command, nil
+			if name := strings.TrimPrefix(command, "/usr/bin/"); slices.Contains(commands, name) {
+				return "/usr/bin/" + name, nil
 			}
 			return "", exec.ErrNotFound
 		},
@@ -82,6 +85,81 @@ func TestTerminalInUseComesFirst(t *testing.T) {
 	if strings.Join(found, " ") != "konsole kitty xterm" {
 		t.Errorf("got %v", found)
 	}
+}
+
+func TestPlainTerminalIsTheLastSuggestion(t *testing.T) {
+	desktop := newTestDesktop(t, "linux", nil, "xterm", "mine")
+	declare(t, desktop, "mine", "Name=Mine", "Exec=mine", "Categories=TerminalEmulator;")
+	if got := labels(desktop.Terminals()); got != "Mine, XTerm" {
+		t.Errorf("got %s", got)
+	}
+	desktop = newTestDesktop(t, "linux", map[string]string{"XTERM_VERSION": "XTerm(390)"}, "xterm", "kitty")
+	if got := labels(desktop.Terminals()); got != "XTerm, Kitty" {
+		t.Errorf("in XTerm, got %s", got)
+	}
+}
+
+func TestTerminalsOfTheMenuAreFound(t *testing.T) {
+	desktop := newTestDesktop(t, "linux", nil, "kitty", "blue", "red", "green", "guake", "settings")
+	isTerminal := "Categories=System;TerminalEmulator;"
+	declare(t, desktop, "kitty", "Name=The cat", "Exec=kitty", isTerminal)
+	declare(t, desktop, "blue", "Name=Blue", "Exec=blue --new %U", isTerminal, "X-TerminalArgExec=--", "[Desktop Action new]", "Name=New", "Exec=other")
+	declare(t, desktop, "red", "Name=Red", "Exec=red", isTerminal, "X-ExecArg=-x")
+	declare(t, desktop, "green", "Name=Green", "Exec=green", isTerminal, "X-TerminalArgExec=run")
+	declare(t, desktop, "guake", "Name=Guake", "Exec=guake", isTerminal)
+	declare(t, desktop, "settings", "Name=Settings", "Exec=settings", isTerminal, "NoDisplay=true")
+	declare(t, desktop, "removed", "Name=Removed", "Exec=removed", isTerminal)
+	declare(t, desktop, "editor", "Name=Editor", "Exec=blue", "Categories=Utility;")
+	if got := labels(desktop.Terminals()); got != "Kitty, Blue, Red" {
+		t.Errorf("got %s", got)
+	}
+	for name, mode := range map[string]update.LaunchMode{"blue": update.AfterDashes, "/usr/bin/red": update.AfterX, "BLUE": update.AfterDashes} {
+		if found, exists := desktop.FindTerminal(name); !exists || found.Mode != mode {
+			t.Errorf("%s: got %+v, %t", name, found, exists)
+		}
+	}
+}
+
+func TestTerminalOfFlatpakHasItsOwnProgram(t *testing.T) {
+	desktop := newTestDesktop(t, "linux", nil)
+	declare(t, desktop, "org.example.Term", "Name=Term", "Exec=/usr/bin/flatpak run --command=term org.example.Term", "Categories=TerminalEmulator;")
+	program := filepath.Join(filepath.Dir(desktop.data()), "bin", "org.example.Term")
+	desktop.lookPath = func(command string) (string, error) {
+		if command == program {
+			return program, nil
+		}
+		return "", exec.ErrNotFound
+	}
+	if found := desktop.Terminals(); len(found) != 1 || found[0].Command != program {
+		t.Errorf("got %+v, want %s", found, program)
+	}
+}
+
+func TestPlainTerminalOpensReadable(t *testing.T) {
+	got := strings.Join(argumentsToRun(update.Terminal{ID: "xterm", Mode: update.AfterE}, "/bin/elo"), " ")
+	for _, wanted := range []string{"-tn xterm-256color", "-fa Monospace", "-geometry", "COLORTERM=truecolor /bin/elo"} {
+		if !strings.Contains(got, wanted) {
+			t.Errorf("%q does not have %q", got, wanted)
+		}
+	}
+}
+
+// declare puts an application in the menu of the user.
+func declare(t *testing.T, desktop Desktop, name string, lines ...string) {
+	t.Helper()
+	path := filepath.Join(desktop.data(), "applications", name+".desktop")
+	content := strings.Join(append([]string{"[Desktop Entry]"}, lines...), "\n")
+	if err := errors.Join(os.MkdirAll(filepath.Dir(path), 0o755), os.WriteFile(path, []byte(content), 0o600)); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func labels(terminals []update.Terminal) string {
+	var names []string
+	for _, terminal := range terminals {
+		names = append(names, terminal.Label)
+	}
+	return strings.Join(names, ", ")
 }
 
 func TestUnknownTerminal(t *testing.T) {

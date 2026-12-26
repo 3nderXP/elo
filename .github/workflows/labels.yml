@@ -1,0 +1,52 @@
+name: Labels
+
+# Only collaborators can set labels, so the answers of the issue forms and the files of a
+# pull request choose them for everybody else.
+on:
+  issues:
+    types: [opened, edited]
+  # It runs with the files of develop and never with the code of the pull request.
+  pull_request_target:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: write
+
+jobs:
+  issue:
+    if: github.event_name == 'issues'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Read the answers
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          NUMBER: ${{ github.event.issue.number }}
+          BODY: ${{ github.event.issue.body }}
+        run: |
+          answers="$(tr -d '\r' <<<"$BODY" | sed 's/, /\n/g')"
+          labels="$(while IFS='>' read -r answer label; do
+            if grep -Fxq -- "$answer" <<<"$answers"; then printf '%s\n' "$label"; fi
+          done <<'LABELS' | paste -sd, -
+          The interface of Elo>area:tui
+          Instances>area:core
+          Mods>area:core
+          Installing and updating Elo>area:installer
+          The shortcut and my terminal>area:terminal
+          The website>area:site
+          Linux>platform:linux
+          macOS>platform:macos
+          Windows>platform:windows
+          LABELS
+          )"
+          if [ -n "$labels" ]; then gh issue edit "$NUMBER" --add-label "$labels"; fi
+
+  pull-request:
+    if: github.event_name == 'pull_request_target'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/labeler@v7

@@ -1,0 +1,28 @@
+# The areas of a pull request, by the files that it changes.
+area:core:
+  - changed-files:
+      - any-glob-to-any-file: internal/{addon,history,instance,lineup,link,manifest,modpack,parcel,replica,storage}/**
+area:tui:
+  - changed-files:
+      - any-glob-to-any-file: internal/tui/**
+area:terminal:
+  - changed-files:
+      - any-glob-to-any-file: internal/platform/{desktop,terminals,declared_terminals}*.go
+area:installer:
+  - changed-files:
+      - any-glob-to-any-file: [install.sh, internal/update/**, .goreleaser.yaml, scripts/check-release-files.sh]
+area:providers:
+  - changed-files:
+      - any-glob-to-any-file: internal/modrinth/**
+area:site:
+  - changed-files:
+      - any-glob-to-any-file: [site/**, scripts/gen-pixel-art.py, scripts/og-banner*, scripts/inject-*.py]
+documentation:
+  - changed-files:
+      - any-glob-to-any-file: [README.md, AGENTS.md, specs/**, skills/**]
+platform:macos:
+  - changed-files:
+      - any-glob-to-any-file: internal/**/*_darwin.go
+platform:windows:
+  - changed-files:
+      - any-glob-to-any-file: internal/**/*_windows.go

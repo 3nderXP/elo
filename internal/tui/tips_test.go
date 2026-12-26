@@ -52,12 +52,24 @@ func TestTabGoesThroughTheMenu(t *testing.T) {
 	}
 }
 
+func TestMenuTellsWhatIsInside(t *testing.T) {
+	for _, size := range []tea.WindowSizeMsg{{Width: 120, Height: 40}, {Width: 80, Height: 24}} {
+		u := newUserWith(t)
+		u.send(size)
+		u.requireSees("Separate games, each with mods and worlds")
+		u.press("down")
+		u.requireSees("Find mods, shaders, and modpacks")
+		u.press("up", "up")
+		u.requireSees("Separate games")
+	}
+}
+
 func TestTipsExplainTheFocus(t *testing.T) {
 	u := newUserWith(t, "pack")
 	u.press("enter", "tab", "i")
 	u.requireSees("Minecraft starts to use the mods")
 	u.press("esc", "o", "tab", "i")
-	u.requireSees("Managed: installed by Elo")
+	u.requireSees("Installed: Elo knows the version")
 }
 
 func TestObviousThingsHaveNoTip(t *testing.T) {
@@ -84,18 +96,18 @@ func TestObviousThingsHaveNoTip(t *testing.T) {
 func TestTipsWorkWithTheMouse(t *testing.T) {
 	u := newUserWith(t, "pack")
 	u.openInstance()
-	place := u.placeOf("Remove unused addons")
+	place := u.placeOf("Duplicate")
 	for x := place.X; x < 60; x++ {
 		target, hit := u.app.desktop.Find(u.app.look.palette(), "row:tip", image.Pt(x, place.Y))
-		if hit && target.Index == 7 {
+		if hit && target.Index == 5 {
 			u.send(tea.MouseClickMsg{X: x, Y: place.Y, Button: tea.MouseLeft})
 			break
 		}
 	}
-	u.requireSees("Some mods bring others that they need.")
+	u.requireSees("Makes another instance with everything")
 	u.press("esc")
 	u.clickOn(" i  -  +  x ")
-	u.requireSees("Some mods bring others that they need.")
+	u.requireSees("Makes another instance with everything")
 }
 
 func TestFormExplainsTheFocusedField(t *testing.T) {

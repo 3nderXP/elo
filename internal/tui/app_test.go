@@ -178,7 +178,7 @@ func TestCreateInstance(t *testing.T) {
 	u.press("tab")
 	u.write("1.21")
 	u.press("tab", "right", "enter", "enter", "enter")
-	u.requireSees("Instance created: quilt-t")
+	u.requireSees("Instance 'quilt-t' created.")
 
 	instances, err := u.core.Library.List()
 	want := instance.Instance{Name: "quilt-t", MinecraftVersion: "1.21", Loader: "fabric"}
@@ -196,7 +196,7 @@ func TestFormShowsTheProblemAndCanBeCorrected(t *testing.T) {
 	u.press("up", "up", "up", "up")
 	u.write("2")
 	u.press("tab", "tab", "tab", "tab", "enter")
-	u.requireSees("Instance created: taken2")
+	u.requireSees("Instance 'taken2' created.")
 }
 
 func TestActivateSwitchAndDeactivate(t *testing.T) {
@@ -207,7 +207,7 @@ func TestActivateSwitchAndDeactivate(t *testing.T) {
 	}
 
 	u.press("enter", "a")
-	u.requireSees("Activate instance 'first'?")
+	u.requireSees("Activate 'first'?")
 	if u.active() != "" {
 		t.Error("activated before the confirmation")
 	}
@@ -249,7 +249,7 @@ func TestCancelChangesNothing(t *testing.T) {
 func TestRemovalNeedsMoreThanEnter(t *testing.T) {
 	u := newUserWith(t, "first")
 	u.press("enter", "delete")
-	u.requireSees("Permanently remove instance 'first'?", "worlds")
+	u.requireSees("Delete instance 'first' forever?", "worlds")
 	u.press("enter")
 	if !u.core.Library.Contains("first") {
 		t.Fatal("enter alone removed the instance")
@@ -298,7 +298,7 @@ func TestStatusFollowsTheDisk(t *testing.T) {
 	u.requireSees("Problem in first")
 	u.press("down", "down", "enter")
 	u.clickOn("▤ Minecraft")
-	u.requireSees("missing link", "Restore my files")
+	u.requireSees("missing", "Restore my files")
 	u.press("down", "enter", "enter")
 	if u.active() != "" {
 		t.Error("the settings did not repair the links")
@@ -332,7 +332,7 @@ func TestKeysWaitForTheOperation(t *testing.T) {
 		t.Error("a key was accepted during an operation")
 	}
 	u.do(pending)
-	u.requireSees("Activate instance 'first'?")
+	u.requireSees("Activate 'first'?")
 }
 
 func TestOnlyTheMenuIsOpenAtFirst(t *testing.T) {
@@ -441,7 +441,7 @@ func TestSelectionFollowsTheInstance(t *testing.T) {
 	}
 	u.send(tea.FocusMsg{})
 	u.press("a")
-	u.requireSees("Activate instance 'ccc'?")
+	u.requireSees("Activate 'ccc'?")
 }
 
 func TestNewInstanceIsSelected(t *testing.T) {
@@ -449,7 +449,7 @@ func TestNewInstanceIsSelected(t *testing.T) {
 	u.press("enter", "n")
 	u.write("zzz")
 	u.press("tab", "tab", "tab", "tab", "enter", "a")
-	u.requireSees("Activate instance 'zzz'?")
+	u.requireSees("Activate 'zzz'?")
 }
 
 func TestLongProblemsKeepTheButtonOnTheScreen(t *testing.T) {

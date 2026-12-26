@@ -8,6 +8,7 @@ const (
 	Direct        LaunchMode = "direct"
 	AfterDashes   LaunchMode = "double-dash"
 	AfterE        LaunchMode = "dash-e"
+	AfterX        LaunchMode = "dash-x"
 	XfceCommand   LaunchMode = "xfce"
 	WezTermStart  LaunchMode = "wezterm"
 	WarpFile      LaunchMode = "warp"
@@ -35,7 +36,7 @@ type Shortcut struct {
 
 // Desktop is the graphical environment of the user.
 type Desktop interface {
-	// FindTerminal accepts the name of a command or a path.
+	// FindTerminal accepts the name of a command, a path, or the name in the menu.
 	FindTerminal(command string) (found Terminal, exists bool)
 	// Terminals returns the ones that are installed, starting with the one in use.
 	Terminals() []Terminal

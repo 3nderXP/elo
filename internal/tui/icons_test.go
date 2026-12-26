@@ -75,7 +75,7 @@ func TestInstalledAddonsShowIconsWithoutTheProvider(t *testing.T) {
 		t.Fatal(err)
 	}
 	u.openInstance()
-	u.requireSees("SODIUM", "managed")
+	u.requireSees("SODIUM", "installed")
 	u.requireIcon(true)
 
 	u.shop.problem = errors.New("offline")

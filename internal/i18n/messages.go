@@ -645,9 +645,13 @@ type SettingsMessages struct {
 // GuideMessages are the questions of the first start. The language and the theme use the
 // texts of the settings.
 type GuideMessages struct {
-	Title            string
-	Terminal         string
-	TerminalPurpose  string
+	Title                string
+	Terminal             string
+	TerminalPurpose      string
+	OtherTerminal        string
+	OtherTerminalPurpose string
+	// TerminalMissing also answers when nothing was typed.
+	TerminalMissing  func(command string) string
 	Minecraft        string
 	MinecraftPurpose string
 	Next             string

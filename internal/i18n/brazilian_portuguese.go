@@ -326,11 +326,11 @@ atrás. Sem ele, só a versão registrada muda. Um arquivo modificado nunca é t
 		},
 	},
 	Program: ProgramMessages{
-		ChooseTerminal:  "Qual terminal o atalho do Elo deve abrir?",
+		ChooseTerminal:  "O Elo roda dentro de um terminal. Qual deve abrir quando você clicar no atalho do Elo?",
 		ChoiceHint:      "Número (Enter para 1):",
-		OtherTerminal:   "Outro",
-		TerminalCommand: "Comando do terminal:",
-		WithoutShortcut: "Sem atalho",
+		OtherTerminal:   "Outro terminal",
+		TerminalCommand: "Comando do terminal, como kitty, ou caminho completo do programa:",
+		WithoutShortcut: "Sem atalho: abrir digitando elo",
 		Installed: func(version, command string) string {
 			return "Elo " + version + " instalado. Para abrir: " + command
 		},
@@ -1085,9 +1085,17 @@ Clique duas vezes para abrir um item.`,
 		MinecraftPath:  "Onde o seu launcher guarda o jogo.",
 	},
 	Guide: GuideMessages{
-		Title:            "Guia inicial",
-		Terminal:         "Terminal do atalho",
-		TerminalPurpose:  "O atalho do Elo no menu do sistema abre este aqui.",
+		Title:                "Guia inicial",
+		Terminal:             "Como o atalho deve abrir o Elo?",
+		TerminalPurpose:      "O Elo roda dentro de um terminal. Escolha qual abre quando você clica no ícone do Elo, no menu do sistema. Na dúvida, deixe como está.",
+		OtherTerminal:        "Qual é o terminal?",
+		OtherTerminalPurpose: "Escreva o comando que abre o terminal, como kitty, ou o caminho completo do programa, como /opt/kitty/bin/kitty.",
+		TerminalMissing: func(command string) string {
+			if command == "" {
+				return "Escreva o comando, ou volte e escolha um terminal da lista."
+			}
+			return "Terminal não encontrado: " + command + ". Confira o comando ou use o caminho completo do programa."
+		},
 		Minecraft:        "Onde fica o seu Minecraft?",
 		MinecraftPurpose: "Nada muda lá até você ativar uma instância.",
 		Next:             "Avançar",

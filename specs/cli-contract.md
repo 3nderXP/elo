@@ -118,6 +118,8 @@ in a terminal.
 
 The first time that the interactive interface opens, a setup guide asks
 for the language, the theme, the terminal of the shortcut, and the Minecraft directory.
+A terminal that is not in the list can be typed as a command, a path, or its name in the menu,
+and is checked before the next question.
 Each question comes with a suggestion, and nothing is saved before the last one. Who
 already used Elo without preferences is asked only for the language and the theme.
 `elo init` without `--minecraft-path` opens the guide in a terminal, and fails elsewhere.

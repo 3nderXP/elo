@@ -326,11 +326,11 @@ touched.`,
 		},
 	},
 	Program: ProgramMessages{
-		ChooseTerminal:  "Which terminal should the Elo shortcut open?",
+		ChooseTerminal:  "Elo runs inside a terminal. Which one should open when you click the Elo shortcut?",
 		ChoiceHint:      "Number (Enter for 1):",
-		OtherTerminal:   "Another one",
-		TerminalCommand: "Command of the terminal:",
-		WithoutShortcut: "No shortcut",
+		OtherTerminal:   "Another terminal",
+		TerminalCommand: "Command of the terminal, such as kitty, or complete path of the program:",
+		WithoutShortcut: "No shortcut: open by typing elo",
 		Installed: func(version, command string) string {
 			return "Elo " + version + " is installed. Run it with: " + command
 		},
@@ -1085,9 +1085,17 @@ Double click opens an item.`,
 		MinecraftPath:  "Where your launcher keeps the game.",
 	},
 	Guide: GuideMessages{
-		Title:            "Setup guide",
-		Terminal:         "Terminal of the shortcut",
-		TerminalPurpose:  "The Elo shortcut in the menu of the system opens this one.",
+		Title:                "Setup guide",
+		Terminal:             "How should the shortcut open Elo?",
+		TerminalPurpose:      "Elo runs inside a terminal. Choose which one opens when you click the icon of Elo in the menu of the system. If you are not sure, leave it as it is.",
+		OtherTerminal:        "Which terminal is it?",
+		OtherTerminalPurpose: "Type the command that opens the terminal, such as kitty, or the complete path of the program, such as /opt/kitty/bin/kitty.",
+		TerminalMissing: func(command string) string {
+			if command == "" {
+				return "Type the command, or go back and choose a terminal from the list."
+			}
+			return "Terminal not found: " + command + ". Check the command, or use the complete path of the program."
+		},
 		Minecraft:        "Where is your Minecraft?",
 		MinecraftPurpose: "Nothing changes there until you activate an instance.",
 		Next:             "Next",

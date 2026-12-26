@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"image"
 	"slices"
+	"strings"
 
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
@@ -37,11 +38,17 @@ type guideChoices struct {
 	minecraft string
 	directory *textField
 
-	terminals []update.Terminal
-	// terminal is a position in terminals, or past the last one for no shortcut.
+	// asksTerminal is false where Elo has no shortcut to change.
+	asksTerminal bool
+	terminals    []update.Terminal
+	// terminal is a position in terminals. After them come another terminal, which the user
+	// types, and no shortcut.
 	terminal      int
 	savedTerminal int
+	otherTerminal *textField
 }
+
+func (c guideChoices) isOtherTerminal() bool { return c.terminal == len(c.terminals) }
 
 // guideStep is a question with either options or a text to type.
 type guideStep struct {
@@ -51,6 +58,8 @@ type guideStep struct {
 	cursor  widget.Cursor
 	choose  func(position int) tea.Cmd
 	field   *textField
+	// check returns what is wrong with the answer.
+	check func() (problem string)
 }
 
 // guide asks for everything that Elo needs to know, one thing at a time.
@@ -78,15 +87,28 @@ func newGuide(text i18n.Messages, run operations, choices *guideChoices, leave t
 // translate asks the same question in another language.
 func (g *guide) translate(text i18n.Messages) {
 	g.text, g.run.text = text, text
-	g.steps = []*guideStep{g.askPreference(languagePreference(text.Settings)), g.askPreference(themePreference(text.Settings))}
-	if !g.choices.onlyPreferences && len(g.choices.terminals) > 0 {
-		g.steps = append(g.steps, g.askTerminal())
-	}
 	if !g.choices.onlyPreferences {
-		g.steps = append(g.steps, &guideStep{heading: text.Guide.Minecraft, purpose: text.Guide.MinecraftPurpose, field: g.choices.directory})
 		g.choices.directory.setFocus(true)
+		g.choices.otherTerminal.setFocus(true)
 		g.search = g.run.searchFolder(g.choices.directory, text.Guide.Minecraft)
 	}
+	g.arrange()
+}
+
+// arrange keeps the position, because only the steps after the current one change.
+func (g *guide) arrange() {
+	text := g.text
+	g.steps = []*guideStep{g.askPreference(languagePreference(text.Settings)), g.askPreference(themePreference(text.Settings))}
+	if g.choices.onlyPreferences {
+		return
+	}
+	if g.choices.asksTerminal {
+		g.steps = append(g.steps, g.askTerminal())
+	}
+	if g.choices.asksTerminal && g.choices.isOtherTerminal() {
+		g.steps = append(g.steps, g.askOtherTerminal())
+	}
+	g.steps = append(g.steps, &guideStep{heading: text.Guide.Minecraft, purpose: text.Guide.MinecraftPurpose, field: g.choices.directory})
 }
 
 func (g *guide) askPreference(asked preference) *guideStep {
@@ -105,14 +127,25 @@ func preview(chosen settings.Preferences) tea.Cmd {
 func (g *guide) askTerminal() *guideStep {
 	step := &guideStep{heading: g.text.Guide.Terminal, purpose: g.text.Guide.TerminalPurpose, choose: func(position int) tea.Cmd {
 		g.choices.terminal = position
+		g.arrange()
 		return nil
 	}}
 	for _, terminal := range g.choices.terminals {
 		step.options = append(step.options, cmp.Or(terminal.Label, terminal.Command))
 	}
-	step.options = append(step.options, g.text.Program.WithoutShortcut)
+	step.options = append(step.options, g.text.Program.OtherTerminal, g.text.Program.WithoutShortcut)
 	step.cursor.MoveTo(g.choices.terminal, len(step.options))
 	return step
+}
+
+func (g *guide) askOtherTerminal() *guideStep {
+	field := g.choices.otherTerminal
+	return &guideStep{heading: g.text.Guide.OtherTerminal, purpose: g.text.Guide.OtherTerminalPurpose, field: field, check: func() string {
+		if _, exists := g.run.findTerminal(field.value()); exists {
+			return ""
+		}
+		return g.text.Guide.TerminalMissing(strings.TrimSpace(field.value()))
+	}}
 }
 
 func (g *guide) step() *guideStep { return g.steps[g.position] }
@@ -124,7 +157,7 @@ func (g *guide) buttons() []widget.Button {
 		next.Symbol, next.Label = acceptSymbol, g.text.Guide.Finish
 	}
 	buttons := []widget.Button{next}
-	if g.step().field != nil && g.search != nil {
+	if g.step().field == g.choices.directory && g.search != nil {
 		buttons = append(buttons, g.search.button)
 	}
 	if g.position > 0 {
@@ -249,6 +282,9 @@ func (g *guide) pick(button string) response {
 }
 
 func (g *guide) goOn() response {
+	if isWrong := g.returnTo(g.position); isWrong {
+		return response{overlay: g}
+	}
 	if g.isLast() {
 		return g.finish()
 	}
@@ -269,8 +305,28 @@ func (g *guide) open(position int) response {
 
 // finish goes to the last step, where a problem can be corrected.
 func (g *guide) finish() response {
+	for position := range g.steps {
+		if isWrong := g.returnTo(position); isWrong {
+			return response{overlay: g}
+		}
+	}
 	g.open(len(g.steps) - 1)
 	return response{overlay: g, operation: g.run.finishGuide(*g.choices)}
+}
+
+// returnTo opens a step only when its answer is wrong.
+func (g *guide) returnTo(position int) (isWrong bool) {
+	check := g.steps[position].check
+	if check == nil {
+		return false
+	}
+	problem := check()
+	if problem == "" {
+		return false
+	}
+	g.open(position)
+	g.problem = problem
+	return true
 }
 
 func (g *guide) abandon() response {
@@ -282,7 +338,7 @@ func (g *guide) hold(problem string) { g.problem = problem }
 // suggestedTerminal keeps the last choice, or takes the terminal in use.
 func suggestedTerminal(terminals []update.Terminal, saved update.Shortcut) int {
 	if !saved.IsEnabled {
-		return len(terminals)
+		return len(terminals) + 1
 	}
 	return max(0, slices.IndexFunc(terminals, func(terminal update.Terminal) bool { return terminal.Command == saved.Terminal.Command }))
 }

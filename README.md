@@ -312,6 +312,9 @@ There is a file with the same name and different content. Look at it with
 
 ### The interface looks wrong in my terminal
 
+XTerm opened by hand has few colors and an old font. Use the shortcut of Elo, which prepares
+it, or choose another terminal in **Settings > About > Setup guide**.
+
 `ELO_ICONS=off` hides the pictures and `ELO_MOTION=off` stops the animations. Both are also in
 **Settings > Appearance**.
 

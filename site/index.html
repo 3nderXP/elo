@@ -285,7 +285,7 @@
           <div class="def">
             <dt data-i18n="why.d4.t">Knows if a file is still original</dt>
             <dd class="def__icon" aria-hidden="true"><span class="slot"><span class="ico ico--book"></span></span></dd>
-            <dd data-i18n="why.d4.d">Every managed file is verified by SHA-512, so a mod you edited by hand is reported as modified instead of being silently replaced.</dd>
+            <dd data-i18n="why.d4.d">Every file that Elo installed is verified by SHA-512, so a mod you edited by hand is reported as changed instead of being silently replaced.</dd>
           </div>
           <div class="def">
             <dt data-i18n="why.d5.t">Refuses instead of overwriting</dt>
@@ -388,11 +388,11 @@
           <div class="circuit circuit--bak"><i class="wire wire--trunk"></i><i class="wire wire--up"></i><i class="wire wire--down"></i><i class="wire wire--branch row--1"></i><i class="wire wire--branch row--2"></i><i class="wire wire--branch row--3"></i><i class="wire wire--branch row--4"></i><i class="wire wire--branch row--5"></i></div>
         </div>
         <ul class="relink__folders">
-          <li class="row--1"><i class="lamp"></i><code>mods</code><span class="relink__to"><span class="to to--own">real directory</span><span class="to to--a">→ cool-mine</span><span class="to to--b">→ clean-world</span></span></li>
-          <li class="row--2"><i class="lamp"></i><code>resourcepacks</code><span class="relink__to"><span class="to to--own">real directory</span><span class="to to--a">→ cool-mine</span><span class="to to--b">→ clean-world</span></span></li>
-          <li class="row--3"><i class="lamp"></i><code>shaderpacks</code><span class="relink__to"><span class="to to--own">real directory</span><span class="to to--a">→ cool-mine</span><span class="to to--b">→ clean-world</span></span></li>
-          <li class="row--4"><i class="lamp"></i><code>config</code><span class="relink__to"><span class="to to--own">real directory</span><span class="to to--a">→ cool-mine</span><span class="to to--b">→ clean-world</span></span></li>
-          <li class="row--5"><i class="lamp"></i><code>saves</code><span class="relink__to"><span class="to to--own">real directory</span><span class="to to--a">→ cool-mine</span><span class="to to--b">→ clean-world</span></span></li>
+          <li class="row--1"><i class="lamp"></i><code>mods</code><span class="relink__to"><span class="to to--own">normal folder</span><span class="to to--a">→ cool-mine</span><span class="to to--b">→ clean-world</span></span></li>
+          <li class="row--2"><i class="lamp"></i><code>resourcepacks</code><span class="relink__to"><span class="to to--own">normal folder</span><span class="to to--a">→ cool-mine</span><span class="to to--b">→ clean-world</span></span></li>
+          <li class="row--3"><i class="lamp"></i><code>shaderpacks</code><span class="relink__to"><span class="to to--own">normal folder</span><span class="to to--a">→ cool-mine</span><span class="to to--b">→ clean-world</span></span></li>
+          <li class="row--4"><i class="lamp"></i><code>config</code><span class="relink__to"><span class="to to--own">normal folder</span><span class="to to--a">→ cool-mine</span><span class="to to--b">→ clean-world</span></span></li>
+          <li class="row--5"><i class="lamp"></i><code>saves</code><span class="relink__to"><span class="to to--own">normal folder</span><span class="to to--a">→ cool-mine</span><span class="to to--b">→ clean-world</span></span></li>
         </ul>
       </div>
       <ol class="steps relink__steps">
@@ -422,15 +422,15 @@
       <ul class="bento" data-bento>
         <li class="bento__cell bento__cell--1"><span class="ico ico--chest" aria-hidden="true"></span><span data-i18n="sa.g1">Your original folders are moved aside <b>once</b>, and never overwritten.</span></li>
         <li class="bento__cell bento__cell--2"><span class="ico ico--sign" aria-hidden="true"></span><span data-i18n="sa.g2">Symlinks Elo does not own are reported, never removed.</span></li>
-        <li class="bento__cell bento__cell--3"><span class="ico ico--book" aria-hidden="true"></span><span data-i18n="sa.g3">Every managed addon is verified by SHA-512 before it is reused and before it is removed.</span></li>
-        <li class="bento__cell bento__cell--4"><span class="ico ico--shield" aria-hidden="true"></span><span data-i18n="sa.g4">A file that already exists with a different hash stops the install as a <b>collision</b>, instead of being overwritten.</span></li>
-        <li class="bento__cell bento__cell--5"><span class="ico ico--pickaxe" aria-hidden="true"></span><span data-i18n="sa.g5">Removing a modified file requires you to name it explicitly with <code>--file</code>.</span></li>
+        <li class="bento__cell bento__cell--3"><span class="ico ico--book" aria-hidden="true"></span><span data-i18n="sa.g3">Every addon that Elo installed is verified by SHA-512 before it is reused and before it is removed.</span></li>
+        <li class="bento__cell bento__cell--4"><span class="ico ico--shield" aria-hidden="true"></span><span data-i18n="sa.g4">A file that already exists with a different hash stops the install, instead of being overwritten.</span></li>
+        <li class="bento__cell bento__cell--5"><span class="ico ico--pickaxe" aria-hidden="true"></span><span data-i18n="sa.g5">Removing a file that you changed requires you to name it explicitly with <code>--file</code>.</span></li>
         <li class="bento__cell bento__cell--6"><span class="ico ico--terminal" aria-hidden="true"></span><span data-i18n="sa.g6">Commands that change something ask first. <code>--yes</code> is the only way past that, and you have to type it.</span></li>
         <li class="bento__cell bento__cell--7"><span class="ico ico--table" aria-hidden="true"></span><span data-i18n="sa.g7">The last <b>five</b> changes to the addons of an instance can be undone.</span></li>
         <li class="bento__cell bento__cell--8"><span class="ico ico--chest" aria-hidden="true"></span><span data-i18n="sa.g8">Uninstalling keeps <code>~/.elo</code> by default, so your instances survive.</span></li>
         <li class="bento__cell bento__cell--status">
           <figure class="figure">
-          <figcaption class="figure__label" data-i18n="sa.fig.label">elo status — what every managed folder is doing right now</figcaption>
+          <figcaption class="figure__label" data-i18n="sa.fig.label">elo status — where every folder comes from right now</figcaption>
           <div class="term term--flat term--fit" data-window>
             <div class="term__bar">
               <span class="term__title">elo status</span>
@@ -444,16 +444,16 @@
             <div class="term__body">
 <pre class="out" data-i18n="sa.fig.out">Minecraft: /home/steve/.minecraft
 Active instance: cool-mine
-FOLDER           LINK                 ORIGINAL     STATE
-mods             cool-mine            absent       ok
-resourcepacks    cool-mine            absent       ok
-shaderpacks      cool-mine            absent       ok
-config           cool-mine            backed_up    ok
-saves            cool-mine            backed_up    ok
-options.txt      cool-mine            backed_up    ok</pre>
+FOLDER           COMES FROM           YOUR FILES     STATE
+mods             cool-mine            none           ok
+resourcepacks    cool-mine            none           ok
+shaderpacks      cool-mine            none           ok
+config           cool-mine            kept safe      ok
+saves            cool-mine            kept safe      ok
+options.txt      cool-mine            kept safe      ok</pre>
             </div>
           </div>
-          <p class="figure__note" data-i18n="sa.fig.note">Five folders, plus the files with your game settings and server list, each one accounted for. <code>backed_up</code> means your original data is still in <code>~/.elo/backups/original</code>, ready for <code>elo instances reset</code>. Each can also come back as <code>broken link</code>, <code>divergent link</code>, <code>missing link</code>, <code>instance mismatch</code>, <code>external symlink</code>, <code>real directory</code>, <code>unmanaged</code>, <code>saved by the game</code> or <code>shared until the next switch</code>.</p>
+          <p class="figure__note" data-i18n="sa.fig.note">Five folders, plus the files with your game settings and server list, each one accounted for. <code>kept safe</code> means your original data is still in <code>~/.elo/backups/original</code>, ready for <code>elo instances reset</code>. Each can also come back as <code>broken</code>, <code>changed by another program</code>, <code>missing</code>, <code>from another instance</code>, <code>link of another program</code>, <code>normal folder</code>, <code>outside Elo</code>, <code>saved by the game</code> or <code>shared until the next switch</code>.</p>
         </figure>
         </li>
       </ul>
@@ -534,7 +534,7 @@ options.txt      cool-mine            backed_up    ok</pre>
           </details>
           <details class="qa">
             <summary data-i18n="fq.q7">Can I start from the Minecraft I already play?</summary>
-            <p data-i18n="fq.a7">Yes. <b>My Minecraft</b> makes an instance with a copy of your mods, worlds and settings. Before it copies, Elo shows what goes in and how big it is. Your files stay where they are.</p>
+            <p data-i18n="fq.a7">Yes. <b>Copy my Minecraft</b> makes an instance with a copy of your mods, worlds and settings. Before it copies, Elo shows what goes in and how big it is. Your files stay where they are.</p>
           </details>
           <details class="qa">
             <summary data-i18n="fq.q8">How do I send an instance to a friend?</summary>
@@ -554,11 +554,11 @@ options.txt      cool-mine            backed_up    ok</pre>
           </details>
           <details class="qa">
             <summary data-i18n="fq.q3">A file with that name already exists. Will it be overwritten?</summary>
-            <p data-i18n="fq.a3">No. If the existing file has exactly the expected name and SHA-512 hash, Elo reuses and records it. Otherwise the install stops with <code>collision</code>. Run <code>elo addons list &lt;instance&gt;</code> and decide explicitly.</p>
+            <p data-i18n="fq.a3">No. If the existing file has exactly the expected name and SHA-512 hash, Elo reuses and records it. Otherwise the install stops, and Elo names the file. Run <code>elo addons list &lt;instance&gt;</code> and decide explicitly.</p>
           </details>
           <details class="qa">
             <summary data-i18n="fq.q4">Something looks wrong. Where do I start?</summary>
-            <p data-i18n="fq.a4">Run <code>elo status</code>. It reports missing, broken, divergent and externally managed links. Use <code>elo instances reset</code> only after reading that diagnosis. If the game doesn't open, <code>elo addons check &lt;instance&gt;</code> finds mods that are missing something or don't work together.</p>
+            <p data-i18n="fq.a4">Run <code>elo status</code>. It tells which folders are missing, broken, or not from Elo. Use <code>elo instances reset</code> only after reading that diagnosis. If the game doesn't open, <code>elo addons check &lt;instance&gt;</code> finds mods that are missing something or don't work together.</p>
           </details>
           <details class="qa">
             <summary data-i18n="fq.q5">Can I use it in scripts?</summary>

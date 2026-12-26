@@ -91,7 +91,7 @@ func (p *instancesPanel) tools() []widget.Button {
 	text := p.text.Interface
 	return []widget.Button{
 		{ID: createButton, Symbol: createSymbol, Label: text.Create},
-		{ID: captureButton, Symbol: copySymbol, Label: p.text.Replicas.MyMinecraft},
+		{ID: captureButton, Symbol: copySymbol, Label: p.text.Replicas.FromMinecraft},
 		{ID: findPackButton, Symbol: searchSymbol, Label: text.FindModpack},
 		{ID: importFileButton, Symbol: fileSymbol, Label: text.Import},
 	}
@@ -110,7 +110,7 @@ func (p *instancesPanel) buttons() []widget.Button {
 	return []widget.Button{
 		first,
 		{ID: openButton, Symbol: openSymbol, Label: text.Open},
-		{ID: removeButton, Symbol: closeSymbol, Label: text.Remove},
+		{ID: removeButton, Symbol: closeSymbol, Label: text.RemoveInstance},
 	}
 }
 
@@ -145,15 +145,17 @@ func (p *instancesPanel) drawTools(palette theme.Palette, size image.Point, focu
 	if focused && p.area == toolsArea {
 		position = p.tool
 	}
-	tools := p.tools()
-	block := widget.Buttons(palette, shapeForTools(size.Y), position, tools...)
-	if lipgloss.Width(block.Text) <= size.X {
-		return block
+	onlyNames, onlySymbols := p.tools(), p.tools()
+	for i := range onlyNames {
+		onlyNames[i].Symbol, onlySymbols[i].Label = "", ""
 	}
-	for i := range tools {
-		tools[i].Label = ""
+	for _, tools := range [][]widget.Button{p.tools(), onlyNames} {
+		block := widget.Buttons(palette, shapeForTools(size.Y), position, tools...)
+		if lipgloss.Width(block.Text) <= size.X {
+			return block
+		}
 	}
-	return widget.Buttons(palette, shapeForTools(size.Y), position, tools...)
+	return widget.Buttons(palette, shapeForTools(size.Y), position, onlySymbols...)
 }
 
 // shapeForTools leaves the height of a small window for the content.

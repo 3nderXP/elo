@@ -201,8 +201,8 @@ verbatim.
 | --- | --- |
 | Texts of the live terminal | `internal/i18n`, compared by a test there |
 | `elo status` output and its columns | the output of the command, in each language |
-| Managed folder names | `specs/storage.md` |
-| Link states and `ORIGINAL` values | `internal/link`, with the words of `internal/i18n` |
+| Names of the folders | `specs/storage.md` |
+| States and values of `YOUR FILES` | `internal/link`, with the words of `internal/i18n` |
 | Commands shown in the example | repository `README.md` |
 
 Run the program to copy its output, with `ELO_LANG=en` and `ELO_LANG=pt`, and an

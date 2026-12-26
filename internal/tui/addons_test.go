@@ -439,17 +439,17 @@ func TestManageAFileAddedByHand(t *testing.T) {
 		t.Fatal(err)
 	}
 	u.openInstance()
-	u.requireSees("mine.jar", "external", "You put this file here.")
+	u.requireSees("mine.jar", "by hand", "You put this file here.")
 	u.press("tab", "enter")
 	u.requireSees("Let Elo take care of this file?")
 	u.press("enter")
-	u.requireSees("managed", "You installed it.")
+	u.requireSees("installed", "You installed it.")
 }
 
 func TestChangeVersionFromTheInstance(t *testing.T) {
 	u := newUserWith(t, "pack")
 	u.openInstance()
-	u.clickOn("Change version")
+	u.clickOn("Change game version")
 	u.requireSees("New Minecraft version")
 	u.write("9")
 	u.press("tab", "tab", "enter")
@@ -464,7 +464,7 @@ func TestChangeVersionFromTheInstance(t *testing.T) {
 func TestWindowOfARemovedInstanceCloses(t *testing.T) {
 	u := newUserWith(t, "pack")
 	u.openInstance()
-	u.clickOn("Remove instance")
+	u.clickOn("Delete instance")
 	u.press("left", "enter")
 	u.requireHides("Actions")
 	if instances, err := u.core.Library.List(); err != nil || len(instances) != 0 {

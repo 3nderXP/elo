@@ -9,7 +9,7 @@ import (
 	"github.com/3nderXP/elo/internal/explain"
 )
 
-const statusRow = "%-16s %-20s %-12s %s\n"
+const statusRow = "%-16s %-20s %-14s %s\n"
 
 func (a App) newStatusCommand() *cobra.Command {
 	return &cobra.Command{

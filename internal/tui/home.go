@@ -27,10 +27,11 @@ const (
 const focusMark = "▸ "
 
 type homeButton struct {
-	id     string
-	symbol string
-	label  string
-	choose func() response
+	id      string
+	symbol  string
+	label   string
+	purpose string
+	choose  func() response
 }
 
 // home is the main menu. It stays behind the windows and has no controls, like the
@@ -43,9 +44,11 @@ type home struct {
 	card       func(palette theme.Palette, width int, focused bool) (widget.Block, bool)
 	hasActive  func() bool
 	openActive func() response
-	rows       [][]homeButton
-	row        int
-	column     int
+	// activePurpose is for the active instance what the purpose is for a button.
+	activePurpose string
+	rows          [][]homeButton
+	row           int
+	column        int
 }
 
 func (h *home) draw(palette theme.Palette, screen image.Point, focused bool) (widget.Block, image.Rectangle) {
@@ -104,14 +107,25 @@ func (h *home) width() int {
 
 func (h *home) drawWindow(palette theme.Palette, screen image.Point, shape widget.Shape, focused bool, active widget.Block, heading ...widget.Block) widget.Block {
 	tagline := lipgloss.NewStyle().Foreground(palette.Structure).Render(h.tagline)
-	content := widget.Stack(append(heading,
-		widget.Centered(h.width(), widget.Text(tagline)),
-		widget.Text(""),
+	above := append(heading, widget.Centered(h.width(), widget.Text(tagline)))
+	if shape == widget.Tall {
+		above = append(above, widget.Text(""))
+	}
+	content := widget.Stack(append(above,
 		active,
 		widget.Text(""),
 		h.drawButtons(palette, shape, focused),
+		h.drawPurpose(palette),
 	)...)
 	return h.wrap(palette, screen, focused, content)
+}
+
+func (h *home) drawPurpose(palette theme.Palette) widget.Block {
+	purpose := h.activePurpose
+	if h.row != activeRow {
+		purpose = h.rows[h.row][h.column].purpose
+	}
+	return widget.Centered(h.width(), widget.Text(lipgloss.NewStyle().Foreground(palette.Muted).Render(purpose)))
 }
 
 func (h *home) wrap(palette theme.Palette, screen image.Point, focused bool, content widget.Block) widget.Block {

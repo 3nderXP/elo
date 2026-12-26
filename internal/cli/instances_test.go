@@ -81,7 +81,7 @@ func TestRefusedCommandsExplainWhy(t *testing.T) {
 		"option with no value": {[]string{"instances", "create", "a", "--loader"}, "error: Option --loader requires a value.\n"},
 		"newline in a value":   {[]string{"instances", "create", "a", "--loader", "x\ny"}, "error: Configuration values cannot contain newlines.\n"},
 		"unknown instance":     {[]string{"instances", "remove", "beta", "--yes"}, "error: Instance not found: beta\n"},
-		"needs confirmation":   {[]string{"instances", "remove", "alpha"}, "error: Permanently remove instance 'alpha'? Use --yes for non-interactive execution.\n"},
+		"needs confirmation":   {[]string{"instances", "remove", "alpha"}, "error: Delete instance 'alpha' forever? Use --yes for non-interactive execution.\n"},
 		"second init":          {[]string{"init", "--minecraft-path", t.TempDir()}, "error: Elo is already initialized in " + string(s.home) + ".\n"},
 		"init without a path":  {[]string{"init"}, "error: Provide --minecraft-path.\n"},
 		"missing directory":    {[]string{"init", "--minecraft-path", missing}, "error: Directory not found: " + missing + "\n"},

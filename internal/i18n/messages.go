@@ -491,7 +491,6 @@ type FileMessages struct {
 // ReplicaMessages are about instances made from .minecraft or from another instance.
 type ReplicaMessages struct {
 	// MyMinecraft is short, because it is beside other buttons.
-	MyMinecraft   string
 	FromMinecraft string
 	Copy          string
 	Duplicate     string
@@ -783,8 +782,18 @@ type InterfaceMessages struct {
 	Downloading string
 	Cancelled   string
 	HelpText    string
-	Done        string
-	Problem     string
+
+	// Each purpose has one line, below the menu.
+	InstancesPurpose string
+	AddonsPurpose    string
+	SettingsPurpose  string
+	HelpPurpose      string
+	QuitPurpose      string
+	ActivePurpose    string
+	UpdatePurpose    string
+
+	Done    string
+	Problem string
 
 	Activate       string
 	Create         string

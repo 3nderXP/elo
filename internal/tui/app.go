@@ -234,13 +234,14 @@ func (a *App) newHome() *home {
 			a.trail = nil
 			return response{effect: a.openInstance(a.data.status.Active)}
 		},
+		activePurpose: text.ActivePurpose,
 		rows: [][]homeButton{
-			{{id: instancesPage, symbol: instancesSymbol, label: text.Instances, choose: open(instancesPage)}},
-			{{id: browserPage, symbol: addonsSymbol, label: text.Addons, choose: open(browserPage)}},
-			{{id: settingsPage, symbol: settingsSymbol, label: text.Settings, choose: open(settingsPage)}},
+			{{id: instancesPage, symbol: instancesSymbol, label: text.Instances, purpose: text.InstancesPurpose, choose: open(instancesPage)}},
+			{{id: browserPage, symbol: addonsSymbol, label: text.Addons, purpose: text.AddonsPurpose, choose: open(browserPage)}},
+			{{id: settingsPage, symbol: settingsSymbol, label: text.Settings, purpose: text.SettingsPurpose, choose: open(settingsPage)}},
 			{
-				{id: helpButton, symbol: helpSymbol, label: text.Help, choose: a.openHelp},
-				{id: quitButton, symbol: closeSymbol, label: text.Quit, choose: quit},
+				{id: helpButton, symbol: helpSymbol, label: text.Help, purpose: text.HelpPurpose, choose: a.openHelp},
+				{id: quitButton, symbol: closeSymbol, label: text.Quit, purpose: text.QuitPurpose, choose: quit},
 			},
 		},
 	}
@@ -252,10 +253,11 @@ func (a *App) newHome() *home {
 
 func (a *App) updateButton() homeButton {
 	return homeButton{
-		id:     updateButton,
-		symbol: repeatSymbol,
-		label:  a.options.Messages.Program.UpdateTo(string(a.newer)),
-		choose: func() response { return response{operation: a.run.updateProgram(a.options.Version)} },
+		id:      updateButton,
+		symbol:  repeatSymbol,
+		label:   a.options.Messages.Program.UpdateTo(string(a.newer)),
+		purpose: a.options.Messages.Interface.UpdatePurpose,
+		choose:  func() response { return response{operation: a.run.updateProgram(a.options.Version)} },
 	}
 }
 

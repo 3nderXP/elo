@@ -944,6 +944,11 @@ dd code {
   margin-top: 0.1rem;
 }
 
+.app__purpose {
+  text-align: center;
+  color: var(--muted, var(--stone-lit));
+}
+
 .app__menu {
   display: grid;
   grid-template-columns: 1fr 1fr;

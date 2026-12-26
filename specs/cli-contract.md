@@ -89,8 +89,8 @@ the modpack that the instance came from or from the last game, or from `--loader
 
 Activation in replace mode asks once and lists every path it will
 permanently delete, and warns about paths of the instance that it cannot link.
-`status` also reports `instance mismatch` for links that are not recorded or belong
-to another instance, `missing link` for a backup that nothing replaces, and explains
+`status` also reports `from another instance` for links that are not recorded or belong
+to another instance, `missing` for a backup that nothing replaces, and explains
 an exit code of `1` on stderr. A reset that cannot release every path releases the
 others, explains each problem, keeps the instance active, and exits with `1`.
 
@@ -168,13 +168,13 @@ Install reuses an unregistered regular file only when its SHA-512 matches the
 provider metadata, emits a warning, and records it as managed. A different or
 unverifiable file remains a blocking collision; symlinks are never reused.
 Before confirmation, install displays the root addon and recursively resolved
-required dependencies with `download`, `update`, `already managed`, `reuse verified`, or
-`collision` actions, and what would stop working. `--dry-run` prints this plan without filesystem changes.
+required dependencies with `download`, `update`, `already installed`, `already there`, or
+`name taken` actions, and what would stop working. `--dry-run` prints this plan without filesystem changes.
 `--yes` skips confirmation but does not hide the plan.
 
 `elo addons list` scans addon directories on demand. Registered files are
-`managed`, `modified`, or `missing` based on their stored SHA-512; unregistered
-regular files are `external`. Identifier-based removal refuses modified
+`installed`, `changed`, or `missing` based on their stored SHA-512, or `locked` when pinned;
+unregistered regular files are `by hand`. Identifier-based removal refuses modified
 files. `--file` explicitly authorizes one direct relative addon path and also
 clears its registry entry when present. Symlinks and nested paths are refused.
 Output uses a fixed 160-character table; values exceeding column widths end in
@@ -237,10 +237,10 @@ message. An active instance that receives such files must be activated again, an
 so.
 
 `instances version` gives each addon one of these states: `update`, `restore`, `download`,
-`keep`, `unavailable`, `blocked`, `unmanaged`, `modified`, `collision`, or `external`. An
-addon is blocked when one that it needs will not work. `--remove-incompatible` requires
-`--migrate` and also takes out the unavailable, blocked, and unmanaged ones, never
-the modified ones. If anything fails, every file, the registry, and the version go back
+`keep`, `no version`, `needs another`, `unknown origin`, `changed`, `name taken`, or `by hand`.
+An addon needs another when one that it requires will not work. `--remove-incompatible` requires
+`--migrate` and also takes out the ones with `no version`, `needs another`, or
+`unknown origin`, never the changed ones. If anything fails, every file, the registry, and the version go back
 to what they were. A modpack with
 two paths that differ only in letter case is refused, because many disks cannot have both.
 

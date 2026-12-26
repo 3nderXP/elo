@@ -217,7 +217,8 @@
           make("pre", "ascii ascii--sm", logo),
           make("p", "app__subtitle", text().subtitle),
           make("p", "app__active", active ? text().isActive(active) : text().noneActive),
-          make("div", "app__menu", ...entries.map(([symbol, label, run]) => add(button(`${symbol} ${label}`, "app__btn--tall"), { run, label })))
+          make("div", "app__menu", ...entries.map(([symbol, label, run]) => add(button(`${symbol} ${label}`, "app__btn--tall"), { run, label }))),
+          make("p", "app__purpose", text().purposes[place().focus.index])
         ]
       };
     }
@@ -229,7 +230,7 @@
       const chosen = library[page.chosen];
       const tools = [
         ["+", text().create, askToCreate],
-        ["⧉", text().myMinecraft, askToCapture],
+        ["⧉", text().copyMinecraft, askToCapture],
         ["⌕", text().findModpack, openAddons],
         ["↓", text().importFile, onlyInProgram]
       ].map(([symbol, label, run]) => {
@@ -245,7 +246,7 @@
       const acts = [
         [chosen.name === active ? `○ ${text().deactivate}` : `● ${text().activate}`, () => toggleActive(chosen.name)],
         [`→ ${text().open}`, () => openInstance(chosen.name)],
-        [`✕ ${text().remove}`, onlyInProgram]
+        [`✕ ${text().removeInstance}`, onlyInProgram]
       ].map(([label, run]) => addAct(button(label), { run, label }));
       return {
         title: text().instances, hint: text().hints.instances, section: 0,
@@ -267,18 +268,18 @@
       const hasAddons = instance.counts.slice(0, 3).some(Boolean);
       const forAddons = [
         ["↻", text().updateAddons, onlyInProgram, tips.updateAddons],
-        ["⌕", text().checkProblems, onlyInProgram, tips.checkProblems]
+        ["⌕", text().checkProblems, onlyInProgram, tips.checkProblems],
+        ["≡", text().cleanUp, onlyInProgram, tips.cleanUp]
       ];
       const actions = [
         [isActive ? "○" : "●", isActive ? text().deactivate : text().activate, () => toggleActive(instance.name), isActive ? tips.deactivate : tips.activate],
         ["+", text().addAddons, openAddons],
-        ...(hasAddons ? forAddons : []),
         ["↓", text().addFile, onlyInProgram, tips.addFile],
+        ...(hasAddons ? forAddons : []),
         ["↻", text().changeVersion, onlyInProgram, tips.changeVersion],
         ["◩", text().changeIcon, onlyInProgram],
         ["⧉", text().duplicate, () => askToDuplicate(instance), tips.duplicate],
         ["↑", text().export, () => askWhereToExport(instance), tips.export],
-        ["≡", text().cleanUp, onlyInProgram, tips.cleanUp],
         ["✕", text().removeInstance, onlyInProgram]
       ].map(([symbol, label, run, tip]) => add(item(symbol, label, tip ? "i" : ""), { run, label, tip }));
       return {

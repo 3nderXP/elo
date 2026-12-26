@@ -234,7 +234,7 @@ dd code {
 .ico--ender { --icon: 15; }
 .ico--chain { --icon: 16; }
 .ico--nametag { --icon: 17; }
-.ico--tnt { --icon: 18; }
+.ico--clock { --icon: 18; }
 .ico--totem { --icon: 19; }
 .ico--quill { --icon: 20; }
 
@@ -1648,6 +1648,7 @@ dd code {
 /* The wall of who helps, with a frame of the game for each one. */
 
 .people {
+  overflow-x: clip;
   padding-block: 2.5rem 3rem;
   background: var(--panel) var(--img-planks) 0 0 / 192px 96px;
   border-top: 3px solid var(--ink);

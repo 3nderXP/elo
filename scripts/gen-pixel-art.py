@@ -670,23 +670,23 @@ UWXXWXbXVU......
 ..UWXXVU........
 ...UWVU.........
 ....UU..........""",
-    "tnt": """
-......lmml......
-....lmnnnnml....
-..lmnnnnnnnnml..
-lmnnnmXXXmnnnnml
-lmnnnnXWWmnnnnml
-mnmnnnnmmnnnnmml
-WWnnmnnnnnnmmmVU
-W0WWnnonnommVV0U
-WW00WWnonmVV00VU
-WW0WWWXXWVVVV0VU
-WW0WWW0XV0VVV0VU
-WW0WWW00V0VVV0VU
-lmWWWW0X00VVVVkk
-..mmWW0XV0VVll..
-....lmXXVVkl....
-......mmll......""",
+    "clock": """
+.....uuuuuu.....
+...uuyyyxxxuu...
+..uyyxxxxxxwwu..
+.uyxxuuuuuuwwvu.
+.uyxuTTT0TSSwvu.
+uyxuTTTT0TyxSwvu
+uyxuTTTT0TxwSwvu
+uxxuTTTT0SSSSwvu
+uxxuT0000SSSRwvu
+uxwuSSSSSSRRRwvu
+uxwuIIIIIIHHHvvu
+.uxwIIKHHHHHvvu.
+.uwwwHHHKHGvvvu.
+..uwwwwwvvvvvu..
+...uuwwvvvvuu...
+.....uuuuuu.....""",
     "totem": """
 .....uuuuuu.....
 ....uyyxxxwu....

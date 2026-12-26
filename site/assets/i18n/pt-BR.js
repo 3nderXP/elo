@@ -66,7 +66,7 @@ window.ELO_I18N["pt-BR"] = {
   "sa.g1": "Pastas originais vão pro lado <b>uma vez</b>, e nunca são sobrescritas.",
   "sa.g2": "Symlink que o Elo não criou é reportado, nunca removido.",
   "sa.g3": "Todo addon que o Elo instalou é verificado por SHA-512 antes de ser reaproveitado ou removido.",
-  "sa.g4": "Arquivo com hash diferente para a instalação, em vez de ser sobrescrito.",
+  "sa.g4": "Se já existe outro arquivo com o mesmo nome, a instalação é interrompida em vez de <b>sobrescrever</b>.",
   "sa.g5": "Remover um arquivo que você alterou exige que você o nomeie com <code>--file</code>.",
   "sa.g6": "Comandos que mudam algo perguntam antes. O <code>--yes</code> é o jeito de pular, e você precisa digitar.",
   "sa.g7": "As últimas <b>cinco</b> mudanças nos addons de uma instância podem ser desfeitas.",

@@ -13,7 +13,7 @@
   builds report `development`
 - No authentication required for public Modrinth API access
 
-Windows builds and tests run in CI, but Windows is not supported until v0.12.0.
+Windows builds and tests run in CI, but Windows is not supported until v0.13.0.
 
 ## Terminals of the shortcut
 

@@ -4,12 +4,14 @@ import (
 	"cmp"
 	"fmt"
 	"image"
+	"runtime"
 	"slices"
 	"strings"
 
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 
+	"github.com/3nderXP/elo/internal/explain"
 	"github.com/3nderXP/elo/internal/i18n"
 	"github.com/3nderXP/elo/internal/settings"
 	"github.com/3nderXP/elo/internal/tui/theme"
@@ -28,36 +30,16 @@ type previewed struct{ chosen settings.Preferences }
 
 type guideRequested struct{}
 
-// guideChoices start with the suggestions, and nothing is saved before the last step.
-type guideChoices struct {
-	preferences settings.Preferences
-
-	// onlyPreferences is for who already used Elo without an interface like this one.
-	onlyPreferences bool
-	// minecraft is empty before the first setup.
-	minecraft string
-	directory *textField
-
-	// asksTerminal is false where Elo has no shortcut to change.
-	asksTerminal bool
-	terminals    []update.Terminal
-	// terminal is a position in terminals. After them come another terminal, which the user
-	// types, and no shortcut.
-	terminal      int
-	savedTerminal int
-	otherTerminal *textField
-}
-
-func (c guideChoices) isOtherTerminal() bool { return c.terminal == len(c.terminals) }
-
 // guideStep is a question with either options or a text to type.
 type guideStep struct {
 	heading string
 	purpose string
-	options []string
+	options []widget.Item
 	cursor  widget.Cursor
 	choose  func(position int) tea.Cmd
 	field   *textField
+	// search is nil for what is not in the disk, and where the system has no file window.
+	search *fileSearch
 	// check returns what is wrong with the answer.
 	check func() (problem string)
 }
@@ -71,8 +53,8 @@ type guide struct {
 	leave    tea.Cmd
 	steps    []*guideStep
 	position int
-	// search is nil where the system has no file window.
-	search *fileSearch
+	// They live longer than the steps, because their answers may take long.
+	programSearch, folderSearch *fileSearch
 	// focused is 0 for the question, and then one for each button.
 	focused int
 	problem string
@@ -88,31 +70,39 @@ func newGuide(text i18n.Messages, run operations, choices *guideChoices, leave t
 func (g *guide) translate(text i18n.Messages) {
 	g.text, g.run.text = text, text
 	if !g.choices.onlyPreferences {
-		g.choices.directory.setFocus(true)
-		g.choices.otherTerminal.setFocus(true)
-		g.search = g.run.searchFolder(g.choices.directory, text.Guide.Minecraft)
+		for _, field := range []*textField{g.choices.terminal.other, g.choices.launcher.other, g.choices.folder.other} {
+			field.setFocus(true)
+		}
+		g.programSearch = g.run.searchFile(g.choices.launcher.other, text.Launchers.Field)
+		g.folderSearch = g.run.searchFolder(g.choices.folder.other, text.Guide.Minecraft)
 	}
 	g.arrange()
 }
 
 // arrange keeps the position, because only the steps after the current one change.
 func (g *guide) arrange() {
-	text := g.text
-	g.steps = []*guideStep{g.askPreference(languagePreference(text.Settings)), g.askPreference(themePreference(text.Settings))}
+	g.steps = []*guideStep{g.askPreference(languagePreference(g.text.Settings)), g.askPreference(themePreference(g.text.Settings))}
 	if g.choices.onlyPreferences {
 		return
 	}
 	if g.choices.asksTerminal {
 		g.steps = append(g.steps, g.askTerminal())
 	}
-	if g.choices.asksTerminal && g.choices.isOtherTerminal() {
+	if g.choices.asksTerminal && g.choices.terminal.isOther() {
 		g.steps = append(g.steps, g.askOtherTerminal())
 	}
-	g.steps = append(g.steps, &guideStep{heading: text.Guide.Minecraft, purpose: text.Guide.MinecraftPurpose, field: g.choices.directory})
+	g.steps = append(g.steps, g.askLauncher())
+	if g.choices.launcher.isOther() {
+		g.steps = append(g.steps, g.askOtherLauncher())
+	}
+	g.steps = append(g.steps, g.askFolder())
+	if g.choices.folder.isOther() {
+		g.steps = append(g.steps, g.askOtherFolder())
+	}
 }
 
 func (g *guide) askPreference(asked preference) *guideStep {
-	step := &guideStep{heading: asked.label, purpose: asked.purpose, options: asked.options, choose: func(position int) tea.Cmd {
+	step := &guideStep{heading: asked.label, purpose: asked.purpose, options: itemsOf(asked.options), choose: func(position int) tea.Cmd {
 		asked.apply(&g.choices.preferences, position)
 		return preview(g.choices.preferences)
 	}}
@@ -126,25 +116,88 @@ func preview(chosen settings.Preferences) tea.Cmd {
 
 func (g *guide) askTerminal() *guideStep {
 	step := &guideStep{heading: g.text.Guide.Terminal, purpose: g.text.Guide.TerminalPurpose, choose: func(position int) tea.Cmd {
-		g.choices.terminal = position
+		g.choices.terminal.chosen = position
 		g.arrange()
 		return nil
 	}}
-	for _, terminal := range g.choices.terminals {
-		step.options = append(step.options, cmp.Or(terminal.Label, terminal.Command))
+	for _, terminal := range g.choices.terminal.found {
+		step.options = append(step.options, widget.Item{Title: cmp.Or(terminal.Label, terminal.Command)})
 	}
-	step.options = append(step.options, g.text.Program.OtherTerminal, g.text.Program.WithoutShortcut)
-	step.cursor.MoveTo(g.choices.terminal, len(step.options))
+	step.options = append(step.options, itemsOf([]string{g.text.Program.OtherTerminal, g.text.Program.WithoutShortcut})...)
+	step.cursor.MoveTo(g.choices.terminal.chosen, len(step.options))
 	return step
 }
 
 func (g *guide) askOtherTerminal() *guideStep {
-	field := g.choices.otherTerminal
+	field := g.choices.terminal.other
 	return &guideStep{heading: g.text.Guide.OtherTerminal, purpose: g.text.Guide.OtherTerminalPurpose, field: field, check: func() string {
 		if _, exists := g.run.findTerminal(field.value()); exists {
 			return ""
 		}
 		return g.text.Guide.TerminalMissing(strings.TrimSpace(field.value()))
+	}}
+}
+
+func (g *guide) askLauncher() *guideStep {
+	step := &guideStep{heading: g.text.Guide.Launcher, purpose: g.text.Guide.LauncherPurpose, choose: func(position int) tea.Cmd {
+		g.choices.launcher.chosen = position
+		g.choices.follow(g.run.launcherOf(g.choices))
+		g.arrange()
+		return nil
+	}}
+	if len(g.choices.launcher.found) == 0 {
+		step.purpose = g.text.Launchers.NoneFound
+	}
+	step.options = append(g.run.launcherItems(g.choices.launcher.found), widget.Item{Title: g.text.Launchers.Another})
+	if g.choices.savedLauncher == "" {
+		step.options = append(step.options, widget.Item{Title: g.text.Launchers.Later})
+	}
+	step.cursor.MoveTo(g.choices.launcher.chosen, len(step.options))
+	return step
+}
+
+func (g *guide) askOtherLauncher() *guideStep {
+	field := g.choices.launcher.other
+	purpose := g.text.Launchers.WhatToLookFor.In(runtime.GOOS)
+	return &guideStep{heading: g.text.Guide.Program, purpose: purpose, field: field, search: g.programSearch, check: func() string {
+		if strings.TrimSpace(field.value()) == "" {
+			return g.text.Guide.NothingTyped
+		}
+		found, err := g.run.findLauncher(field.value())
+		if err != nil {
+			return explain.Error(err, g.text)
+		}
+		g.choices.follow(found)
+		return ""
+	}}
+}
+
+func (g *guide) askFolder() *guideStep {
+	text := g.text.Folders
+	step := &guideStep{heading: g.text.Guide.Minecraft, purpose: g.text.Guide.MinecraftPurpose, choose: func(position int) tea.Cmd {
+		g.choices.folder.chosen = position
+		g.arrange()
+		return nil
+	}}
+	if len(g.choices.folder.found) == 0 {
+		step.purpose = text.NoneFound
+	}
+	step.options = append(folderItems(g.choices.folder.found, text), widget.Item{Title: text.Another})
+	if g.choices.minecraft == "" {
+		step.options = append(step.options, widget.Item{Title: text.None})
+	}
+	step.cursor.MoveTo(g.choices.folder.chosen, len(step.options))
+	return step
+}
+
+func (g *guide) askOtherFolder() *guideStep {
+	field := g.choices.folder.other
+	purpose := g.text.Folders.WhatToLookFor.In(runtime.GOOS)
+	return &guideStep{heading: g.text.Guide.Folder, purpose: purpose, field: field, search: g.folderSearch, check: func() string {
+		if strings.TrimSpace(field.value()) == "" {
+			return g.text.Guide.NothingTyped
+		}
+		return ""
 	}}
 }
 
@@ -157,13 +210,13 @@ func (g *guide) buttons() []widget.Button {
 		next.Symbol, next.Label = acceptSymbol, g.text.Guide.Finish
 	}
 	buttons := []widget.Button{next}
-	if g.step().field == g.choices.directory && g.search != nil {
-		buttons = append(buttons, g.search.button)
+	if search := g.step().search; search != nil {
+		buttons = append(buttons, search.button)
 	}
 	if g.position > 0 {
 		buttons = append(buttons, widget.Button{ID: backButton, Label: g.text.Guide.Back})
 	}
-	if !g.isLast() {
+	if !g.isLast() && g.step().field == nil {
 		buttons = append(buttons, widget.Button{ID: skipButton, Label: g.text.Guide.Skip})
 	}
 	return buttons
@@ -196,10 +249,7 @@ func (s *guideStep) draw(palette theme.Palette, space image.Point, focused bool)
 		const mark = "▸ "
 		return widget.Text(lipgloss.NewStyle().Foreground(palette.Selection).Render(mark) + s.field.draw(palette, space.X-lipgloss.Width(mark)))
 	}
-	list := widget.List{ID: guideList, Cursor: &s.cursor}
-	for _, option := range s.options {
-		list.Items = append(list.Items, widget.Item{Title: option})
-	}
+	list := widget.List{ID: guideList, Items: s.options, Cursor: &s.cursor}
 	return list.Draw(palette, image.Pt(space.X, min(space.Y, len(s.options))), focused)
 }
 
@@ -221,11 +271,12 @@ func (g *guide) update(message tea.Msg) response {
 }
 
 func (g *guide) receive(answer fileChosen) {
-	if answer.search != g.search {
+	filled := answer.search.receive(answer)
+	if answer.search != g.step().search {
 		return
 	}
 	g.problem = answer.problem
-	if g.search.receive(answer) {
+	if filled {
 		g.focused = 0
 	}
 }
@@ -272,7 +323,7 @@ func (g *guide) pick(button string) response {
 	case backButton:
 		return g.goBack()
 	case browseButton:
-		return response{overlay: g, effect: g.search.start()}
+		return response{overlay: g, effect: g.step().search.start()}
 	case skipButton:
 		return g.finish()
 	case widget.CloseButton:
@@ -299,6 +350,7 @@ func (g *guide) goBack() response {
 }
 
 func (g *guide) open(position int) response {
+	g.arrange()
 	g.position, g.focused, g.problem = position, 0, ""
 	return response{overlay: g}
 }

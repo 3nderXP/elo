@@ -62,7 +62,10 @@ The goal is to feel like a native program, and to guide the future GUI.
   can be chosen, `space` or a click marks one, and the button counts them.
 - **Addons** has a tab for each kind, the search, and the instance that receives them.
 - **Setup guide** is a window with one question at a time. A choice shows at once, such as
-  a theme, but leaving the guide undoes it.
+  a theme, but leaving the guide undoes it. It offers the launchers and the folders that Elo
+  found, then another one, and then none; see [launchers.md](launchers.md). Who chooses another
+  one reads what to look for in that system. Elo only suggests a launcher when there is just one,
+  because any other suggestion is a guess.
 - **Settings** has everything that applies to all of Elo: appearance, which versions of addons
   are offered, what each instance has for itself, the Minecraft directory with the state of its links, and what Elo is. A choice applies at once. Its last page
   updates and uninstalls Elo, and a new version also shows in the title of the menu.
@@ -111,7 +114,7 @@ The goal is to feel like a native program, and to guide the future GUI.
 - **Play** is the first action of an instance. It activates it, asks what an activation asks,
   and opens the launcher. The notice that follows says which version and loader to choose
   there, and waits for the user to come back. An instance that is already active only opens the
-  launcher. The first time, with more than one launcher, Elo asks which one, and with none it
+  launcher. When the launcher is not known yet, Elo asks which one, and with none it
   asks for the program. **Settings, Minecraft** changes the answer.
 - Only what is not clear by its name has a tip: the `i` key, the `i` in the title bar, or
   the `i` in a row. The `i` and its hint in the taskbar appear only while the focus is on

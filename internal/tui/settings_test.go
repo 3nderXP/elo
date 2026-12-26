@@ -112,9 +112,8 @@ func TestMinecraftDirectoryChangesOnlyWithoutLinks(t *testing.T) {
 	}
 	change := func() {
 		u.clickOn("▤ Change folder")
-		for range len(u.minecraft) + 10 {
-			u.send(tea.KeyPressMsg{Code: tea.KeyBackspace})
-		}
+		u.requireSees("▸ Usual folder of Minecraft")
+		u.press("down", "enter")
 		u.send(tea.PasteMsg{Content: another})
 		u.press("enter", "enter")
 	}

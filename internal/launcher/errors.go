@@ -6,6 +6,16 @@ type NotFoundError struct {
 
 func (e NotFoundError) Error() string { return "launcher not found: " + e.Text }
 
+// NotProgramError is about a file or a folder that opens nothing.
+type NotProgramError struct{ Path string }
+
+func (e NotProgramError) Error() string { return "not a program: " + e.Path }
+
+// NotExecutableError is about a program that the system does not let anybody start yet.
+type NotExecutableError struct{ Path string }
+
+func (e NotExecutableError) Error() string { return "not executable: " + e.Path }
+
 type NotOpenedError struct {
 	Name  string
 	Cause error

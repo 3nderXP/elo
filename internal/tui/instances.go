@@ -56,6 +56,8 @@ type instancesPanel struct {
 
 	order       sorter[listedInstance]
 	preferences func() settings.Preferences
+	// waits is true while there is no Minecraft to play with.
+	waits bool
 }
 
 func newInstancesPanel(text i18n.Messages, run operations, icons *icons, preferences func() settings.Preferences) *instancesPanel {
@@ -67,7 +69,7 @@ func newInstancesPanel(text i18n.Messages, run operations, icons *icons, prefere
 func (p *instancesPanel) show(data loaded) {
 	selected := cmp.Or(data.selected, p.selected().Name)
 	p.instances = p.order.sort(data.instances)
-	p.problem = ""
+	p.problem, p.waits = "", data.waitsForMinecraft
 	if data.libraryProblem != nil {
 		p.problem = explain.Error(data.libraryProblem, p.text)
 	}
@@ -105,9 +107,13 @@ func (p *instancesPanel) selectInstance(name instance.Name) {
 // tools do not depend on what is selected.
 func (p *instancesPanel) tools() []widget.Button {
 	text := p.text.Interface
+	copying := widget.Button{ID: captureButton, Symbol: copySymbol, Label: p.text.Replicas.FromMinecraft}
+	if p.waits {
+		copying = widget.Button{ID: folderButton, Symbol: folderSymbol, Label: p.text.Folders.Choose}
+	}
 	return []widget.Button{
 		{ID: createButton, Symbol: createSymbol, Label: text.Create},
-		{ID: captureButton, Symbol: copySymbol, Label: p.text.Replicas.FromMinecraft},
+		copying,
 		{ID: findPackButton, Symbol: searchSymbol, Label: text.FindModpack},
 		{ID: importFileButton, Symbol: fileSymbol, Label: text.Import},
 	}
@@ -119,16 +125,18 @@ func (p *instancesPanel) buttons() []widget.Button {
 		return nil
 	}
 	text := p.text.Interface
+	always := []widget.Button{
+		{ID: openButton, Symbol: openSymbol, Label: text.Open},
+		{ID: removeButton, Symbol: closeSymbol, Label: text.RemoveInstance},
+	}
+	if p.waits {
+		return append([]widget.Button{{ID: folderButton, Symbol: folderSymbol, Label: p.text.Folders.Choose}}, always...)
+	}
 	change := widget.Button{ID: activateButton, Symbol: activateSymbol, Label: text.Activate}
 	if p.selected().Active {
 		change = widget.Button{ID: deactivateButton, Symbol: deactivateSymbol, Label: text.Deactivate}
 	}
-	return []widget.Button{
-		{ID: playButton, Symbol: playSymbol, Label: text.Play},
-		change,
-		{ID: openButton, Symbol: openSymbol, Label: text.Open},
-		{ID: removeButton, Symbol: closeSymbol, Label: text.RemoveInstance},
-	}
+	return append([]widget.Button{{ID: playButton, Symbol: playSymbol, Label: text.Play}, change}, always...)
 }
 
 func (p *instancesPanel) areas() (focused, total int) { return p.area, libraryAreas }
@@ -139,10 +147,12 @@ func (p *instancesPanel) tip() tip {
 	tips := p.text.Tips
 	switch p.area {
 	case toolsArea:
-		return tipOfButton(p.tools(), p.tool, map[string]string{captureButton: tips.FromMinecraft, importFileButton: tips.Import})
+		return tipOfButton(p.tools(), p.tool, map[string]string{
+			captureButton: tips.FromMinecraft, importFileButton: tips.Import, folderButton: p.text.Folders.WaitingPurpose,
+		})
 	case detailsArea:
 		return tipOfButton(p.buttons(), p.button, map[string]string{
-			playButton: tips.Play, activateButton: tips.Activate, deactivateButton: tips.Deactivate,
+			playButton: tips.Play, activateButton: tips.Activate, deactivateButton: tips.Deactivate, folderButton: p.text.Folders.WaitingPurpose,
 		})
 	}
 	return tip{}
@@ -217,7 +227,7 @@ func (p *instancesPanel) drawInstances(palette theme.Palette, size image.Point, 
 		return area.Draw(palette, widget.Text(paragraph.Foreground(palette.Alert).Render(p.problem)))
 	}
 	if len(p.instances) == 0 {
-		return area.Draw(palette, widget.Text(paragraph.Foreground(palette.Muted).Render(p.text.Interface.EmptyLibrary)))
+		return area.Draw(palette, widget.Text(paragraph.Foreground(palette.Muted).Render(p.invitation())))
 	}
 	if grid, fits := p.icons.grid(instanceList, make([]widget.Tile, len(p.instances)), space); fits {
 		return area.Draw(palette, p.fill(palette, grid).Draw(palette, space, focused))
@@ -227,6 +237,14 @@ func (p *instancesPanel) drawInstances(palette theme.Palette, size image.Point, 
 		list.Items = append(list.Items, widget.Item{Title: p.marked(listed) + string(listed.Name), Detail: string(listed.MinecraftVersion)})
 	}
 	return area.Draw(palette, list.Draw(palette, space, focused))
+}
+
+// invitation tells a new user how to start.
+func (p *instancesPanel) invitation() string {
+	if p.waits {
+		return p.text.Folders.EmptyLibrary
+	}
+	return p.text.Interface.EmptyLibrary
 }
 
 func (p *instancesPanel) marked(listed listedInstance) string {
@@ -397,7 +415,13 @@ func (p *instancesPanel) doubleClick(target widget.Target) response {
 }
 
 func (p *instancesPanel) choose(button string) response {
+	// The keys work without the buttons.
+	if p.waits && (button == playButton || button == activateButton) {
+		button = folderButton
+	}
 	switch button {
+	case folderButton:
+		return response{operation: p.run.changeFolder}
 	case createButton:
 		return response{overlay: newInstanceForm(p.text, p.run)}
 	case captureButton:

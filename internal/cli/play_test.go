@@ -23,7 +23,9 @@ func newComputer(names ...string) computer {
 	return created
 }
 
-func (c computer) Installed(string) []launcher.Launcher { return c.installed }
+func (c computer) Installed() []launcher.Launcher { return slices.Clone(c.installed) }
+
+func (c computer) Folders() []launcher.Folder { return nil }
 
 func (c computer) Find(text string) (launcher.Launcher, error) {
 	index := slices.IndexFunc(c.installed, func(found launcher.Launcher) bool { return found.Path == text || found.Name == text })

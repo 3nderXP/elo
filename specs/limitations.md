@@ -25,8 +25,10 @@
 - No native Windows support
 - **Play** opens the launcher, and the user starts the game there: no launcher has a common way
   to start a version from outside. Elo does not check whether the launcher has that version
-- Elo recognizes launchers by their name in the menu of the system. Prism, MultiMC, and others with
-  one directory for each profile are only offered when Elo manages one of these directories
+- Elo recognizes the launchers of a list, by their name; see [launchers.md](launchers.md). Any other
+  program has to be chosen by hand, and so does a folder of the game that was moved
+- Only one profile at a time in Prism, MultiMC, and others with one folder for each
+- The launcher from the Microsoft Store is not found on Windows
 - A launcher from Flatpak only sees the instances when it may read `~/.elo`
 - A terminal that Elo does not know, and that declares nothing in the menu of the system, must
   accept a program after `-e`

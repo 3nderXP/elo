@@ -62,10 +62,20 @@ func newUser(t *testing.T) *user {
 		Files:     &files{FilePicker: platform.NewFilePicker()},
 		Launchers: launcher.NewManager(home, computer, platform.Files{}),
 	}
-	u := &user{T: t, core: core, shop: shop, computer: computer, minecraft: t.TempDir()}
-	u.app = New(Options{Version: "v1", Messages: i18n.MessagesIn(i18n.English), MessagesIn: messagesIn, Core: core, SuggestedMinecraft: u.minecraft})
+	u := &user{T: t, core: core, shop: shop, computer: computer, minecraft: realFolder(t)}
+	computer.folders = []launcher.Folder{{Path: u.minecraft}}
+	u.app = New(Options{Version: "v1", Messages: i18n.MessagesIn(i18n.English), MessagesIn: messagesIn, Core: core})
 	u.app.Update(tea.WindowSizeMsg{Width: 120, Height: 32})
 	return u
+}
+
+func realFolder(t *testing.T) string {
+	t.Helper()
+	folder, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	return folder
 }
 
 func messagesIn(language string) i18n.Messages { return i18n.MessagesIn(i18n.Language(language)) }

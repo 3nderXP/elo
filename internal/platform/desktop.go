@@ -35,12 +35,6 @@ func NewDesktop() Desktop {
 	return Desktop{system: runtime.GOOS, getenv: os.Getenv, lookPath: exec.LookPath}
 }
 
-func (d Desktop) home() string { return d.getenv("HOME") }
-
-func (d Desktop) data() string {
-	return cmp.Or(d.getenv("XDG_DATA_HOME"), filepath.Join(d.home(), ".local", "share"))
-}
-
 func (d Desktop) shortcutPath() string {
 	folder := d.getenv("ELO_APPLICATIONS_DIR")
 	if d.system == "darwin" {

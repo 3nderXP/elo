@@ -34,11 +34,9 @@ type Options struct {
 	Messages i18n.Messages
 	// MessagesIn returns the texts of a language that the user chose, or of the system
 	// when it is empty.
-	MessagesIn func(language string) i18n.Messages
-	Core       Core
-	// SuggestedMinecraft fills the first setup, and the user may change it.
-	SuggestedMinecraft string
-	Preferences        settings.Preferences
+	MessagesIn  func(language string) i18n.Messages
+	Core        Core
+	Preferences settings.Preferences
 	// WithoutMotion and WithoutIcons win over the preferences, and are not saved.
 	WithoutMotion bool
 	WithoutIcons  bool
@@ -125,7 +123,7 @@ func (a *App) RunGuide() error {
 }
 
 func (a *App) openGuide(leave tea.Cmd) {
-	choices := a.run.suggest(a.preferences, a.data.status.Minecraft, a.options.SuggestedMinecraft)
+	choices := a.run.suggest(a.preferences, a.data.status.Minecraft)
 	choices.onlyPreferences = a.guide == preferencesGuide && leave == nil
 	a.guide = noGuide
 	a.open(newGuide(a.options.Messages, a.run, choices, leave))
@@ -332,6 +330,9 @@ func (a *App) describeActive(palette theme.Palette) string {
 // summaryOf uses the words for an active instance only when everything is right.
 func (a *App) summaryOf(palette theme.Palette, playing string) string {
 	text, active := a.options.Messages.Interface, string(a.data.status.Active)
+	if a.data.waitsForMinecraft {
+		return lipgloss.NewStyle().Foreground(palette.Muted).Render(a.options.Messages.Folders.Waiting)
+	}
 	if a.data.statusProblem != nil || !a.data.status.IsConsistent() {
 		return lipgloss.NewStyle().Foreground(palette.Alert).Render(text.Attention(cmp.Or(active, "elo")))
 	}

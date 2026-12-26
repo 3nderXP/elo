@@ -2,6 +2,8 @@ package tui
 
 import (
 	"errors"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -12,11 +14,14 @@ import (
 // computer has the launchers that a test installs.
 type computer struct {
 	installed []launcher.Launcher
+	folders   []launcher.Folder
 	opened    []string
 	failure   error
 }
 
-func (c *computer) Installed(string) []launcher.Launcher { return c.installed }
+func (c *computer) Installed() []launcher.Launcher { return slices.Clone(c.installed) }
+
+func (c *computer) Folders() []launcher.Folder { return slices.Clone(c.folders) }
 
 func (c *computer) Find(text string) (launcher.Launcher, error) {
 	index := slices.IndexFunc(c.installed, func(found launcher.Launcher) bool { return found.Path == text })
@@ -34,6 +39,7 @@ func (c *computer) Open(chosen launcher.Launcher) error {
 var (
 	legacy   = launcher.Launcher{Name: "Legacy Launcher", Path: "/bin/legacy"}
 	official = launcher.Launcher{Name: "Minecraft Launcher", Path: "/bin/official"}
+	prism    = launcher.Launcher{Name: "Prism Launcher", Path: "/menu/prism.desktop", Product: "Prism Launcher", HasProfiles: true, IsInMenu: true}
 )
 
 func (u *user) mustShow(texts ...string) {
@@ -44,6 +50,17 @@ func (u *user) mustShow(texts ...string) {
 			u.Fatalf("%q is not on the screen:\n%s", text, u.screen())
 		}
 	}
+}
+
+// addProfile returns the folder of the game of a new profile of Prism Launcher.
+func (u *user) addProfile(name string) string {
+	u.Helper()
+	folder := filepath.Join(realFolder(u.T), "PrismLauncher", name)
+	if err := os.MkdirAll(folder, 0o755); err != nil {
+		u.Fatal(err)
+	}
+	u.computer.folders = append(u.computer.folders, launcher.Folder{Path: folder, Product: prism.Product, Profile: name})
+	return folder
 }
 
 func TestPlayActivatesAndOpensTheLauncher(t *testing.T) {
@@ -124,5 +141,20 @@ func TestTheSettingsChangeTheLauncher(t *testing.T) {
 	u.mustShow("Play now opens Minecraft Launcher")
 	if usual, isKnown := u.core.Launchers.Usual(); !isKnown || usual != official {
 		t.Errorf("got %v, %v", usual, isKnown)
+	}
+}
+
+func TestALauncherWithProfilesAsksForTheFolder(t *testing.T) {
+	u := newUserWith(t, "first")
+	u.computer.installed = []launcher.Launcher{prism, legacy}
+	folder := u.addProfile("mine")
+	u.do(u.app.load())
+	u.do(u.app.run.changeLauncher)
+	u.press("down", "enter")
+	u.mustShow("Prism Launcher keeps the game in folders of its own", "▸ Prism Launcher · mine", "Usual folder of Minecraft")
+	u.press("enter")
+	u.mustShow("Play now opens Prism Launcher")
+	if status, err := u.core.Links.Status(); err != nil || status.Minecraft != folder {
+		t.Errorf("got %q, %v, want %q", status.Minecraft, err, folder)
 	}
 }

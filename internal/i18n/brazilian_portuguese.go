@@ -24,7 +24,10 @@ links simbólicos, sem depender de um launcher específico.`,
 		},
 		Init: CommandHelp{
 			Summary: "Escolhe a pasta .minecraft que o Elo usa",
-			Details: "Prepara o Elo para usar uma pasta .minecraft que já existe. Nenhum arquivo é movido.",
+			Details: `Prepara o Elo para usar uma pasta .minecraft que já existe. Nenhum arquivo é movido.
+
+Ainda sem o Minecraft, --without-minecraft deixa você criar, importar e preparar instâncias.
+Depois, --minecraft-path diz onde está o jogo.`,
 		},
 		Instances: CommandHelp{
 			Summary: "Cria, ativa, lista, desativa ou remove instâncias",
@@ -281,6 +284,7 @@ atrás. Sem ele, só a versão registrada muda. Um arquivo modificado nunca é t
 		Help:               "Mostra a ajuda",
 		Version:            "Mostra a versão instalada do Elo",
 		Yes:                "Confirma sem perguntar",
+		WithoutMinecraft:   "começa sem o jogo, e a pasta dele fica para depois",
 		MinecraftPath:      "`caminho` da pasta .minecraft (sem ele, abre o guia de configuração)",
 		MinecraftVersion:   "`versão` do Minecraft",
 		Loader:             "`loader` de mods, como fabric ou neoforge",
@@ -401,6 +405,7 @@ atrás. Sem ele, só a versão registrada muda. Um arquivo modificado nunca é t
 		Initialized: func(minecraftPath string) string {
 			return "Elo configurado. .minecraft: " + minecraftPath
 		},
+		WithoutMinecraft: "Elo pronto, por enquanto sem o Minecraft. Você já pode criar, importar e preparar instâncias. Quando tiver o jogo, escolha a pasta dele em Configurações, Minecraft, ou execute 'elo init --minecraft-path <caminho>'.",
 	},
 	Instances: InstanceMessages{
 		NameColumn:    "NOME",
@@ -1125,8 +1130,13 @@ Clique duas vezes para abrir um item.`,
 			}
 			return "Terminal não encontrado: " + command + ". Confira o comando ou use o caminho completo do programa."
 		},
+		Launcher:         "Qual launcher você usa?",
+		LauncherPurpose:  "É o programa onde você inicia o Minecraft. O Elo abre ele quando você escolhe Jogar. Dá para trocar depois em Configurações.",
+		Program:          "Qual programa abre o jogo?",
 		Minecraft:        "Onde fica o seu Minecraft?",
-		MinecraftPurpose: "Nada muda lá até você ativar uma instância.",
+		MinecraftPurpose: "É a pasta onde o launcher guarda mods, mundos e configurações. Nada muda lá até você ativar uma instância.",
+		Folder:           "Qual é a pasta?",
+		NothingTyped:     "Preencha o campo, ou volte e escolha outra opção.",
 		Next:             "Avançar",
 		Back:             "Voltar",
 		Skip:             "Usar sugestões",
@@ -1283,12 +1293,43 @@ Clique duas vezes para abrir um item.`,
 		Updated:   "Atualizados por último",
 	},
 
+	Folders: FolderMessages{
+		Which: "Onde fica o seu Minecraft?",
+		Usual: "Pasta padrão do Minecraft",
+		Of: func(launcher, profile string) string {
+			if profile == "" {
+				return launcher
+			}
+			return launcher + " · " + profile
+		},
+		Another:   "Outra pasta…",
+		None:      "Ainda não tenho o Minecraft",
+		NoneFound: "O Elo não encontrou uma pasta do Minecraft neste computador.",
+		WhatToLookFor: BySystem{
+			Linux:   "Procure a pasta que tem saves, resourcepacks e options.txt dentro. Costuma se chamar .minecraft ou minecraft. Nomes que começam com ponto ficam escondidos: no gerenciador de arquivos, Ctrl+H mostra.",
+			MacOS:   "Procure a pasta que tem saves, resourcepacks e options.txt dentro. Costuma se chamar minecraft, em Biblioteca, Application Support. No Finder, Command+Shift+. mostra o que está escondido.",
+			Windows: "Procure a pasta que tem saves, resourcepacks e options.txt dentro. Costuma se chamar .minecraft. Para chegar lá, aperte Windows+R e digite %APPDATA%.",
+		},
+		OfLauncher: func(launcher string) string {
+			return launcher + " guarda o jogo em pastas próprias. Qual delas você quer usar?"
+		},
+		Choose:         "Pasta do Minecraft",
+		EmptyLibrary:   "Uma instância é um Minecraft separado, com seus próprios mods, mundos e configurações. Você ainda não tem nenhuma.\n\nCrie uma vazia ou busque um modpack pronto. Quando tiver o Minecraft, escolha a pasta dele aqui para jogar.",
+		Waiting:        "Por enquanto sem o Minecraft",
+		WaitingPurpose: "Você já pode criar, importar e preparar instâncias. Para jogar, ativar uma instância ou copiar o seu Minecraft, escolha a pasta do jogo.",
+	},
 	Launchers: LauncherMessages{
 		Which:     "Qual launcher você usa?",
 		Another:   "Outro programa…",
+		Later:     "Escolher depois",
 		NoneFound: "O Elo não encontrou um launcher de Minecraft neste computador. Qual programa você usa para abrir o jogo?",
 		Field:     "Programa do launcher",
-		FieldTip:  "O arquivo que abre seu launcher, como um .jar, ou o comando dele, como minecraft-launcher. Você pode arrastar o arquivo para o terminal.",
+		FieldTip:  "O arquivo que abre seu launcher, o comando dele ou o nome que aparece no menu do sistema. Você pode arrastar o arquivo para o terminal.",
+		WhatToLookFor: BySystem{
+			Linux:   "Procure o arquivo que você abre para jogar. Costuma terminar em .jar ou .AppImage e ter o nome do launcher, como TLauncher.jar. Se você abre pelo menu do sistema, escreva o nome que aparece lá.\n\nNão é a pasta .minecraft, nem um arquivo .json ou .zip.",
+			MacOS:   "Procure o aplicativo que você abre para jogar, normalmente em Aplicativos. Termina em .app ou .jar e tem o nome do launcher.\n\nNão é a pasta minecraft, nem um arquivo .json ou .zip.",
+			Windows: "Procure o arquivo que você abre para jogar. Termina em .exe ou .jar e tem o nome do launcher, como TLauncher.exe. Um atalho da área de trabalho também serve.\n\nNão é a pasta .minecraft, nem um arquivo .json ou .zip.",
+		},
 		Change:    "Trocar launcher",
 		Current:   func(name string) string { return "Launcher: " + name },
 		NotChosen: "você escolhe na primeira vez que jogar",
@@ -1314,6 +1355,13 @@ Clique duas vezes para abrir um item.`,
 		},
 		LauncherNotFound: func(text string) string {
 			return "Launcher não encontrado: " + text + ". Use o arquivo que abre ele, ou o comando."
+		},
+		MinecraftOrNone: "Use --minecraft-path ou --without-minecraft, não os dois.",
+		LauncherNotProgram: func(path string) string {
+			return "Isto não abre um launcher: " + path
+		},
+		LauncherNotExecutable: func(path string) string {
+			return "O sistema ainda não deixa este arquivo abrir como programa: " + path + "\n\nNo gerenciador de arquivos, abra as propriedades dele e permita executar como programa. Depois, escolha de novo."
 		},
 		LauncherNotOpened: func(name, cause string) string {
 			return "O launcher não abriu (" + name + "): " + cause
@@ -1390,9 +1438,7 @@ Clique duas vezes para abrir um item.`,
 			return fmt.Sprintf("A instância '%s' está ativa. Execute 'elo instances reset' antes ou use --reset.", name)
 		},
 
-		NoMinecraftPath: func(file string) string {
-			return "MINECRAFT_PATH não está definido em " + file + "."
-		},
+		NoMinecraftPath: "O Elo ainda não sabe onde fica o seu Minecraft. Escolha a pasta em Configurações, Minecraft, ou execute 'elo init --minecraft-path <caminho>'.",
 		NotChoosable: func(path string) string {
 			return "'" + path + "' não pode ser separado nem compartilhado. Rode 'elo files' para ver o que pode."
 		},

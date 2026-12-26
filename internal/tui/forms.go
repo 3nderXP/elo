@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"runtime"
 	"strings"
 
 	tea "charm.land/bubbletea/v2"
@@ -154,20 +155,24 @@ func newModpackExportForm(text i18n.Messages, run operations, exported instance.
 	}, fields...).searchable(run.searchFolder(path, labels.PathField))
 }
 
-func newFolderForm(text i18n.Messages, run operations, current string) *form {
-	folder := newTextField(description{text.Settings.DirectoryField, text.Tips.MinecraftPath}, current)
-	return newForm(text.Settings.ChangeDirectory, text.Interface.Save, text.Interface.Cancel, func(values []string) tea.Cmd {
-		return run.changeMinecraft(run.typedPath(values[0]))
+func newFolderForm(text i18n.Messages, run operations, after func(changed string) tea.Msg) *form {
+	folder := newTextField(description{text.Settings.DirectoryField, text.Tips.MinecraftPath}, "")
+	created := newForm(text.Folders.Which, text.Interface.Save, text.Interface.Cancel, func(values []string) tea.Cmd {
+		return run.changeMinecraft(run.typedPath(values[0]), after)
 	}, folder).searchable(run.searchFolder(folder, text.Settings.DirectoryField))
+	created.introduction = text.Folders.WhatToLookFor.In(runtime.GOOS)
+	return created
 }
 
 // newLauncherForm accepts any file, because launchers come in many forms.
 func newLauncherForm(text i18n.Messages, run operations, after func(launcher.Launcher) tea.Msg) *form {
 	labels := text.Launchers
 	program := newTextField(description{labels.Field, labels.FieldTip}, "")
-	return newForm(labels.Which, text.Workshop.Continue, text.Interface.Cancel, func(values []string) tea.Cmd {
+	created := newForm(labels.Which, text.Workshop.Continue, text.Interface.Cancel, func(values []string) tea.Cmd {
 		return run.chooseLauncher(run.typedPath(values[0]), after)
 	}, program).searchable(run.searchFile(program, labels.Field))
+	created.introduction = labels.WhatToLookFor.In(runtime.GOOS)
+	return created
 }
 
 func newForm(title string, accept, cancel string, submit func(values []string) tea.Cmd, fields ...field) *form {

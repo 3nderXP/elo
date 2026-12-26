@@ -55,9 +55,11 @@ type (
 		request        int
 		instances      []listedInstance
 		libraryProblem error
-		status         link.Status
-		statusProblem  error
-		files          []link.ExtraFile
+		// waitsForMinecraft is true for who uses Elo without the game.
+		waitsForMinecraft bool
+		status            link.Status
+		statusProblem     error
+		files             []link.ExtraFile
 		// interrupted has a change that stopped in the middle, if there is one.
 		interrupted instance.Name
 		// launcher is empty while the user has to choose one.
@@ -147,10 +149,14 @@ func (o operations) load(request int, opened, selected instance.Name) tea.Cmd {
 				data.opened = o.inspect(listed)
 			}
 		}
+		data.launcher, _ = o.core.Launchers.Usual()
+		data.waitsForMinecraft = settings.WaitsForMinecraft(o.core.Home)
+		if data.waitsForMinecraft {
+			return data
+		}
 		data.status, data.statusProblem = o.core.Links.Status()
 		// The status has the same problems, and explains them.
 		data.files, _ = o.core.Links.ExtraFiles()
-		data.launcher, _ = o.core.Launchers.Usual()
 		return data
 	}
 }
@@ -179,16 +185,6 @@ func attempt(work func() error, notice string) tea.Cmd {
 			return failed{problem: err}
 		}
 		return finished{notice: notice}
-	}
-}
-
-func (o operations) changeMinecraft(path string) tea.Cmd {
-	return func() tea.Msg {
-		changed, err := o.core.Links.ChangeMinecraft(path)
-		if err != nil {
-			return failed{problem: err}
-		}
-		return finished{notice: o.text.Settings.DirectoryChanged(changed)}
 	}
 }
 

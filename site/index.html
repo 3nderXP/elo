@@ -530,6 +530,14 @@ options.txt      cool-mine            kept safe      ok</pre>
             <p data-i18n="fq.a1">No, and that is the point. Most launchers don't manage modpacks — the vanilla launcher, Legacy Launcher, Shiginima and others just point at one <code>.minecraft</code>. Prism, PolyMC and MultiMC do, but via profiles. Elo works at the content layer: it points your existing <code>.minecraft</code> at different mod sets, so switching between a heavy modpack and a clean world is a relink, not a multi-GB copy. No launcher lock-in, no profile migration.</p>
           </details>
           <details class="qa">
+            <summary data-i18n="fq.q12">Does Elo find my launcher by itself?</summary>
+            <p data-i18n="fq.a12">It finds the common ones, installed or only downloaded, and the folders where each one keeps the game, such as the profiles of Prism Launcher. If yours is not in the list, choose the file that opens it: Elo says what to look for in your system.</p>
+          </details>
+          <details class="qa">
+            <summary data-i18n="fq.q13">Can I use Elo before I have Minecraft?</summary>
+            <p data-i18n="fq.a13">Yes. In the setup guide, choose <b>I do not have Minecraft yet</b>. You can create, import and prepare instances. To play, install the game and tell Elo where its folder is.</p>
+          </details>
+          <details class="qa">
             <summary data-i18n="fq.q2">What happens to the mods folder I already have?</summary>
             <p data-i18n="fq.a2">On first activation in safe mode, your real folders are moved to <code>~/.elo/backups/original</code> and replaced with links that Elo owns. The backup happens at most once and is never overwritten. <code>elo instances reset</code> puts everything back.</p>
           </details>

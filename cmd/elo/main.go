@@ -125,16 +125,15 @@ func newInstalledProgram(program cli.Program) tui.Program {
 
 func newInterface(core tui.Core, messages i18n.Messages, preferences settings.Preferences) *tui.App {
 	return tui.New(tui.Options{
-		Version:            version,
-		Messages:           messages,
-		MessagesIn:         messagesIn,
-		Core:               core,
-		SuggestedMinecraft: platform.DefaultMinecraftDirectory(),
-		Preferences:        preferences,
-		WithoutMotion:      os.Getenv("ELO_MOTION") == "off",
-		WithoutIcons:       os.Getenv("ELO_ICONS") == "off",
-		AsksPreferences:    !settings.HasPreferences(core.Home),
-		OpenKeyboard:       platform.OpenKeyboard,
+		Version:         version,
+		Messages:        messages,
+		MessagesIn:      messagesIn,
+		Core:            core,
+		Preferences:     preferences,
+		WithoutMotion:   os.Getenv("ELO_MOTION") == "off",
+		WithoutIcons:    os.Getenv("ELO_ICONS") == "off",
+		AsksPreferences: !settings.HasPreferences(core.Home),
+		OpenKeyboard:    platform.OpenKeyboard,
 	})
 }
 

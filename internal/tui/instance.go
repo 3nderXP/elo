@@ -71,6 +71,8 @@ type instancePanel struct {
 	hasTree bool
 	// rooted is the addon of the tree that the cursor is in.
 	rooted addon.File
+	// waits is true while there is no Minecraft to play with.
+	waits bool
 }
 
 type action struct {
@@ -101,7 +103,7 @@ func (p *instancePanel) show(data loaded) {
 	}
 	selected, _ := p.selected()
 	action := p.labelOfAction()
-	p.opened = data.opened
+	p.opened, p.waits = data.opened, data.waitsForMinecraft
 	p.opened.addons = p.order.sort(data.opened.addons)
 	p.keepAction(action)
 	row := slices.IndexFunc(p.opened.addons, func(found addon.Installed) bool { return found.File == selected.File })
@@ -173,12 +175,14 @@ func (p *instancePanel) actionsOfInstance() []action {
 	if p.opened.Active {
 		change = action{deactivateSymbol, text.Interface.Deactivate, tips.Deactivate, operation(p.run.deactivate)}
 	}
-	actions := []action{
-		{playSymbol, text.Interface.Play, tips.Play, operation(p.run.play(name))},
-		change,
+	actions := []action{{playSymbol, text.Interface.Play, tips.Play, operation(p.run.play(name))}, change}
+	if p.waits {
+		actions = []action{{folderSymbol, text.Folders.Choose, text.Folders.WaitingPurpose, operation(p.run.changeFolder)}}
+	}
+	actions = append(actions, []action{
 		{createSymbol, text.Workshop.AddAddons, "", func() response { return response{effect: browse(browseRequested{target: name})} }},
 		{fileSymbol, text.Workshop.AddModpackFile, tips.AddModpackFile, func() response { return response{overlay: newPackFileForm(text, p.run, name)} }},
-	}
+	}...)
 	actions = append(actions, p.actionsOfAddons()...)
 	return append(actions, []action{
 		{repeatSymbol, text.Workshop.ChangeVersion, tips.ChangeVersion, func() response {

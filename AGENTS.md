@@ -119,6 +119,7 @@ git diff --check
 | `init` | `internal/cli/init.go`, `internal/settings` |
 | `instances` | `internal/cli/instances.go`, `internal/instance`, `internal/link`, `internal/launcher`, `internal/replica`, `internal/parcel` |
 | `addons` | `internal/cli/addon*.go`, `internal/addon`, `internal/manifest`, `internal/lineup`, `internal/history`; rules in `specs/addons.md` |
+| launchers and folders of the game | `internal/launcher`, `internal/platform`; rules in `specs/launchers.md` |
 | `instances update` | `internal/cli/modpack_update.go`, `internal/modpack` |
 | `files` | `internal/cli/files.go`, `internal/instance`, `internal/link` |
 | `status` | `internal/cli/status.go`, `internal/link` |

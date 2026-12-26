@@ -19,7 +19,7 @@ internal/history   changes of files that can be undone
 internal/modpack   modpack files: their checks, installation, update, and export
 internal/parcel    complete instances in one .elo file
 internal/replica   instances copied from .minecraft or from another instance
-internal/launcher  the program where the user starts the game: which one, and opening it
+internal/launcher  the program where the user starts the game and its folders, described in launchers.md
 internal/icon      icons of projects, kept on disk, and safe decoding of images
 internal/update    releases, self-update, self-uninstall
 

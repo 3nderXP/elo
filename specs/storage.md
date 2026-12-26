@@ -22,7 +22,7 @@ language of the system), `THEME`, `ANIMATIONS`, and `ICONS` (`on` or `off`). `IN
 `size-reversed`. `LAUNCHER` is the
 path of the launcher that the user chose, and is empty until then. A missing
 or unknown preference has its default. `MINECRAFT_PATH` changes only while no instance
-is active and nothing is linked or backed up. `OWN_PATHS` and `COMMON_PATHS`, separated by
+is active and nothing is linked or backed up, and is empty for who does not have the game yet. `OWN_PATHS` and `COMMON_PATHS`, separated by
 commas, are what the user chose to separate and to share. `state.conf` stores `LINKED_<folder>` and
 `ORIGINAL_<folder>`, whose values are `backed_up`, `absent`, or `removed`.
 `MISSING_PATHS` are the paths that did not exist when the instance in `MISSING_FOR` became

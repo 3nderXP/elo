@@ -1,7 +1,7 @@
 # CLI contract
 
 ```text
-elo init --minecraft-path <path>
+elo init --minecraft-path <path>|--without-minecraft
 elo instances create <name> [--version <version>] [--loader <loader>] [--default-settings]
 elo instances capture <name> [--version <version>] [--loader <loader>] [--include-unknown] [--dry-run] [--yes]
 elo instances duplicate <instance> <name> [--dry-run] [--yes]
@@ -120,12 +120,19 @@ finds none, and the setup guide lets the user change it. Only `--configure-short
 in a terminal.
 
 The first time that the interactive interface opens, a setup guide asks
-for the language, the theme, the terminal of the shortcut, and the Minecraft directory.
-A terminal that is not in the list can be typed as a command, a path, or its name in the menu,
-and is checked before the next question.
+for the language, the theme, the terminal of the shortcut, the launcher, and the Minecraft directory.
+A terminal or a launcher that is not in the list can be typed as a command, a path, or its name in
+the menu, and is checked before the next question. What the guide finds is in
+[launchers.md](launchers.md).
 Each question comes with a suggestion, and nothing is saved before the last one. Who
 already used Elo without preferences is asked only for the language and the theme.
-`elo init` without `--minecraft-path` opens the guide in a terminal, and fails elsewhere.
+`elo init` without an option opens the guide in a terminal, and fails elsewhere.
+
+`elo init --without-minecraft` is for who does not have the game yet. Every command works, except
+the ones that need its directory: `activate`, `play`, `reset`, `capture`, `files`, and `status`
+fail and say how to choose it. After that, `elo init --minecraft-path` finishes the setup; with a
+directory already chosen, it is refused.
+
 `install.sh` opens it after a first installation in a terminal, never in an update, without
 a terminal, or when Elo already has a configuration.
 
@@ -265,9 +272,8 @@ and asks for a separate confirmation. `--yes` and non-interactive runs refuse
 with exit code `1`; only `--force` skips this check, and it does not replace
 `--yes`. The dependents come from the provider and from what the files of the mods say.
 
-The interactive interface suggests the default Minecraft directory of the current
-system: `~/Library/Application Support/minecraft` on macOS and `~/.minecraft`
-elsewhere. Its `.mrpack` pickers refuse other file types and offer another choice.
+The interactive interface offers the Minecraft directories that exist in this computer; see
+[launchers.md](launchers.md). Its `.mrpack` pickers refuse other file types and offer another choice.
 
 `elo addons adopt` manages external files without moving or copying them. Without a path, it
 looks for all of them at the provider, by their SHA-512, and lists the ones that were not

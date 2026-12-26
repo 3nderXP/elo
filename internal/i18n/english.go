@@ -24,7 +24,10 @@ symlinks without depending on a specific launcher.`,
 		},
 		Init: CommandHelp{
 			Summary: "Choose the .minecraft folder that Elo uses",
-			Details: "Initialize Elo with an existing .minecraft directory. No files are moved.",
+			Details: `Initialize Elo with an existing .minecraft directory. No files are moved.
+
+Without Minecraft yet, --without-minecraft lets you create, import, and prepare instances.
+Later, --minecraft-path tells where the game is.`,
 		},
 		Instances: CommandHelp{
 			Summary: "Create, activate, list, reset, or remove instances",
@@ -281,6 +284,7 @@ touched.`,
 		Help:               "Show help",
 		Version:            "Show the installed Elo version",
 		Yes:                "Confirm without asking",
+		WithoutMinecraft:   "start without the game, and choose its folder later",
 		MinecraftPath:      "`path` of the .minecraft directory (without it, the setup guide opens)",
 		MinecraftVersion:   "Minecraft `version`",
 		Loader:             "mod `loader`, such as fabric or neoforge",
@@ -401,6 +405,7 @@ touched.`,
 		Initialized: func(minecraftPath string) string {
 			return "Elo initialized. .minecraft: " + minecraftPath
 		},
+		WithoutMinecraft: "Elo is ready, without Minecraft for now. You can create, import, and prepare instances. When you have the game, choose its folder in Settings, Minecraft, or run 'elo init --minecraft-path <path>'.",
 	},
 	Instances: InstanceMessages{
 		NameColumn:    "NAME",
@@ -1125,8 +1130,13 @@ Double click opens an item.`,
 			}
 			return "Terminal not found: " + command + ". Check the command, or use the complete path of the program."
 		},
+		Launcher:         "Which launcher do you use?",
+		LauncherPurpose:  "It is the program where you start Minecraft. Elo opens it when you choose Play. You can change it later in Settings.",
+		Program:          "Which program opens the game?",
 		Minecraft:        "Where is your Minecraft?",
-		MinecraftPurpose: "Nothing changes there until you activate an instance.",
+		MinecraftPurpose: "It is the folder where the launcher keeps mods, worlds, and settings. Nothing changes there until you activate an instance.",
+		Folder:           "Which folder is it?",
+		NothingTyped:     "Fill in the field, or go back and choose another option.",
 		Next:             "Next",
 		Back:             "Back",
 		Skip:             "Use suggestions",
@@ -1283,12 +1293,43 @@ Double click opens an item.`,
 		Updated:   "Latest updates",
 	},
 
+	Folders: FolderMessages{
+		Which: "Where is your Minecraft?",
+		Usual: "Usual folder of Minecraft",
+		Of: func(launcher, profile string) string {
+			if profile == "" {
+				return launcher
+			}
+			return launcher + " · " + profile
+		},
+		Another:   "Another folder…",
+		None:      "I do not have Minecraft yet",
+		NoneFound: "Elo found no Minecraft folder on this computer.",
+		WhatToLookFor: BySystem{
+			Linux:   "Look for the folder that has saves, resourcepacks, and options.txt inside. It is usually called .minecraft or minecraft. Names that start with a dot are hidden: in the file manager, Ctrl+H shows them.",
+			MacOS:   "Look for the folder that has saves, resourcepacks, and options.txt inside. It is usually called minecraft, in Library, Application Support. In Finder, Command+Shift+. shows what is hidden.",
+			Windows: "Look for the folder that has saves, resourcepacks, and options.txt inside. It is usually called .minecraft. To get there, press Windows+R and type %APPDATA%.",
+		},
+		OfLauncher: func(launcher string) string {
+			return launcher + " keeps the game in folders of its own. Which one do you want to use?"
+		},
+		Choose:         "Minecraft folder",
+		EmptyLibrary:   "An instance is a separate Minecraft, with its own mods, worlds, and settings. You have none yet.\n\nCreate an empty one, or find a ready modpack. When you have Minecraft, choose its folder here to play.",
+		Waiting:        "Without Minecraft for now",
+		WaitingPurpose: "You can create, import, and prepare instances. To play, activate an instance, or copy your Minecraft, choose the folder of the game.",
+	},
 	Launchers: LauncherMessages{
 		Which:     "Which launcher do you use?",
 		Another:   "Another program…",
+		Later:     "Choose later",
 		NoneFound: "Elo found no Minecraft launcher on this computer. Which program do you use to open the game?",
 		Field:     "Program of the launcher",
-		FieldTip:  "The file that opens your launcher, such as a .jar, or its command, such as minecraft-launcher. You can drag the file to the terminal.",
+		FieldTip:  "The file that opens your launcher, its command, or its name in the menu of the system. You can drag the file to the terminal.",
+		WhatToLookFor: BySystem{
+			Linux:   "Look for the file that you open to play. It usually ends in .jar or .AppImage and has the name of the launcher, such as TLauncher.jar. If you open it from the menu of the system, type the name that is there.\n\nIt is not the .minecraft folder, nor a .json or .zip file.",
+			MacOS:   "Look for the application that you open to play, usually in Applications. It ends in .app, or in .jar, and has the name of the launcher.\n\nIt is not the minecraft folder, nor a .json or .zip file.",
+			Windows: "Look for the file that you open to play. It ends in .exe or .jar and has the name of the launcher, such as TLauncher.exe. A shortcut from the desktop works too.\n\nIt is not the .minecraft folder, nor a .json or .zip file.",
+		},
 		Change:    "Change launcher",
 		Current:   func(name string) string { return "Launcher: " + name },
 		NotChosen: "you choose it the first time you play",
@@ -1314,6 +1355,13 @@ Double click opens an item.`,
 		},
 		LauncherNotFound: func(text string) string {
 			return "Launcher not found: " + text + ". Use the file that opens it, or its command."
+		},
+		MinecraftOrNone: "Use --minecraft-path or --without-minecraft, not both.",
+		LauncherNotProgram: func(path string) string {
+			return "This does not open a launcher: " + path
+		},
+		LauncherNotExecutable: func(path string) string {
+			return "The system does not let this file open as a program yet: " + path + "\n\nIn the file manager, open its properties and allow it to run as a program. Then choose it again."
 		},
 		LauncherNotOpened: func(name, cause string) string {
 			return name + " did not open: " + cause
@@ -1390,9 +1438,7 @@ Double click opens an item.`,
 			return fmt.Sprintf("Instance '%s' is active. Run 'elo instances reset' first or use --reset.", name)
 		},
 
-		NoMinecraftPath: func(file string) string {
-			return "MINECRAFT_PATH is not defined in " + file + "."
-		},
+		NoMinecraftPath: "Elo does not know where your Minecraft is yet. Choose the folder in Settings, Minecraft, or run 'elo init --minecraft-path <path>'.",
 		NotChoosable: func(path string) string {
 			return "'" + path + "' cannot be separated or shared. Run 'elo files' to see what can."
 		},

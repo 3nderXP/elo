@@ -132,6 +132,25 @@ func TestThingWithAPlaceAppearsOnce(t *testing.T) {
 	}
 }
 
+func TestFarThingsLeaveTheGroundToNearOnes(t *testing.T) {
+	tower := theme.Thing{
+		Art: strings.Repeat("t\n", 12), Colors: map[rune]color.Color{'t': color.White}, Position: theme.Standing, At: 0.5, Room: 4,
+	}
+	alone := theme.Overworld.Scene
+	alone.Sky, alone.Things = nil, []theme.Thing{tower}
+	behind := alone
+	behind.Sky = []theme.Thing{tower}
+	size := image.Pt(160, 90)
+	_, want := newPainting(alone, size, 0).placeThings()
+	_, got := newPainting(behind, size, 0).placeThings()
+	if len(want.pictures) != 1 || len(got.pictures) != 1 {
+		t.Fatalf("appears %d times alone and %d times with a far tower", len(want.pictures), len(got.pictures))
+	}
+	if got.pictures[0].area() != want.pictures[0].area() {
+		t.Errorf("the far tower moved the near one from %v to %v", want.pictures[0].area(), got.pictures[0].area())
+	}
+}
+
 func TestWindMovesOnlyTheSky(t *testing.T) {
 	size := image.Pt(80, 24)
 	before := strings.Split(Draw(theme.Overworld.Scene, size, 0).Render(), "\n")

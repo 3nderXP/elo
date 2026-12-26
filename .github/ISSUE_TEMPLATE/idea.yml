@@ -1,0 +1,32 @@
+name: An idea
+description: Something that Elo could do, or do better.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: You can write in English or Portuguese. The answers below choose the labels.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Where is it?
+      options:
+        - The interface of Elo
+        - Instances, worlds, and files
+        - Mods, resource packs, shaders, and modpacks
+        - Installing and updating Elo
+        - The shortcut and my terminal
+        - The website
+        - I do not know
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: What is difficult today?
+      description: The problem matters more than the solution.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: How could it be?

@@ -1,0 +1,59 @@
+name: Something does not work
+description: Elo did something wrong, or did not do what you expected.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: You can write in English or Portuguese. The answers below choose the labels.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Where is it?
+      options:
+        - The interface of Elo
+        - Instances, worlds, and files
+        - Mods, resource packs, shaders, and modpacks
+        - Installing and updating Elo
+        - The shortcut and my terminal
+        - The website
+        - I do not know
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected, and what you saw. Pictures help, and you can drop them here.
+    validations:
+      required: true
+  - type: dropdown
+    id: system
+    attributes:
+      label: System
+      multiple: true
+      options:
+        - Linux
+        - macOS
+        - Windows
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version of Elo
+      description: The title of the menu shows it, and so does `elo version`.
+      placeholder: v0.9.0
+    validations:
+      required: true
+  - type: input
+    id: terminal
+    attributes:
+      label: Terminal
+      description: The program where Elo opens, if the problem is how it looks.
+      placeholder: Kitty, GNOME Terminal, Konsole
+  - type: textarea
+    id: status
+    attributes:
+      label: What does Elo say?
+      description: The output of `elo status` or `elo addons check <instance>`, if it helps.
+      render: text

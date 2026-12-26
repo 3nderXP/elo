@@ -116,7 +116,7 @@ func (p *painting) rememberAll(pictures []sprite, thing theme.Thing) {
 	}
 }
 
-// room is the columns that belong to one thing. What is far does not take the room of what is near.
+// room is the columns that belong to one thing.
 type room struct {
 	position    theme.Position
 	first, last int

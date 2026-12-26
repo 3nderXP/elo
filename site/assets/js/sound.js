@@ -124,39 +124,6 @@
     source.start(at);
   }
 
-  // A sheet of paper: noise broken in small crackles, because a smooth one sounds like wind.
-  function paper(ac, out, at, color, length, peak) {
-    var size = Math.ceil(ac.sampleRate * length);
-    var buffer = ac.createBuffer(1, size, ac.sampleRate);
-    var data = buffer.getChannelData(0);
-    var crackle = 0;
-    for (var i = 0; i < size; i += 1) {
-      var progress = i / size;
-      if (Math.random() < 700 / ac.sampleRate) crackle = 0.4 + Math.random() * 0.6;
-      crackle *= 1 - 260 / ac.sampleRate;
-      data[i] = (Math.random() * 2 - 1) * (0.15 + crackle) * Math.sin(Math.PI * Math.pow(progress, 0.7));
-    }
-    var source = ac.createBufferSource();
-    var filter = ac.createBiquadFilter();
-    var gain = ac.createGain();
-    source.buffer = buffer;
-    filter.type = "bandpass";
-    filter.Q.value = 0.6;
-    filter.frequency.value = color;
-    gain.gain.value = peak;
-    source.connect(filter);
-    filter.connect(gain);
-    gain.connect(out);
-    source.start(at);
-  }
-
-  // The cover of a book that lands on its pages.
-  function cover(ac, out, at, p) {
-    noise(ac, out, at, "lowpass", 420 * p, 0.07, 1.1);
-    noise(ac, out, at, "bandpass", 1500 * p, 0.03, 0.35);
-    tone(ac, out, at, "sine", 150 * p, 85 * p, 0.08, 0.4);
-  }
-
   function bell(ac, out, at, note, peak) {
     [[1, 1, 0.55], [2, 0.45, 0.32], [3.01, 0.22, 0.2], [5.4, 0.1, 0.09]].forEach(function (part) {
       tone(ac, out, at, "sine", note * part[0], note * part[0], part[2], peak * part[1]);
@@ -194,23 +161,24 @@
       knock(ac, out, at + 0.1, LID, p);
       noise(ac, out, at + 0.1, "lowpass", 300, 0.09, 0.8);
     },
-    // Languages: a dictionary. A page turns, the cover closes, and a choice runs through the pages
-    // to the other language. It has no notes, which would sound like a notification.
-    page: function (ac, out, at, p) {
-      paper(ac, out, at, 3200 * p, 0.2, 1);
-      paper(ac, out, at + 0.15, 1900 * p, 0.09, 1.2);
+    // Languages: the board of an airport, whose wooden letters turn until the other language is
+    // there. It has no notes, which would sound like a notification.
+    boardOpen: function (ac, out, at, p) {
+      [0, 0.06, 0.13].forEach(function (when, i) {
+        knock(ac, out, at + when, [[230 + i * 22, 0.5, 0.05], [500 + i * 30, 0.25, 0.035]], p);
+      });
     },
-    unpage: function (ac, out, at, p) {
-      paper(ac, out, at, 2500 * p, 0.11, 0.9);
-      cover(ac, out, at + 0.09, p);
-    },
-    translate: function (ac, out, at, p) {
+    boardTurn: function (ac, out, at, p) {
       var when = at;
-      for (var i = 0; i < 8; i += 1) {
-        paper(ac, out, when, (3600 - i * 170) * p, 0.05, 0.7 + Math.random() * 0.4);
-        when += 0.028 + i * 0.004;
+      for (var i = 0; i < 11; i += 1) {
+        knock(ac, out, when, i % 2 ? [[215, 0.42, 0.05], [470, 0.22, 0.03]] : [[250, 0.42, 0.05], [540, 0.22, 0.03]], p);
+        when += 0.032 + i * 0.006;
       }
-      cover(ac, out, when + 0.03, p);
+      knock(ac, out, when + 0.02, [[140, 0.75, 0.14], [310, 0.35, 0.08]], p);
+    },
+    boardShut: function (ac, out, at, p) {
+      knock(ac, out, at, [[240, 0.45, 0.05], [510, 0.22, 0.03]], p);
+      knock(ac, out, at + 0.07, [[140, 0.7, 0.13], [310, 0.3, 0.07]], p);
     },
     // Taking damage: a thud and a short grunt.
     hurt: function (ac, out, at, p) {
@@ -244,7 +212,7 @@
   };
 
   // Loudness match between effects, measured rather than guessed.
-  var LEVEL = { click: 0.63, tick: 1.2, pop: 1.2, slot: 1.2, open: 1.2, shut: 0.4, hurt: 0.66, fail: 1.1, level: 1, xp: 1.2, page: 0.45, unpage: 0.6, translate: 0.5 };
+  var LEVEL = { click: 0.63, tick: 1.2, pop: 1.2, slot: 1.2, open: 1.2, shut: 0.4, hurt: 0.66, fail: 1.1, level: 1, xp: 1.2, boardOpen: 1.21, boardTurn: 0.74, boardShut: 0.76 };
 
   function perform(ac, out, name, at, p) {
     var gain = ac.createGain();
@@ -278,10 +246,10 @@
     if (target.closest("button[data-copy]")) return null;
     if (target.closest('[data-win="close"]')) return "hurt";
     if (target.closest(".alert a")) return "level";
-    if (target.closest("[data-lang-close]")) return "unpage";
-    if (target.closest("[data-lang]")) return "translate";
+    if (target.closest("[data-lang-close]")) return "boardShut";
+    if (target.closest("[data-lang]")) return "boardTurn";
     var summary = target.closest("summary");
-    if (summary && summary.closest("[data-lang-menu]")) return summary.parentNode.open ? "unpage" : "page";
+    if (summary && summary.closest("[data-lang-menu]")) return summary.parentNode.open ? "boardShut" : "boardOpen";
     if (summary) return summary.parentNode.open ? "shut" : "open";
     if (target.closest(".hotbar__slot")) return "slot";
     if (target.closest("button, .btn, .links a, .brand, .app__item, .app__tab, .app__choice, .app__field")) return "click";

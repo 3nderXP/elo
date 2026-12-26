@@ -15,7 +15,7 @@ import (
 
 func (o operations) changeFolder() tea.Msg {
 	return offered{window: o.askFolder(launcher.Launcher{}, func(changed string) tea.Msg {
-		return finished{notice: o.text.Settings.DirectoryChanged(changed)}
+		return finished{notice: o.text.Settings.DirectoryChanged(shortPath(changed))}
 	})}
 }
 

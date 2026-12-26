@@ -62,7 +62,9 @@ func TestMinecraftCanBeChosenLater(t *testing.T) {
 	u.press("a")
 	u.requireSees("▸ Usual folder of Minecraft", "Another folder…")
 	u.press("enter")
-	u.requireSees("Elo now uses", "▷ Play", "Activate instance")
+	u.requireSees("Elo now uses")
+	u.app.toast = nil
+	u.requireSees("▷ Play", "Activate instance")
 	if settings.WaitsForMinecraft(u.core.Home) {
 		t.Error("the folder was not saved")
 	}

@@ -26,7 +26,7 @@ func TestEnterAcceptsEverySuggestion(t *testing.T) {
 	u.press("enter")
 	u.requireSees("3/4", "Another program…", "▸ Choose later")
 	u.press("enter")
-	u.requireSees("4/4", "Where is your Minecraft?", "▸ Usual folder of Minecraft", u.minecraft[:20])
+	u.requireSees("4/4", "Where is your Minecraft?", "▸ Usual folder of Minecraft", shortPath(u.minecraft)[:20])
 	u.press("enter")
 	u.requireSees("Elo initialized", "No active instance")
 	if !settings.HasPreferences(u.core.Home) {

@@ -9,8 +9,7 @@
   const SKY = { [OVERWORLD]: "#79A7E0", [END]: "#0B0711" };
 
   const sheet = document.querySelector("[data-theme-end]");
-  // Read once, so that a passing change of the system never makes the page flash.
-  const preferred = window.matchMedia("(prefers-color-scheme: dark)").matches ? END : OVERWORLD;
+  const system = window.matchMedia("(prefers-color-scheme: dark)");
   let chosen = read();
 
   function read() {
@@ -30,7 +29,7 @@
     }
   }
 
-  const current = () => chosen || preferred;
+  const current = () => chosen || (system.matches ? END : OVERWORLD);
 
   function apply() {
     const theme = current();
@@ -52,6 +51,7 @@
   window.ELO_THEME = { current, toggle };
   apply();
 
+  system.addEventListener("change", apply);
   window.addEventListener("storage", (event) => {
     if (event.key !== KEY) return;
     chosen = read();

@@ -43,7 +43,7 @@
     { press: "Enter", wait: 900 },
     { press: "ArrowDown", wait: 700 },
     { press: "Enter", wait: 1300 },
-    ...Array(3).fill({ press: "Tab", wait: 260 }),
+    { until: "continue", press: "Tab", wait: 260 },
     { press: "Enter", wait: 2600 },
     { press: "Enter", wait: 2400 },
     { press: "Escape", wait: 500 },
@@ -757,8 +757,9 @@
       root.classList.remove("is-playing");
     }
 
+    // Inside the program a letter is a shortcut, and "t" changes the theme of the page.
     function type(letters, done) {
-      if (!letters) {
+      if (!letters || isOpen()) {
         done();
         return;
       }
@@ -774,7 +775,7 @@
       const { type: letters = "", press: key, until, wait } = TOUR[step];
       type(letters, () => {
         if (key) press(key);
-        const isDone = !until || focused().label === text()[until];
+        const isDone = !until || focused().label.endsWith(text()[until]);
         tourTimer = setTimeout(follow, wait, isDone ? step + 1 : step);
       });
     }

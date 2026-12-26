@@ -71,6 +71,11 @@
   display: none !important;
 }
 
+/* Netlify adds this badge to the published page. */
+#nl-badge-frame {
+  display: none !important;
+}
+
 html {
   scroll-behavior: smooth;
   scroll-padding-top: 72px;

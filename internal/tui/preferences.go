@@ -30,6 +30,8 @@ type preference struct {
 	// chosen is the position of the current option.
 	chosen func(settings.Preferences) int
 	apply  func(chosen *settings.Preferences, position int)
+	// isScenic shows each option on the screen while the user goes through them.
+	isScenic bool
 }
 
 // preferencesPage changes choices that apply at once.
@@ -82,6 +84,8 @@ func themePreference(text i18n.SettingsMessages) preference {
 		label: text.Theme, purpose: text.ThemePurpose, options: names,
 		chosen: func(current settings.Preferences) int { return slices.Index(names, theme.Named(current.Theme).Name) },
 		apply:  func(chosen *settings.Preferences, position int) { chosen.Theme = strings.ToLower(names[position]) },
+
+		isScenic: true,
 	}
 }
 
@@ -166,7 +170,19 @@ func (p *preferencesPage) pick() response {
 	if len(focused.options) == 2 {
 		return p.change(1)
 	}
-	return response{overlay: newPicker(focused.label, focused.options, focused.chosen(p.current()), p.choose)}
+	options := newPicker(focused.label, focused.options, focused.chosen(p.current()), p.choose)
+	if focused.isScenic {
+		options.preview, options.cancel = p.previewOf(focused), preview(p.current())
+	}
+	return response{overlay: options}
+}
+
+func (p *preferencesPage) previewOf(focused preference) func(position int) tea.Cmd {
+	return func(position int) tea.Cmd {
+		chosen := p.current()
+		focused.apply(&chosen, position)
+		return preview(chosen)
+	}
 }
 
 func (p *preferencesPage) click(target widget.Target) response {

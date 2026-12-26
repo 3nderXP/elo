@@ -32,6 +32,7 @@ type session struct {
 	home     storage.Home
 	answer   string
 	provider fakeProvider
+	computer computer
 }
 
 func newSession(t *testing.T) session {
@@ -51,6 +52,7 @@ func (s session) run(args ...string) result {
 		Files:     platform.Files{},
 		Providers: addon.Providers{"modrinth": s.provider},
 		Publisher: fakePublisher{},
+		Launchers: s.launchers(),
 		Console: Console{
 			Input:  fakeInput{Reader: strings.NewReader(s.answer), terminal: s.answer != ""},
 			Stdout: &stdout,

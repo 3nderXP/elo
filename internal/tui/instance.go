@@ -132,12 +132,13 @@ func (p *instancePanel) actionsOfInstance() []action {
 	operation := func(work tea.Cmd) func() response {
 		return func() response { return response{operation: work} }
 	}
-	first := action{activateSymbol, text.Interface.Activate, tips.Activate, operation(p.run.activate(name))}
+	change := action{activateSymbol, text.Interface.Activate, tips.Activate, operation(p.run.activate(name))}
 	if p.opened.Active {
-		first = action{deactivateSymbol, text.Interface.Deactivate, tips.Deactivate, operation(p.run.deactivate)}
+		change = action{deactivateSymbol, text.Interface.Deactivate, tips.Deactivate, operation(p.run.deactivate)}
 	}
 	actions := []action{
-		first,
+		{playSymbol, text.Interface.Play, tips.Play, operation(p.run.play(name))},
+		change,
 		{createSymbol, text.Workshop.AddAddons, "", func() response { return response{effect: browse(browseRequested{target: name})} }},
 		{fileSymbol, text.Workshop.AddModpackFile, tips.AddModpackFile, func() response { return response{overlay: newPackFileForm(text, p.run, name)} }},
 	}

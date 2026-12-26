@@ -13,9 +13,10 @@ import (
 )
 
 const (
-	statusTable   = "status"
-	restoreButton = "restore"
-	folderButton  = "folder"
+	statusTable    = "status"
+	restoreButton  = "restore"
+	folderButton   = "folder"
+	launcherButton = "launcher"
 )
 
 // statusPage tells which files the game uses, and lets the user change that.
@@ -48,7 +49,8 @@ func (p *statusPage) show(data loaded) {
 	}
 	text := p.text.Status
 	p.heading = text.Minecraft(data.status.Minecraft) + "\n" +
-		text.ActiveInstance(cmp.Or(string(data.status.Active), "-"))
+		text.ActiveInstance(cmp.Or(string(data.status.Active), "-")) + "\n" +
+		p.text.Launchers.Current(cmp.Or(data.launcher.Name, p.text.Launchers.NotChosen))
 	if !data.status.IsConsistent() {
 		p.problem = p.text.Errors.Inconsistent
 	}
@@ -65,11 +67,14 @@ func (p *statusPage) show(data loaded) {
 }
 
 func (p *statusPage) buttons() []widget.Button {
-	folder := widget.Button{ID: folderButton, Symbol: folderSymbol, Label: p.text.Settings.ChangeDirectory}
-	if !p.managed {
-		return []widget.Button{folder}
+	choices := []widget.Button{
+		{ID: folderButton, Symbol: folderSymbol, Label: p.text.Settings.ChangeDirectory},
+		{ID: launcherButton, Symbol: playSymbol, Label: p.text.Launchers.Change},
 	}
-	return []widget.Button{{ID: restoreButton, Symbol: restoreSymbol, Label: p.text.Interface.RestoreOriginals}, folder}
+	if !p.managed {
+		return choices
+	}
+	return append([]widget.Button{{ID: restoreButton, Symbol: restoreSymbol, Label: p.text.Interface.RestoreOriginals}}, choices...)
 }
 
 func (p *statusPage) draw(palette theme.Palette, size image.Point, focused bool) widget.Block {
@@ -131,6 +136,8 @@ func (p *statusPage) choose(button string) response {
 		return response{operation: p.run.deactivate}
 	case folderButton:
 		return response{overlay: newFolderForm(p.text, p.run, p.folder)}
+	case launcherButton:
+		return response{operation: p.run.changeLauncher}
 	}
 	return response{}
 }

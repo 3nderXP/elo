@@ -19,6 +19,7 @@ import (
 const (
 	instanceList = "instances"
 
+	playButton       = "play"
 	activateButton   = "activate"
 	deactivateButton = "deactivate"
 	createButton     = "create"
@@ -103,12 +104,13 @@ func (p *instancesPanel) buttons() []widget.Button {
 		return nil
 	}
 	text := p.text.Interface
-	first := widget.Button{ID: activateButton, Symbol: activateSymbol, Label: text.Activate}
+	change := widget.Button{ID: activateButton, Symbol: activateSymbol, Label: text.Activate}
 	if p.selected().Active {
-		first = widget.Button{ID: deactivateButton, Symbol: deactivateSymbol, Label: text.Deactivate}
+		change = widget.Button{ID: deactivateButton, Symbol: deactivateSymbol, Label: text.Deactivate}
 	}
 	return []widget.Button{
-		first,
+		{ID: playButton, Symbol: playSymbol, Label: text.Play},
+		change,
 		{ID: openButton, Symbol: openSymbol, Label: text.Open},
 		{ID: removeButton, Symbol: closeSymbol, Label: text.RemoveInstance},
 	}
@@ -124,7 +126,9 @@ func (p *instancesPanel) tip() tip {
 	case toolsArea:
 		return tipOfButton(p.tools(), p.tool, map[string]string{captureButton: tips.FromMinecraft, importFileButton: tips.Import})
 	case detailsArea:
-		return tipOfButton(p.buttons(), p.button, map[string]string{activateButton: tips.Activate, deactivateButton: tips.Deactivate})
+		return tipOfButton(p.buttons(), p.button, map[string]string{
+			playButton: tips.Play, activateButton: tips.Activate, deactivateButton: tips.Deactivate,
+		})
 	}
 	return tip{}
 }
@@ -135,9 +139,12 @@ func (p *instancesPanel) focusButton(position int) {
 
 func (p *instancesPanel) draw(palette theme.Palette, size image.Point, focused bool) widget.Block {
 	tools := p.drawTools(palette, size, focused)
-	const gap = 1
-	below := image.Pt(size.X, max(0, size.Y-lipgloss.Height(tools.Text)-gap))
-	return widget.Stack(tools, widget.Text(""), p.drawLibrary(palette, below, focused))
+	above := []widget.Block{tools, widget.Text("")}
+	if shapeForTools(size.Y) == widget.Flat {
+		above = above[:1]
+	}
+	below := image.Pt(size.X, max(0, size.Y-lipgloss.Height(widget.Stack(above...).Text)))
+	return widget.Stack(append(above, p.drawLibrary(palette, below, focused))...)
 }
 
 func (p *instancesPanel) drawTools(palette theme.Palette, size image.Point, focused bool) widget.Block {
@@ -277,7 +284,7 @@ func factsOf(listed listedInstance, messages i18n.Messages, palette theme.Palett
 }
 
 func (p *instancesPanel) press(key string) response {
-	shortcuts := map[string]string{"n": createButton, "o": openButton, "a": p.switchButton(), "delete": removeButton}
+	shortcuts := map[string]string{"n": createButton, "p": playButton, "o": openButton, "a": p.switchButton(), "delete": removeButton}
 	if button, found := shortcuts[key]; found {
 		return p.choose(button)
 	}
@@ -301,7 +308,7 @@ func (p *instancesPanel) press(key string) response {
 	return response{}
 }
 
-// switchButton is what the first button does at this moment.
+// switchButton is what the button beside Play does at this moment.
 func (p *instancesPanel) switchButton() string {
 	if p.selected().Active {
 		return deactivateButton
@@ -391,6 +398,8 @@ func (p *instancesPanel) choose(button string) response {
 	switch button {
 	case openButton:
 		return response{effect: openInstance(selected)}
+	case playButton:
+		return response{operation: p.run.play(selected)}
 	case activateButton:
 		return response{operation: p.run.activate(selected)}
 	case deactivateButton:

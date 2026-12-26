@@ -90,6 +90,11 @@ The goal is to feel like a native program, and to guide the future GUI.
 - The taskbar has the window and the keys that work at that moment.
 - A window shows a list and what the selected item has. Its buttons are only the
   actions that make sense for that item, such as Activate or Deactivate.
+- **Play** is the first action of an instance. It activates it, asks what an activation asks,
+  and opens the launcher. The notice that follows says which version and loader to choose
+  there, and waits for the user to come back. An instance that is already active only opens the
+  launcher. The first time, with more than one launcher, Elo asks which one, and with none it
+  asks for the program. **Settings, Minecraft** changes the answer.
 - Only what is not clear by its name has a tip: the `i` key, the `i` in the title bar, or
   the `i` in a row. The `i` and its hint in the taskbar appear only while the focus is on
   something with a tip. Explain a consequence or a term that the name does not tell, such
@@ -126,7 +131,7 @@ The goal is to feel like a native program, and to guide the future GUI.
 | `esc` | go back or cancel |
 | `-` `+` `x` | minimize, maximize, close |
 | `shift` + arrows, `ctrl` + arrows | move and resize the window |
-| `n` `o` `a` `delete` | new, open, activate or deactivate, and remove, in the lists |
+| `p` `n` `o` `a` `delete` | play, new, open, activate or deactivate, and remove, in the lists |
 | `space` | mark a row, in the lists where several can be chosen |
 | `t` `?` `q` | theme, help, quit |
 
@@ -172,8 +177,15 @@ The goal is to feel like a native program, and to guide the future GUI.
 
 - `Overworld` is the default and uses the colors of `site/assets/css/style.css`, and `End`
   the ones of `end.css`. A test fails when they differ.
-- A new theme is one definition in `themes.go`, added to `All`. Text must have a
-  contrast of at least 4.5 to 1, which a test verifies.
+- A new theme is one definition, added to `All`: places of the game in `biomes.go`, and the ones
+  that come from mods in `mods.go`. Text must have a contrast of at least 4.5 to 1, also with 256
+  colors, which a test verifies.
+- A new theme has its own landscape, not only other colors: `Scene` may have a ceiling, clouds,
+  pixels that float, and `Things`, such as trees, that stand, hang, or go with the wind.
+- The art of the things is text in `art.go`, one letter for each pixel. It is made for Elo:
+  a mod gives only the idea and the colors, never a file, a texture, or a logo.
+- The menu of themes shows each one while the user goes through them. The windows hide, so
+  the whole landscape is visible, and `esc` goes back to the theme of before.
 - Widgets use colors by purpose, such as `Accent` or `Alert`, never a fixed color.
 - Terminals with 16 colors use a palette of their own, and the landscape is hidden
   below 256 colors.

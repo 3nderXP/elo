@@ -117,7 +117,7 @@ git diff --check
 |---------|------|
 | (no args) → interactive UI | `internal/tui` |
 | `init` | `internal/cli/init.go`, `internal/settings` |
-| `instances` | `internal/cli/instances.go`, `internal/instance`, `internal/link`, `internal/replica`, `internal/parcel` |
+| `instances` | `internal/cli/instances.go`, `internal/instance`, `internal/link`, `internal/launcher`, `internal/replica`, `internal/parcel` |
 | `addons` | `internal/cli/addon*.go`, `internal/addon`, `internal/manifest`, `internal/lineup`, `internal/history`; rules in `specs/addons.md` |
 | `instances update` | `internal/cli/modpack_update.go`, `internal/modpack` |
 | `files` | `internal/cli/files.go`, `internal/instance`, `internal/link` |

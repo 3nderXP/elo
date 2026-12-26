@@ -47,6 +47,7 @@ One word for each idea, on every screen, in the commands, and on the website.
 | Idea | English | Portuguese | Not |
 | --- | --- | --- | --- |
 | Minecraft uses the instance | activate, active | ativar, ativa | link, relink |
+| Activate, and open the launcher | play | jogar | launch, start |
 | The user takes something out, and can undo it | remove | remover | |
 | Something is gone forever | delete | apagar | remove |
 | A file that Elo installed or takes care of | installed | instalado | managed |

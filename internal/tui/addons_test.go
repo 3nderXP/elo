@@ -248,6 +248,26 @@ func (u *user) openInstance() {
 	u.requireSees("Actions", "Addons (")
 }
 
+// moveTo goes down the actions of the open instance until one of them.
+func (u *user) moveTo(action string) {
+	u.Helper()
+	for range u.app.opening.actionsOfInstance() {
+		if u.app.opening.labelOfAction() == action {
+			return
+		}
+		u.press("down")
+	}
+	u.Fatalf("the instance does not offer %q", action)
+}
+
+// openSearch looks for addons for the only instance.
+func (u *user) openSearch() {
+	u.Helper()
+	u.openInstance()
+	u.moveTo("Add addons")
+	u.press("enter")
+}
+
 func TestInstanceWindowShowsItsAreas(t *testing.T) {
 	u := newUserWith(t, "pack")
 	u.openInstance()
@@ -260,8 +280,7 @@ func TestInstanceWindowShowsItsAreas(t *testing.T) {
 
 func TestInstallWithDependenciesAndRemoveThem(t *testing.T) {
 	u := newUserWith(t, "pack")
-	u.openInstance()
-	u.press("down", "enter")
+	u.openSearch()
 	u.requireSees("Install in", "◂ pack ▸", "SODIUM", "1.2M")
 	u.write("sodium")
 	u.press("enter")
@@ -287,8 +306,7 @@ func TestInstallWithDependenciesAndRemoveThem(t *testing.T) {
 
 func TestInstalledAddonIsNotInstalledAgain(t *testing.T) {
 	u := newUserWith(t, "pack")
-	u.openInstance()
-	u.press("down", "enter")
+	u.openSearch()
 	u.write("sodium")
 	u.press("enter", "enter", "enter")
 	u.requireSees("SODIUM is installed in pack.", "✓ Already installed")
@@ -303,8 +321,8 @@ func TestInstalledAddonIsNotInstalledAgain(t *testing.T) {
 
 func TestInstalledShaderDoesNotAskForItsMod(t *testing.T) {
 	u := newUserWith(t, "pack")
-	u.openInstance()
-	u.press("down", "enter", "shift+tab", "right", "right", "down", "enter", "tab", "enter", "enter")
+	u.openSearch()
+	u.press("shift+tab", "right", "right", "down", "enter", "tab", "enter", "enter")
 	u.requireFile("pack", "shaderpacks/bliss.zip", true)
 	u.press("enter")
 	u.requireSees("The shader BLISS is already in pack")
@@ -316,8 +334,7 @@ func TestModInVanillaIsExplainedButAllowed(t *testing.T) {
 		t.Fatal(err)
 	}
 	u.do(u.app.load())
-	u.openInstance()
-	u.press("down", "enter")
+	u.openSearch()
 	u.write("sodium")
 	u.press("enter", "enter")
 	u.requireSees("Install in plain?", "▲", "vanilla")
@@ -339,8 +356,8 @@ func TestSearchFieldTakesTheShortcuts(t *testing.T) {
 
 func TestShaderAsksForItsMod(t *testing.T) {
 	u := newUserWith(t, "pack")
-	u.openInstance()
-	u.press("down", "enter", "shift+tab", "right", "right", "down")
+	u.openSearch()
+	u.press("shift+tab", "right", "right", "down")
 	u.requireSees("BLISS")
 	u.press("enter")
 	u.requireSees("Shader mod", "◂ Iris ▸")
@@ -417,8 +434,8 @@ func TestImportModpackFile(t *testing.T) {
 
 func TestDownloadCanBeCancelled(t *testing.T) {
 	u := newUserWith(t, "pack")
-	u.openInstance()
-	u.press("down", "enter", "enter", "down", "enter")
+	u.openSearch()
+	u.press("enter", "down", "enter")
 	u.requireSees("Install in pack?")
 	u.shop.isSlow = true
 	u.whileWorking = func() {

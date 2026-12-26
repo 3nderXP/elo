@@ -9,7 +9,10 @@ import (
 
 // All lists the themes in the order they are offered. The first is the default.
 func All() []Theme {
-	return []Theme{Overworld, Nether, End}
+	return []Theme{
+		Overworld, Nether, End, CherryGrove, LushCaves, DeepDark, OceanMonument,
+		Aether, TwilightForest, Betweenlands, Undergarden,
+	}
 }
 
 // Named ignores letter case, and returns the default for an unknown name.

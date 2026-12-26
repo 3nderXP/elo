@@ -19,6 +19,7 @@ import (
 	"github.com/3nderXP/elo/internal/i18n"
 	"github.com/3nderXP/elo/internal/icon"
 	"github.com/3nderXP/elo/internal/instance"
+	"github.com/3nderXP/elo/internal/launcher"
 	"github.com/3nderXP/elo/internal/link"
 	"github.com/3nderXP/elo/internal/modpack"
 	"github.com/3nderXP/elo/internal/parcel"
@@ -26,6 +27,7 @@ import (
 	"github.com/3nderXP/elo/internal/replica"
 	"github.com/3nderXP/elo/internal/settings"
 	"github.com/3nderXP/elo/internal/storage"
+	"github.com/3nderXP/elo/internal/tui/theme"
 )
 
 // user drives the real interface over the real core, in temporary directories.
@@ -34,6 +36,7 @@ type user struct {
 	app       *App
 	core      Core
 	shop      *shop
+	computer  *computer
 	minecraft string
 	// whileWorking runs at each progress of an operation.
 	whileWorking func()
@@ -44,7 +47,7 @@ func newUser(t *testing.T) *user {
 	t.Helper()
 	home := storage.Home(filepath.Join(t.TempDir(), "elo"))
 	library := instance.NewLibrary(home, time.Now)
-	shop := newShop()
+	shop, computer := newShop(), &computer{}
 	addons := addon.NewManager(home, library, addon.Providers{"modrinth": shop}, platform.Files{}, time.Now)
 	links := link.NewManager(home, library, platform.Files{})
 	replicas := replica.NewManager(home, library, links, platform.Files{})
@@ -57,8 +60,9 @@ func newUser(t *testing.T) *user {
 		Icons:     icon.NewCache(home, icon.Catalogs{"modrinth": shop}, time.Now),
 		Portraits: icon.NewPortraits(home, library, platform.Files{}),
 		Files:     &files{FilePicker: platform.NewFilePicker()},
+		Launchers: launcher.NewManager(home, computer, platform.Files{}),
 	}
-	u := &user{T: t, core: core, shop: shop, minecraft: t.TempDir()}
+	u := &user{T: t, core: core, shop: shop, computer: computer, minecraft: t.TempDir()}
 	u.app = New(Options{Version: "v1", Messages: i18n.MessagesIn(i18n.English), MessagesIn: messagesIn, Core: core, SuggestedMinecraft: u.minecraft})
 	u.app.Update(tea.WindowSizeMsg{Width: 120, Height: 32})
 	return u
@@ -309,8 +313,8 @@ func TestMouseDoesEverything(t *testing.T) {
 	u := newUserWith(t, "first", "second")
 	u.clickOn("Instances")
 	u.clickOn("second")
-	u.clickOn("● Activate")
-	u.clickOn("✓ Activate")
+	u.clickOn("● Only activate")
+	u.clickOn("✓ Only activate")
 	if u.active() != "second" {
 		t.Errorf("active = %q", u.active())
 	}
@@ -516,10 +520,14 @@ func TestCloudsRestWhenNobodySeesThem(t *testing.T) {
 }
 
 func BenchmarkBreeze(b *testing.B) {
-	app := New(Options{Messages: i18n.MessagesIn(i18n.English)})
-	app.resize(image.Pt(160, 45))
-	for b.Loop() {
-		app.look.blow()
+	for _, chosen := range theme.All() {
+		b.Run(chosen.Name, func(b *testing.B) {
+			app := New(Options{Messages: i18n.MessagesIn(i18n.English), Preferences: settings.Preferences{Theme: chosen.Name}})
+			app.resize(image.Pt(160, 45))
+			for b.Loop() {
+				app.look.blow()
+			}
+		})
 	}
 }
 

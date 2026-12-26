@@ -25,6 +25,7 @@ type Messages struct {
 	Settings     SettingsMessages
 	Guide        GuideMessages
 	Browser      BrowserMessages
+	Launchers    LauncherMessages
 	Errors       ErrorMessages
 }
 
@@ -42,6 +43,7 @@ type CommandMessages struct {
 	DuplicateInstance CommandHelp
 	ExportInstance    CommandHelp
 	ActivateInstance  CommandHelp
+	PlayInstance      CommandHelp
 	ResetInstances    CommandHelp
 	Status            CommandHelp
 	Files             CommandHelp
@@ -127,6 +129,7 @@ type FlagMessages struct {
 	Terminal           string
 	ConfigureShortcut  string
 	NoShortcut         string
+	Launcher           string
 	DefaultSettings    string
 	IncludeUnknown     string
 	PackVersion        string
@@ -567,6 +570,7 @@ type StateMessages struct {
 
 // TipMessages explain what is not clear by its name alone.
 type TipMessages struct {
+	Play           string
 	Activate       string
 	Deactivate     string
 	Import         string
@@ -752,6 +756,29 @@ type BrowserMessages struct {
 	InPlace          func(kind, name, version, instance string) string
 }
 
+// LauncherMessages are about the program where the user starts the game.
+type LauncherMessages struct {
+	Which     string
+	Another   string
+	NoneFound string
+	Field     string
+	FieldTip  string
+	Change    string
+	Current   func(name string) string
+	NotChosen string
+	Chosen    func(name string) string
+
+	// OpensAfter follows the question of an activation.
+	OpensAfter func(name string) string
+	Opened     func(name string) string
+	// WhatToChoose has the version, such as "Minecraft 1.21.1 with Fabric".
+	WhatToChoose func(version string) string
+	WithLoader   func(version, loader string) string
+	AnyVersion   string
+	// StillActive follows the reason why a launcher did not open.
+	StillActive string
+}
+
 // InterfaceMessages has the text that only the interactive interface shows.
 type InterfaceMessages struct {
 	Instances string
@@ -795,6 +822,7 @@ type InterfaceMessages struct {
 	Done    string
 	Problem string
 
+	Play           string
 	Activate       string
 	Create         string
 	Open           string
@@ -840,6 +868,10 @@ type ErrorMessages struct {
 	SystemUnsupported string
 	OccupiedPath      func(path string) string
 	TerminalNotFound  func(command string) string
+	LauncherNotFound  func(text string) string
+	LauncherNotOpened func(name, cause string) string
+	LauncherNeeded    string
+	JavaMissing       string
 	InvalidVersion    func(text string) string
 	InvalidRepository func(text string) string
 	ReleaseNotFound   func(version string) string

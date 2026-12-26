@@ -100,6 +100,12 @@ real directories it finds, after confirmation.
 
 If Elo is interrupted, run the same command again to continue.`,
 		},
+		PlayInstance: CommandHelp{
+			Summary: "Activate an instance and open your launcher",
+			Details: `Activate an instance, or switch to it, and open the launcher where you start the
+game. Elo asks which launcher to use when it finds more than one, and remembers the
+answer.`,
+		},
 		ResetInstances: CommandHelp{
 			Summary: "Deactivate the instance and bring your files back",
 			Details: `Remove the links made by Elo and restore the preserved original directories.
@@ -312,6 +318,7 @@ touched.`,
 		Terminal:           "`command` of the terminal that the shortcut opens",
 		ConfigureShortcut:  "Choose the terminal of the shortcut again",
 		NoShortcut:         "Do not create a shortcut",
+		Launcher:           "`launcher` to open and remember: a command, a file, or its name in the menu",
 	},
 	Prefixes: PrefixMessages{
 		Info:    "info:",
@@ -960,7 +967,7 @@ touched.`,
 		Quit:      "Quit",
 
 		HomeHints:      "↑↓ choose · enter open · q quit",
-		InstancesHints: "enter open · a activate · n new",
+		InstancesHints: "enter open · p play · n new",
 		WindowHints:    "enter confirm · esc back",
 		AreaHints:      "tab next area · enter confirm · esc back",
 		DialogHints:    "tab next · enter confirm · esc cancel",
@@ -989,7 +996,7 @@ touched.`,
 
 1. Create one, or copy the Minecraft that you already have.
 2. Add mods, resource packs, and shaders to it.
-3. Activate it, and open Minecraft in your usual launcher.
+3. Choose Play. Elo activates it and opens your launcher, where you start the game.
 4. Deactivate it to get your own files back.
 
 Keyboard
@@ -1014,7 +1021,8 @@ Double click opens an item.`,
 		Done:    "Done!",
 		Problem: "It did not work",
 
-		Activate:       "Activate in Minecraft",
+		Play:           "Play",
+		Activate:       "Only activate",
 		Create:         "New instance",
 		Open:           "Open",
 		Import:         "Import file",
@@ -1060,7 +1068,8 @@ Double click opens an item.`,
 		},
 	},
 	Tips: TipMessages{
-		Activate:       "Minecraft starts to use the mods, worlds, and settings of this instance. Yours are kept safe and come back when you deactivate it.\n\nThen just open the game in your usual launcher.",
+		Play:           "Activates this instance and opens your launcher. There, you choose the version and start the game as always.\n\nElo does not start the game itself. To change the launcher, use Settings, Minecraft.",
+		Activate:       "Minecraft starts to use the mods, worlds, and settings of this instance. Yours are kept safe and come back when you deactivate it.\n\nNo program opens: you open the game when you want.",
 		Deactivate:     "Your own files come back to Minecraft. The instance keeps everything it has.",
 		Import:         "Uses a file from your computer: a .mrpack modpack, or an instance that Elo exported as .elo.",
 		AddModpackFile: "Adds what a .mrpack file has to this instance. Both must have the same version and mod loader.",
@@ -1240,6 +1249,26 @@ Double click opens an item.`,
 			return fmt.Sprintf("The %s %s is already in %s, with version %s. Nothing was downloaded.", strings.ToLower(kind), name, instance, version)
 		},
 	},
+	Launchers: LauncherMessages{
+		Which:     "Which launcher do you use?",
+		Another:   "Another program…",
+		NoneFound: "Elo found no Minecraft launcher on this computer. Which program do you use to open the game?",
+		Field:     "Program of the launcher",
+		FieldTip:  "The file that opens your launcher, such as a .jar, or its command, such as minecraft-launcher. You can drag the file to the terminal.",
+		Change:    "Change launcher",
+		Current:   func(name string) string { return "Launcher: " + name },
+		NotChosen: "you choose it the first time you play",
+		Chosen:    func(name string) string { return "Play now opens " + name + "." },
+
+		OpensAfter: func(name string) string { return "Then " + name + " opens, and you start the game there." },
+		Opened:     func(name string) string { return name + " is open" },
+		WhatToChoose: func(version string) string {
+			return "There, choose " + version + " and start the game.\n\nIf it is not in the list, install it in the launcher: Elo takes care of the mods, not of the game itself."
+		},
+		WithLoader:  func(version, loader string) string { return version + " with " + loader },
+		AnyVersion:  "the version of this instance",
+		StillActive: "The instance is active, so you can open the launcher yourself. To use another one, go to Settings, Minecraft.",
+	},
 	Errors: ErrorMessages{
 		NotInstalled:      "This Elo did not come from the installer, so it cannot update or uninstall itself.",
 		SystemUnsupported: "The installer does not support this system yet.",
@@ -1249,6 +1278,14 @@ Double click opens an item.`,
 		TerminalNotFound: func(command string) string {
 			return "Terminal not found: " + command + ". To choose another one, run the installer again with --configure-shortcut."
 		},
+		LauncherNotFound: func(text string) string {
+			return "Launcher not found: " + text + ". Use the file that opens it, or its command."
+		},
+		LauncherNotOpened: func(name, cause string) string {
+			return name + " did not open: " + cause
+		},
+		LauncherNeeded: "Elo does not know which launcher to open. Say it with --launcher, such as --launcher minecraft-launcher.",
+		JavaMissing:    "This launcher is a .jar file and needs Java, which was not found. Install Java, or choose another launcher.",
 		InvalidVersion: func(text string) string {
 			return "Invalid version: " + text + ". Use a version such as v0.7.0."
 		},

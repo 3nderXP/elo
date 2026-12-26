@@ -18,6 +18,10 @@ type picker struct {
 	options []string
 	cursor  widget.Cursor
 	choose  func(position int) response
+	// preview shows an option before it is chosen, and is nil where only the name matters.
+	preview func(position int) tea.Cmd
+	// cancel undoes the previews.
+	cancel tea.Cmd
 }
 
 func newPicker(title string, options []string, chosen int, choose func(position int) response) *picker {
@@ -25,6 +29,9 @@ func newPicker(title string, options []string, chosen int, choose func(position 
 	created.cursor.MoveTo(chosen, len(options))
 	return created
 }
+
+// isScenic gives the place of the windows to the landscape.
+func (p *picker) isScenic() bool { return p.preview != nil }
 
 func (p *picker) draw(palette theme.Palette, size image.Point) widget.Block {
 	list := widget.List{ID: pickerList, Cursor: &p.cursor}
@@ -50,11 +57,11 @@ func (p *picker) update(message tea.Msg) response {
 	}
 	if rows, vertical := rowsOf(key.String()); vertical {
 		p.cursor.MoveBy(rows, len(p.options))
-		return response{overlay: p}
+		return response{overlay: p, effect: p.look()}
 	}
 	switch key.String() {
 	case "esc":
-		return response{}
+		return response{effect: p.cancel}
 	case "enter", "space":
 		return p.choose(p.cursor.Position())
 	}
@@ -66,7 +73,14 @@ func (p *picker) click(target widget.Target) response {
 	case pickerList:
 		return p.choose(target.Index)
 	case widget.CloseButton:
-		return response{}
+		return response{effect: p.cancel}
 	}
 	return response{overlay: p}
+}
+
+func (p *picker) look() tea.Cmd {
+	if p.preview == nil {
+		return nil
+	}
+	return p.preview(p.cursor.Position())
 }

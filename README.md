@@ -24,7 +24,7 @@
 
 ```bash
 elo                               # Open the interactive interface
-elo instances activate vanilla    # Switch to an instance
+elo instances play vanilla        # Switch to an instance and open your launcher
 elo addons install fabric sodium  # Install a compatible addon
 ```
 
@@ -120,10 +120,11 @@ end. Nothing is saved before the last step.
    **Import file** for a `.mrpack` of yours.
 2. Press Enter on the instance and choose **Add addons**. The search shows only what works
    in it, and the list of what will be installed appears before anything is downloaded.
-3. Choose **Activate**. Your own files are kept, and come back when you deactivate it.
+3. Choose **Play**. Elo activates the instance, opens your launcher, and says which version to
+   choose there. Your own files are kept, and come back when you deactivate it.
+   **Only activate** does the same without opening the launcher.
 4. Later, **Update addons** or **Update modpack** shows what is new and what each version
    changes. **Undo last change** goes back.
-5. Open Minecraft in your usual launcher, with the same version and loader.
 
 | Keys | Action |
 | --- | --- |
@@ -135,6 +136,8 @@ end. Nothing is saved before the last step.
 
 Everything also works with the mouse: windows move, resize, minimize, and maximize.
 **Settings** has the theme, the language, the Minecraft directory, updates, and the guide.
+There are eleven themes, from the Overworld to the Deep Dark and the Twilight Forest, and `t`
+tries the next one.
 
 ## Quick start: direct commands
 
@@ -208,6 +211,7 @@ links, and deactivating removes them and restores the originals.
 | `elo instances import <name> <file.mrpack\|file.elo\|id-or-slug>` | Create an instance from a modpack or a .elo file |
 | `elo instances update <name> [file.mrpack]` | Update the modpack, and keep what you changed |
 | `elo instances version <name> <version>` | Change the Minecraft version, and migrate the addons with `--migrate` |
+| `elo instances play <name>` | Activate an instance and open your launcher |
 | `elo instances activate <name>` | Activate an instance or switch to it |
 | `elo instances list` | List instances, versions, loaders, and the active one |
 | `elo instances icon <name> <image>` | Choose the icon of an instance |

@@ -1,6 +1,10 @@
 package settings
 
-import "github.com/3nderXP/elo/internal/storage"
+import (
+	"errors"
+
+	"github.com/3nderXP/elo/internal/storage"
+)
 
 type NotInitializedError struct{}
 
@@ -23,3 +27,11 @@ type DirectoryNotFoundError struct {
 }
 
 func (e DirectoryNotFoundError) Error() string { return "directory not found: " + e.Path }
+
+// HasNoMinecraft tells that an operation stopped because there is no Minecraft directory,
+// and not because of a problem with it.
+func HasNoMinecraft(err error) bool {
+	_, isUnknown := errors.AsType[MinecraftPathMissingError](err)
+	_, isGone := errors.AsType[DirectoryNotFoundError](err)
+	return isUnknown || isGone
+}

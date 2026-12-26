@@ -5,6 +5,7 @@ import (
 
 	"github.com/3nderXP/elo/internal/explain"
 	"github.com/3nderXP/elo/internal/instance"
+	"github.com/3nderXP/elo/internal/launcher"
 	"github.com/3nderXP/elo/internal/link"
 )
 
@@ -62,6 +63,87 @@ func (a App) confirmActivation(activation link.Activation, assumeYes bool) error
 		return nil
 	}
 	return a.confirm(question, assumeYes, a.Messages.Instances.ActivationCancelled)
+}
+
+const playExamples = `  elo instances play fabric-1_21
+  elo instances play fabric-1_21 --launcher minecraft-launcher`
+
+func (a App) newPlayInstanceCommand() *cobra.Command {
+	var mode, wanted string
+	var assumeYes bool
+	command := &cobra.Command{
+		Use:     "play <name>",
+		Short:   a.Messages.Commands.PlayInstance.Summary,
+		Long:    a.Messages.Commands.PlayInstance.Details,
+		Example: playExamples,
+		Args:    requireAll("<name>"),
+		RunE: func(_ *cobra.Command, args []string) error {
+			return a.playInstance(args[0], mode, wanted, assumeYes)
+		},
+	}
+	command.Flags().StringVar(&wanted, "launcher", "", a.Messages.Flags.Launcher)
+	command.Flags().StringVar(&mode, "mode", string(link.Backup), a.Messages.Flags.Mode)
+	command.Flags().BoolVar(&assumeYes, "yes", false, a.Messages.Flags.Yes)
+	return command
+}
+
+// playInstance finds the launcher first, so that a mistake about it changes nothing.
+func (a App) playInstance(nameText, modeText, wanted string, assumeYes bool) error {
+	played, err := a.library().Find(instance.Name(nameText))
+	if err != nil {
+		return err
+	}
+	chosen, err := a.findLauncher(wanted)
+	if err != nil {
+		return err
+	}
+	if err := a.activateInstance(nameText, modeText, assumeYes); err != nil {
+		return err
+	}
+	if err := a.Launchers.Open(chosen); err != nil {
+		return err
+	}
+	text := a.Messages.Launchers
+	a.inform(text.Opened(chosen.Name))
+	a.inform(explain.WhatToChoose(played.Target(), a.library().LoaderVersion(played.Name), text))
+	return nil
+}
+
+// findLauncher asks only when there is more than one, and when somebody can answer.
+func (a App) findLauncher(wanted string) (launcher.Launcher, error) {
+	if wanted != "" {
+		return a.Launchers.Choose(wanted)
+	}
+	if usual, isKnown := a.Launchers.Usual(); isKnown {
+		return usual, nil
+	}
+	if !a.Console.Input.IsTerminal() {
+		return launcher.Launcher{}, launcherNeededError{}
+	}
+	text, installed := a.Messages.Launchers, a.Launchers.Suitable()
+	if len(installed) == 0 {
+		return a.askLauncher(text.NoneFound)
+	}
+	var names []string
+	for _, found := range installed {
+		names = append(names, found.Name)
+	}
+	position, err := a.Console.choose(text.Which, append(names, text.Another), a.Messages.Program.ChoiceHint)
+	if err != nil {
+		return launcher.Launcher{}, err
+	}
+	if position == len(installed) {
+		return a.askLauncher(text.Field + ":")
+	}
+	return a.Launchers.Choose(installed[position].Path)
+}
+
+func (a App) askLauncher(question string) (launcher.Launcher, error) {
+	answer, err := a.Console.prompt(question)
+	if err != nil {
+		return launcher.Launcher{}, err
+	}
+	return a.Launchers.Choose(answer)
 }
 
 func (a App) newResetInstancesCommand() *cobra.Command {

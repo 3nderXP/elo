@@ -36,7 +36,7 @@ func (l List) Draw(palette theme.Palette, size image.Point, focused bool) Block 
 		}
 		const markerAndScrollBar = 3
 		space := size.X - markerAndScrollBar - lipgloss.Width(item.Title) - lipgloss.Width(item.Detail)
-		rows[i] = item.Title + strings.Repeat(" ", max(1, space)) + item.Detail
+		rows[i] = item.Title + strings.Repeat(" ", max(2, space)) + item.Detail
 	}
 	block := drawRows(palette, l.ID, rows, l.Cursor, size, focused)
 	for _, row := range block.Targets {

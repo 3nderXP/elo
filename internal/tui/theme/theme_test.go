@@ -6,8 +6,11 @@ import (
 	"math"
 	"os"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
+
+	"github.com/charmbracelet/colorprofile"
 )
 
 func TestThemesMatchTheWebsite(t *testing.T) {
@@ -63,9 +66,76 @@ func TestTextIsReadableInEveryTheme(t *testing.T) {
 			"ink on close":       {palette.Ink, palette.Controls.Close},
 		}
 		for name, pair := range pairs {
-			if got := contrast(pair[0], pair[1]); got < minimum {
-				t.Errorf("%s: %s has contrast %.1f, want at least %.1f", theme.Name, name, got, minimum)
+			for _, profile := range []colorprofile.Profile{colorprofile.TrueColor, colorprofile.ANSI256} {
+				if got := contrast(profile.Convert(pair[0]), profile.Convert(pair[1])); got < minimum {
+					t.Errorf("%s: %s has contrast %.1f in %s, want at least %.1f", theme.Name, name, got, profile, minimum)
+				}
 			}
+		}
+	}
+}
+
+func TestEveryPixelOfTheArtHasAColor(t *testing.T) {
+	for _, theme := range All() {
+		for position, thing := range slices.Concat(theme.Scene.Sky, theme.Scene.Things) {
+			t.Run(fmt.Sprintf("%s %d", theme.Name, position), func(t *testing.T) { requireComplete(t, thing) })
+		}
+	}
+}
+
+func requireComplete(t *testing.T, thing Thing) {
+	t.Helper()
+	rows := strings.Split(strings.TrimSpace(thing.Art), "\n")
+	if len(rows[0]) > thing.Spacing {
+		t.Errorf("is %d wide and repeats every %d", len(rows[0]), thing.Spacing)
+	}
+	for _, row := range rows {
+		if len(row) != len(rows[0]) {
+			t.Errorf("the row %q is not as wide as the first", row)
+		}
+	}
+	if thing.Stem.Rows+thing.Stem.Above > len(rows) || (thing.Stem.Most > 0) != (thing.Stem.Rows > 0) {
+		t.Errorf("the stem %+v is not a part of the %d rows", thing.Stem, len(rows))
+	}
+	for _, letter := range strings.NewReplacer(".", "", "\n", "").Replace(thing.Art + strings.Join(thing.Smaller, "")) {
+		if thing.Colors[letter] == nil {
+			t.Errorf("%q has no color", letter)
+		}
+	}
+	nearer := thing.Art
+	for _, art := range thing.Smaller {
+		requireWholeCells(t, art)
+		if strings.Count(art, "\n") >= strings.Count(nearer, "\n") {
+			t.Errorf("is as tall far away as it is nearer:\n%s", art)
+		}
+		nearer = art
+	}
+}
+
+// Without arms and two legs, something dark with bright eyes is not an enderman.
+func TestEndermenHaveTheirShapeAtAnyDistance(t *testing.T) {
+	for _, art := range []string{enderman, farEnderman, fartherEnderman} {
+		rows := strings.Split(strings.TrimSpace(art), "\n")
+		widthOf := func(row string) int { return len(strings.Trim(row, ".")) }
+		if head, shoulders := widthOf(rows[0]), widthOf(rows[len(rows)/3]); shoulders < head+2 {
+			t.Errorf("there are no arms at the sides of the body:\n%s", art)
+		}
+		if legs := strings.FieldsFunc(rows[len(rows)-1], func(letter rune) bool { return letter == '.' }); len(legs) != 2 {
+			t.Errorf("it has %d legs:\n%s", len(legs), art)
+		}
+	}
+}
+
+// A cell of the terminal has two rows and two halves of a column.
+func requireWholeCells(t *testing.T, art string) {
+	t.Helper()
+	rows := strings.Split(strings.TrimSpace(art), "\n")
+	if len(rows)%2 != 0 || len(rows[0])%2 != 0 {
+		t.Errorf("%d rows of %d letters do not fill cells:\n%s", len(rows), len(rows[0]), art)
+	}
+	for _, row := range rows {
+		if len(row) != len(rows[0]) {
+			t.Errorf("the row %q is not as wide as the first", row)
 		}
 	}
 }

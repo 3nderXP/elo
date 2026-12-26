@@ -10,6 +10,7 @@ import (
 	"github.com/3nderXP/elo/internal/i18n"
 	"github.com/3nderXP/elo/internal/icon"
 	"github.com/3nderXP/elo/internal/instance"
+	"github.com/3nderXP/elo/internal/launcher"
 	"github.com/3nderXP/elo/internal/link"
 	"github.com/3nderXP/elo/internal/modpack"
 	"github.com/3nderXP/elo/internal/parcel"
@@ -75,7 +76,13 @@ func explanations(text i18n.ErrorMessages) []Explanation {
 		When(func(settings.NotInitializedError) string { return text.NotInitialized }),
 		When(func(e settings.AlreadyInitializedError) string { return text.AlreadyInitialized(string(e.Home)) }),
 		When(func(e settings.DirectoryNotFoundError) string { return text.DirectoryNotFound(e.Path) }),
-		When(func(e settings.MinecraftPathMissingError) string { return text.NoMinecraftPath(e.File) }),
+		When(func(e launcher.NotFoundError) string { return text.LauncherNotFound(e.Text) }),
+		When(func(e launcher.NotProgramError) string { return text.LauncherNotProgram(e.Path) }),
+		When(func(e launcher.NotExecutableError) string { return text.LauncherNotExecutable(e.Path) }),
+		// Before the next one, because it may be its cause.
+		When(func(launcher.JavaMissingError) string { return text.JavaMissing }),
+		When(func(e launcher.NotOpenedError) string { return text.LauncherNotOpened(e.Name, e.Cause.Error()) }),
+		When(func(settings.MinecraftPathMissingError) string { return text.NoMinecraftPath }),
 
 		When(func(storage.NewlineInValueError) string { return text.NewlineInValue }),
 		When(func(e storage.OverlapError) string { return text.Overlap(e.Path, e.Other) }),

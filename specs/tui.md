@@ -5,9 +5,10 @@ small operating system over it.
 
 ```text
 internal/tui           the application: windows, forms, questions, and input
-internal/tui/theme     colors, by purpose
+internal/tui/theme     colors, by purpose, and what each landscape has
 internal/tui/widget    window, button, tabs, list, table, cards, grid, options, dialog, form
-internal/tui/scene     the landscape
+internal/tui/scene     draws the landscape
+internal/tui/terrain   shapes of the ground
 internal/tui/desktop   position, size, focus, and controls of the windows
 internal/tui/motion    animation of areas of the screen
 internal/tui/gallery   every widget with sample content, for developers
@@ -62,7 +63,10 @@ The goal is to feel like a native program, and to guide the future GUI.
   can be chosen, `space` or a click marks one, and the button counts them.
 - **Addons** has a tab for each kind, the search, and the instance that receives them.
 - **Setup guide** is a window with one question at a time. A choice shows at once, such as
-  a theme, but leaving the guide undoes it.
+  a theme, but leaving the guide undoes it. It offers the launchers and the folders that Elo
+  found, then another one, and then none; see [launchers.md](launchers.md). Who chooses another
+  one reads what to look for in that system. Elo only suggests a launcher when there is just one,
+  because any other suggestion is a guess.
 - **Settings** has everything that applies to all of Elo: appearance, which versions of addons
   are offered, what each instance has for itself, the Minecraft directory with the state of its links, and what Elo is. A choice applies at once. Its last page
   updates and uninstalls Elo, and a new version also shows in the title of the menu.
@@ -81,7 +85,25 @@ The goal is to feel like a native program, and to guide the future GUI.
 - The window covers almost the whole screen, and all of it below 100 columns. Pages are
   divided into areas with titles. The area with the focus has another color and `▸`. A
   page below 70 columns shows one area at a time.
+- **The details of an addon** have a tree with icons that starts at the addon: what it needs,
+  with what those need below them, and who uses it. Each needed addon appears once, as near the
+  top as possible, because most mods need the same libraries. `enter` or a click goes to that
+  addon in the list. The tree takes the focus as an area of its own, only while it is visible.
+  Where a picture does not fit it has only names, and where not even three names fit, the
+  users are a line of text.
+- The relations come from the provider and from the files of the mods, so they also work without
+  internet and for files added by hand. Many mods carry parts of a library in their own file:
+  `lineup.MainNeeds` shows the library that the others ask for by name, and not every carrier.
+  Reading the files takes longer than the list, so the tree arrives later, and only again when
+  a file changed.
 - A double click on a row opens it.
+- **Every long list can be sorted**: instances, addons of an instance, and results. The order is
+  a button on the right of the title of the area, always visible, and the `s` key. It opens one
+  menu with every criterion in both directions, and each option says in words what comes first,
+  because an arrow alone does not tell which end of a date or a size is up. Equal items follow
+  the name. A new order goes to the top of the list, and is remembered.
+- The results have one direction only, because Modrinth sorts them and offers no other. Sorting
+  only what already arrived would lie about the rest.
 - The search shows what is popular before anything is typed, and loads more results
   while the user scrolls.
 - The search marks what the chosen instance already has. Installing it again downloads
@@ -90,6 +112,11 @@ The goal is to feel like a native program, and to guide the future GUI.
 - The taskbar has the window and the keys that work at that moment.
 - A window shows a list and what the selected item has. Its buttons are only the
   actions that make sense for that item, such as Activate or Deactivate.
+- **Play** is the first action of an instance. It activates it, asks what an activation asks,
+  and opens the launcher. The notice that follows says which version and loader to choose
+  there, and waits for the user to come back. An instance that is already active only opens the
+  launcher. When the launcher is not known yet, Elo asks which one, and with none it
+  asks for the program. **Settings, Minecraft** changes the answer.
 - Only what is not clear by its name has a tip: the `i` key, the `i` in the title bar, or
   the `i` in a row. The `i` and its hint in the taskbar appear only while the focus is on
   something with a tip. Explain a consequence or a term that the name does not tell, such
@@ -126,7 +153,8 @@ The goal is to feel like a native program, and to guide the future GUI.
 | `esc` | go back or cancel |
 | `-` `+` `x` | minimize, maximize, close |
 | `shift` + arrows, `ctrl` + arrows | move and resize the window |
-| `n` `o` `a` `delete` | new, open, activate or deactivate, and remove, in the lists |
+| `p` `n` `o` `a` `delete` | play, new, open, activate or deactivate, and remove, in the lists |
+| `s` | sort the list |
 | `space` | mark a row, in the lists where several can be chosen |
 | `t` `?` `q` | theme, help, quit |
 
@@ -172,8 +200,30 @@ The goal is to feel like a native program, and to guide the future GUI.
 
 - `Overworld` is the default and uses the colors of `site/assets/css/style.css`, and `End`
   the ones of `end.css`. A test fails when they differ.
-- A new theme is one definition in `themes.go`, added to `All`. Text must have a
-  contrast of at least 4.5 to 1, which a test verifies.
+- A new theme is one file with its definition and its art, added to `All`. Text must have a contrast
+  of at least 4.5 to 1, also with 256 colors, which a test verifies.
+- The proportions are the ones of the header of the website. Everything is measured in blocks, and
+  about twelve of them fit in the height of any terminal: a tree has four or more, with a trunk
+  that shows, and a creature has its size in the game. A pixel of the art is a quarter of a block,
+  and becomes more pixels in a bigger terminal.
+- Shapes are made of blocks: the top of a tree goes in steps of half a block, and is not round.
+  `scene` gives each color a few shades, as the texture of a block has, so the art does not.
+- Each theme has a ground with its own shape, and a test fails when two are the same. The shapes are
+  in `internal/tui/terrain`: hills, dunes, plateaus, domes, spikes, and islands. Land may also have a
+  liquid, a ceiling, and hills behind it.
+- Things stand where the ground is level, never on a liquid or partly out of an island, and trunks
+  keep some distance. What is nearer comes later in the list, so a creature is not behind a tree.
+  Things with a `Room` never overlap, for a landscape where they have similar colors, as the End.
+- A creature with `Smaller` art teleports, as the endermen do: it is on the ground, on a land far
+  away, or nowhere. Where it is depends only on the breeze, its places never change, and nothing
+  else moves when it leaves. Without animations it stays on the ground.
+- Each distance makes a creature half as big, but its shape stays whole: it is the same art with
+  smaller pixels. Where they would be smaller than the ones of the terminal it has finer art, with
+  pixels half as wide, drawn with the blocks of `picture`. What is far is also paler.
+- The art is text, one letter for each pixel. It is made for Elo: a mod gives only the idea and the
+  colors, never a file, a texture, or a logo.
+- The menu of themes shows each one while the user goes through them. The windows hide, so
+  the whole landscape is visible, and `esc` goes back to the theme of before.
 - Widgets use colors by purpose, such as `Accent` or `Alert`, never a fixed color.
 - Terminals with 16 colors use a palette of their own, and the landscape is hidden
   below 256 colors.

@@ -24,7 +24,10 @@ symlinks without depending on a specific launcher.`,
 		},
 		Init: CommandHelp{
 			Summary: "Choose the .minecraft folder that Elo uses",
-			Details: "Initialize Elo with an existing .minecraft directory. No files are moved.",
+			Details: `Initialize Elo with an existing .minecraft directory. No files are moved.
+
+Without Minecraft yet, --without-minecraft lets you create, import, and prepare instances.
+Later, --minecraft-path tells where the game is.`,
 		},
 		Instances: CommandHelp{
 			Summary: "Create, activate, list, reset, or remove instances",
@@ -86,9 +89,12 @@ use --version and --loader.`,
 			Details: `The name of the file decides the format:
 
   .elo     the whole instance with its mods, which another computer imports without
-           internet. Use --share to send it to friends without your worlds and personal files
-  .mrpack  a modpack for other people, which most launchers can open. Worlds and personal
-           files stay out unless you include them
+           internet. Use --share to send it to friends
+  .mrpack  a modpack for other people, which most launchers can open
+
+What goes to other people has your game settings, such as keys, video, and the order of
+the resource packs, so it is ready to play. Your worlds, your list of servers, and your
+maps stay out unless you include them.
 
 Elo shows what goes in the file first, and never overwrites another one.`,
 		},
@@ -99,6 +105,12 @@ original directories and is the default. Replace mode permanently removes the
 real directories it finds, after confirmation.
 
 If Elo is interrupted, run the same command again to continue.`,
+		},
+		PlayInstance: CommandHelp{
+			Summary: "Activate an instance and open your launcher",
+			Details: `Activate an instance, or switch to it, and open the launcher where you start the
+game. Elo asks which launcher to use when it finds more than one, and remembers the
+answer.`,
 		},
 		ResetInstances: CommandHelp{
 			Summary: "Deactivate the instance and bring your files back",
@@ -272,6 +284,7 @@ touched.`,
 		Help:               "Show help",
 		Version:            "Show the installed Elo version",
 		Yes:                "Confirm without asking",
+		WithoutMinecraft:   "start without the game, and choose its folder later",
 		MinecraftPath:      "`path` of the .minecraft directory (without it, the setup guide opens)",
 		MinecraftVersion:   "Minecraft `version`",
 		Loader:             "mod `loader`, such as fabric or neoforge",
@@ -279,9 +292,10 @@ touched.`,
 		IncludeUnknown:     "also copy the files that Elo does not know",
 		PackVersion:        "`version` of the modpack (default 1.0.0)",
 		LoaderVersion:      "`version` of the mod loader, when Elo does not know it",
-		Share:              "make a .elo file for friends, without your worlds and personal files",
+		Share:              "make a .elo file for friends, ready to play, without your worlds, servers, and maps",
 		IncludeWorlds:      "include the worlds in what you share",
-		IncludePersonal:    "include your settings, servers, and maps in what you share",
+		IncludePersonal:    "include your list of servers and your maps in what you share",
+		WithoutSettings:    "leave your keys, video, and other game settings out of what you share",
 		Mode:               "what to do with existing directories: backup or replace",
 		ResetFirst:         "Restore the original directories first if the instance is active",
 		AddonType:          "addon `type`: mod, modpack, resourcepack, or shader",
@@ -312,6 +326,7 @@ touched.`,
 		Terminal:           "`command` of the terminal that the shortcut opens",
 		ConfigureShortcut:  "Choose the terminal of the shortcut again",
 		NoShortcut:         "Do not create a shortcut",
+		Launcher:           "`launcher` to open and remember: a command, a file, or its name in the menu",
 	},
 	Prefixes: PrefixMessages{
 		Info:    "info:",
@@ -390,6 +405,7 @@ touched.`,
 		Initialized: func(minecraftPath string) string {
 			return "Elo initialized. .minecraft: " + minecraftPath
 		},
+		WithoutMinecraft: "Elo is ready, without Minecraft for now. You can create, import, and prepare instances. When you have the game, choose its folder in Settings, Minecraft, or run 'elo init --minecraft-path <path>'.",
 	},
 	Instances: InstanceMessages{
 		NameColumn:    "NAME",
@@ -923,7 +939,8 @@ touched.`,
 		PackVersionField:   "Version of the modpack",
 		LoaderVersionField: "Version of the mod loader",
 		WorldsField:        "Worlds",
-		PersonalField:      "Personal files",
+		SettingsField:      "Game settings",
+		PersonalField:      "Servers and maps",
 		LeaveOut:           "Leave out",
 		Include:            "Include",
 
@@ -936,8 +953,9 @@ touched.`,
 			return "Not found on Modrinth, so they go inside: " + strings.Join(paths, ", ") + ". Check if their licenses let you share them."
 		},
 		LeftOut:         func(paths []string) string { return "Left out: " + strings.Join(paths, ", ") + "." },
+		WithSettings:    "Your keys, video, and the order of the resource packs go along, so the game opens ready to play.",
 		CompleteWarning: "The file has your worlds, servers, and settings. To send it to somebody else, choose the export for friends.",
-		SettingsWarning: "The settings of mods may have passwords or addresses of private servers. Check them before you share.",
+		SettingsWarning: "The files of mods in config may have passwords or addresses of private servers. Check them before you share.",
 
 		Confirm:   func(path, size string) string { return fmt.Sprintf("Save %s in %s?", size, path) },
 		Done:      func(path string) string { return "Saved in " + path },
@@ -960,9 +978,10 @@ touched.`,
 		Quit:      "Quit",
 
 		HomeHints:      "↑↓ choose · enter open · q quit",
-		InstancesHints: "enter open · a activate · n new",
+		InstancesHints: "enter open · p play · s sort",
 		WindowHints:    "enter confirm · esc back",
 		AreaHints:      "tab next area · enter confirm · esc back",
+		ListHints:      "tab next area · s sort · esc back",
 		DialogHints:    "tab next · enter confirm · esc cancel",
 		TipHint:        " · i explain",
 
@@ -989,7 +1008,7 @@ touched.`,
 
 1. Create one, or copy the Minecraft that you already have.
 2. Add mods, resource packs, and shaders to it.
-3. Activate it, and open Minecraft in your usual launcher.
+3. Choose Play. Elo activates it and opens your launcher, where you start the game.
 4. Deactivate it to get your own files back.
 
 Keyboard
@@ -1014,12 +1033,13 @@ Double click opens an item.`,
 		Done:    "Done!",
 		Problem: "It did not work",
 
-		Activate:       "Activate in Minecraft",
+		Play:           "Play",
+		Activate:       "Activate instance",
 		Create:         "New instance",
 		Open:           "Open",
 		Import:         "Import file",
 		RemoveInstance: "Delete instance",
-		Deactivate:     "Deactivate",
+		Deactivate:     "Deactivate instance",
 		Remove:         "Remove",
 		Cancel:         "Cancel",
 		Accept:         "OK",
@@ -1060,7 +1080,8 @@ Double click opens an item.`,
 		},
 	},
 	Tips: TipMessages{
-		Activate:       "Minecraft starts to use the mods, worlds, and settings of this instance. Yours are kept safe and come back when you deactivate it.\n\nThen just open the game in your usual launcher.",
+		Play:           "Activates this instance and opens your launcher. There, you choose the version and start the game as always.\n\nElo does not start the game itself. To change the launcher, use Settings, Minecraft.",
+		Activate:       "Minecraft starts to use the mods, worlds, and settings of this instance. Yours are kept safe and come back when you deactivate it.\n\nNo program opens: you open the game when you want.",
 		Deactivate:     "Your own files come back to Minecraft. The instance keeps everything it has.",
 		Import:         "Uses a file from your computer: a .mrpack modpack, or an instance that Elo exported as .elo.",
 		AddModpackFile: "Adds what a .mrpack file has to this instance. Both must have the same version and mod loader.",
@@ -1073,6 +1094,7 @@ Double click opens an item.`,
 		UndoLast:       "Goes back to how the addons were before the last change. Elo keeps the last 5 changes of each instance.",
 		Channels:       "Stable: only finished versions, when the addon has one.\n\nBeta: also versions that are still being tested.\n\nAlpha: everything, even the first tests of the author.",
 		ImageFile:      "PNG, JPEG, or WebP. You can drag the file to the terminal.",
+		Relations:      "Needs: without these, the addon does not work. Below each one is what it needs too.\n\nUsed by: these stop working without the addon.\n\nEnter or a click goes to one of them in the list.",
 		AddonStates:    "Installed: Elo knows the version and what it needs.\n\nBy hand: you put the file there. Elo does not update it until you let it take care of the file.\n\nChanged: the file is not the one that Elo installed.\n\nMissing: the file is gone, but can be downloaded again.\n\nLocked: it stays at this version when you update the others.",
 		NewInstance:    "Creates an instance just for this modpack, with the right version and loader.",
 		AddHere:        "Adds the modpack to the instance that you chose, together with what it already has.",
@@ -1082,11 +1104,12 @@ Double click opens an item.`,
 		FromMinecraft:  "Makes an instance with the mods, worlds, and settings that you use now.\n\nThey are only copied: your Minecraft stays as it is.",
 		Unknown:        "Something in your Minecraft that Elo cannot tell if it belongs to the instance. You see the list before the copy.\n\nTo choose one by one, use Settings, Files.",
 		Duplicate:      "Makes another instance with everything that this one has, including the worlds. It is good to try something new without risk.",
-		Export:         "Saves the instance in one file. The complete one is for you, and the modpack is for other people.",
+		Export:         "Saves the instance in one file. The complete one is for you. The others go ready to play, without your worlds, servers, and maps.",
 		ExportPath:     "The folder must exist, and no file is overwritten.",
 		LoaderVersion:  "Whoever uses the modpack needs it. Your launcher shows it, such as 0.16.5 for Fabric.",
 		Worlds:         "Other people would receive your worlds.",
-		Personal:       "Your keys and video settings, the list of servers, and the maps of the worlds you visited.",
+		Personal:       "Your list of servers, with their addresses, and the maps of the worlds that you explored.",
+		SharedSettings: "Keys, video, language, and the order of the resource packs. With them, the game opens ready to play.\n\nThe address of the last server that you joined only goes with your servers.",
 		Name:           "Letters, numbers, _ and -.",
 		Version:        "The same one that you choose in your launcher, such as 1.21.1.",
 		Loader:         "What makes mods work. Elo does not install it: do that in your launcher. For a game without mods, use vanilla.",
@@ -1107,8 +1130,13 @@ Double click opens an item.`,
 			}
 			return "Terminal not found: " + command + ". Check the command, or use the complete path of the program."
 		},
+		Launcher:         "Which launcher do you use?",
+		LauncherPurpose:  "It is the program where you start Minecraft. Elo opens it when you choose Play. You can change it later in Settings.",
+		Program:          "Which program opens the game?",
 		Minecraft:        "Where is your Minecraft?",
-		MinecraftPurpose: "Nothing changes there until you activate an instance.",
+		MinecraftPurpose: "It is the folder where the launcher keeps mods, worlds, and settings. Nothing changes there until you activate an instance.",
+		Folder:           "Which folder is it?",
+		NothingTyped:     "Fill in the field, or go back and choose another option.",
 		Next:             "Next",
 		Back:             "Back",
 		Skip:             "Use suggestions",
@@ -1182,6 +1210,11 @@ Double click opens an item.`,
 		NotNeeded:   "It came with another addon, and nothing uses it anymore.",
 		NeededBy:    func(names string) string { return "Used by " + names },
 
+		CameWithAnother: "It came with another addon.",
+		Relations:       "Connections",
+		Needs:           "Needs",
+		UsedBy:          func(count int) string { return fmt.Sprintf("Used by %d", count) },
+
 		ConfirmAdoption: "Let Elo take care of this file? It stays where it is.",
 		ModifiedWarning: "This file was changed after it was installed. You can undo this only while it is one of the last changes.",
 		OnlyCopyWarning: "Elo cannot download this file again. You can undo this only while it is one of the last changes.",
@@ -1240,6 +1273,77 @@ Double click opens an item.`,
 			return fmt.Sprintf("The %s %s is already in %s, with version %s. Nothing was downloaded.", strings.ToLower(kind), name, instance, version)
 		},
 	},
+	Sorting: SortingMessages{
+		Title: "Sort by",
+
+		Name:    BothWays{"Name: A to Z", "Name: Z to A"},
+		Used:    BothWays{"Use: latest first", "Use: oldest first"},
+		Created: BothWays{"Creation: newest first", "Creation: oldest first"},
+		Version: BothWays{"Minecraft: newest version first", "Minecraft: oldest version first"},
+		Mods:    BothWays{"Mods: most first", "Mods: fewest first"},
+		Date:    BothWays{"Date: newest first", "Date: oldest first"},
+		Size:    BothWays{"Size: largest first", "Size: smallest first"},
+		Kind:    BothWays{"Kind: mods first", "Kind: shaders first"},
+		State:   BothWays{"State: problems first", "State: problems last"},
+
+		Relevance: "Best match",
+		Downloads: "Most downloads",
+		Followers: "Most followers",
+		Newest:    "Newest",
+		Updated:   "Latest updates",
+	},
+
+	Folders: FolderMessages{
+		Which: "Where is your Minecraft?",
+		Usual: "Usual folder of Minecraft",
+		Of: func(launcher, profile string) string {
+			if profile == "" {
+				return launcher
+			}
+			return launcher + " · " + profile
+		},
+		Another:   "Another folder…",
+		None:      "I do not have Minecraft yet",
+		NoneFound: "Elo found no Minecraft folder on this computer.",
+		WhatToLookFor: BySystem{
+			Linux:   "Look for the folder that has saves, resourcepacks, and options.txt inside. It is usually called .minecraft or minecraft. Names that start with a dot are hidden: in the file manager, Ctrl+H shows them.",
+			MacOS:   "Look for the folder that has saves, resourcepacks, and options.txt inside. It is usually called minecraft, in Library, Application Support. In Finder, Command+Shift+. shows what is hidden.",
+			Windows: "Look for the folder that has saves, resourcepacks, and options.txt inside. It is usually called .minecraft. To get there, press Windows+R and type %APPDATA%.",
+		},
+		OfLauncher: func(launcher string) string {
+			return launcher + " keeps the game in folders of its own. Which one do you want to use?"
+		},
+		Choose:         "Minecraft folder",
+		EmptyLibrary:   "An instance is a separate Minecraft, with its own mods, worlds, and settings. You have none yet.\n\nCreate an empty one, or find a ready modpack. When you have Minecraft, choose its folder here to play.",
+		Waiting:        "Without Minecraft for now",
+		WaitingPurpose: "You can create, import, and prepare instances. To play, activate an instance, or copy your Minecraft, choose the folder of the game.",
+	},
+	Launchers: LauncherMessages{
+		Which:     "Which launcher do you use?",
+		Another:   "Another program…",
+		Later:     "Choose later",
+		NoneFound: "Elo found no Minecraft launcher on this computer. Which program do you use to open the game?",
+		Field:     "Program of the launcher",
+		FieldTip:  "The file that opens your launcher, its command, or its name in the menu of the system. You can drag the file to the terminal.",
+		WhatToLookFor: BySystem{
+			Linux:   "Look for the file that you open to play. It usually ends in .jar or .AppImage and has the name of the launcher, such as TLauncher.jar. If you open it from the menu of the system, type the name that is there.\n\nIt is not the .minecraft folder, nor a .json or .zip file.",
+			MacOS:   "Look for the application that you open to play, usually in Applications. It ends in .app, or in .jar, and has the name of the launcher.\n\nIt is not the minecraft folder, nor a .json or .zip file.",
+			Windows: "Look for the file that you open to play. It ends in .exe or .jar and has the name of the launcher, such as TLauncher.exe. A shortcut from the desktop works too.\n\nIt is not the .minecraft folder, nor a .json or .zip file.",
+		},
+		Change:    "Change launcher",
+		Current:   func(name string) string { return "Launcher: " + name },
+		NotChosen: "you choose it the first time you play",
+		Chosen:    func(name string) string { return "Play now opens " + name + "." },
+
+		OpensAfter: func(name string) string { return "Then " + name + " opens, and you start the game there." },
+		Opened:     func(name string) string { return name + " is open" },
+		WhatToChoose: func(version string) string {
+			return "There, choose " + version + " and start the game.\n\nIf it is not in the list, install it in the launcher: Elo takes care of the mods, not of the game itself."
+		},
+		WithLoader:  func(version, loader string) string { return version + " with " + loader },
+		AnyVersion:  "the version of this instance",
+		StillActive: "The instance is active, so you can open the launcher yourself. To use another one, go to Settings, Minecraft.",
+	},
 	Errors: ErrorMessages{
 		NotInstalled:      "This Elo did not come from the installer, so it cannot update or uninstall itself.",
 		SystemUnsupported: "The installer does not support this system yet.",
@@ -1249,6 +1353,21 @@ Double click opens an item.`,
 		TerminalNotFound: func(command string) string {
 			return "Terminal not found: " + command + ". To choose another one, run the installer again with --configure-shortcut."
 		},
+		LauncherNotFound: func(text string) string {
+			return "Launcher not found: " + text + ". Use the file that opens it, or its command."
+		},
+		MinecraftOrNone: "Use --minecraft-path or --without-minecraft, not both.",
+		LauncherNotProgram: func(path string) string {
+			return "This does not open a launcher: " + path
+		},
+		LauncherNotExecutable: func(path string) string {
+			return "The system does not let this file open as a program yet: " + path + "\n\nIn the file manager, open its properties and allow it to run as a program. Then choose it again."
+		},
+		LauncherNotOpened: func(name, cause string) string {
+			return name + " did not open: " + cause
+		},
+		LauncherNeeded: "Elo does not know which launcher to open. Say it with --launcher, such as --launcher minecraft-launcher.",
+		JavaMissing:    "This launcher is a .jar file and needs Java, which was not found. Install Java, or choose another launcher.",
 		InvalidVersion: func(text string) string {
 			return "Invalid version: " + text + ". Use a version such as v0.7.0."
 		},
@@ -1319,9 +1438,7 @@ Double click opens an item.`,
 			return fmt.Sprintf("Instance '%s' is active. Run 'elo instances reset' first or use --reset.", name)
 		},
 
-		NoMinecraftPath: func(file string) string {
-			return "MINECRAFT_PATH is not defined in " + file + "."
-		},
+		NoMinecraftPath: "Elo does not know where your Minecraft is yet. Choose the folder in Settings, Minecraft, or run 'elo init --minecraft-path <path>'.",
 		NotChoosable: func(path string) string {
 			return "'" + path + "' cannot be separated or shared. Run 'elo files' to see what can."
 		},
@@ -1335,7 +1452,7 @@ Double click opens an item.`,
 		FileExists:       func(path string) string { return path + " already exists. Choose another name." },
 		FolderMissing:    func(path string) string { return "The folder " + path + " does not exist." },
 		UnknownFormat:    func(path string) string { return "The name '" + path + "' must end with .elo or .mrpack." },
-		ExportOption:     "--pack-version and --loader-version are only for .mrpack files. With a .elo file, --include-worlds and --include-personal need --share.",
+		ExportOption:     "--pack-version and --loader-version are only for .mrpack files. With a .elo file, --include-worlds, --include-personal, and --without-settings need --share.",
 		InvalidParcel:    func(path string) string { return path + " is damaged or is not an instance exported by Elo." },
 		NewerParcel:      "This file was made by a newer version of Elo. Update Elo and try again.",
 		PackNeedsVersion: "A modpack needs a Minecraft version. Choose Change game version, or run 'elo instances version'.",

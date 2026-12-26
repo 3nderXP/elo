@@ -108,13 +108,26 @@ func TestListReadsWhatIsOnDisk(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	createdAt := creationTime.UTC()
 	want := []Instance{
-		{Name: "alpha", MinecraftVersion: "1.21.1", Loader: "fabric"},
-		{Name: "beta", MinecraftVersion: "1.21.1", Loader: "fabric", Active: true},
+		{Name: "alpha", MinecraftVersion: "1.21.1", Loader: "fabric", CreatedAt: createdAt},
+		{Name: "beta", MinecraftVersion: "1.21.1", Loader: "fabric", Active: true, CreatedAt: createdAt},
 		{Name: "without-metadata"},
 	}
 	if !slices.Equal(got, want) {
 		t.Errorf("got %+v, want %+v", got, want)
+	}
+}
+
+func TestUseIsRecorded(t *testing.T) {
+	library, _ := newLibrary(t)
+	create(t, library, "alpha")
+	if err := library.RecordUse("alpha"); err != nil {
+		t.Fatal(err)
+	}
+	found, err := library.Find("alpha")
+	if err != nil || !found.UsedAt.Equal(creationTime) {
+		t.Errorf("used at %v, %v", found.UsedAt, err)
 	}
 }
 

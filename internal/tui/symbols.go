@@ -13,6 +13,7 @@ const (
 	fileSymbol       = "↓"
 	searchSymbol     = "⌕"
 	openSymbol       = "→"
+	playSymbol       = "▷"
 	activateSymbol   = "●"
 	deactivateSymbol = "○"
 	repeatSymbol     = "↻"
@@ -28,4 +29,5 @@ const (
 	exportSymbol     = "↑"
 	packSymbol       = "▥"
 	pinSymbol        = "◆"
+	orderSymbol      = "↕"
 )

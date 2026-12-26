@@ -45,8 +45,8 @@ func (u *user) placeOf(text string) image.Point {
 func TestTargetRemovedOutsideKeepsAValidButton(t *testing.T) {
 	u := newUserWith(t, "pack")
 	u.shop.publishPack(t, "a.jar")
-	u.openInstance()
-	u.press("down", "enter", "shift+tab", "left", "down", "right")
+	u.openSearch()
+	u.press("shift+tab", "left", "down", "right")
 	u.requireSees("↓ Add to instance")
 	if err := u.core.Library.Remove("pack"); err != nil {
 		t.Fatal(err)
@@ -115,8 +115,8 @@ func TestLeavingWithAQuestionDeletesTheModpack(t *testing.T) {
 // Nobody reads the messages of the operation after the interface closes.
 func TestLeavingWaitsForWhatJustStarted(t *testing.T) {
 	u := newUserWith(t, "pack")
-	u.openInstance()
-	u.press("down", "enter", "enter", "down", "enter")
+	u.openSearch()
+	u.press("enter", "down", "enter")
 	u.requireSees("Install in pack?")
 	u.shop.isSlow = true
 	u.app.run.work.begin(u.app.overlay.(*question).accept)()
@@ -199,7 +199,7 @@ func TestCleanupTellsWhatStays(t *testing.T) {
 	u.do(u.app.run.work.begin(u.app.run.install(addon.Order{Instance: "pack", Addon: "sodium"})))
 	u.press("enter")
 	u.openInstance()
-	u.press("tab", "delete")
+	u.press("tab", "down", "delete")
 	u.clickOn("Only this one")
 	u.requireSees("It came with another addon")
 	if err := os.WriteFile(u.path("pack", "mods/api.jar"), []byte("changed"), 0o644); err != nil {
@@ -236,7 +236,8 @@ func TestActivationCanDeleteWhatIsInTheWay(t *testing.T) {
 		t.Fatal(err)
 	}
 	u.press("enter", "a", "tab", "enter")
-	u.requireSees("deleted forever", filepath.Join("mods"))
+	u.requireReads("deleted forever")
+	u.requireReads(filepath.Dir(mine))
 	u.press("enter")
 	if _, err := os.Stat(mine); err != nil || u.active() != "" {
 		t.Fatalf("Cancel must have the focus: %v", err)

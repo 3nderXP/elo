@@ -33,7 +33,7 @@ func TestSearchFiltersByFacets(t *testing.T) {
 	client, last := serve(t, http.StatusOK, `{"total_hits":7,"hits":[
 		{"project_id":"AAAA","slug":"sodium","project_type":"mod","title":"Sodium\u001b[31m\nmod","downloads":42}]}`)
 	page, err := client.Search(t.Context(), addon.Query{
-		Text: "so dium", Type: addon.Mod, Limit: 5, Offset: 10,
+		Text: "so dium", Type: addon.Mod, Limit: 5, Offset: 10, Order: addon.ByFollowers,
 		Needs: addon.Needs{MinecraftVersion: "1.21.1", Loader: "fabric"},
 	})
 	if err != nil {
@@ -49,6 +49,9 @@ func TestSearchFiltersByFacets(t *testing.T) {
 	query := last.URL.Query()
 	if got := query.Get("facets"); got != `[["project_type:mod"],["versions:1.21.1"],["categories:fabric"]]` {
 		t.Errorf("facets are %s", got)
+	}
+	if got := query.Get("index"); got != "follows" {
+		t.Errorf("sorted by %s", got)
 	}
 	if query.Get("query") != "so dium" || query.Get("limit") != "5" || query.Get("offset") != "10" {
 		t.Errorf("query is %v", query)

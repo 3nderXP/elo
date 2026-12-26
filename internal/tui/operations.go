@@ -14,6 +14,7 @@ import (
 	"github.com/3nderXP/elo/internal/i18n"
 	"github.com/3nderXP/elo/internal/icon"
 	"github.com/3nderXP/elo/internal/instance"
+	"github.com/3nderXP/elo/internal/launcher"
 	"github.com/3nderXP/elo/internal/link"
 	"github.com/3nderXP/elo/internal/modpack"
 	"github.com/3nderXP/elo/internal/parcel"
@@ -37,6 +38,7 @@ type Core struct {
 	Portraits icon.Portraits
 	Program   Program
 	Files     FilePicker
+	Launchers launcher.Manager
 }
 
 // operations are commands of Bubble Tea: they run outside the main loop, so the
@@ -53,11 +55,15 @@ type (
 		request        int
 		instances      []listedInstance
 		libraryProblem error
-		status         link.Status
-		statusProblem  error
-		files          []link.ExtraFile
+		// waitsForMinecraft is true for who uses Elo without the game.
+		waitsForMinecraft bool
+		status            link.Status
+		statusProblem     error
+		files             []link.ExtraFile
 		// interrupted has a change that stopped in the middle, if there is one.
 		interrupted instance.Name
+		// launcher is empty while the user has to choose one.
+		launcher launcher.Launcher
 		// selected is an instance that was just created.
 		selected instance.Name
 		// opened has the instance of the open window. Its name is empty when there is none.
@@ -143,6 +149,11 @@ func (o operations) load(request int, opened, selected instance.Name) tea.Cmd {
 				data.opened = o.inspect(listed)
 			}
 		}
+		data.launcher, _ = o.core.Launchers.Usual()
+		data.waitsForMinecraft = settings.WaitsForMinecraft(o.core.Home)
+		if data.waitsForMinecraft {
+			return data
+		}
 		data.status, data.statusProblem = o.core.Links.Status()
 		// The status has the same problems, and explains them.
 		data.files, _ = o.core.Links.ExtraFiles()
@@ -160,22 +171,20 @@ func (o operations) inspect(listed listedInstance) openedInstance {
 	return opened
 }
 
+func (o operations) relate(opened openedInstance) tea.Cmd {
+	return func() tea.Msg {
+		// Without them, the page only has no tree.
+		needs, _ := o.core.Addons.Needs(opened.Name)
+		return related{instance: opened.Name, addons: opened.addons, needs: needs}
+	}
+}
+
 func attempt(work func() error, notice string) tea.Cmd {
 	return func() tea.Msg {
 		if err := work(); err != nil {
 			return failed{problem: err}
 		}
 		return finished{notice: notice}
-	}
-}
-
-func (o operations) changeMinecraft(path string) tea.Cmd {
-	return func() tea.Msg {
-		changed, err := o.core.Links.ChangeMinecraft(path)
-		if err != nil {
-			return failed{problem: err}
-		}
-		return finished{notice: o.text.Settings.DirectoryChanged(changed)}
 	}
 }
 
@@ -233,18 +242,43 @@ func (o operations) create(nameText string, version instance.MinecraftVersion, l
 	}
 }
 
+// activating is what an activation says, and what comes after it.
+type activating struct {
+	accept string
+	// explanation follows the question, if there is one.
+	explanation string
+	after       tea.Cmd
+}
+
+func (a activating) apply(activation link.Activation) tea.Cmd {
+	return func() tea.Msg {
+		if err := activation.Apply(); err != nil {
+			return failed{problem: err}
+		}
+		return a.after()
+	}
+}
+
 func (o operations) activate(name instance.Name) tea.Cmd {
+	return o.askToActivate(name, activating{
+		accept: o.text.Interface.Activate,
+		after:  func() tea.Msg { return finished{notice: o.text.Interface.Activated(string(name))} },
+	})
+}
+
+// askToActivate asks nothing when there is nothing to decide.
+func (o operations) askToActivate(name instance.Name, wanted activating) tea.Cmd {
 	return func() tea.Msg {
 		activation, err := o.core.Links.PlanActivation(name, link.Backup)
 		if err != nil {
 			return failed{problem: err}
 		}
-		apply := attempt(activation.Apply, o.text.Interface.Activated(string(name)))
+		apply := wanted.apply(activation)
 		question := explain.ActivationQuestion(activation, o.text.Instances)
 		if len(activation.Ignored) > 0 {
 			question += "\n\n" + o.text.Instances.IgnoredPaths(activation.Ignored)
 		}
-		another := o.offerReplacement(name)
+		another := o.offerReplacement(name, wanted)
 		if problems := o.problemsBeforeOpening(name); problems != "" {
 			question = strings.TrimSpace("▲ " + problems + "\n\n" + question)
 			another = another.or(alternative{label: o.text.Workshop.SeeProblems, ask: o.check(name)})
@@ -252,12 +286,13 @@ func (o operations) activate(name instance.Name) tea.Cmd {
 		if question == "" {
 			return apply()
 		}
-		return asked{title: string(name), question: question, accept: o.text.Interface.Activate, apply: apply, another: another}
+		question = strings.TrimSpace(question + "\n\n" + wanted.explanation)
+		return asked{title: string(name), question: question, accept: wanted.accept, apply: apply, another: another}
 	}
 }
 
 // offerReplacement is for who does not want the files that an activation would keep.
-func (o operations) offerReplacement(name instance.Name) alternative {
+func (o operations) offerReplacement(name instance.Name, wanted activating) alternative {
 	activation, err := o.core.Links.PlanActivation(name, link.Replace)
 	if err != nil || len(activation.Deletes()) == 0 {
 		return alternative{}
@@ -268,7 +303,7 @@ func (o operations) offerReplacement(name instance.Name) alternative {
 			question:    o.text.Interface.ConfirmReplacement(string(name), activation.Deletes()),
 			accept:      o.text.Interface.DeleteMine,
 			destructive: true,
-			apply:       attempt(activation.Apply, o.text.Interface.Activated(string(name))),
+			apply:       wanted.apply(activation),
 		}
 	}}
 }

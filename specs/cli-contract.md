@@ -1,14 +1,15 @@
 # CLI contract
 
 ```text
-elo init --minecraft-path <path>
+elo init --minecraft-path <path>|--without-minecraft
 elo instances create <name> [--version <version>] [--loader <loader>] [--default-settings]
 elo instances capture <name> [--version <version>] [--loader <loader>] [--include-unknown] [--dry-run] [--yes]
 elo instances duplicate <instance> <name> [--dry-run] [--yes]
 elo instances import <name> <file.mrpack|file.elo|id-or-slug> [--provider <provider>] [--pack-version <version>] [--yes]
 elo instances update <name> [file.mrpack] [--pack-version <version>] [--channel <channel>] [--replace-changed] [--changelog] [--dry-run] [--yes]
-elo instances export <name> <file.elo|file.mrpack> [--share] [--pack-version <version>] [--loader-version <version>] [--include-worlds] [--include-personal] [--dry-run] [--yes]
+elo instances export <name> <file.elo|file.mrpack> [--share] [--pack-version <version>] [--loader-version <version>] [--include-worlds] [--include-personal] [--without-settings] [--dry-run] [--yes]
 elo instances version <name> <version> [--migrate] [--remove-incompatible] [--force] [--dry-run] [--yes]
+elo instances play <name> [--launcher <launcher>] [--mode backup|replace] [--yes]
 elo instances activate <name> [--mode backup|replace] [--yes]
 elo instances reset [--yes]
 elo instances list
@@ -80,12 +81,14 @@ instance. What Elo does not know is listed and left out, unless `--include-unkno
 
 `export` chooses the format by the extension, shows what goes in the file before it asks, and
 never overwrites a file. A `.elo` file has the whole instance with its addons, and only
-`import` reads it. With `--share` it is for friends: worlds and personal files (keys, servers,
-maps) stay out unless `--include-worlds` and `--include-personal` are used. A `.mrpack` is
-always for other people, in the same way. It needs the version of the mod loader, taken from
+`import` reads it. With `--share` it is for friends, and a `.mrpack` is always for other people.
+Both have the settings of the game (`options.txt` and the files of OptiFine: keys, video, and
+the order of the resource packs), unless `--without-settings` is used. Worlds, and the list of
+servers and the maps, stay out unless `--include-worlds` and `--include-personal` are used. A
+`.mrpack` needs the version of the mod loader, taken from
 the modpack that the instance came from or from the last game, or from `--loader-version`.
-`--pack-version` and `--loader-version` are refused with a `.elo` file, and the two
-`--include` options need `--share` there.
+`--pack-version` and `--loader-version` are refused with a `.elo` file, and the
+options that choose what other people receive need `--share` there.
 
 Activation in replace mode asks once and lists every path it will
 permanently delete, and warns about paths of the instance that it cannot link.
@@ -117,12 +120,19 @@ finds none, and the setup guide lets the user change it. Only `--configure-short
 in a terminal.
 
 The first time that the interactive interface opens, a setup guide asks
-for the language, the theme, the terminal of the shortcut, and the Minecraft directory.
-A terminal that is not in the list can be typed as a command, a path, or its name in the menu,
-and is checked before the next question.
+for the language, the theme, the terminal of the shortcut, the launcher, and the Minecraft directory.
+A terminal or a launcher that is not in the list can be typed as a command, a path, or its name in
+the menu, and is checked before the next question. What the guide finds is in
+[launchers.md](launchers.md).
 Each question comes with a suggestion, and nothing is saved before the last one. Who
 already used Elo without preferences is asked only for the language and the theme.
-`elo init` without `--minecraft-path` opens the guide in a terminal, and fails elsewhere.
+`elo init` without an option opens the guide in a terminal, and fails elsewhere.
+
+`elo init --without-minecraft` is for who does not have the game yet. Every command works, except
+the ones that need its directory: `activate`, `play`, `reset`, `capture`, `files`, and `status`
+fail and say how to choose it. After that, `elo init --minecraft-path` finishes the setup; with a
+directory already chosen, it is refused.
+
 `install.sh` opens it after a first installation in a terminal, never in an update, without
 a terminal, or when Elo already has a configuration.
 
@@ -151,6 +161,13 @@ How changes are planned, checked, and undone is in [addons.md](addons.md). In th
   was and how much disk it takes.
 - `channel` saves the preferred channel, and `--channel` replaces it once.
 - `instances activate` warns when the instance has problems, and activates it anyway.
+
+`instances play` activates as `instances activate` does, and then opens the launcher and says
+which version to choose there. It never starts the game. `--launcher` takes the path of a
+program, the name of a command, or a name in the menu of the system, and is remembered.
+Without it, Elo opens the remembered one, or the only one that it finds. With more than one
+it asks, and fails when nobody can answer. The launcher is known before anything changes. When
+it does not open, the instance stays active and the exit code is `1`.
 
 `elo addons provider` shows the preferred provider, `list` lists available
 provider modules, and `set` persists a validated preference after confirmation.
@@ -255,9 +272,8 @@ and asks for a separate confirmation. `--yes` and non-interactive runs refuse
 with exit code `1`; only `--force` skips this check, and it does not replace
 `--yes`. The dependents come from the provider and from what the files of the mods say.
 
-The interactive interface suggests the default Minecraft directory of the current
-system: `~/Library/Application Support/minecraft` on macOS and `~/.minecraft`
-elsewhere. Its `.mrpack` pickers refuse other file types and offer another choice.
+The interactive interface offers the Minecraft directories that exist in this computer; see
+[launchers.md](launchers.md). Its `.mrpack` pickers refuse other file types and offer another choice.
 
 `elo addons adopt` manages external files without moving or copying them. Without a path, it
 looks for all of them at the provider, by their SHA-512, and lists the ones that were not

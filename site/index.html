@@ -530,6 +530,14 @@ options.txt      cool-mine            kept safe      ok</pre>
             <p data-i18n="fq.a1">No, and that is the point. Most launchers don't manage modpacks — the vanilla launcher, Legacy Launcher, Shiginima and others just point at one <code>.minecraft</code>. Prism, PolyMC and MultiMC do, but via profiles. Elo works at the content layer: it points your existing <code>.minecraft</code> at different mod sets, so switching between a heavy modpack and a clean world is a relink, not a multi-GB copy. No launcher lock-in, no profile migration.</p>
           </details>
           <details class="qa">
+            <summary data-i18n="fq.q12">Does Elo find my launcher by itself?</summary>
+            <p data-i18n="fq.a12">It finds the common ones, installed or only downloaded, and the folders where each one keeps the game, such as the profiles of Prism Launcher. If yours is not in the list, choose the file that opens it: Elo says what to look for in your system.</p>
+          </details>
+          <details class="qa">
+            <summary data-i18n="fq.q13">Can I use Elo before I have Minecraft?</summary>
+            <p data-i18n="fq.a13">Yes. In the setup guide, choose <b>I do not have Minecraft yet</b>. You can create, import and prepare instances. To play, install the game and tell Elo where its folder is.</p>
+          </details>
+          <details class="qa">
             <summary data-i18n="fq.q2">What happens to the mods folder I already have?</summary>
             <p data-i18n="fq.a2">On first activation in safe mode, your real folders are moved to <code>~/.elo/backups/original</code> and replaced with links that Elo owns. The backup happens at most once and is never overwritten. <code>elo instances reset</code> puts everything back.</p>
           </details>
@@ -539,7 +547,7 @@ options.txt      cool-mine            kept safe      ok</pre>
           </details>
           <details class="qa">
             <summary data-i18n="fq.q8">How do I send an instance to a friend?</summary>
-            <p data-i18n="fq.a8">Export it. <b>For friends</b> makes one <code>.elo</code> file with the mods inside, and leaves out your worlds, your keys and your server list. Your friend imports it in Elo. For people who use another launcher, export a <code>.mrpack</code>. There is also a complete <code>.elo</code>, for your own backup or another computer.</p>
+            <p data-i18n="fq.a8">Export it. <b>For friends</b> makes one <code>.elo</code> file with the mods and the game settings inside, ready to play, and leaves out your worlds, your maps and your server list. Your friend imports it in Elo. For people who use another launcher, export a <code>.mrpack</code>. There is also a complete <code>.elo</code>, for your own backup or another computer.</p>
           </details>
           <details class="qa">
             <summary data-i18n="fq.q9">Do my keys and video settings change with the instance?</summary>
@@ -618,8 +626,8 @@ options.txt      cool-mine            kept safe      ok</pre>
       <p class="people__lede" data-i18n="pe.lede">They wrote code, reported a problem, or had an idea.</p>
       <ul class="people__wall" data-people>
 <!-- people:start -->
-        <li data-person><a class="portrait" href="https://github.com/3nderXP" target="_blank" rel="noopener"><img src="assets/img/people/3nderxp.png" width="80" height="80" alt="" loading="lazy"><span class="portrait__name">3nderXP</span></a></li>
-        <li data-person><a class="portrait" href="https://github.com/DaviCostaL" target="_blank" rel="noopener"><img src="assets/img/people/davicostal.png" width="80" height="80" alt="" loading="lazy"><span class="portrait__name">DaviCostaL</span></a></li>
+        <li data-person><a class="portrait portrait--special portrait--synthwave" href="https://github.com/3nderXP" target="_blank" rel="noopener"><img src="assets/img/people/3nderxp.png" width="80" height="80" alt="" loading="lazy"><span class="portrait__frame" aria-hidden="true"></span><span class="portrait__name">3nderXP <span class="portrait__role" data-i18n="pe.creator">Created Elo</span></span></a></li>
+        <li data-person><a class="portrait portrait--special portrait--champion" href="https://github.com/DaviCostaL" target="_blank" rel="noopener"><img src="assets/img/people/davicostal.png" width="80" height="80" alt="" loading="lazy"><span class="portrait__frame" aria-hidden="true"></span><span class="portrait__name">DaviCostaL <span class="portrait__role" data-i18n="pe.champion">Top contributor</span></span></a></li>
         <!-- people:end -->
         <li><a class="portrait portrait--free" href="https://github.com/3nderXP/elo/issues/new/choose" target="_blank" rel="noopener"><span class="portrait__empty" aria-hidden="true">+</span><span class="portrait__name" data-i18n="pe.you">Your place here</span></a></li>
       </ul>
@@ -683,6 +691,7 @@ options.txt      cool-mine            kept safe      ok</pre>
 <script src="assets/js/terminal.js" defer></script>
 <script src="assets/js/sound.js" defer></script>
 <script src="assets/js/main.js" defer></script>
+<script src="assets/js/board.js" defer></script>
 <script src="assets/vendor/lenis.min.js" defer></script>
 <script src="assets/vendor/gsap.min.js" defer></script>
 <script src="assets/vendor/ScrollTrigger.min.js" defer></script>

@@ -24,7 +24,10 @@ links simbólicos, sem depender de um launcher específico.`,
 		},
 		Init: CommandHelp{
 			Summary: "Escolhe a pasta .minecraft que o Elo usa",
-			Details: "Prepara o Elo para usar uma pasta .minecraft que já existe. Nenhum arquivo é movido.",
+			Details: `Prepara o Elo para usar uma pasta .minecraft que já existe. Nenhum arquivo é movido.
+
+Ainda sem o Minecraft, --without-minecraft deixa você criar, importar e preparar instâncias.
+Depois, --minecraft-path diz onde está o jogo.`,
 		},
 		Instances: CommandHelp{
 			Summary: "Cria, ativa, lista, desativa ou remove instâncias",
@@ -86,9 +89,12 @@ os seus mods pedem ou, sem mods, da última vez que você jogou, a não ser que 
 			Details: `O nome do arquivo decide o formato:
 
   .elo     a instância inteira com os mods, que outro computador importa sem internet.
-           Use --share para mandar a amigos sem seus mundos e arquivos pessoais
-  .mrpack  um modpack para outras pessoas, que a maioria dos launchers abre. Mundos e
-           arquivos pessoais ficam de fora, a não ser que você inclua
+           Use --share para mandar a amigos
+  .mrpack  um modpack para outras pessoas, que a maioria dos launchers abre
+
+O que vai para outras pessoas leva seus ajustes do jogo, como as teclas, o vídeo e a ordem
+dos resource packs, para abrir pronto para jogar. Seus mundos, sua lista de servidores e
+seus mapas ficam de fora, a não ser que você inclua.
 
 O Elo mostra antes o que vai no arquivo e nunca sobrescreve outro.`,
 		},
@@ -99,6 +105,12 @@ originais e é o padrão. O modo replace apaga para sempre as pastas reais que
 encontrar, depois de confirmar.
 
 Se o Elo for interrompido, execute o mesmo comando de novo para continuar.`,
+		},
+		PlayInstance: CommandHelp{
+			Summary: "Ativa uma instância e abre seu launcher",
+			Details: `Ativa uma instância, ou troca para ela, e abre o launcher onde você inicia o jogo.
+O Elo pergunta qual launcher usar quando encontra mais de um, e lembra da
+resposta.`,
 		},
 		ResetInstances: CommandHelp{
 			Summary: "Desativa a instância e devolve as pastas originais",
@@ -272,6 +284,7 @@ atrás. Sem ele, só a versão registrada muda. Um arquivo modificado nunca é t
 		Help:               "Mostra a ajuda",
 		Version:            "Mostra a versão instalada do Elo",
 		Yes:                "Confirma sem perguntar",
+		WithoutMinecraft:   "começa sem o jogo, e a pasta dele fica para depois",
 		MinecraftPath:      "`caminho` da pasta .minecraft (sem ele, abre o guia de configuração)",
 		MinecraftVersion:   "`versão` do Minecraft",
 		Loader:             "`loader` de mods, como fabric ou neoforge",
@@ -279,9 +292,10 @@ atrás. Sem ele, só a versão registrada muda. Um arquivo modificado nunca é t
 		IncludeUnknown:     "copia também os arquivos que o Elo não conhece",
 		PackVersion:        "`versão` do modpack (padrão 1.0.0)",
 		LoaderVersion:      "`versão` do loader, quando o Elo não souber",
-		Share:              "cria um arquivo .elo para amigos, sem seus mundos e arquivos pessoais",
+		Share:              "cria um arquivo .elo para amigos, pronto para jogar, sem seus mundos, servidores e mapas",
 		IncludeWorlds:      "inclui os mundos no que você compartilha",
-		IncludePersonal:    "inclui seus ajustes, servidores e mapas no que você compartilha",
+		IncludePersonal:    "inclui sua lista de servidores e seus mapas no que você compartilha",
+		WithoutSettings:    "deixa suas teclas, o vídeo e os outros ajustes do jogo fora do que você compartilha",
 		Mode:               "o que fazer com as pastas que já existem: backup ou replace",
 		ResetFirst:         "Antes de remover, devolve as pastas originais se a instância estiver ativa",
 		AddonType:          "`tipo` do addon: mod, modpack, resourcepack ou shader",
@@ -312,6 +326,7 @@ atrás. Sem ele, só a versão registrada muda. Um arquivo modificado nunca é t
 		Terminal:           "`comando` do terminal que o atalho abre",
 		ConfigureShortcut:  "Escolher de novo o terminal do atalho",
 		NoShortcut:         "Não criar atalho",
+		Launcher:           "`launcher` para abrir e lembrar: um comando, um arquivo ou o nome dele no menu",
 	},
 	Prefixes: PrefixMessages{
 		Info:    "info:",
@@ -390,6 +405,7 @@ atrás. Sem ele, só a versão registrada muda. Um arquivo modificado nunca é t
 		Initialized: func(minecraftPath string) string {
 			return "Elo configurado. .minecraft: " + minecraftPath
 		},
+		WithoutMinecraft: "Elo pronto, por enquanto sem o Minecraft. Você já pode criar, importar e preparar instâncias. Quando tiver o jogo, escolha a pasta dele em Configurações, Minecraft, ou execute 'elo init --minecraft-path <caminho>'.",
 	},
 	Instances: InstanceMessages{
 		NameColumn:    "NOME",
@@ -923,7 +939,8 @@ atrás. Sem ele, só a versão registrada muda. Um arquivo modificado nunca é t
 		PackVersionField:   "Versão do modpack",
 		LoaderVersionField: "Versão do loader",
 		WorldsField:        "Mundos",
-		PersonalField:      "Arquivos pessoais",
+		SettingsField:      "Ajustes do jogo",
+		PersonalField:      "Servidores e mapas",
 		LeaveOut:           "Deixar de fora",
 		Include:            "Incluir",
 
@@ -936,8 +953,9 @@ atrás. Sem ele, só a versão registrada muda. Um arquivo modificado nunca é t
 			return "Não estão no Modrinth, então vão dentro do arquivo: " + strings.Join(paths, ", ") + ". Veja se as licenças deixam você compartilhar."
 		},
 		LeftOut:         func(paths []string) string { return "Ficam de fora: " + strings.Join(paths, ", ") + "." },
+		WithSettings:    "Suas teclas, o vídeo e a ordem dos resource packs vão junto, para o jogo abrir pronto para jogar.",
 		CompleteWarning: "O arquivo tem seus mundos, servidores e ajustes. Para mandar a alguém, escolha a exportação para amigos.",
-		SettingsWarning: "As configurações dos mods podem ter senhas ou endereços de servidores privados. Confira antes de compartilhar.",
+		SettingsWarning: "Os arquivos dos mods na pasta config podem ter senhas ou endereços de servidores privados. Confira antes de compartilhar.",
 
 		Confirm:   func(path, size string) string { return fmt.Sprintf("Salvar %s em %s?", size, path) },
 		Done:      func(path string) string { return "Salvo em " + path },
@@ -960,9 +978,10 @@ atrás. Sem ele, só a versão registrada muda. Um arquivo modificado nunca é t
 		Quit:      "Sair",
 
 		HomeHints:      "↑↓ escolhe · enter abre · q sai",
-		InstancesHints: "enter abre · a ativa · n nova",
+		InstancesHints: "enter abre · p joga · s ordena",
 		WindowHints:    "enter confirma · esc volta",
 		AreaHints:      "tab muda de área · enter confirma · esc volta",
+		ListHints:      "tab muda de área · s ordena · esc volta",
 		DialogHints:    "tab avança · enter confirma · esc cancela",
 		TipHint:        " · i explica",
 
@@ -989,7 +1008,7 @@ atrás. Sem ele, só a versão registrada muda. Um arquivo modificado nunca é t
 
 1. Crie uma, ou copie o Minecraft que você já tem.
 2. Adicione mods, resource packs e shaders a ela.
-3. Ative, e abra o Minecraft no launcher de sempre.
+3. Escolha Jogar. O Elo ativa ela e abre seu launcher, onde você inicia o jogo.
 4. Desative para ter seus arquivos de volta.
 
 Teclado
@@ -1014,12 +1033,13 @@ Clique duas vezes para abrir um item.`,
 		Done:    "Pronto!",
 		Problem: "Não deu certo",
 
-		Activate:       "Ativar no Minecraft",
+		Play:           "Jogar",
+		Activate:       "Ativar instância",
 		Create:         "Nova instância",
 		Open:           "Abrir",
 		Import:         "Importar arquivo",
 		RemoveInstance: "Apagar instância",
-		Deactivate:     "Desativar",
+		Deactivate:     "Desativar instância",
 		Remove:         "Remover",
 		Cancel:         "Cancelar",
 		Accept:         "OK",
@@ -1060,7 +1080,8 @@ Clique duas vezes para abrir um item.`,
 		},
 	},
 	Tips: TipMessages{
-		Activate:       "O Minecraft passa a usar os mods, mundos e configurações desta instância. Os seus ficam guardados e voltam quando você desativar.\n\nDepois é só abrir o jogo no launcher de sempre.",
+		Play:           "Ativa esta instância e abre seu launcher. Lá, você escolhe a versão e inicia o jogo como sempre.\n\nO Elo não inicia o jogo sozinho. Para trocar de launcher, use Configurações, Minecraft.",
+		Activate:       "O Minecraft passa a usar os mods, mundos e configurações desta instância. Os seus ficam guardados e voltam quando você desativar.\n\nNenhum programa abre: você abre o jogo quando quiser.",
 		Deactivate:     "Seus arquivos voltam para o Minecraft. A instância continua com tudo o que tem.",
 		Import:         "Usa um arquivo do seu computador: um modpack .mrpack ou uma instância que o Elo exportou como .elo.",
 		AddModpackFile: "Junta o que há em um arquivo .mrpack a esta instância. Os dois precisam ter a mesma versão e o mesmo loader.",
@@ -1073,6 +1094,7 @@ Clique duas vezes para abrir um item.`,
 		UndoLast:       "Volta os addons para como estavam antes da última mudança. O Elo guarda as últimas 5 mudanças de cada instância.",
 		Channels:       "Estáveis: só versões prontas, quando o addon tem uma.\n\nBeta: também as versões que ainda estão em teste.\n\nAlpha: tudo, até os primeiros testes do autor.",
 		ImageFile:      "PNG, JPEG ou WebP. Dá para arrastar o arquivo até o terminal.",
+		Relations:      "Precisa de: sem estes, o addon não funciona. Abaixo de cada um está o que ele também precisa.\n\nUsado por: estes param de funcionar sem o addon.\n\nEnter ou um clique leva até ele na lista.",
 		AddonStates:    "Instalado: o Elo sabe a versão e do que ele precisa.\n\nManual: você colocou o arquivo ali. O Elo só atualiza se você deixar ele cuidar do arquivo.\n\nAlterado: o arquivo não é mais o que o Elo instalou.\n\nFaltando: o arquivo sumiu, mas dá para baixar de novo.\n\nTravado: fica nesta versão quando você atualiza os outros.",
 		NewInstance:    "Cria uma instância só para este modpack, com a versão e o loader certos.",
 		AddHere:        "Junta o modpack à instância escolhida, com o que ela já tem.",
@@ -1082,11 +1104,12 @@ Clique duas vezes para abrir um item.`,
 		FromMinecraft:  "Cria uma instância com os mods, mundos e ajustes que você usa agora.\n\nEles são só copiados: seu Minecraft fica como está.",
 		Unknown:        "Algo no seu Minecraft que o Elo não sabe se é da instância. Você vê a lista antes da cópia.\n\nPara escolher um por um, use Configurações, Arquivos.",
 		Duplicate:      "Cria outra instância com tudo o que esta tem, inclusive os mundos. É bom para testar algo novo sem risco.",
-		Export:         "Salva a instância em um arquivo só. O completo é para você, e o modpack é para outras pessoas.",
+		Export:         "Salva a instância em um arquivo só. O completo é para você. Os outros vão prontos para jogar, sem seus mundos, servidores e mapas.",
 		ExportPath:     "A pasta precisa existir, e nenhum arquivo é sobrescrito.",
 		LoaderVersion:  "Quem usar o modpack vai precisar dela. Seu launcher mostra, como 0.16.5 no Fabric.",
 		Worlds:         "Outras pessoas receberiam os seus mundos.",
-		Personal:       "Suas teclas e ajustes de vídeo, a lista de servidores e os mapas dos mundos que você visitou.",
+		Personal:       "Sua lista de servidores, com os endereços, e os mapas dos mundos que você explorou.",
+		SharedSettings: "Teclas, vídeo, idioma e a ordem dos resource packs. Com eles, o jogo abre pronto para jogar.\n\nO endereço do último servidor em que você entrou só vai com os seus servidores.",
 		Name:           "Letras sem acento, números, _ e -.",
 		Version:        "A mesma que você escolhe no launcher, como 1.21.1.",
 		Loader:         "É o que faz os mods funcionarem. O Elo não instala: faça isso no seu launcher. Para jogar sem mods, use vanilla.",
@@ -1107,8 +1130,13 @@ Clique duas vezes para abrir um item.`,
 			}
 			return "Terminal não encontrado: " + command + ". Confira o comando ou use o caminho completo do programa."
 		},
+		Launcher:         "Qual launcher você usa?",
+		LauncherPurpose:  "É o programa onde você inicia o Minecraft. O Elo abre ele quando você escolhe Jogar. Dá para trocar depois em Configurações.",
+		Program:          "Qual programa abre o jogo?",
 		Minecraft:        "Onde fica o seu Minecraft?",
-		MinecraftPurpose: "Nada muda lá até você ativar uma instância.",
+		MinecraftPurpose: "É a pasta onde o launcher guarda mods, mundos e configurações. Nada muda lá até você ativar uma instância.",
+		Folder:           "Qual é a pasta?",
+		NothingTyped:     "Preencha o campo, ou volte e escolha outra opção.",
 		Next:             "Avançar",
 		Back:             "Voltar",
 		Skip:             "Usar sugestões",
@@ -1182,6 +1210,11 @@ Clique duas vezes para abrir um item.`,
 		NotNeeded:   "Veio com outro addon e ninguém usa mais.",
 		NeededBy:    func(names string) string { return "Usado por " + names },
 
+		CameWithAnother: "Veio com outro addon.",
+		Relations:       "Ligações",
+		Needs:           "Precisa de",
+		UsedBy:          func(count int) string { return fmt.Sprintf("Usado por %d", count) },
+
 		ConfirmAdoption: "Deixar o Elo cuidar deste arquivo? Ele continua no mesmo lugar.",
 		ModifiedWarning: "Este arquivo mudou depois de instalado. Só dá para desfazer enquanto esta for uma das últimas mudanças.",
 		OnlyCopyWarning: "O Elo não consegue baixar este arquivo de novo. Só dá para desfazer enquanto esta for uma das últimas mudanças.",
@@ -1240,6 +1273,77 @@ Clique duas vezes para abrir um item.`,
 			return fmt.Sprintf("O %s %s já está em %s, na versão %s. Nada foi baixado.", strings.ToLower(kind), name, instance, version)
 		},
 	},
+	Sorting: SortingMessages{
+		Title: "Ordenar por",
+
+		Name:    BothWays{"Nome: A a Z", "Nome: Z a A"},
+		Used:    BothWays{"Uso: mais recente primeiro", "Uso: mais antigo primeiro"},
+		Created: BothWays{"Criação: mais nova primeiro", "Criação: mais antiga primeiro"},
+		Version: BothWays{"Minecraft: versão mais nova primeiro", "Minecraft: versão mais antiga primeiro"},
+		Mods:    BothWays{"Mods: quem tem mais primeiro", "Mods: quem tem menos primeiro"},
+		Date:    BothWays{"Data: mais novos primeiro", "Data: mais antigos primeiro"},
+		Size:    BothWays{"Tamanho: maiores primeiro", "Tamanho: menores primeiro"},
+		Kind:    BothWays{"Tipo: mods primeiro", "Tipo: shaders primeiro"},
+		State:   BothWays{"Estado: com problema primeiro", "Estado: com problema no fim"},
+
+		Relevance: "Mais relevantes",
+		Downloads: "Mais baixados",
+		Followers: "Mais seguidos",
+		Newest:    "Mais novos",
+		Updated:   "Atualizados por último",
+	},
+
+	Folders: FolderMessages{
+		Which: "Onde fica o seu Minecraft?",
+		Usual: "Pasta padrão do Minecraft",
+		Of: func(launcher, profile string) string {
+			if profile == "" {
+				return launcher
+			}
+			return launcher + " · " + profile
+		},
+		Another:   "Outra pasta…",
+		None:      "Ainda não tenho o Minecraft",
+		NoneFound: "O Elo não encontrou uma pasta do Minecraft neste computador.",
+		WhatToLookFor: BySystem{
+			Linux:   "Procure a pasta que tem saves, resourcepacks e options.txt dentro. Costuma se chamar .minecraft ou minecraft. Nomes que começam com ponto ficam escondidos: no gerenciador de arquivos, Ctrl+H mostra.",
+			MacOS:   "Procure a pasta que tem saves, resourcepacks e options.txt dentro. Costuma se chamar minecraft, em Biblioteca, Application Support. No Finder, Command+Shift+. mostra o que está escondido.",
+			Windows: "Procure a pasta que tem saves, resourcepacks e options.txt dentro. Costuma se chamar .minecraft. Para chegar lá, aperte Windows+R e digite %APPDATA%.",
+		},
+		OfLauncher: func(launcher string) string {
+			return launcher + " guarda o jogo em pastas próprias. Qual delas você quer usar?"
+		},
+		Choose:         "Pasta do Minecraft",
+		EmptyLibrary:   "Uma instância é um Minecraft separado, com seus próprios mods, mundos e configurações. Você ainda não tem nenhuma.\n\nCrie uma vazia ou busque um modpack pronto. Quando tiver o Minecraft, escolha a pasta dele aqui para jogar.",
+		Waiting:        "Por enquanto sem o Minecraft",
+		WaitingPurpose: "Você já pode criar, importar e preparar instâncias. Para jogar, ativar uma instância ou copiar o seu Minecraft, escolha a pasta do jogo.",
+	},
+	Launchers: LauncherMessages{
+		Which:     "Qual launcher você usa?",
+		Another:   "Outro programa…",
+		Later:     "Escolher depois",
+		NoneFound: "O Elo não encontrou um launcher de Minecraft neste computador. Qual programa você usa para abrir o jogo?",
+		Field:     "Programa do launcher",
+		FieldTip:  "O arquivo que abre seu launcher, o comando dele ou o nome que aparece no menu do sistema. Você pode arrastar o arquivo para o terminal.",
+		WhatToLookFor: BySystem{
+			Linux:   "Procure o arquivo que você abre para jogar. Costuma terminar em .jar ou .AppImage e ter o nome do launcher, como TLauncher.jar. Se você abre pelo menu do sistema, escreva o nome que aparece lá.\n\nNão é a pasta .minecraft, nem um arquivo .json ou .zip.",
+			MacOS:   "Procure o aplicativo que você abre para jogar, normalmente em Aplicativos. Termina em .app ou .jar e tem o nome do launcher.\n\nNão é a pasta minecraft, nem um arquivo .json ou .zip.",
+			Windows: "Procure o arquivo que você abre para jogar. Termina em .exe ou .jar e tem o nome do launcher, como TLauncher.exe. Um atalho da área de trabalho também serve.\n\nNão é a pasta .minecraft, nem um arquivo .json ou .zip.",
+		},
+		Change:    "Trocar launcher",
+		Current:   func(name string) string { return "Launcher: " + name },
+		NotChosen: "você escolhe na primeira vez que jogar",
+		Chosen:    func(name string) string { return "Agora Jogar abre: " + name + "." },
+
+		OpensAfter: func(name string) string { return "Depois abre: " + name + ". É lá que você inicia o jogo." },
+		Opened:     func(name string) string { return "Launcher aberto: " + name },
+		WhatToChoose: func(version string) string {
+			return "Lá, escolha " + version + " e inicie o jogo.\n\nSe não estiver na lista, instale pelo launcher: o Elo cuida dos mods, não do jogo em si."
+		},
+		WithLoader:  func(version, loader string) string { return version + " com " + loader },
+		AnyVersion:  "a versão desta instância",
+		StillActive: "A instância está ativa, então você pode abrir o launcher por conta própria. Para usar outro, vá em Configurações, Minecraft.",
+	},
 	Errors: ErrorMessages{
 		NotInstalled:      "Este Elo não veio do instalador, então não consegue se atualizar nem se desinstalar.",
 		SystemUnsupported: "O instalador ainda não funciona neste sistema.",
@@ -1249,6 +1353,21 @@ Clique duas vezes para abrir um item.`,
 		TerminalNotFound: func(command string) string {
 			return "Terminal não encontrado: " + command + ". Para escolher outro, rode o instalador de novo com --configure-shortcut."
 		},
+		LauncherNotFound: func(text string) string {
+			return "Launcher não encontrado: " + text + ". Use o arquivo que abre ele, ou o comando."
+		},
+		MinecraftOrNone: "Use --minecraft-path ou --without-minecraft, não os dois.",
+		LauncherNotProgram: func(path string) string {
+			return "Isto não abre um launcher: " + path
+		},
+		LauncherNotExecutable: func(path string) string {
+			return "O sistema ainda não deixa este arquivo abrir como programa: " + path + "\n\nNo gerenciador de arquivos, abra as propriedades dele e permita executar como programa. Depois, escolha de novo."
+		},
+		LauncherNotOpened: func(name, cause string) string {
+			return "O launcher não abriu (" + name + "): " + cause
+		},
+		LauncherNeeded: "O Elo não sabe qual launcher abrir. Diga com --launcher, como em --launcher minecraft-launcher.",
+		JavaMissing:    "Este launcher é um arquivo .jar e precisa do Java, que não foi encontrado. Instale o Java ou escolha outro launcher.",
 		InvalidVersion: func(text string) string {
 			return "Versão inválida: " + text + ". Use uma versão como v0.7.0."
 		},
@@ -1319,9 +1438,7 @@ Clique duas vezes para abrir um item.`,
 			return fmt.Sprintf("A instância '%s' está ativa. Execute 'elo instances reset' antes ou use --reset.", name)
 		},
 
-		NoMinecraftPath: func(file string) string {
-			return "MINECRAFT_PATH não está definido em " + file + "."
-		},
+		NoMinecraftPath: "O Elo ainda não sabe onde fica o seu Minecraft. Escolha a pasta em Configurações, Minecraft, ou execute 'elo init --minecraft-path <caminho>'.",
 		NotChoosable: func(path string) string {
 			return "'" + path + "' não pode ser separado nem compartilhado. Rode 'elo files' para ver o que pode."
 		},
@@ -1335,7 +1452,7 @@ Clique duas vezes para abrir um item.`,
 		FileExists:    func(path string) string { return path + " já existe. Escolha outro nome." },
 		FolderMissing: func(path string) string { return "A pasta " + path + " não existe." },
 		UnknownFormat: func(path string) string { return "O nome '" + path + "' precisa terminar com .elo ou .mrpack." },
-		ExportOption:  "--pack-version e --loader-version servem só para arquivos .mrpack. Com um arquivo .elo, --include-worlds e --include-personal precisam de --share.",
+		ExportOption:  "--pack-version e --loader-version servem só para arquivos .mrpack. Com um arquivo .elo, --include-worlds, --include-personal e --without-settings precisam de --share.",
 		InvalidParcel: func(path string) string {
 			return path + " está danificado ou não é uma instância exportada pelo Elo."
 		},

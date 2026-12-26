@@ -5,6 +5,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"time"
 
 	"github.com/3nderXP/elo/internal/instance"
 	"github.com/3nderXP/elo/internal/manifest"
@@ -24,6 +25,16 @@ const (
 type Installed struct {
 	Record
 	State State
+	// Size and ChangedAt are of the file, and zero when it is missing.
+	Size      int64
+	ChangedAt time.Time
+}
+
+func (i Installed) measured(directory string) Installed {
+	if info, err := os.Stat(i.File.in(directory)); err == nil && i.State != Missing {
+		i.Size, i.ChangedAt = info.Size(), info.ModTime()
+	}
+	return i
 }
 
 // List returns the managed addons and then the external files.
@@ -39,14 +50,14 @@ func (m Manager) List(name instance.Name) ([]Installed, error) {
 		if err != nil {
 			return nil, err
 		}
-		list = append(list, Installed{Record: record, State: state})
+		list = append(list, Installed{Record: record, State: state}.measured(m.directory(name)))
 	}
 	// Without the saved hashes the next list is only slower.
 	_ = known.save()
 
 	external, err := externalFiles(registered, m.directory(name))
 	for _, installed := range external {
-		list = append(list, installed.described(m.directory(name)))
+		list = append(list, installed.described(m.directory(name)).measured(m.directory(name)))
 	}
 	return list, err
 }

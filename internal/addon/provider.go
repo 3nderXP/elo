@@ -32,9 +32,21 @@ type Query struct {
 	Text   string
 	Type   Type
 	Needs  Needs
+	Order  SearchOrder
 	Limit  int
 	Offset int
 }
+
+// SearchOrder tells what comes first. Providers sort one way only: the most, or the latest.
+type SearchOrder string
+
+const (
+	ByRelevance SearchOrder = ""
+	ByDownloads SearchOrder = "downloads"
+	ByFollowers SearchOrder = "followers"
+	ByCreation  SearchOrder = "newest"
+	ByUpdate    SearchOrder = "updated"
+)
 
 // Needs has what a release must support. An empty field accepts anything.
 type Needs struct {

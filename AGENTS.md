@@ -117,8 +117,9 @@ git diff --check
 |---------|------|
 | (no args) → interactive UI | `internal/tui` |
 | `init` | `internal/cli/init.go`, `internal/settings` |
-| `instances` | `internal/cli/instances.go`, `internal/instance`, `internal/link`, `internal/replica`, `internal/parcel` |
+| `instances` | `internal/cli/instances.go`, `internal/instance`, `internal/link`, `internal/launcher`, `internal/replica`, `internal/parcel` |
 | `addons` | `internal/cli/addon*.go`, `internal/addon`, `internal/manifest`, `internal/lineup`, `internal/history`; rules in `specs/addons.md` |
+| launchers and folders of the game | `internal/launcher`, `internal/platform`; rules in `specs/launchers.md` |
 | `instances update` | `internal/cli/modpack_update.go`, `internal/modpack` |
 | `files` | `internal/cli/files.go`, `internal/instance`, `internal/link` |
 | `status` | `internal/cli/status.go`, `internal/link` |
@@ -130,6 +131,7 @@ git diff --check
 - `scripts/og-banner.sh` — renders the og/twitter card from `scripts/og-banner.html`; never edit the image
 - `scripts/gen-pixel-art.py` — generates the site pixel art (needs Pillow)
 - `scripts/gen-contributors.py` — writes the wall of contributors into the site (needs Pillow)
+- `scripts/gen-portrait-frames.py` — generates the special frames of that wall (needs Pillow)
 - `scripts/check-release-files.sh` — checks the archives that GoReleaser built
 - `scripts/` — only build tools, never part of the installed program
 

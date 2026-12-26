@@ -15,6 +15,7 @@ import pathlib
 import re
 import sys
 import urllib.request
+from collections import Counter
 
 from PIL import Image
 
@@ -36,8 +37,15 @@ LANGUAGE_MODELS = {
 # Who asks to leave the wall goes here.
 LEFT_OUT = set()
 
-PERSON = """        <li data-person><a class="portrait" href="https://github.com/{login}" target="_blank" rel="noopener"><img src="assets/img/people/{file}" width="80" height="80" alt="" loading="lazy"><span class="portrait__name">{login}</span></a></li>
+# Who made Elo has a frame of their own. After that, the ones who helped the most have a special
+# one: this many people at most, with at least this many commits and solved issues.
+CREATOR = "3nderXP"
+CHAMPIONS, LEAST = 3, 2
+
+PERSON = """        <li data-person><a class="portrait{kind}" href="https://github.com/{login}" target="_blank" rel="noopener"><img src="assets/img/people/{file}" width="80" height="80" alt="" loading="lazy">{frame}<span class="portrait__name">{login}{role}</span></a></li>
 """
+FRAME = '<span class="portrait__frame" aria-hidden="true"></span>'
+ROLE = ' <span class="portrait__role" data-i18n="{key}">{text}</span>'
 
 
 def fetch(address):
@@ -61,13 +69,43 @@ def is_person(account):
 
 
 def find_people():
-    """Issues that GitHub returns include the pull requests. The label "invalid" marks spam."""
-    accounts = list(pages("contributors?"))
+    """Everyone, and how many commits and solved issues each one has.
+
+    Issues that GitHub returns include the pull requests. The label "invalid" marks spam.
+    """
+    accounts, accepted = {}, Counter()
+    for account in pages("contributors?"):
+        accounts[account["login"]] = account
+        accepted[account["login"]] += account["contributions"]
     for issue in pages("issues?state=all&"):
-        if issue["user"] and "invalid" not in {label["name"] for label in issue["labels"]}:
-            accounts.append(issue["user"])
-    people = {account["login"]: account for account in accounts if is_person(account)}
-    return sorted(people.values(), key=lambda account: account["login"].lower())
+        author = issue["user"]
+        if not author or "invalid" in {label["name"] for label in issue["labels"]}:
+            continue
+        accounts.setdefault(author["login"], author)
+        # The commits of a pull request already count.
+        if issue["state_reason"] == "completed" and "pull_request" not in issue:
+            accepted[author["login"]] += 1
+    people = filter(is_person, accounts.values())
+    return sorted(people, key=lambda account: account["login"].lower()), accepted
+
+
+def find_champions(people, accepted):
+    logins = [account["login"] for account in people]
+    helped = [login for login in logins if login != CREATOR and accepted[login] >= LEAST]
+    return sorted(helped, key=lambda login: -accepted[login])[:CHAMPIONS]
+
+
+def write(account, champions):
+    login = account["login"]
+    kind = role = frame = ""
+    if login == CREATOR:
+        kind, role = " portrait--special portrait--synthwave", ROLE.format(key="pe.creator", text="Created Elo")
+    elif login in champions:
+        kind, role = " portrait--special portrait--champion", ROLE.format(key="pe.champion", text="Top contributor")
+    if kind:
+        frame = FRAME
+    login = html.escape(login)
+    return PERSON.format(login=login, file=login.lower() + ".png", kind=kind, frame=frame, role=role)
 
 
 def draw(account):
@@ -78,21 +116,20 @@ def draw(account):
 
 
 def main():
-    people = find_people()
+    people, accepted = find_people()
+    champions = find_champions(people, accepted)
     PICTURES.mkdir(parents=True, exist_ok=True)
     pictures = {draw(account) for account in people}
     for old in set(PICTURES.glob("*.png")) - pictures:
         old.unlink()
 
-    rows = "".join(
-        PERSON.format(login=html.escape(account["login"]), file=html.escape(account["login"].lower()) + ".png")
-        for account in people
-    )
+    rows = "".join(write(account, champions) for account in people)
     page, written = SLOT.subn(lambda slot: slot[1] + rows + slot[2], HTML.read_text())
     if written != 1:
         sys.exit("the page needs one pair of people:start and people:end marks")
     HTML.write_text(page)
     print(f"{len(people)} on the wall: " + ", ".join(account["login"] for account in people))
+    print("with a special frame: " + ", ".join([CREATOR, *champions]))
 
 
 if __name__ == "__main__":

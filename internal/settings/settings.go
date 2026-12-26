@@ -19,6 +19,7 @@ const (
 	keyManagedFolders    = "MANAGED_FOLDERS"
 	keyPreferredProvider = "PREFERRED_PROVIDER"
 	keyPreferredChannel  = "PREFERRED_CHANNEL"
+	keyLauncher          = "LAUNCHER"
 
 	defaultManagedFolders = "mods resourcepacks shaderpacks config " + SavesFolder
 	defaultProvider       = "modrinth"
@@ -63,6 +64,17 @@ func (s Settings) PreferredChannel() string {
 
 func SetPreferredChannel(home storage.Home, name string) error {
 	return change(home, keyPreferredChannel, name)
+}
+
+// Launcher is the path of the program that opens the game. It is empty until the user
+// chooses one.
+func (s Settings) Launcher() string {
+	return s.document.Value(keyLauncher)
+}
+
+// SetLauncher needs the lock.
+func SetLauncher(home storage.Home, path string) error {
+	return change(home, keyLauncher, path)
 }
 
 // SetMinecraftDirectory changes the directory that Elo manages, and returns its real
@@ -112,18 +124,37 @@ func Initialize(home storage.Home, minecraftPath string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	if _, err := os.Stat(home.ConfigFile()); err == nil {
-		return "", AlreadyInitializedError{Home: home}
+	return minecraftPath, initialize(home, minecraftPath)
+}
+
+// InitializeWithoutMinecraft is for who does not have the game yet. Everything works,
+// except what needs its directory.
+func InitializeWithoutMinecraft(home storage.Home) error { return initialize(home, "") }
+
+func initialize(home storage.Home, minecraftPath string) error {
+	if IsInitialized(home) {
+		return AlreadyInitializedError{Home: home}
 	}
 	config, err := initialConfig(minecraftPath)
 	if err != nil {
-		return "", err
+		return err
 	}
 	if err := createLayout(home); err != nil {
-		return "", err
+		return err
 	}
 	// Written last: Elo counts as initialized once this file exists.
-	return minecraftPath, config.Write(home.ConfigFile())
+	return config.Write(home.ConfigFile())
+}
+
+func IsInitialized(home storage.Home) bool {
+	_, err := os.Stat(home.ConfigFile())
+	return err == nil
+}
+
+// WaitsForMinecraft tells that the user went on without the game.
+func WaitsForMinecraft(home storage.Home) bool {
+	current, err := Load(home)
+	return err == nil && current.document.Value(keyMinecraftPath) == ""
 }
 
 // usableDirectory refuses a directory that shares files with Elo's own.

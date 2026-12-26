@@ -13,19 +13,27 @@ const PreviousSuffix = ".previous"
 
 const optionsFile = "options.txt"
 
-// gameFiles are where the game and OptiFine keep the choices of the player.
-var gameFiles = []string{optionsFile, "optionsof.txt", "optionsshaders.txt", "servers.dat"}
+var (
+	// settingsFiles are how the player likes to play: keys, video, and the order of the
+	// resource packs.
+	settingsFiles = []string{optionsFile, "optionsof.txt", "optionsshaders.txt"}
+	// gameFiles are where the game and OptiFine keep the choices of the player.
+	gameFiles = append(slices.Clone(settingsFiles), "servers.dat")
+)
 
 // GameFiles returns the files, beside the standard folders, that every instance has for
 // itself. One that has none receives a copy of the ones in use.
 func GameFiles() []string { return slices.Clone(gameFiles) }
 
+func SettingsFiles() []string { return slices.Clone(settingsFiles) }
+
 // IsGameFile also finds the other ways to write a name on Windows and macOS, where letter case
 // and the dots and spaces at the end do not matter.
-func IsGameFile(path string) bool {
-	name := strings.ToLower(strings.TrimRight(path, ". "))
-	return slices.Contains(gameFiles, name)
-}
+func IsGameFile(path string) bool { return slices.Contains(gameFiles, simplified(path)) }
+
+func IsSettingsFile(path string) bool { return slices.Contains(settingsFiles, simplified(path)) }
+
+func simplified(name string) string { return strings.ToLower(strings.TrimRight(name, ". ")) }
 
 // UseDefaultSettings keeps a new instance from receiving a copy of the settings in use.
 // The game reads an empty file as every default.

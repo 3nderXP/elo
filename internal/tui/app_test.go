@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 	"time"
+	"unicode"
 
 	"charm.land/bubbles/v2/spinner"
 	tea "charm.land/bubbletea/v2"
@@ -19,6 +20,7 @@ import (
 	"github.com/3nderXP/elo/internal/i18n"
 	"github.com/3nderXP/elo/internal/icon"
 	"github.com/3nderXP/elo/internal/instance"
+	"github.com/3nderXP/elo/internal/launcher"
 	"github.com/3nderXP/elo/internal/link"
 	"github.com/3nderXP/elo/internal/modpack"
 	"github.com/3nderXP/elo/internal/parcel"
@@ -26,6 +28,7 @@ import (
 	"github.com/3nderXP/elo/internal/replica"
 	"github.com/3nderXP/elo/internal/settings"
 	"github.com/3nderXP/elo/internal/storage"
+	"github.com/3nderXP/elo/internal/tui/theme"
 )
 
 // user drives the real interface over the real core, in temporary directories.
@@ -34,6 +37,7 @@ type user struct {
 	app       *App
 	core      Core
 	shop      *shop
+	computer  *computer
 	minecraft string
 	// whileWorking runs at each progress of an operation.
 	whileWorking func()
@@ -44,7 +48,7 @@ func newUser(t *testing.T) *user {
 	t.Helper()
 	home := storage.Home(filepath.Join(t.TempDir(), "elo"))
 	library := instance.NewLibrary(home, time.Now)
-	shop := newShop()
+	shop, computer := newShop(), &computer{}
 	addons := addon.NewManager(home, library, addon.Providers{"modrinth": shop}, platform.Files{}, time.Now)
 	links := link.NewManager(home, library, platform.Files{})
 	replicas := replica.NewManager(home, library, links, platform.Files{})
@@ -57,11 +61,22 @@ func newUser(t *testing.T) *user {
 		Icons:     icon.NewCache(home, icon.Catalogs{"modrinth": shop}, time.Now),
 		Portraits: icon.NewPortraits(home, library, platform.Files{}),
 		Files:     &files{FilePicker: platform.NewFilePicker()},
+		Launchers: launcher.NewManager(home, computer, platform.Files{}),
 	}
-	u := &user{T: t, core: core, shop: shop, minecraft: t.TempDir()}
-	u.app = New(Options{Version: "v1", Messages: i18n.MessagesIn(i18n.English), MessagesIn: messagesIn, Core: core, SuggestedMinecraft: u.minecraft})
+	u := &user{T: t, core: core, shop: shop, computer: computer, minecraft: realFolder(t)}
+	computer.folders = []launcher.Folder{{Path: u.minecraft}}
+	u.app = New(Options{Version: "v1", Messages: i18n.MessagesIn(i18n.English), MessagesIn: messagesIn, Core: core})
 	u.app.Update(tea.WindowSizeMsg{Width: 120, Height: 32})
 	return u
+}
+
+func realFolder(t *testing.T) string {
+	t.Helper()
+	folder, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	return folder
 }
 
 func messagesIn(language string) i18n.Messages { return i18n.MessagesIn(i18n.Language(language)) }
@@ -148,6 +163,25 @@ func (u *user) requireSees(texts ...string) {
 	}
 }
 
+// requireReads finds a sentence of the open dialog wherever its lines break, which depends on
+// how long the temporary folders in it are.
+func (u *user) requireReads(sentence string) {
+	u.Helper()
+	dialog, _ := u.app.drawOverlay()
+	if !strings.Contains(withoutBreaks(ansi.Strip(dialog.Text)), withoutBreaks(sentence)) {
+		u.Fatalf("the dialog does not say %q:\n%s", sentence, u.screen())
+	}
+}
+
+func withoutBreaks(text string) string {
+	return strings.Map(func(r rune) rune {
+		if unicode.IsSpace(r) || strings.ContainsRune("▐▌│█", r) {
+			return -1
+		}
+		return r
+	}, text)
+}
+
 // clickOn clicks the last place where a text appears.
 func (u *user) clickOn(text string) {
 	u.Helper()
@@ -182,8 +216,11 @@ func TestCreateInstance(t *testing.T) {
 
 	instances, err := u.core.Library.List()
 	want := instance.Instance{Name: "quilt-t", MinecraftVersion: "1.21", Loader: "fabric"}
-	if err != nil || len(instances) != 1 || instances[0] != want {
-		t.Errorf("got %+v, %v", instances, err)
+	if err != nil || len(instances) != 1 {
+		t.Fatalf("got %+v, %v", instances, err)
+	}
+	if want.CreatedAt = instances[0].CreatedAt; instances[0] != want {
+		t.Errorf("got %+v, want %+v", instances[0], want)
 	}
 }
 
@@ -280,7 +317,8 @@ func TestProblemsAreExplained(t *testing.T) {
 		t.Skip("cannot make links:", err)
 	}
 	u.press("enter", "a")
-	u.requireSees("It did not work", "did not create")
+	u.requireSees("It did not work")
+	u.requireReads("is a link that Elo did not create")
 	u.press("enter")
 	if u.app.overlay != nil || u.active() != "" {
 		t.Error("the problem was not dismissed, or something was activated")
@@ -309,8 +347,8 @@ func TestMouseDoesEverything(t *testing.T) {
 	u := newUserWith(t, "first", "second")
 	u.clickOn("Instances")
 	u.clickOn("second")
-	u.clickOn("● Activate")
-	u.clickOn("✓ Activate")
+	u.clickOn("● Activate instance")
+	u.clickOn("✓ Activate instance")
 	if u.active() != "second" {
 		t.Errorf("active = %q", u.active())
 	}
@@ -465,7 +503,8 @@ func TestLongProblemsKeepTheButtonOnTheScreen(t *testing.T) {
 	for range 40 {
 		u.press("down")
 	}
-	u.requireSees("saves", "OK")
+	u.requireReads("saves is a link that Elo did not create")
+	u.requireSees("OK")
 }
 
 func TestTypedTextStaysVisibleInANarrowTerminal(t *testing.T) {
@@ -516,10 +555,14 @@ func TestCloudsRestWhenNobodySeesThem(t *testing.T) {
 }
 
 func BenchmarkBreeze(b *testing.B) {
-	app := New(Options{Messages: i18n.MessagesIn(i18n.English)})
-	app.resize(image.Pt(160, 45))
-	for b.Loop() {
-		app.look.blow()
+	for _, chosen := range theme.All() {
+		b.Run(chosen.Name, func(b *testing.B) {
+			app := New(Options{Messages: i18n.MessagesIn(i18n.English), Preferences: settings.Preferences{Theme: chosen.Name}})
+			app.resize(image.Pt(160, 45))
+			for b.Loop() {
+				app.look.blow()
+			}
+		})
 	}
 }
 
@@ -555,7 +598,7 @@ func TestHintsFitInASmallTerminal(t *testing.T) {
 	for _, language := range []i18n.Language{i18n.English, i18n.BrazilianPortuguese} {
 		text := i18n.MessagesIn(language).Interface
 		tasks := lipgloss.Width("  ◇ " + text.Instances + "  ◇ " + text.Settings + "  ")
-		for _, hint := range []string{text.HomeHints, text.InstancesHints + text.TipHint, text.WindowHints + text.TipHint, text.DialogHints} {
+		for _, hint := range []string{text.HomeHints, text.InstancesHints + text.TipHint, text.WindowHints + text.TipHint, text.ListHints, text.DialogHints} {
 			if width := tasks + lipgloss.Width(hint); width > 80 {
 				t.Errorf("%s: %q needs %d columns", language, hint, width)
 			}

@@ -35,6 +35,9 @@ func SystemLanguage() string {
 // CanInstall tells whether Elo knows how to install itself here.
 const CanInstall = false
 
+// detach does nothing: a program does not end with the one that started it.
+func detach(*exec.Cmd) {}
+
 // Become runs another program and ends with it, because Windows cannot replace a process.
 func Become(program string, arguments ...string) error {
 	command := exec.Command(program, arguments...)

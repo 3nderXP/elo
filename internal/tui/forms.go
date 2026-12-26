@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"runtime"
 	"strings"
 
 	tea "charm.land/bubbletea/v2"
@@ -8,6 +9,7 @@ import (
 	"github.com/3nderXP/elo/internal/addon"
 	"github.com/3nderXP/elo/internal/i18n"
 	"github.com/3nderXP/elo/internal/instance"
+	"github.com/3nderXP/elo/internal/launcher"
 	"github.com/3nderXP/elo/internal/modpack"
 	"github.com/3nderXP/elo/internal/parcel"
 	"github.com/3nderXP/elo/internal/replica"
@@ -105,22 +107,33 @@ func newFriendsExportForm(text i18n.Messages, run operations, name instance.Name
 	audience := newAudienceFields(text)
 	return newForm(text.Exports.Export, text.Workshop.Continue, text.Interface.Cancel, func([]string) tea.Cmd {
 		return run.exportParcel(parcel.Order{Instance: name, Path: path.value(), Audience: audience.chosen()})
-	}, path, audience.worlds, audience.personal).searchable(run.searchFolder(path, text.Exports.PathField))
+	}, append([]field{path}, audience.all()...)...).searchable(run.searchFolder(path, text.Exports.PathField))
 }
 
-// audienceFields leave out what is private until the user includes it.
-type audienceFields struct{ worlds, personal *choiceField }
+// audienceFields leave out what is private until the user includes it. The settings go
+// along, because without them the instance is not ready to play.
+type audienceFields struct{ settings, personal, worlds *choiceField }
 
 func newAudienceFields(text i18n.Messages) audienceFields {
 	labels, options := text.Exports, []string{text.Exports.LeaveOut, text.Exports.Include}
 	return audienceFields{
-		worlds:   &choiceField{description: description{labels.WorldsField, text.Tips.Worlds}, options: options},
+		settings: &choiceField{description: description{labels.SettingsField, text.Tips.SharedSettings}, options: options, chosen: includes},
 		personal: &choiceField{description: description{labels.PersonalField, text.Tips.Personal}, options: options},
+		worlds:   &choiceField{description: description{labels.WorldsField, text.Tips.Worlds}, options: options},
 	}
 }
 
+// includes is the position of the option in the fields of an audience.
+const includes = 1
+
+func (f audienceFields) all() []field { return []field{f.settings, f.personal, f.worlds} }
+
 func (f audienceFields) chosen() instance.Audience {
-	return instance.Audience{IncludesWorlds: f.worlds.chosen == 1, IncludesPersonal: f.personal.chosen == 1}
+	return instance.Audience{
+		LeavesOutSettings: f.settings.chosen != includes,
+		IncludesPersonal:  f.personal.chosen == includes,
+		IncludesWorlds:    f.worlds.chosen == includes,
+	}
 }
 
 func newModpackExportForm(text i18n.Messages, run operations, exported instance.Instance) *form {
@@ -129,7 +142,7 @@ func newModpackExportForm(text i18n.Messages, run operations, exported instance.
 	version := newTextField(description{labels.PackVersionField, ""}, modpack.FirstVersion)
 	loader := newTextField(description{labels.LoaderVersionField, text.Tips.LoaderVersion}, run.loaderVersion(exported.Name))
 	audience := newAudienceFields(text)
-	fields := []field{path, version, audience.worlds, audience.personal}
+	fields := append([]field{path, version}, audience.all()...)
 	if exported.Loader != instance.Vanilla {
 		fields = append(fields, loader)
 	}
@@ -142,11 +155,24 @@ func newModpackExportForm(text i18n.Messages, run operations, exported instance.
 	}, fields...).searchable(run.searchFolder(path, labels.PathField))
 }
 
-func newFolderForm(text i18n.Messages, run operations, current string) *form {
-	folder := newTextField(description{text.Settings.DirectoryField, text.Tips.MinecraftPath}, current)
-	return newForm(text.Settings.ChangeDirectory, text.Interface.Save, text.Interface.Cancel, func(values []string) tea.Cmd {
-		return run.changeMinecraft(run.typedPath(values[0]))
+func newFolderForm(text i18n.Messages, run operations, after func(changed string) tea.Msg) *form {
+	folder := newTextField(description{text.Settings.DirectoryField, text.Tips.MinecraftPath}, "")
+	created := newForm(text.Folders.Which, text.Interface.Save, text.Interface.Cancel, func(values []string) tea.Cmd {
+		return run.changeMinecraft(run.typedPath(values[0]), after)
 	}, folder).searchable(run.searchFolder(folder, text.Settings.DirectoryField))
+	created.introduction = text.Folders.WhatToLookFor.In(runtime.GOOS)
+	return created
+}
+
+// newLauncherForm accepts any file, because launchers come in many forms.
+func newLauncherForm(text i18n.Messages, run operations, after func(launcher.Launcher) tea.Msg) *form {
+	labels := text.Launchers
+	program := newTextField(description{labels.Field, labels.FieldTip}, "")
+	created := newForm(labels.Which, text.Workshop.Continue, text.Interface.Cancel, func(values []string) tea.Cmd {
+		return run.chooseLauncher(run.typedPath(values[0]), after)
+	}, program).searchable(run.searchFile(program, labels.Field))
+	created.introduction = labels.WhatToLookFor.In(runtime.GOOS)
+	return created
 }
 
 func newForm(title string, accept, cancel string, submit func(values []string) tea.Cmd, fields ...field) *form {

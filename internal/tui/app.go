@@ -34,11 +34,9 @@ type Options struct {
 	Messages i18n.Messages
 	// MessagesIn returns the texts of a language that the user chose, or of the system
 	// when it is empty.
-	MessagesIn func(language string) i18n.Messages
-	Core       Core
-	// SuggestedMinecraft fills the first setup, and the user may change it.
-	SuggestedMinecraft string
-	Preferences        settings.Preferences
+	MessagesIn  func(language string) i18n.Messages
+	Core        Core
+	Preferences settings.Preferences
 	// WithoutMotion and WithoutIcons win over the preferences, and are not saved.
 	WithoutMotion bool
 	WithoutIcons  bool
@@ -125,7 +123,7 @@ func (a *App) RunGuide() error {
 }
 
 func (a *App) openGuide(leave tea.Cmd) {
-	choices := a.run.suggest(a.preferences, a.data.status.Minecraft, a.options.SuggestedMinecraft)
+	choices := a.run.suggest(a.preferences, a.data.status.Minecraft)
 	choices.onlyPreferences = a.guide == preferencesGuide && leave == nil
 	a.guide = noGuide
 	a.open(newGuide(a.options.Messages, a.run, choices, leave))
@@ -137,12 +135,13 @@ func (a *App) showsIcons() bool { return a.preferences.Icons && !a.options.Witho
 // furnish makes the menu and the pages in the current language.
 func (a *App) furnish() {
 	text := a.options.Messages
+	preferences := func() settings.Preferences { return a.preferences }
 	a.home = a.newHome()
-	a.browser = newBrowserPanel(text, a.run, a.icons)
-	a.opening = newInstancePanel(text, a.run, a.icons)
-	a.settings = newSettingsPanel(text, a.run, a.options.Version, func() update.Version { return a.newer }, func() settings.Preferences { return a.preferences })
+	a.browser = newBrowserPanel(text, a.run, a.icons, preferences)
+	a.opening = newInstancePanel(text, a.run, a.icons, preferences)
+	a.settings = newSettingsPanel(text, a.run, a.options.Version, func() update.Version { return a.newer }, preferences)
 	a.panels = map[string]panel{
-		instancesPage: newInstancesPanel(text, a.run, a.icons),
+		instancesPage: newInstancesPanel(text, a.run, a.icons, preferences),
 		instancePage:  a.opening,
 		browserPage:   a.browser,
 		settingsPage:  a.settings,
@@ -331,6 +330,9 @@ func (a *App) describeActive(palette theme.Palette) string {
 // summaryOf uses the words for an active instance only when everything is right.
 func (a *App) summaryOf(palette theme.Palette, playing string) string {
 	text, active := a.options.Messages.Interface, string(a.data.status.Active)
+	if a.data.waitsForMinecraft {
+		return lipgloss.NewStyle().Foreground(palette.Muted).Render(a.options.Messages.Folders.Waiting)
+	}
 	if a.data.statusProblem != nil || !a.data.status.IsConsistent() {
 		return lipgloss.NewStyle().Foreground(palette.Alert).Render(text.Attention(cmp.Or(active, "elo")))
 	}
@@ -415,8 +417,10 @@ func (a *App) receive(message tea.Msg) tea.Cmd {
 			if a.guide != noGuide && a.overlay == nil {
 				a.openGuide(nil)
 			}
-			return tea.Batch(a.icons.requestInstalled(message), a.offerToFinish(message.interrupted))
+			return tea.Batch(a.icons.requestInstalled(message), a.relate(), a.offerToFinish(message.interrupted))
 		}
+	case related:
+		a.opening.receive(message)
 	case iconArrived:
 		return a.icons.receive(message)
 	case portraitRead:
@@ -440,6 +444,10 @@ func (a *App) receive(message tea.Msg) tea.Cmd {
 	case offered:
 		a.stopWorking()
 		a.open(message.window)
+	case launcherOpened:
+		a.stopWorking()
+		a.open(newNotice(message.heading, message.advice, text.Accept))
+		return a.load()
 	case minecraftFound:
 		a.stopWorking()
 		a.open(newCaptureForm(a.options.Messages, a.run, message.found))
@@ -497,6 +505,16 @@ func (a *App) show(data loaded) {
 		a.opened = ""
 		a.forget(instancePage)
 	}
+}
+
+// relate finds what the addons of the open instance need, when something changed.
+func (a *App) relate() tea.Cmd {
+	opened := a.data.opened
+	if opened.Name == "" || a.opening.related.isAbout(opened) {
+		return nil
+	}
+	a.opening.related = related{instance: opened.Name, addons: opened.addons, needs: a.opening.related.needs}
+	return a.run.relate(opened)
 }
 
 // offerToFinish asks once about a change that stopped in the middle. The action of the

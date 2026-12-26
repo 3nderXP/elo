@@ -339,10 +339,34 @@ test_confirmation_is_required() {
   pass "state-changing operations require confirmation"
 }
 
+test_play_opens_the_launcher() {
+  local launcher output
+  setup_environment play
+  launcher="$TEST_ROOT/play/my launcher"
+  printf '#!/bin/sh\necho opened >>"%s.log"\n' "$launcher" >"$launcher"
+  chmod +x "$launcher"
+  "$ELO" instances create alpha --version 1.21.1 --loader fabric >/dev/null
+
+  if "$ELO" instances play alpha --yes --launcher "$launcher-typo" >/dev/null 2>&1; then
+    fail "a launcher that does not exist was accepted"
+  fi
+  assert_absent "$MINECRAFT_PATH/mods"
+
+  output="$("$ELO" instances play alpha --yes --launcher "$launcher")"
+  assert_contains "$output" 'my launcher is open'
+  assert_contains "$output" 'Minecraft 1.21.1 with Fabric'
+  assert_link_target "$MINECRAFT_PATH/mods" "$ELO_HOME/instances/alpha/mods"
+  "$ELO" instances play alpha --yes >/dev/null
+  [[ "$(wc -l <"$launcher.log")" -eq 2 ]] || fail "the launcher was not remembered"
+
+  pass "play activates the instance and opens the launcher"
+}
+
 all_tests=(
   test_instance_records
   test_instance_lifecycle
   test_switch_releases_old_paths
+  test_play_opens_the_launcher
   test_reset_requires_minecraft_directory
   test_replace_mode
   test_foreign_symlink_is_protected

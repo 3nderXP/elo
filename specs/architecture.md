@@ -19,6 +19,7 @@ internal/history   changes of files that can be undone
 internal/modpack   modpack files: their checks, installation, update, and export
 internal/parcel    complete instances in one .elo file
 internal/replica   instances copied from .minecraft or from another instance
+internal/launcher  the program where the user starts the game and its folders, described in launchers.md
 internal/icon      icons of projects, kept on disk, and safe decoding of images
 internal/update    releases, self-update, self-uninstall
 
@@ -40,7 +41,7 @@ cmd/elo ──> interfaces (cli, tui) ──> core ──> storage
    └──────> adapters (modrinth, github, platform) ──> core interfaces
 ```
 
-- The core (`settings`, `instance`, `link`, `addon`, `manifest`, `lineup`, `history`, `modpack`, `replica`,
+- The core (`settings`, `instance`, `link`, `launcher`, `addon`, `manifest`, `lineup`, `history`, `modpack`, `replica`,
   `parcel`, `icon`, `update`) MUST NOT import
   `cli` or `tui`, print, read input, or end the process. It returns data and
   errors, so the CLI, TUI, and future GUI share it.

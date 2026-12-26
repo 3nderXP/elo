@@ -1,7 +1,10 @@
 // Package instance manages the life of Minecraft instances.
 package instance
 
-import "regexp"
+import (
+	"regexp"
+	"time"
+)
 
 const (
 	UnknownVersion MinecraftVersion = "unknown"
@@ -28,6 +31,9 @@ type Instance struct {
 	// ModpackSource is the key of the modpack in its provider. It is empty when the
 	// instance came from a file or has no modpack.
 	ModpackSource string
+	// CreatedAt and UsedAt are zero when nobody knows.
+	CreatedAt time.Time
+	UsedAt    time.Time
 }
 
 func (i Instance) Target() Target {

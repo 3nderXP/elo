@@ -25,6 +25,9 @@ type Messages struct {
 	Settings     SettingsMessages
 	Guide        GuideMessages
 	Browser      BrowserMessages
+	Launchers    LauncherMessages
+	Folders      FolderMessages
+	Sorting      SortingMessages
 	Errors       ErrorMessages
 }
 
@@ -42,6 +45,7 @@ type CommandMessages struct {
 	DuplicateInstance CommandHelp
 	ExportInstance    CommandHelp
 	ActivateInstance  CommandHelp
+	PlayInstance      CommandHelp
 	ResetInstances    CommandHelp
 	Status            CommandHelp
 	Files             CommandHelp
@@ -95,6 +99,7 @@ type FlagMessages struct {
 	Version            string
 	Yes                string
 	MinecraftPath      string
+	WithoutMinecraft   string
 	MinecraftVersion   string
 	Loader             string
 	Mode               string
@@ -127,6 +132,7 @@ type FlagMessages struct {
 	Terminal           string
 	ConfigureShortcut  string
 	NoShortcut         string
+	Launcher           string
 	DefaultSettings    string
 	IncludeUnknown     string
 	PackVersion        string
@@ -134,6 +140,7 @@ type FlagMessages struct {
 	Share              string
 	IncludeWorlds      string
 	IncludePersonal    string
+	WithoutSettings    string
 }
 
 type PrefixMessages struct {
@@ -185,6 +192,8 @@ type ProgramMessages struct {
 
 type SetupMessages struct {
 	Initialized func(minecraftPath string) string
+	// WithoutMinecraft tells what works and how to go on.
+	WithoutMinecraft string
 }
 
 type InstanceMessages struct {
@@ -526,15 +535,18 @@ type ExportMessages struct {
 	PackVersionField   string
 	LoaderVersionField string
 	WorldsField        string
+	SettingsField      string
 	PersonalField      string
 	LeaveOut           string
 	Include            string
 
-	Contents        string
-	NothingInside   string
-	Linked          func(count int) string
-	Copied          func(paths []string) string
-	LeftOut         func(paths []string) string
+	Contents      string
+	NothingInside string
+	Linked        func(count int) string
+	Copied        func(paths []string) string
+	LeftOut       func(paths []string) string
+	// WithSettings appears when the settings of the game go in the file.
+	WithSettings    string
 	CompleteWarning string
 	SettingsWarning string
 
@@ -567,6 +579,7 @@ type StateMessages struct {
 
 // TipMessages explain what is not clear by its name alone.
 type TipMessages struct {
+	Play           string
 	Activate       string
 	Deactivate     string
 	Import         string
@@ -581,6 +594,7 @@ type TipMessages struct {
 	Channels       string
 	ImageFile      string
 	AddonStates    string
+	Relations      string
 	NewInstance    string
 	AddHere        string
 	StatusTable    string
@@ -594,6 +608,7 @@ type TipMessages struct {
 	LoaderVersion  string
 	Worlds         string
 	Personal       string
+	SharedSettings string
 	Name           string
 	Version        string
 	Loader         string
@@ -651,13 +666,19 @@ type GuideMessages struct {
 	OtherTerminalPurpose string
 	// TerminalMissing also answers when nothing was typed.
 	TerminalMissing  func(command string) string
+	Launcher         string
+	LauncherPurpose  string
+	Program          string
 	Minecraft        string
 	MinecraftPurpose string
-	Next             string
-	Back             string
-	Skip             string
-	Finish           string
-	Saved            string
+	Folder           string
+	// NothingTyped answers who goes on without a path.
+	NothingTyped string
+	Next         string
+	Back         string
+	Skip         string
+	Finish       string
+	Saved        string
 }
 
 // WorkshopMessages are the texts of the window of an instance.
@@ -691,6 +712,12 @@ type WorkshopMessages struct {
 	ChosenByYou string
 	NotNeeded   string
 	NeededBy    func(names string) string
+	// CameWithAnother is for an addon whose tree already shows who uses it.
+	CameWithAnother string
+	// Relations names the tree, and Needs and UsedBy are its branches.
+	Relations string
+	Needs     string
+	UsedBy    func(count int) string
 
 	ConfirmAdoption string
 	ModifiedWarning string
@@ -752,6 +779,91 @@ type BrowserMessages struct {
 	InPlace          func(kind, name, version, instance string) string
 }
 
+// LauncherMessages are about the program where the user starts the game.
+type LauncherMessages struct {
+	Which     string
+	Another   string
+	Later     string
+	NoneFound string
+	Field     string
+	FieldTip  string
+	// WhatToLookFor helps who has to find the file.
+	WhatToLookFor BySystem
+	Change        string
+	Current       func(name string) string
+	NotChosen     string
+	Chosen        func(name string) string
+
+	// OpensAfter follows the question of an activation.
+	OpensAfter func(name string) string
+	Opened     func(name string) string
+	// WhatToChoose has the version, such as "Minecraft 1.21.1 with Fabric".
+	WhatToChoose func(version string) string
+	WithLoader   func(version, loader string) string
+	AnyVersion   string
+	// StillActive follows the reason why a launcher did not open.
+	StillActive string
+}
+
+// BySystem has a text for each system, because files and folders look different in them.
+type BySystem struct{ Linux, MacOS, Windows string }
+
+// In uses the names of runtime.GOOS.
+func (b BySystem) In(system string) string {
+	switch system {
+	case "darwin":
+		return b.MacOS
+	case "windows":
+		return b.Windows
+	}
+	return b.Linux
+}
+
+// FolderMessages are about where the game is.
+type FolderMessages struct {
+	Which string
+	// Usual is the folder of the official launcher.
+	Usual   string
+	Of      func(launcher, profile string) string
+	Another string
+	None    string
+	// NoneFound comes before a path that the user has to type.
+	NoneFound     string
+	WhatToLookFor BySystem
+	// OfLauncher explains why a launcher needs another folder.
+	OfLauncher func(launcher string) string
+	// Choose is the button of who has no folder yet.
+	Choose string
+	// EmptyLibrary does not offer to copy a game that does not exist.
+	EmptyLibrary string
+	// Waiting is the situation of who has no Minecraft yet.
+	Waiting        string
+	WaitingPurpose string
+}
+
+// SortingMessages say what comes first in a list.
+type SortingMessages struct {
+	Title string
+
+	Name    BothWays
+	Used    BothWays
+	Created BothWays
+	Version BothWays
+	Mods    BothWays
+	Date    BothWays
+	Size    BothWays
+	Kind    BothWays
+	State   BothWays
+
+	Relevance string
+	Downloads string
+	Followers string
+	Newest    string
+	Updated   string
+}
+
+type BothWays struct{ Natural, Reversed string }
+
 // InterfaceMessages has the text that only the interactive interface shows.
 type InterfaceMessages struct {
 	Instances string
@@ -764,6 +876,7 @@ type InterfaceMessages struct {
 	InstancesHints string
 	WindowHints    string
 	AreaHints      string
+	ListHints      string
 	DialogHints    string
 	// TipHint follows the others when what has the focus can be explained.
 	TipHint string
@@ -795,6 +908,7 @@ type InterfaceMessages struct {
 	Done    string
 	Problem string
 
+	Play           string
 	Activate       string
 	Create         string
 	Open           string
@@ -836,18 +950,25 @@ type InterfaceMessages struct {
 }
 
 type ErrorMessages struct {
-	NotInstalled      string
-	SystemUnsupported string
-	OccupiedPath      func(path string) string
-	TerminalNotFound  func(command string) string
-	InvalidVersion    func(text string) string
-	InvalidRepository func(text string) string
-	ReleaseNotFound   func(version string) string
-	CorruptRelease    func(file string) string
-	ReleasesFailed    func(cause string) string
-	UpdateFailed      func(cause string) string
-	UnsafeHome        func(path string) string
-	DataInside        func(path string) string
+	NotInstalled          string
+	SystemUnsupported     string
+	OccupiedPath          func(path string) string
+	TerminalNotFound      func(command string) string
+	LauncherNotFound      func(text string) string
+	MinecraftOrNone       string
+	LauncherNotProgram    func(path string) string
+	LauncherNotExecutable func(path string) string
+	LauncherNotOpened     func(name, cause string) string
+	LauncherNeeded        string
+	JavaMissing           string
+	InvalidVersion        func(text string) string
+	InvalidRepository     func(text string) string
+	ReleaseNotFound       func(version string) string
+	CorruptRelease        func(file string) string
+	ReleasesFailed        func(cause string) string
+	UpdateFailed          func(cause string) string
+	UnsafeHome            func(path string) string
+	DataInside            func(path string) string
 
 	UnknownCommand          func(name string) string
 	UnexpectedArgument      func(argument string) string
@@ -868,7 +989,7 @@ type ErrorMessages struct {
 	InstanceNotFound        func(name string) string
 	InstanceActive          func(name string) string
 
-	NoMinecraftPath    func(file string) string
+	NoMinecraftPath    string
 	InvalidManagedPath func(path string) string
 	NotChoosable       func(path string) string
 	MinecraftInUse     func(instance string) string

@@ -2,6 +2,7 @@ package explain
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 	"unicode/utf8"
 
@@ -15,14 +16,22 @@ import (
 // ParcelExport lists what a .elo file will have.
 func ParcelExport(planned parcel.Export, text i18n.Messages) string {
 	lines := []string{contents(planned.Items, text)}
-	if len(planned.LeftOut) > 0 {
-		lines = append(lines, text.Exports.LeftOut(planned.LeftOut))
-	}
-	warning := text.Exports.SettingsWarning
 	if planned.Audience == instance.Everything {
-		warning = text.Exports.CompleteWarning
+		return strings.Join(append(lines, text.Exports.CompleteWarning), "\n")
 	}
-	return strings.Join(append(lines, warning), "\n")
+	return strings.Join(append(lines, forOthers(planned.Items, planned.LeftOut, text.Exports)...), "\n")
+}
+
+// forOthers tells what an export for other people keeps, leaves out, and may reveal.
+func forOthers(items []replica.Item, leftOut []string, text i18n.ExportMessages) []string {
+	var lines []string
+	if slices.ContainsFunc(items, func(item replica.Item) bool { return instance.IsSettingsFile(item.Path) }) {
+		lines = append(lines, text.WithSettings)
+	}
+	if len(leftOut) > 0 {
+		lines = append(lines, text.LeftOut(leftOut))
+	}
+	return append(lines, text.SettingsWarning)
 }
 
 // ModpackExport lists what other people will receive.
@@ -34,10 +43,7 @@ func ModpackExport(planned modpack.Export, text i18n.Messages) string {
 	if len(planned.Copied) > 0 {
 		lines = append(lines, text.Exports.Copied(planned.Copied))
 	}
-	if len(planned.LeftOut) > 0 {
-		lines = append(lines, text.Exports.LeftOut(planned.LeftOut))
-	}
-	return strings.Join(append(lines, text.Exports.SettingsWarning), "\n")
+	return strings.Join(append(lines, forOthers(planned.Items, planned.LeftOut, text.Exports)...), "\n")
 }
 
 // Parcel lists what an exported instance has.

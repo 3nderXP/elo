@@ -7,6 +7,8 @@
   const STATUS = "elo status";
   const HOME = "/home/steve";
   const LOADERS = ["vanilla", "fabric", "forge", "neoforge", "quilt"];
+  const LOADER_NAMES = { fabric: "Fabric", forge: "Forge", neoforge: "NeoForge", quilt: "Quilt" };
+  const LAUNCHER = "Minecraft Launcher";
   const FOLDERS = ["mods", "resourcepacks", "shaderpacks", "config", "saves", "options.txt"];
   const NEW_FOLDERS = ["mods", "resourcepacks", "shaderpacks"];
   const POPULAR = ["Fabric API", "Sodium", "Iris Shaders", "Entity Culling", "Cloth Config API", "FerriteCore", "Mod Menu", "Lithium"];
@@ -25,7 +27,8 @@
     }
   ];
 
-  // Opens the program, exports cool-mine for friends, visits the settings, and ends in the shell.
+  // Opens the program, plays cool-mine, exports it for friends, visits the settings, and ends in
+  // the shell. A step with "until" repeats its key until that action has the focus.
   const TOUR = [
     { wait: 700 },
     { type: LAUNCH, wait: 500 },
@@ -33,7 +36,9 @@
     { press: "Enter", wait: 900 },
     { press: "ArrowDown", wait: 900 },
     { press: "Enter", wait: 1100 },
-    ...Array(8).fill({ press: "ArrowDown", wait: 130 }),
+    { press: "Enter", wait: 3200 },
+    { press: "Escape", wait: 600 },
+    { until: "export", press: "ArrowDown", wait: 130 },
     { wait: 500 },
     { press: "Enter", wait: 900 },
     { press: "ArrowDown", wait: 700 },
@@ -244,13 +249,14 @@
         return addItem(node, { run: () => openInstance(instance.name), label: instance.name, needsTwoClicks: true });
       });
       const acts = [
+        [`▷ ${text().play}`, () => playInstance(chosen)],
         [chosen.name === active ? `○ ${text().deactivate}` : `● ${text().activate}`, () => toggleActive(chosen.name)],
         [`→ ${text().open}`, () => openInstance(chosen.name)],
         [`✕ ${text().removeInstance}`, onlyInProgram]
       ].map(([label, run]) => addAct(button(label), { run, label }));
       return {
         title: text().instances, hint: text().hints.instances, section: 0,
-        keys: { a: () => toggleActive(chosen.name), n: askToCreate },
+        keys: { p: () => playInstance(chosen), a: () => toggleActive(chosen.name), n: askToCreate },
         body: [
           make("div", "app__tools", ...tools),
           make("div", "app__columns",
@@ -272,6 +278,7 @@
         ["≡", text().cleanUp, onlyInProgram, tips.cleanUp]
       ];
       const actions = [
+        ["▷", text().play, () => playInstance(instance), tips.play],
         [isActive ? "○" : "●", isActive ? text().deactivate : text().activate, () => toggleActive(instance.name), isActive ? tips.deactivate : tips.activate],
         ["+", text().addAddons, openAddons],
         ["↓", text().addFile, onlyInProgram, tips.addFile],
@@ -439,6 +446,22 @@
       return { fields, read: () => ({ name: name.value, version: chosenVersion.value, loader: LOADERS[chosenLoader.value] }) };
     }
 
+    // The launcher of the program opens in front of it. Here, only its answer is shown.
+    function playInstance({ name, version, loader }) {
+      const game = `Minecraft ${version}`;
+      const wanted = LOADER_NAMES[loader] ? text().withLoader(game, LOADER_NAMES[loader]) : game;
+      const open = () => {
+        overlays = [];
+        active = name;
+        notice(text().opened(LAUNCHER), text().whatToChoose(wanted));
+      };
+      if (name === active) {
+        open();
+        return;
+      }
+      question(name, () => [paragraph(text().confirmActivation(name)), paragraph(text().opensAfter(LAUNCHER))], () => text().play, open);
+    }
+
     function askToCreate() {
       const target = newTarget({ version: "", loader: "vanilla" });
       form(() => text().create, () => text().create, target.fields, () => {
@@ -491,17 +514,18 @@
     }
 
     function askToExport(instance, isComplete) {
-      const [path, worlds, personal] = [`~/${instance.name}.elo`, Number(isComplete), Number(isComplete)].map((value) => ({ value }));
+      const [path, settings, personal, worlds] = [`~/${instance.name}.elo`, 1, Number(isComplete), Number(isComplete)].map((value) => ({ value }));
       const audience = () => {
         const names = [text().leaveOut, text().include];
         return [
-          { label: text().worlds, tip: text().tips.worlds, state: worlds, options: names },
-          { label: text().personal, tip: text().tips.personal, state: personal, options: names }
+          { label: text().settingsField, tip: text().tips.sharedSettings, state: settings, options: names },
+          { label: text().personal, tip: text().tips.personal, state: personal, options: names },
+          { label: text().worlds, tip: text().tips.worlds, state: worlds, options: names }
         ];
       };
       const fields = () => [{ label: text().whereToSave, tip: text().tips.path, state: path, isPath: true }, ...(isComplete ? [] : audience())];
       form(() => text().export, () => text().continue, fields, () => {
-        const isLeft = ([name]) => name === "saves" && !worlds.value || name === "options.txt" && !personal.value;
+        const isLeft = ([name]) => name === "saves" && !worlds.value || name === "options.txt" && !settings.value || name === "servers.dat" && !personal.value;
         const left = instance.content.filter(isLeft).map(([name]) => name);
         const content = instance.content.filter((entry) => !isLeft(entry));
         const file = path.value.replace(/^~/, HOME);
@@ -509,6 +533,7 @@
           paragraph(text().confirmExport(file, totalOf(content))),
           paragraph(text().contents),
           listOf(content),
+          ...(isComplete || !settings.value ? [] : [paragraph(text().withSettings)]),
           ...(left.length ? [paragraph(text().leftOut(left.join(", ")))] : []),
           paragraph(isComplete ? text().completeWarning : text().settingsWarning)
         ], () => text().export, () => finish(text().saved(file)));
@@ -599,7 +624,7 @@
     // ── keys ────────────────────────────────────────────────────────
 
     function statusLines() {
-      const lines = statusRows().map(([folder, link, original, state]) => `${folder.padEnd(16)} ${link.padEnd(20)} ${original.padEnd(12)} ${state}`);
+      const lines = statusRows().map(([folder, link, original, state]) => `${folder.padEnd(16)} ${link.padEnd(20)} ${original.padEnd(14)} ${state}`);
       return [`Minecraft: ${HOME}/.minecraft`, `${text().activeInstance}: ${active}`, ...lines].join("\n");
     }
 
@@ -746,10 +771,11 @@
         play();
         return;
       }
-      const { type: letters = "", press: key, wait } = TOUR[step];
+      const { type: letters = "", press: key, until, wait } = TOUR[step];
       type(letters, () => {
         if (key) press(key);
-        tourTimer = setTimeout(follow, wait, step + 1);
+        const isDone = !until || focused().label === text()[until];
+        tourTimer = setTimeout(follow, wait, isDone ? step + 1 : step);
       });
     }
 

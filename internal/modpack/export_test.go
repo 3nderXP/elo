@@ -70,7 +70,7 @@ func TestExportedModpackCanBeImported(t *testing.T) {
 	}
 	requireNames(t, planned.Linked, "mods/known.jar")
 	requireNames(t, planned.Copied, "mods/own.jar")
-	requireNames(t, planned.LeftOut, "options.txt", "saves", "xaero")
+	requireNames(t, planned.LeftOut, "saves", "xaero")
 	if err := planned.Apply(t.Context(), ignoreProgress); err != nil {
 		t.Fatal(err)
 	}
@@ -82,7 +82,8 @@ func TestExportedModpackCanBeImported(t *testing.T) {
 	other.requireContent("mods/known.jar", "published")
 	other.requireContent("mods/own.jar", "homemade")
 	other.requireContent("config/a.toml", "settings")
-	for _, private := range []string{"saves/world", "options.txt", "xaero"} {
+	other.requireContent("options.txt", "keys")
+	for _, private := range []string{"saves/world", "xaero"} {
 		if _, err := os.Lstat(other.path(private)); err == nil {
 			t.Errorf("%s was shared", private)
 		}

@@ -3,12 +3,14 @@ package tui
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/3nderXP/elo/internal/i18n"
 	"github.com/3nderXP/elo/internal/settings"
+	"github.com/3nderXP/elo/internal/tui/theme"
 )
 
 func (u *user) openSettings() {
@@ -40,11 +42,36 @@ func TestPreferencesApplyAtOnceAndAreSaved(t *testing.T) {
 
 func TestShortcutTriesEveryTheme(t *testing.T) {
 	u := newUserWith(t)
-	for _, want := range []string{"Nether", "End", "Overworld", "Nether"} {
+	themes := theme.All()
+	for _, want := range append(themes[1:], themes[0]) {
 		u.press("t")
-		if got := u.app.look.theme.Name; got != want {
-			t.Errorf("the theme is %q, want %q", got, want)
+		if got := u.app.look.theme.Name; got != want.Name {
+			t.Errorf("the theme is %q, want %q", got, want.Name)
 		}
+	}
+}
+
+func TestThemesAreSeenBeforeOneIsChosen(t *testing.T) {
+	u := newUserWith(t, "first")
+	u.openSettings()
+	u.press("enter")
+	u.requireSees("Cherry Grove", "Undergarden")
+	if screen := u.screen(); strings.Contains(screen, "Appearance") {
+		t.Errorf("a window hides the landscape:\n%s", screen)
+	}
+	u.press("down", "down", "down")
+	if got := u.app.look.theme.Name; got != theme.CherryGrove.Name {
+		t.Errorf("shows %q", got)
+	}
+	u.press("esc")
+	u.requireSees("Appearance", "◂ Overworld ▸")
+	if saved := settings.PreferencesIn(u.core.Home).Theme; saved != "" {
+		t.Errorf("a cancelled choice saved %q", saved)
+	}
+	u.press("enter", "down", "enter")
+	u.requireSees("Appearance", "◂ Nether ▸")
+	if saved := settings.PreferencesIn(u.core.Home).Theme; saved != "nether" {
+		t.Errorf("saved %q", saved)
 	}
 }
 
@@ -85,9 +112,8 @@ func TestMinecraftDirectoryChangesOnlyWithoutLinks(t *testing.T) {
 	}
 	change := func() {
 		u.clickOn("▤ Change folder")
-		for range len(u.minecraft) + 10 {
-			u.send(tea.KeyPressMsg{Code: tea.KeyBackspace})
-		}
+		u.requireSees("▸ Usual folder of Minecraft")
+		u.press("down", "enter")
 		u.send(tea.PasteMsg{Content: another})
 		u.press("enter", "enter")
 	}

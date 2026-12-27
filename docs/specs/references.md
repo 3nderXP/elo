@@ -59,8 +59,7 @@ Also: [NO_COLOR](https://no-color.org/).
 
 ## Modrinth
 
-- [API](https://docs.modrinth.com/api/)
-- [Modrinth API](https://docs.modrinth.com/api/), with its limit of requests
+- [API](https://docs.modrinth.com/api/), with its limit of requests
 - [`.mrpack` format](https://support.modrinth.com/en/articles/8802351-modrinth-modpack-format-mrpack)
 
 ## Feed The Beast

@@ -15,7 +15,7 @@ elo/
 ├── scripts/            website build tools and checks of release files
 ├── docs/specs/         what Elo is, and what must stay true
 ├── docs/skills/        how to do each kind of work
-├── .github/workflows/  automation
+├── .github/            workflows, forms of the issues, labels
 ├── AGENTS.md           starting point for LLMs
 └── README.md           user documentation
 ```

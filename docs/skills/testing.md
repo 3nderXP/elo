@@ -18,6 +18,30 @@ go test ./...
 
 Tests use `t.TempDir()`, never the network or real user data.
 
+## By hand
+
+Never with the real `~/.elo` and `~/.minecraft`, not even to look: an activation moves folders. This is
+an empty Elo with an empty game:
+
+```bash
+TEST_DIR="$(mktemp -d)"
+mkdir -p "$TEST_DIR/.minecraft/mods"
+export ELO_HOME="$TEST_DIR/elo"
+go run ./cmd/elo init --minecraft-path "$TEST_DIR/.minecraft"
+go run ./cmd/elo                # the interface
+ELO_LANG=pt-BR go run ./cmd/elo # in Portuguese
+go run ./cmd/elo-gallery        # every widget and theme, without data
+```
+
+- When the look changes, see it also in a terminal of 80 by 24, and with `NO_COLOR=1`.
+- The installation, the update, and the shortcut need an installed copy. The README has the commands for
+  an isolated one, in "Contributing and development".
+- The search in the catalogs uses the internet here. For a test that repeats, use the local servers
+  below.
+- The files where launchers keep accounts, such as `launcher_profiles.json`, are never opened or
+  printed.
+- To ask the user for a test, say exactly what to open, what to press, and what should happen.
+
 ## Shell suites
 
 They test the real executable from the outside, with commands and files:

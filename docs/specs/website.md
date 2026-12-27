@@ -100,8 +100,8 @@ sky and grass through dirt and stone to deepslate.
   stylesheets with the themes of the program.
 - **Sections:** each one has its own composition: a sideways tunnel (01), a table
   that compares (02), the relink stage (03), a bento grid (04), a crafting
-  recipe (05), a sticky title with answers (06) and a full-height ending (07).
-  Do not go back to seven equal panels.
+  recipe (05), a sticky title with answers (06), a full-height ending (07), and the wall of
+  portraits (08). Do not go back to equal panels.
 - **Relink stage:** a circuit made of `.wire` elements, with no SVG, so the pixels never
   stretch. `motion.js` sets `data-step`, and CSS has the animations: gold carries the
   original files to the backup and back, and the color of the active instance runs from its
@@ -171,6 +171,10 @@ Adding a language means adding `assets/i18n/<tag>.js`, the `[data-lang]` link, i
 - The site is in Google Search Console, which shows the searches that bring people. Look there
   before changing the title or writing a new page. The `google-site-verification` tag proves who
   owns the site and must stay.
+- "Couldn't fetch" for the sitemap in Search Console does not mean that the file is wrong. Google
+  [says it](https://www.searchenginejournal.com/google-explains-couldnt-fetch-sitemap-errors/592040/)
+  also when it did not have the time or the interest to read it. Check that the address answers `200`
+  with valid XML, ask for the indexing of each page in the URL inspection, and wait.
 
 ## Telemetry
 

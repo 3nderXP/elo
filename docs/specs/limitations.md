@@ -23,7 +23,7 @@
 - A modpack from a file is updated with another file, and it is not compared with Modrinth
 - Cached list status relies on portable file metadata fingerprints; destructive
   addon operations always bypass it and recalculate SHA-512
-- No native Windows support
+- No native Windows support yet ([#39](https://github.com/3nderXP/elo/issues/39))
 - **Play** opens the launcher, and the user starts the game there: no launcher has a common way
   to start a version from outside. Elo does not check whether the launcher has that version
 - Elo recognizes the launchers of a list, by their name; see [launchers.md](launchers.md). Any other

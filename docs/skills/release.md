@@ -123,7 +123,7 @@ an older release — the version shown to users and the version recorded in
 
 1. Confirm `develop` is releasable, and that the user agreed to [the proposal](#before-asking-to-release).
 2. Take the number from [Versioning](#versioning), and make the milestones match it.
-3. Open `develop → main`.
+3. Open a pull request from `develop` into `main`, named `Release vX.Y.Z`.
 4. Run all required checks.
 5. Use a normal merge commit.
 6. Create the tag, e.g. `v0.7.0`, against the exact release commit on `main`:
@@ -143,6 +143,9 @@ The notes cover everything since the last published version.
 
 A release candidate, such as `v0.7.0-rc.1`, is tagged on `develop` and skips steps 3 to 5, so
 that `main` and the site change only with a stable version. `elo update` offers it to nobody.
+
+A merge into `main` also publishes the site, with everything that waits in `develop`. Say so in the
+proposal.
 
 Do not create tags locally. Do not tag a stable version before its release PR is merged.
 Published tags are immutable; corrections require a new version.
@@ -198,6 +201,6 @@ Pull requests that touch this configuration run the same two commands.
 
 ```bash
 curl -fsSL \
-  https://raw.githubusercontent.com/3nderXP/elo/v0.1.0/install.sh |
-  bash -s -- --ref v0.1.0
+  https://raw.githubusercontent.com/3nderXP/elo/v0.11.0/install.sh |
+  bash -s -- --ref v0.11.0
 ```

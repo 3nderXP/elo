@@ -10,13 +10,14 @@ prohibitions, and options.
 
 Everything:
 
-- [Product](specs/product.md): what Elo is, what it is not, and the words for it
+- [Product](specs/product.md): what Elo is, what it is not, its words, and what is decided
 - [Architecture](specs/architecture.md): packages, direction of the dependencies, installed files
 - [Repository layout](specs/repository-layout.md): where each file goes
 - [Code style](specs/code-style.md): comments, SOLID, object calisthenics, idioms
 - [Safety](specs/safety.md): what may never happen to the files of the user
 - [Localization](specs/localization.md): languages, and the words of the interface
 - [Limitations](specs/limitations.md): what Elo does not do
+- [Infrastructure](specs/infrastructure.md): branches, services, workflows, protection
 - [References](specs/references.md): official documentation of every tool
 
 The program:
@@ -29,7 +30,7 @@ The program:
 - [Providers](specs/providers.md): the catalogs that exist, and the rejected ones
 - [Launchers](specs/launchers.md): how they are found, and the suggested ones
 - [Gifts](specs/gifts.md): themes that a secret code opens
-- [Runtime](specs/runtime.md): systems, terminals, shortcuts
+- [Runtime](specs/runtime.md): systems, environment variables, terminals, shortcuts
 
 The website:
 
@@ -41,7 +42,7 @@ The website:
 How to do each kind of work, without having to interpret the specs again.
 
 - [Changing the program](skills/feature-development.md)
-- [Testing](skills/testing.md)
+- [Testing](skills/testing.md): checks, suites, and trials by hand
 - [Changing the website](skills/website.md), and publishing it
 - [Adding a provider](skills/add-provider.md)
 - [Git and GitHub](skills/git-workflow.md): branches, commits, pull requests

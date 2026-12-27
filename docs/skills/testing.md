@@ -1,5 +1,7 @@
 # Testing
 
+Read before writing a test, and before saying that a change is ready.
+
 `.github/workflows/ci.yml` runs the checks on Linux and Windows for every pull
 request, and the shell suites on Linux. After a merge into `develop` or `main`,
 the Go checks also run on macOS; look at that result before a release.
@@ -46,4 +48,7 @@ Failures at each step of an installation are tested in `internal/update`, and sh
 each system in `internal/platform`.
 
 Tests must use temporary `ELO_HOME` and `.minecraft` directories, remain offline, and
-clean only their own temporary data.
+clean only their own temporary data. They are deterministic, and add no dependency.
+
+A change in links or backups covers original, absent, replaced, external, broken, and divergent paths,
+the switch of instances, the reset, spaces in paths, and failures that keep the backup.

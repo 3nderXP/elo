@@ -3,6 +3,8 @@
 - Validate instance and managed-folder names before path composition.
 - Never remove an external or divergent symlink.
 - Never overwrite an original backup.
+- Keep the files of the user by default. Replace mode is a choice.
+- Never repair a path that is not of Elo.
 - Never execute `.conf` files.
 - Require confirmation for replace mode and instance removal.
 - Keep recovery state after reset failures.

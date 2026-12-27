@@ -5,7 +5,7 @@ conversation.
 
 - **Issues** describe the work and when it is done.
 - **Milestones** group issues by planned version. The number is a forecast: what changed decides it
-  at the release, as [Versioning](release-management.md#versioning) explains.
+  at the release, as [Versioning](release.md#versioning) explains.
 - [**Roadmap #65**](https://github.com/3nderXP/elo/issues/65) explains the order.
 - [**Project board**](https://github.com/users/3nderXP/projects/2) shows the state of
   each issue: `Backlog`, `Ready`, `In progress`, `In review`, `Done`.

@@ -27,7 +27,7 @@ is active and nothing is linked or backed up, and is empty for who does not have
 commas, are what the user chose to separate and to share. `state.conf` stores `LINKED_<folder>` and
 `ORIGINAL_<folder>`, whose values are `backed_up`, `absent`, or `removed`.
 `MISSING_PATHS` are the paths that did not exist when the instance in `MISSING_FOR` became
-active; see "What each instance has for itself" in `specs/linking.md`.
+active; see "What each instance has for itself" in [linking](linking.md).
 
 `addons.conf` records provider/project IDs plus slug, display name, resolved
 version, filename, SHA-512, addon type, who asked for it (`origin`), whether it is pinned, and
@@ -79,13 +79,13 @@ cache passes 64 MiB. The directory can be deleted at any time.
 file that cannot be read is ignored. Without its file, a theme is no longer in the list.
 
 The files where the game keeps the choices of the player, such as `options.txt`, are in
-every instance after its first activation; see "Files of the game" in `specs/linking.md`.
+every instance after its first activation; see "Files of the game" in [linking](linking.md).
 
 Each instance may store comma-separated `MANAGED_PATHS` for exact root files or
 trees supplied by a modpack. These paths are linked, backed up and restored like
 the standard managed folders. Elo records the outermost folder, such as
 `kubejs`, so what a mod writes in it stays in the instance. `<file>.previous` is the
-version that the game replaced; see "Files that the game replaces" in `specs/linking.md`.
+version that the game replaced; see "Files that the game replaces" in [linking](linking.md).
 
 ## Copies
 
@@ -97,7 +97,7 @@ version that the game replaced; see "Files that the game replaces" in `specs/lin
   link to a parent folder are left out.
 - Each file is checked again after it is copied. If the game changed it, the copy stops.
 - From `.minecraft`, it takes the standard folders and what is separate for each instance; see
-  "What each instance has for itself" in `specs/linking.md`. Unknown paths that the user
+  "What each instance has for itself" in [linking](linking.md). Unknown paths that the user
   includes are recorded in `MANAGED_PATHS`.
 - A duplicate keeps the records of addons and of the modpack, and the icon. For the active
   instance, files that the game saved in `.minecraft` win over the ones in the instance.

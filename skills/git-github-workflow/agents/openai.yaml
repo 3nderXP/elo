@@ -1,4 +1,0 @@
-interface:
-  display_name: "Git and GitHub Workflow"
-  short_description: "Safe Git, semantic tags, and releases"
-  default_prompt: "Use $git-github-workflow to perform this Git or GitHub operation safely."

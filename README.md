@@ -372,8 +372,8 @@ Code, a reported problem, or an idea: who helps gets a portrait on the
 [wall of the site](https://elomc.netlify.app/#people).
 
 Before contributing, see the [roadmap](https://github.com/3nderXP/elo/issues/65),
-[code style](specs/code-style.md), and [testing](specs/testing.md). All
-[technical specifications](specs/README.md) are in `specs/`.
+[code style](docs/specs/code-style.md), and [testing](docs/skills/testing.md). The rest of the
+[documentation](docs/README.md) is in `docs/`.
 
 ## License
 

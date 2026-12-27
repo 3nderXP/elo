@@ -1018,9 +1018,9 @@ touched.`,
 		Working:     "Working… do not close Elo.",
 		Downloading: "Downloading",
 		Cancelled:   "Cancelled",
-		HelpText: `An instance is a separate Minecraft, with its own mods, settings, and worlds.
+		HelpText: `Each instance has its own mods, settings, and worlds. They all use the same Minecraft: yours.
 
-1. Create one, or copy the Minecraft that you already have.
+1. Create one, or copy what you already have in Minecraft.
 2. Add mods, resource packs, and shaders to it.
 3. Choose Play. Elo activates it and opens your launcher, where you start the game.
 4. Deactivate it to get your own files back.
@@ -1085,7 +1085,7 @@ Double click opens an item.`,
 
 		Library:      func(count int) string { return fmt.Sprintf("Your instances (%d)", count) },
 		FindModpack:  "Find a modpack",
-		EmptyLibrary: "An instance is a separate Minecraft, with its own mods, worlds, and settings. You have none yet.\n\nCopy the Minecraft that you already have, create an empty one, or find a ready modpack.",
+		EmptyLibrary: "Each instance has its own mods, worlds, and settings, and they all use the same Minecraft: yours. You have no instances yet.\n\nCopy what you already have in Minecraft, create an empty one, or find a ready modpack.",
 		ConfirmRemoval: func(name string) string {
 			return fmt.Sprintf("Delete instance '%s' forever?\n\nIts mods, settings, and worlds go with it.", name)
 		},
@@ -1338,7 +1338,7 @@ Double click opens an item.`,
 			return launcher + " keeps the game in folders of its own. Which one do you want to use?"
 		},
 		Choose:         "Minecraft folder",
-		EmptyLibrary:   "An instance is a separate Minecraft, with its own mods, worlds, and settings. You have none yet.\n\nCreate an empty one, or find a ready modpack. When you have Minecraft, choose its folder here to play.",
+		EmptyLibrary:   "Each instance has its own mods, worlds, and settings. You have no instances yet.\n\nCreate an empty one, or find a ready modpack. When you have Minecraft, choose its folder here to play.",
 		Waiting:        "Without Minecraft for now",
 		WaitingPurpose: "You can create, import, and prepare instances. To play, activate an instance, or copy your Minecraft, choose the folder of the game.",
 	},

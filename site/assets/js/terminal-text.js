@@ -60,7 +60,7 @@ window.ELO_TERMINAL_TEXT = {
     about: "Elo is not a launcher. It takes care of mods, worlds, and settings, and you play in the launcher that you already use.",
     aboutFacts: ["Version", "Your data", "Project"],
     kinds: ["◈ Mods", "▧ Resource packs", "☼ Shaders", "▣ Modpacks"], search: "Search", results: "Results",
-    helpText: "An instance is a separate Minecraft, with its own mods, settings, and worlds.\n\n1. Create one, or copy the Minecraft that you already have.\n2. Add mods, resource packs, and shaders to it.\n3. Choose Play. Elo activates it and opens your launcher, where you start the game.\n4. Deactivate it to get your own files back.",
+    helpText: "Each instance has its own mods, settings, and worlds. They all use the same Minecraft: yours.\n\n1. Create one, or copy what you already have in Minecraft.\n2. Add mods, resource packs, and shaders to it.\n3. Choose Play. Elo activates it and opens your launcher, where you start the game.\n4. Deactivate it to get your own files back.",
     tips: {
       name: "Letters, numbers, _ and -.",
       version: "The same one that you choose in your launcher, such as 1.21.1.",
@@ -140,7 +140,7 @@ window.ELO_TERMINAL_TEXT = {
     about: "O Elo não é um launcher. Ele cuida dos mods, mundos e configurações, e você joga no launcher que já usa.",
     aboutFacts: ["Versão", "Seus dados", "Projeto"],
     kinds: ["◈ Mods", "▧ Resource packs", "☼ Shaders", "▣ Modpacks"], search: "Buscar", results: "Resultados",
-    helpText: "Uma instância é um Minecraft separado, com seus próprios mods, configurações e mundos.\n\n1. Crie uma, ou copie o Minecraft que você já tem.\n2. Adicione mods, resource packs e shaders a ela.\n3. Escolha Jogar. O Elo ativa ela e abre seu launcher, onde você inicia o jogo.\n4. Desative para ter seus arquivos de volta.",
+    helpText: "Cada instância tem seus próprios mods, configurações e mundos. Todas usam o mesmo Minecraft: o seu.\n\n1. Crie uma, ou copie o que você já tem no Minecraft.\n2. Adicione mods, resource packs e shaders a ela.\n3. Escolha Jogar. O Elo ativa ela e abre seu launcher, onde você inicia o jogo.\n4. Desative para ter seus arquivos de volta.",
     tips: {
       name: "Letras sem acento, números, _ e -.",
       version: "A mesma que você escolhe no launcher, como 1.21.1.",

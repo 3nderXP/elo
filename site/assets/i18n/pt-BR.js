@@ -94,7 +94,7 @@ window.ELO_I18N["pt-BR"] = {
   "in.title": "A pasta é a mesma. O que tem dentro muda.",
   "in.lede": "Seu launcher sempre abre o mesmo <code>.minecraft</code>. O Elo faz os mods, mundos e configurações dele apontarem pra instância que você escolheu. Nada é copiado, seja qual for o tamanho do modpack.",
   "in.s1.t": "criar",
-  "in.s1.d": "Comece do zero, copie o Minecraft que você já joga, duplique outra instância ou importe um arquivo <code>.mrpack</code> ou <code>.elo</code>.",
+  "in.s1.d": "Comece do zero, copie o que você já tem no Minecraft, duplique outra instância ou importe um arquivo <code>.mrpack</code> ou <code>.elo</code>.",
   "in.s2.t": "ativar",
   "in.s2.d": "Na primeira vez, seus arquivos são guardados. Depois, o Minecraft passa a usar a instância.",
   "in.s3.t": "trocar",

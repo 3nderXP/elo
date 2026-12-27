@@ -326,7 +326,8 @@ Adding a language means adding `assets/i18n/<tag>.js`, the `[data-lang]` link, i
 - The JSON-LD describes the program with facts only. Never add a rating or a review that does not
   exist.
 - The site is in Google Search Console, which shows the searches that bring people. Look there
-  before changing the title or writing a new page.
+  before changing the title or writing a new page. The `google-site-verification` tag proves who
+  owns the site and must stay.
 
 ## Telemetry
 

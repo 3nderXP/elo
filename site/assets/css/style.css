@@ -1718,44 +1718,54 @@ dd code {
   position: relative;
   display: block;
   width: calc(var(--side) + 24px);
+  margin-top: calc(var(--side) * 0.225);
+}
+
+/* The frame is only around the picture, so it stays square with the name below. */
+.portrait img,
+.portrait__empty {
+  box-sizing: content-box;
+  display: block;
+  width: var(--side);
+  height: var(--side);
+  max-width: none;
   padding: 6px;
   background: var(--slot-line);
   border: 6px solid var(--oak);
   box-shadow: inset 3px 3px 0 var(--edge-dark), 0 0 0 3px var(--ink), 6px 6px 0 3px rgba(0, 0, 0, 0.35);
-}
-
-.portrait img,
-.portrait__empty {
-  display: block;
-  width: var(--side);
-  height: var(--side);
   image-rendering: pixelated;
 }
 
 .portrait:hover,
 .portrait:focus-visible {
-  border-color: var(--alert);
   text-decoration: none;
+}
+
+.portrait:hover img,
+.portrait:focus-visible img,
+.portrait:hover .portrait__empty,
+.portrait:focus-visible .portrait__empty {
+  border-color: var(--alert);
 }
 
 /* Who made Elo and who helped the most. The art of the frame is bigger than the portrait, which is
    in its middle. */
 
 .portrait--special {
-  margin: calc(var(--side) * 0.225) calc(var(--side) * 0.225) 0;
+  margin-inline: calc(var(--side) * 0.225);
+}
+
+.portrait--special img,
+.portrait--special:hover img,
+.portrait--special:focus-visible img {
   background: none;
   border-color: transparent;
   box-shadow: none;
 }
 
-.portrait--special:hover,
-.portrait--special:focus-visible {
-  border-color: transparent;
-}
-
 .portrait__frame {
   position: absolute;
-  top: calc(var(--side) * -0.5 + 6px);
+  top: calc(var(--side) * -0.5 + 12px);
   left: calc(50% - var(--side));
   width: calc(var(--side) * 2);
   height: calc(var(--side) * 2);
@@ -1799,21 +1809,18 @@ dd code {
   animation: neon 3.2s ease-in-out infinite;
 }
 
-.portrait--free {
-  border-style: dashed;
-  background: var(--well);
-}
-
 .portrait__empty {
   display: grid;
   place-items: center;
+  background: var(--well);
+  border-style: dashed;
   font: 2.6rem/1 var(--pixel);
   color: var(--dim);
 }
 
 .portrait__name {
   display: block;
-  margin-top: 8px;
+  margin-top: 12px;
   overflow: hidden;
   font-family: var(--pixel);
   font-size: 14px;
@@ -1823,7 +1830,7 @@ dd code {
 }
 
 .portrait--special .portrait__name {
-  margin-top: calc(var(--side) * 0.5 + 10px);
+  margin-top: calc(var(--side) * 0.5);
 }
 
 .portrait--champion .portrait__name {

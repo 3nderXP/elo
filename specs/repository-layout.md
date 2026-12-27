@@ -27,8 +27,10 @@ static project website in `site/`, LLM knowledge in valid skill folders,
 normative contracts in `specs/`, and human documentation in README. Runtime data must never be created in the repository.
 
 `site/` is the Netlify publishing root. It MUST stay plain HTML, CSS, and
-vanilla JavaScript with no build step, no bundler, no external runtime
-dependency, and no tracking. It MUST resolve every asset through relative
+vanilla JavaScript with no build step and no bundler. Its only external runtime dependency is
+PostHog, which counts visits without cookies, profiles, or recordings, loads after the page, and
+MUST NOT be needed by anything on it. The program itself MUST NOT send telemetry. The site MUST
+resolve every asset through relative
 paths, because Netlify serves nothing above the selected root, so brand
 artwork used by the website is copied into `site/assets/img/`. The website terminal
 palette MUST stay aligned with the interactive theme colors in

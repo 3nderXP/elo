@@ -16,7 +16,7 @@ area:providers:
       - any-glob-to-any-file: internal/modrinth/**
 area:site:
   - changed-files:
-      - any-glob-to-any-file: [site/**, scripts/gen-pixel-art.py, scripts/og-banner*, scripts/inject-*.py]
+      - any-glob-to-any-file: [site/**, scripts/gen-*.py, scripts/og-banner*, scripts/inject-*.py]
 documentation:
   - changed-files:
       - any-glob-to-any-file: [README.md, AGENTS.md, specs/**, skills/**]

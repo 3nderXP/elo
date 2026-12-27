@@ -20,6 +20,11 @@
     Launcher-independent · Interactive when you want guidance · Scriptable
     when you want speed
   </p>
+
+  <p>
+    <a href="https://elomc.netlify.app/">Website</a> ·
+    <a href="https://elomc.netlify.app/pt-br/">Site em português</a>
+  </p>
 </div>
 
 ```bash

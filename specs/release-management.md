@@ -181,7 +181,7 @@ release. A merge is not.
 - A PR touching `cmd/`, `internal/`, `install.sh`, or
   `specs/cli-contract.md` changes the program, so it counts for the number of the
   next version. It does not release anything by itself.
-- A PR touching only `site/`, `assets/branding/`, `scripts/inject-*.py`,
+- A PR touching only `site/`, `assets/branding/`, `scripts/inject-*.py`, `scripts/gen-*.py`,
   `AGENTS.md`, or documentation and non-contract specs changes no part of the
   installed program. Merge it to `main` with **no release and no tag**. Bumping
   the version for it misleads every installer about what changed, because no
@@ -239,9 +239,10 @@ construction. After the tag exists, write that version into the page:
 ```bash
 python3 scripts/inject-version.py
 ./scripts/og-banner.sh
+python3 scripts/gen-translations.py
 ```
 
-The `og-banner.yml` workflow does both for stable releases and opens the pull
+The `og-banner.yml` workflow does all of it for stable releases and opens the pull
 request; run them by hand only when it did not.
 
 Commit the result as a site-only merge, with no new tag. Running the script

@@ -42,6 +42,9 @@ jobs:
       - name: Scripts
         if: runner.os != 'Windows'
         run: bash -n install.sh tests/*.sh
+      - name: Translated pages
+        if: runner.os != 'Windows'
+        run: python3 scripts/gen-translations.py --check
       - name: Commands
         if: runner.os != 'Windows'
         env:

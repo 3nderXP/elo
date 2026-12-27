@@ -3,6 +3,8 @@
 
   var STORE_KEY = "elo.lang";
   var DEFAULT = "en";
+  // Each translation has a page of its own, which only has the words of that language.
+  var PAGE = document.documentElement.lang;
 
   function $(sel, root) {
     return (root || document).querySelector(sel);
@@ -33,6 +35,7 @@
   }
 
   function detect() {
+    if (PAGE !== DEFAULT) return PAGE;
     var saved = read();
     if (saved && (saved === DEFAULT || catalog(saved))) return saved;
     var tags = Object.keys(window.ELO_I18N || {});
@@ -68,8 +71,8 @@
   }
 
   function apply(tag) {
-    var dict = tag === DEFAULT ? null : catalog(tag);
-    document.documentElement.lang = tag === DEFAULT ? "en" : tag;
+    var dict = tag === PAGE ? null : catalog(tag);
+    document.documentElement.lang = tag;
 
     $$("[data-i18n]").forEach(function (el) {
       var key = el.getAttribute("data-i18n");
@@ -115,23 +118,23 @@
     var tag = detect();
     var ok = apply(tag);
 
-    if (!ok && tag !== DEFAULT) {
-      apply(DEFAULT);
+    if (!ok && tag !== PAGE) {
+      apply(PAGE);
     }
 
     links.forEach(function (link) {
       link.addEventListener("click", function (event) {
-        event.preventDefault();
         var want = link.getAttribute("data-lang");
-        var applied = apply(want);
-        if (!applied && want !== DEFAULT) return;
         write(want);
+        if (want !== PAGE && !catalog(want)) return;
+        event.preventDefault();
+        apply(want);
         document.dispatchEvent(new CustomEvent("elo:lang", { detail: { lang: want } }));
       });
     });
 
     window.addEventListener("storage", function (event) {
-      if (event.key !== STORE_KEY || !event.newValue) return;
+      if (event.key !== STORE_KEY || !event.newValue || PAGE !== DEFAULT) return;
       apply(event.newValue);
     });
   }

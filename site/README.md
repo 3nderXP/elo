@@ -1,8 +1,8 @@
 # Elo landing page
 
 Static project website for [Elo](https://github.com/3nderXP/elo). Plain HTML,
-CSS, and vanilla JavaScript — no build step, no bundler, no external runtime
-dependency, no analytics.
+CSS, and vanilla JavaScript — no build step, no bundler, no cookies. The only script
+of somebody else is the one that counts visits, described in [Telemetry](#telemetry).
 
 ## Publish with Netlify
 
@@ -17,9 +17,9 @@ tag, as described in `specs/release-management.md`. A pull request may get its
 own Deploy Preview URL, which is not the canonical one.
 
 `canonical`, `og:url` and the social image URLs are absolute and pinned to the
-production host. A custom domain means changing the host in six places in
-`index.html` (canonical, `og:image`, `og:image:secure_url`, `og:url`,
-`twitter:image` and the JSON-LD `image`).
+production host, and so are `hreflang`, the JSON-LD, `robots.txt`, `sitemap.xml`, and
+`PRODUCTION` in `analytics.js`. A custom domain means changing the host in all of them, which
+`grep -rn elomc.netlify.app site` lists, and writing the translations again.
 
 ## Local preview
 
@@ -40,12 +40,14 @@ REST API, fails silently offline, and never blocks rendering.
 ```text
 site/
 ├── index.html
+├── pt-br/index.html   # written by a script, never by hand
+├── robots.txt, sitemap.xml
 ├── .nojekyll
 └── assets/
     ├── css/{style,end}.css
     ├── fonts/{monocraft.woff2,OFL.txt}
     ├── i18n/pt-BR.js
-    ├── js/{theme,main,i18n,terminal-text,terminal,sound,board,motion}.js
+    ├── js/{theme,main,i18n,terminal-text,terminal,sound,board,motion,analytics}.js
     ├── vendor/{gsap,ScrollTrigger,lenis}.min.js
     └── img/   # brand icons, social card and generated pixel art
 ```
@@ -132,6 +134,8 @@ of typing a version into the HTML:
 python3 scripts/inject-version.py            # from the tags
 python3 scripts/inject-version.py v1.2.3     # explicit
 ```
+
+Then write the translations again, as in [Languages](#languages).
 
 At runtime `initVersion` asks GitHub for the latest release and rewrites every
 `[data-repo-version]` slot from that single response, so the navbar and the hero
@@ -289,10 +293,21 @@ complete with JavaScript disabled. Translations are catalogs under
 | `data-i18n-aria-label` | `aria-label` of the element |
 | `data-i18n-content` | `content` attribute, for `<meta name="description">` |
 
+Each translation also has an address of its own, such as `/pt-br/`, because a search engine
+reads one language at each address and never sees the words that JavaScript puts in place.
+That page is a copy of `index.html` with the words of the catalog. After a change in the page or
+in a catalog, write it again; CI fails when it is out of date:
+
+```bash
+python3 scripts/gen-translations.py
+```
+
 - The switcher is a `[data-lang]` element; `assets/js/i18n.js` sets
   `document.documentElement.lang` and persists the choice in `localStorage`
   under `elo.lang`.
-- First visit follows `navigator.languages`, then falls back to `en`.
+- At `/`, the first visit follows `navigator.languages`, then falls back to `en`, and the
+  language changes in place. A translated page always keeps the language of its address, and
+  its switcher is a link to the other page.
 - A missing key keeps the English text. Never rename a key without updating
   both `index.html` and every catalog.
 - Catalogs are `.js`, not `.json`, so the page also works from `file://`, where
@@ -300,8 +315,48 @@ complete with JavaScript disabled. Translations are catalogs under
 - The words of the program inside `tui.*`, `sa.fig.out`, and `terminal-text.js` are what it
   shows in that language. Copy them from it, never translate them here.
 
-Adding a language means adding `assets/i18n/<tag>.js` and the `[data-lang]`
-link. Nothing else needs to change.
+Adding a language means adding `assets/i18n/<tag>.js`, the `[data-lang]` link, its folder in
+`FOLDERS` of `gen-translations.py`, and its address in `hreflang` and `sitemap.xml`.
+
+## Search engines
+
+- The title and the description use the words that people search for: mod manager, modpack,
+  Minecraft, Linux, macOS. The name alone finds nothing, because "Elo" means many other things.
+- `canonical`, `hreflang`, and `sitemap.xml` tell the same addresses. Change them together.
+- The JSON-LD describes the program with facts only. Never add a rating or a review that does not
+  exist.
+- The site is in Google Search Console, which shows the searches that bring people. Look there
+  before changing the title or writing a new page. The `google-site-verification` tag proves who
+  owns the site and must stay.
+
+## Telemetry
+
+`analytics.js` counts visits with [PostHog](https://posthog.com/tutorials/cookieless-tracking), to
+know where people come from, what they read, and if they copy the install command. The program
+itself sends nothing.
+
+- Without cookies and without anything saved in the browser. PostHog counts people with a hash
+  that changes every day, so nobody is followed from one day to another. There are no profiles and
+  no recordings of the screen.
+- Only at the production address, and never when the browser asks for privacy with
+  [Global Privacy Control](https://globalprivacycontrol.org/).
+- It loads after the page, which works the same without it.
+- To not count your own visits, open the site once with `?eu=1` in each browser. `?eu=0` counts
+  them again. This choice is the only thing that it saves.
+
+Beside the automatic events (visits, clicks, heatmap, and loading times):
+
+| Event | When | Properties |
+| --- | --- | --- |
+| `install_copy` | the install command was copied, which is the goal of the site | `place`, `way` |
+| `command_copy` | another command was copied | `command`, `way` |
+| `section_view` | a section stayed on the screen for one second | `section` |
+| `question_open` | an answer of the FAQ was opened | `question`, `text` |
+| `terminal_use` | somebody took over the terminal of the hero | |
+| `github_click` | a link to GitHub was opened | `page`, `place` |
+| `language_change` | another language was chosen | `to` |
+
+All of them have `language`, the one on the screen. A new event needs a line here.
 
 ## Interactive terminal
 
@@ -339,9 +394,8 @@ terminal cells.
 - The version strings are written by `scripts/inject-version.py` and refreshed
   at runtime from the GitHub API; see "Version" above.
 - Social image URLs are absolute and pinned to the production host. See "Publish
-  with Netlify" above for the six places a custom domain would change.
+  with Netlify" above for the places that a custom domain would change.
 - All tracked text is English, per `specs/development-rules.md`. The one
-  documented exception is `assets/i18n/pt-BR.js`: it is a locale catalog, not
-  product copy, and it exists so the site and a future multilingual CLI share
-  the same key names. `index.html` itself stays English.
+  documented exceptions are the catalog `assets/i18n/pt-BR.js` and the page written from it,
+  `pt-br/index.html`. `index.html` itself stays English.
 

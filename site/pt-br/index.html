@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<!-- Written by scripts/gen-translations.py. Change site/index.html or the catalog instead. -->
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title data-i18n="meta.title">Elo — Gerenciador de mods e modpacks de Minecraft para Linux</title>
+<meta name="description" data-i18n-content="meta.desc" content="Cada modpack do Minecraft na sua própria pasta, e você troca entre eles sem copiar arquivos, com o launcher que já usa. Grátis e de código aberto, para Linux e macOS.">
+<meta name="author" content="3nderXP">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#79A7E0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0B0711" media="(prefers-color-scheme: dark)">
+<meta name="robots" content="index, follow">
+<meta name="google-site-verification" content="zubphSGE5lUP1AHWqokl_VIrg7lu4hDlODEggcq2cOs">
+<link rel="canonical" href="https://elomc.netlify.app/pt-br/">
+<link rel="alternate" hreflang="en" href="https://elomc.netlify.app/">
+<link rel="alternate" hreflang="pt-BR" href="https://elomc.netlify.app/pt-br/">
+<link rel="alternate" hreflang="x-default" href="https://elomc.netlify.app/">
+
+<meta property="og:type" content="website">
+<meta property="og:title" data-i18n-content="meta.title" content="Elo — Gerenciador de mods e modpacks de Minecraft para Linux">
+<meta property="og:description" data-i18n-content="meta.card" content="Cada setup do Minecraft ganha sua própria pasta. Troque entre eles só religando, ao lado do launcher que você já usa.">
+<meta property="og:image" content="https://elomc.netlify.app/assets/img/og-banner-v0.11.0-a6f393d.jpg">
+<meta property="og:image:secure_url" content="https://elomc.netlify.app/assets/img/og-banner-v0.11.0-a6f393d.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="2400">
+<meta property="og:image:height" content="1260">
+<meta property="og:image:alt" content="Elo sign over a pixel landscape, with the install command in a terminal window">
+<meta property="og:url" content="https://elomc.netlify.app/pt-br/">
+<meta property="og:site_name" content="Elo">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:locale:alternate" content="en_US">
+
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:site" content="@3nderXP">
+<meta name="twitter:creator" content="@3nderXP">
+<meta name="twitter:title" data-i18n-content="meta.title" content="Elo — Gerenciador de mods e modpacks de Minecraft para Linux">
+<meta name="twitter:description" data-i18n-content="meta.card" content="Cada setup do Minecraft ganha sua própria pasta. Troque entre eles só religando, ao lado do launcher que você já usa.">
+<meta name="twitter:image" content="https://elomc.netlify.app/assets/img/og-banner-v0.11.0-a6f393d.jpg">
+<meta name="twitter:image:alt" content="Elo sign over a pixel landscape, with the install command in a terminal window">
+
+<link rel="icon" href="../assets/img/favicon.png" sizes="32x32">
+<link rel="icon" href="../assets/img/icon.png" sizes="512x512">
+<link rel="apple-touch-icon" href="../assets/img/apple-touch-icon.png">
+<link rel="preload" href="../assets/fonts/monocraft.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../assets/css/style.css">
+<link rel="stylesheet" href="../assets/css/end.css" media="(prefers-color-scheme: dark)" data-theme-end>
+<script src="../assets/js/theme.js"></script>
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "@id": "https://elomc.netlify.app/#site",
+      "url": "https://elomc.netlify.app/",
+      "name": "Elo",
+      "alternateName": [
+        "Elo for Minecraft",
+        "elomc"
+      ],
+      "inLanguage": [
+        "en",
+        "pt-BR"
+      ]
+    },
+    {
+      "@type": "SoftwareApplication",
+      "@id": "https://elomc.netlify.app/#elo",
+      "name": "Elo",
+      "url": "https://elomc.netlify.app/",
+      "description": "Cada modpack do Minecraft na sua própria pasta, e você troca entre eles sem copiar arquivos, com o launcher que já usa. Grátis e de código aberto, para Linux e macOS.",
+      "applicationCategory": "UtilitiesApplication",
+      "operatingSystem": "Linux, macOS",
+      "isAccessibleForFree": true,
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "USD"
+      },
+      "license": "https://www.gnu.org/licenses/gpl-3.0.html",
+      "downloadUrl": "https://github.com/3nderXP/elo/releases/latest",
+      "sameAs": "https://github.com/3nderXP/elo",
+      "image": "https://elomc.netlify.app/assets/img/og-banner-v0.11.0-a6f393d.jpg",
+      "author": {
+        "@type": "Person",
+        "name": "3nderXP",
+        "url": "https://github.com/3nderXP"
+      }
+    }
+  ]
+}
+</script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="topbar">
+  <div class="wrap topbar__inner">
+    <a class="brand" href="#top">
+      <img class="brand__icon" src="../assets/img/favicon.png" width="24" height="24" alt="">
+      <span class="brand__name">elo</span>
+      <span class="brand__ver" data-repo-version>v0.11.0</span>
+    </a>
+
+    <div class="tools">
+      <a class="btn" href="https://github.com/3nderXP/elo" target="_blank" rel="noopener">github ↗</a>
+      <button class="btn theme" type="button" data-theme-toggle aria-pressed="false" data-i18n-aria-label="nav.theme" aria-label="Tema escuro: o End">
+        <svg viewBox="0 0 11 11" width="22" height="22" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true" focusable="false">
+          <path class="theme__sun" d="M3 3h5v5H3zM5 0h1v2H5zM5 9h1v2H5zM0 5h2v1H0zM9 5h2v1H9zM1 1h1v1H1zM9 1h1v1H9zM1 9h1v1H1zM9 9h1v1H9z"></path>
+          <path class="theme__moon" d="M4 1h3v1H6v1H5v4h1v1h1v1h3v1H9v1H4v-1H3V9H2V8H1V4h1V3h1V2h1z"></path>
+        </svg>
+      </button>
+      <button class="btn sound" type="button" data-sound-toggle aria-pressed="true" data-i18n-aria-label="nav.sound" aria-label="Efeitos sonoros">
+        <svg viewBox="0 0 11 9" width="22" height="18" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true" focusable="false">
+          <path d="M0 3h2v3H0zM2 2h1v5H2zM3 1h1v7H3zM4 0h1v9H4z"></path>
+          <path class="sound__on" d="M6 3h1v3H6zM8 1h1v1H8zM9 2h1v5H9zM8 7h1v1H8z"></path>
+          <path class="sound__off" d="M6 2h1v1H6zM10 2h1v1h-1zM7 3h1v1H7zM9 3h1v1H9zM8 4h1v1H8zM7 5h1v1H7zM9 5h1v1H9zM6 6h1v1H6zM10 6h1v1h-1z"></path>
+        </svg>
+      </button>
+      <details class="lang" data-lang-menu>
+        <summary class="lang__btn" data-i18n-aria-label="nav.lang_aria" aria-label="Idioma">
+          <svg class="lang__icon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false">
+            <circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1"></circle>
+            <path d="M1.75 8h12.5M8 1.75c1.9 1.7 2.9 3.9 2.9 6.25S9.9 12.55 8 14.25C6.1 12.55 5.1 10.35 5.1 8S6.1 3.45 8 1.75Z" fill="none" stroke="currentColor" stroke-width="1"></path>
+          </svg>
+        </summary>
+        <div class="win lang__win">
+          <div class="win__bar">
+            <span data-i18n="nav.lang_aria">Idioma</span>
+            <span class="ctl">
+              <button class="ctl__btn ctl__btn--close" type="button" data-lang-close data-i18n-aria-label="win.close" aria-label="Fechar janela"></button>
+            </span>
+          </div>
+        <ul class="lang__menu">
+          <li>
+            <a class="lang__item" href="../" hreflang="en" data-lang="en" lang="en">
+              <svg class="lang__flag" viewBox="0 0 16 12" width="16" height="12" aria-hidden="true" focusable="false">
+                <rect width="16" height="12" fill="#FFFFFF"></rect>
+                <path d="M0 .46h16M0 2.31h16M0 4.15h16M0 6h16M0 7.85h16M0 9.69h16M0 11.54h16" fill="none" stroke="#B22234" stroke-width=".92"></path>
+                <rect width="7" height="6.4" fill="#3C3B6E"></rect>
+              </svg>
+              <span>English</span>
+            </a>
+          </li>
+          <li>
+            <a class="lang__item is-active" href="./" hreflang="pt-BR" data-lang="pt-BR" lang="pt-BR">
+              <svg class="lang__flag" viewBox="0 0 16 12" width="16" height="12" aria-hidden="true" focusable="false">
+                <rect width="16" height="12" fill="#009C3B"></rect>
+                <path d="M8 1.4 14.4 6 8 10.6 1.6 6Z" fill="#FFDF00"></path>
+                <circle cx="8" cy="6" r="2.5" fill="#002776"></circle>
+              </svg>
+              <span>Português (Brasil)</span>
+            </a>
+          </li>
+        </ul>
+        </div>
+      </details>
+    </div>
+  </div>
+</header>
+
+<nav class="hotbar" aria-label="Sections">
+  <span class="xp" aria-hidden="true"><i data-xp></i></span>
+  <span class="level" data-level aria-hidden="true" hidden></span>
+  <a class="hotbar__slot" href="#why"><span class="hotbar__key" aria-hidden="true">1</span><span class="ico ico--book" aria-hidden="true"></span><span class="hotbar__tip" data-i18n="sec.why">por quê</span></a>
+  <a class="hotbar__slot" href="#example"><span class="hotbar__key" aria-hidden="true">2</span><span class="ico ico--terminal" aria-hidden="true"></span><span class="hotbar__tip" data-i18n="sec.example">exemplo</span></a>
+  <a class="hotbar__slot" href="#instances"><span class="hotbar__key" aria-hidden="true">3</span><span class="ico ico--chest" aria-hidden="true"></span><span class="hotbar__tip" data-i18n="sec.instances">instâncias</span></a>
+  <a class="hotbar__slot" href="#safety"><span class="hotbar__key" aria-hidden="true">4</span><span class="ico ico--shield" aria-hidden="true"></span><span class="hotbar__tip" data-i18n="sec.safety">segurança</span></a>
+  <a class="hotbar__slot" href="#requirements"><span class="hotbar__key" aria-hidden="true">5</span><span class="ico ico--table" aria-hidden="true"></span><span class="hotbar__tip" data-i18n="sec.requirements">requisitos</span></a>
+  <a class="hotbar__slot" href="#faq"><span class="hotbar__key" aria-hidden="true">6</span><span class="ico ico--sign" aria-hidden="true"></span><span class="hotbar__tip" data-i18n="sec.faq">faq</span></a>
+  <a class="hotbar__slot" href="#install"><span class="hotbar__key" aria-hidden="true">7</span><span class="ico ico--pickaxe" aria-hidden="true"></span><span class="hotbar__tip" data-i18n="sec.install">instalar</span></a>
+</nav>
+
+<main id="main">
+
+  <!-- ────────────────────────────── hero ────────────────────────────── -->
+  <section class="hero" id="top">
+
+    <div class="scene" aria-hidden="true">
+      <span class="clouds"></span>
+      <span class="scene__layer scene__layer--back" data-depth="0.45"></span>
+      <span class="scene__layer scene__layer--middle" data-depth="0.22"></span>
+      <span class="scene__layer scene__layer--front"></span>
+    </div>
+    <div class="wrap hero__title-screen">
+      <div class="sign">
+        <img class="sign__img" src="../assets/img/sign.png" width="886" height="458" alt="Elo modpack manager" fetchpriority="high">
+        <p class="splash" data-i18n="hero.splash">Religa, não copia!</p>
+      </div>
+      <h1 class="hero__title" data-i18n="hero.t1">Cada setup de Minecraft ganha sua própria pasta.</h1>
+    </div>
+    <div class="wrap hero__grid">
+
+      <div class="hero__copy panel">
+        <p class="kicker" data-i18n="hero.kicker">// gerenciador de instâncias do minecraft</p>
+
+        <p class="lede" data-i18n="hero.lede">A maioria dos launchers não gerencia modpacks — vanilla, Legacy Launcher, Shiginima só apontam pra um <code>.minecraft</code>. Prism, PolyMC, MultiMC usam perfis. O Elo trabalha na camada de conteúdo: aponta seu <code>.minecraft</code> pra conjuntos diferentes de mods. Trocar é religar, não copiar GBs. Sem lock-in de launcher.</p>
+
+        <div class="block">
+          <p class="block__label" data-i18n="hero.install">instalar</p>
+          <div class="block__row">
+            <code class="block__cmd" data-copy="curl -fsSL https://github.com/3nderXP/elo/releases/latest/download/install.sh | bash">curl -fsSL https://github.com/3nderXP/elo/releases/latest/download/install.sh | bash</code>
+            <button class="copy" type="button" data-copy data-i18n-aria-label="copy.install" aria-label="Copiar comando de instalação">
+              <span class="copy__idle" data-i18n="copy.idle">copiar</span><span class="copy__done" aria-hidden="true" data-i18n="copy.done">copiado</span>
+            </button>
+          </div>
+          <p class="block__foot" data-i18n="hero.foot">Um programa só, sem mais nada pra instalar. Nunca pede <code>sudo</code>, nunca mexe no seu gerenciador de pacotes e nunca escreve no seu <code>.minecraft</code> sem você pedir.</p>
+        </div>
+
+        <p class="hero__meta">
+          <a href="https://github.com/3nderXP/elo" target="_blank" rel="noopener">3nderXP/elo</a>
+          <span aria-hidden="true">·</span> GPL-3.0
+          <span aria-hidden="true">·</span> <span data-i18n="hero.sys">linux, macos</span>
+          <span aria-hidden="true">·</span> <span data-i18n="hero.data">dados em <code>~/.elo</code></span>
+        </p>
+      </div>
+
+      <div class="hero__demo">
+        <div class="tui" data-tui>
+          <div class="term" data-window>
+
+            <div class="term__bar">
+              <span class="term__title">elo</span>
+              <span class="term__size">80×24</span>
+              <span class="ctl">
+                <button class="ctl__btn ctl__btn--min" type="button" data-win="min" data-i18n-aria-label="win.min" aria-label="Minimizar janela"></button>
+                <button class="ctl__btn ctl__btn--max" type="button" data-win="max" data-i18n-aria-label="win.max" aria-label="Maximizar janela"></button>
+                <button class="ctl__btn ctl__btn--close" type="button" data-win="close" data-i18n-aria-label="win.close" aria-label="Fechar janela"></button>
+              </span>
+            </div>
+            <div class="tui__screen" data-tui-screen tabindex="0" role="application" data-i18n-aria-label="tui.label" aria-label="Demonstração do Elo em um terminal">
+              <div class="app">
+                <div class="app__world">
+                  <div class="app__window app__window--home">
+                    <div class="app__bar"><span>◆ elo <span data-repo-version>v0.11.0</span></span></div>
+                    <div class="app__body">
+                <pre class="ascii ascii--sm" data-ascii-logo aria-hidden="true">           /$$          
+          | $$          
+  /$$$$$$ | $$  /$$$$$$ 
+ /$$__  $$| $$ /$$__  $$
+| $$$$$$$$| $$| $$  \ $$
+| $$_____/| $$| $$  | $$
+|  $$$$$$$| $$|  $$$$$$/
+ \_______/|__/ \______/ 
+                        </pre>
+                      <p class="app__subtitle" data-i18n="tui.subtitle">Gerenciador de instâncias de Minecraft</p>
+                      <p class="app__active" data-i18n="tui.active">● cool-mine está ativa</p>
+                      <div class="app__menu">
+                        <span class="app__btn app__btn--tall is-focused" data-i18n="tui.instances">▦ Instâncias</span>
+                        <span class="app__btn app__btn--tall" data-i18n="tui.addons">◈ Addons</span>
+                        <span class="app__btn app__btn--tall" data-i18n="tui.settings">⚙ Configurações</span>
+                        <span class="app__btn app__btn--tall" data-i18n="tui.help">? Ajuda</span>
+                        <span class="app__btn app__btn--tall" data-i18n="tui.quit">✕ Sair</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <p class="app__footer" data-i18n="tui.hint">↑↓ escolhe · enter abre · q sai</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="tui__ctrl">
+            <span class="tui__keys" aria-hidden="true">↑↓ tab ↵ esc</span>
+            <span class="tui__state"><span class="tui__live" data-i18n="tui.replay_hint">clique ou digite: este terminal é ao vivo</span><span class="tui__outside" data-i18n="tui.outside">esta parte só funciona no Elo de verdade</span></span>
+            <button class="copy tui__replay" type="button" data-tui-replay data-i18n="tui.replay">repetir</button>
+          </div>
+
+          <p class="vh" aria-live="polite" data-tui-live></p>
+          <p class="caption" data-i18n="tui.caption">Um esboço do programa, com as palavras reais e instâncias inventadas. Clique, ou digite <code>elo</code> ou <code>elo status</code> e aperte enter. A tecla <code>t</code> troca o tema.</p>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ────────────────────────────── 01 why ───────────────────────────── -->
+  <section class="sec sec--dirt sec--dig" id="why">
+    <div class="hold">
+    <div class="dig" data-dig>
+      <div class="dig__track" data-dig-track>
+        <div class="dig__head panel">
+          <div class="tag">
+        <span class="slot" aria-hidden="true"><span class="ico ico--book"></span></span>
+        <p class="sec__num">01</p>
+        <p class="sec__label" data-i18n="sec.why">por quê</p>
+      </div>
+          <h2 data-i18n="why.title">O launcher cuida do jogo. O Elo cuida do que está dentro da pasta.</h2>
+          <p class="lede" data-i18n="why.lede">Dois jobs diferentes. O Elo não instala Java, não escolhe versão do Minecraft e não mexe no seu launcher. Ele trabalha no conteúdo que o seu launcher já lê.</p>
+        </div>
+        <dl class="dig__cards">
+          <div class="def">
+            <dt data-i18n="why.d1.t">Funciona com seu launcher</dt>
+            <dd class="def__icon" aria-hidden="true"><span class="slot"><span class="ico ico--rocket"></span></span></dd>
+            <dd data-i18n="why.d1.d">A maioria dos launchers não gerencia modpacks — vanilla, Legacy Launcher, Shiginima só apontam pra uma pasta. Prism, PolyMC, MultiMC usam perfis. O Elo trabalha na camada de conteúdo, então você mantém seu launcher e só troca o conteúdo das pastas. Seu <code>.minecraft</code> continua no lugar; só o que pertence a um setup vira link.</dd>
+          </div>
+          <div class="def">
+            <dt data-i18n="why.d2.t">Cuida do conteúdo, só isso</dt>
+            <dd class="def__icon" aria-hidden="true"><span class="slot"><span class="ico ico--bundle"></span></span></dd>
+            <dd data-i18n="why.d2.d">Mods, resource packs, shaders, config, mundos e ajustes do jogo. Java, versões do Minecraft, contas e o jogo em si continuam sendo problema do seu launcher.</dd>
+          </div>
+          <div class="def">
+            <dt data-i18n="why.d3.t">Trocar é religar</dt>
+            <dd class="def__icon" aria-hidden="true"><span class="slot"><span class="ico ico--lever"></span></span></dd>
+            <dd data-i18n="why.d3.d">Mudar de setup mexe num punhado de symlinks. Sem cópia, sem mundo duplicado, sem esperar gigabytes terminarem de duplicar.</dd>
+          </div>
+          <div class="def">
+            <dt data-i18n="why.d4.t">Sabe se o arquivo ainda é o original</dt>
+            <dd class="def__icon" aria-hidden="true"><span class="slot"><span class="ico ico--spyglass"></span></span></dd>
+            <dd data-i18n="why.d4.d">Todo arquivo que o Elo instalou é verificado por SHA-512, então um mod que você editou à mão aparece como alterado em vez de ser substituído calado.</dd>
+          </div>
+          <div class="def">
+            <dt data-i18n="why.d5.t">Prefere recusar a sobrescrever</dt>
+            <dd class="def__icon" aria-hidden="true"><span class="slot"><span class="ico ico--barrier"></span></span></dd>
+            <dd data-i18n="why.d5.d">Nome repetido, symlink desconhecido ou hash diferente: o comando para e te conta o que achou.</dd>
+          </div>
+          <div class="def">
+            <dt data-i18n="why.d6.t">Mesmo motor, duas interfaces</dt>
+            <dd class="def__icon" aria-hidden="true"><span class="slot"><span class="ico ico--command"></span></span></dd>
+            <dd data-i18n="why.d6.d">O menu guiado e a linha de comando chamam as mesmas funções, com as mesmas verificações e códigos de saída.</dd>
+          </div>
+        </dl>
+      </div>
+      <div class="dig__rail" aria-hidden="true"><span class="dig__cart" data-dig-cart></span></div>
+    </div>
+    </div>
+  </section>
+
+  <!-- ─────────────────────────── 02 example ─────────────────────────── -->
+  <section class="sec sec--dirt" id="example">
+    <div class="wrap split">
+      <div class="split__copy">
+        <div class="tag">
+        <span class="slot" aria-hidden="true"><span class="ico ico--terminal"></span></span>
+        <p class="sec__num">02</p>
+        <p class="sec__label" data-i18n="sec.example">exemplo</p>
+      </div>
+        <h2 data-i18n="ex.title">Ou scripte</h2>
+        <p class="lede" data-i18n="ex.lede">O menu não é produto separado. Cada item é comando de verdade, então o que dá pra clicar também cabe num cron, script de modpack ou Makefile.</p>
+        <p class="note" data-i18n="ex.note">Comandos que alteram algo perguntam antes. O <code>--yes</code> é a saída pra automação, e o <code>--dry-run</code> mostra o plano antes de escrever arquivo.</p>
+      </div>
+      <div class="session">
+          <div class="term term--flat term--fit" data-window>
+            <div class="term__bar">
+              <span class="term__title">session</span>
+              <span class="term__size">bash</span>
+              <span class="ctl">
+                <button class="ctl__btn ctl__btn--min" type="button" data-win="min" data-i18n-aria-label="win.min" aria-label="Minimizar janela"></button>
+                <button class="ctl__btn ctl__btn--max" type="button" data-win="max" data-i18n-aria-label="win.max" aria-label="Maximizar janela"></button>
+                <button class="ctl__btn ctl__btn--close" type="button" data-win="close" data-i18n-aria-label="win.close" aria-label="Fechar janela"></button>
+              </span>
+            </div>
+            <div class="term__body">
+              <div class="out out--rows">
+                <div class="out__row">
+                  <code class="out__cmd"><span class="prompt">$</span> elo init --minecraft-path <span class="arg">"$HOME/.minecraft"</span></code>
+                  <button class="copy copy--row" type="button" data-copy='elo init --minecraft-path "$HOME/.minecraft"' data-i18n-aria-label="copy.cmd" aria-label="Copiar comando"><span class="copy__idle" data-i18n="copy.idle">copiar</span><span class="copy__done" aria-hidden="true" data-i18n="copy.ok">ok</span></button>
+                </div>
+                <div class="out__row">
+                  <code class="out__cmd"><span class="prompt">$</span> elo instances create cool-mine <span class="flag">--version</span> 1.21.1 <span class="flag">--loader</span> fabric</code>
+                  <button class="copy copy--row" type="button" data-copy="elo instances create cool-mine --version 1.21.1 --loader fabric" data-i18n-aria-label="copy.cmd" aria-label="Copiar comando"><span class="copy__idle" data-i18n="copy.idle">copiar</span><span class="copy__done" aria-hidden="true" data-i18n="copy.ok">ok</span></button>
+                </div>
+                <div class="out__row">
+                  <code class="out__cmd"><span class="prompt">$</span> elo addons install cool-mine sodium</code>
+                  <button class="copy copy--row" type="button" data-copy="elo addons install cool-mine sodium" data-i18n-aria-label="copy.cmd" aria-label="Copiar comando"><span class="copy__idle" data-i18n="copy.idle">copiar</span><span class="copy__done" aria-hidden="true" data-i18n="copy.ok">ok</span></button>
+                </div>
+                <div class="out__row">
+                  <code class="out__cmd"><span class="prompt">$</span> elo instances activate cool-mine</code>
+                  <button class="copy copy--row" type="button" data-copy="elo instances activate cool-mine" data-i18n-aria-label="copy.cmd" aria-label="Copiar comando"><span class="copy__idle" data-i18n="copy.idle">copiar</span><span class="copy__done" aria-hidden="true" data-i18n="copy.ok">ok</span></button>
+                </div>
+                <div class="out__row">
+                  <code class="out__cmd"><span class="prompt">$</span> elo status</code>
+                  <button class="copy copy--row" type="button" data-copy="elo status" data-i18n-aria-label="copy.cmd" aria-label="Copiar comando"><span class="copy__idle" data-i18n="copy.idle">copiar</span><span class="copy__done" aria-hidden="true" data-i18n="copy.ok">ok</span></button>
+                </div>
+                <div class="out__row">
+                  <code class="out__cmd"><span class="prompt">$</span> elo instances export cool-mine cool-mine.elo <span class="flag">--share</span></code>
+                  <button class="copy copy--row" type="button" data-copy="elo instances export cool-mine cool-mine.elo --share" data-i18n-aria-label="copy.cmd" aria-label="Copiar comando"><span class="copy__idle" data-i18n="copy.idle">copiar</span><span class="copy__done" aria-hidden="true" data-i18n="copy.ok">ok</span></button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+    </div>
+  </section>
+
+  <!-- ────────────────────────── 03 instances ────────────────────────── -->
+  <section class="sec sec--stone sec--edge" id="instances">
+    <div class="hold">
+    <div class="wrap relink" data-relink data-step="2">
+      <div class="relink__head">
+        <div class="tag">
+        <span class="slot" aria-hidden="true"><span class="ico ico--chest"></span></span>
+        <p class="sec__num">03</p>
+        <p class="sec__label" data-i18n="sec.instances">instâncias</p>
+      </div>
+        <h2 data-i18n="in.title">Relink, não copie</h2>
+        <p class="lede" data-i18n="in.lede">O Elo guarda cada setup em <code>~/.elo</code>. O ativo aparece dentro do seu <code>.minecraft</code> por links que o Elo criou e é dono.</p>
+      </div>
+      <div class="relink__stage panel" aria-hidden="true">
+        <p class="relink__title">~/.elo/</p>
+        <p class="relink__title relink__title--right">~/.minecraft/</p>
+        <ul class="relink__nodes">
+          <li class="node node--a"><span class="slot"><span class="ico ico--grass"></span></span><code>instances/cool-mine</code><i class="wire wire--start"></i></li>
+          <li class="node node--b"><span class="slot"><span class="ico ico--snow"></span></span><code>instances/clean-world</code><i class="wire wire--start"></i></li>
+          <li class="node node--bak"><span class="slot"><span class="ico ico--ender"></span></span><code>backups/original</code><i class="wire wire--start"></i></li>
+        </ul>
+        <div class="relink__links">
+          <div class="circuit circuit--a"><i class="wire wire--trunk"></i><i class="wire wire--up"></i><i class="wire wire--down"></i><i class="wire wire--branch row--1"></i><i class="wire wire--branch row--2"></i><i class="wire wire--branch row--3"></i><i class="wire wire--branch row--4"></i><i class="wire wire--branch row--5"></i></div>
+          <div class="circuit circuit--b"><i class="wire wire--trunk"></i><i class="wire wire--up"></i><i class="wire wire--down"></i><i class="wire wire--branch row--1"></i><i class="wire wire--branch row--2"></i><i class="wire wire--branch row--3"></i><i class="wire wire--branch row--4"></i><i class="wire wire--branch row--5"></i></div>
+          <div class="circuit circuit--bak"><i class="wire wire--trunk"></i><i class="wire wire--up"></i><i class="wire wire--down"></i><i class="wire wire--branch row--1"></i><i class="wire wire--branch row--2"></i><i class="wire wire--branch row--3"></i><i class="wire wire--branch row--4"></i><i class="wire wire--branch row--5"></i></div>
+        </div>
+        <ul class="relink__folders">
+          <li class="row--1"><i class="lamp"></i><code>mods</code><span class="relink__to"><span class="to to--own">normal folder</span><span class="to to--a">→ cool-mine</span><span class="to to--b">→ clean-world</span></span></li>
+          <li class="row--2"><i class="lamp"></i><code>resourcepacks</code><span class="relink__to"><span class="to to--own">normal folder</span><span class="to to--a">→ cool-mine</span><span class="to to--b">→ clean-world</span></span></li>
+          <li class="row--3"><i class="lamp"></i><code>shaderpacks</code><span class="relink__to"><span class="to to--own">normal folder</span><span class="to to--a">→ cool-mine</span><span class="to to--b">→ clean-world</span></span></li>
+          <li class="row--4"><i class="lamp"></i><code>config</code><span class="relink__to"><span class="to to--own">normal folder</span><span class="to to--a">→ cool-mine</span><span class="to to--b">→ clean-world</span></span></li>
+          <li class="row--5"><i class="lamp"></i><code>saves</code><span class="relink__to"><span class="to to--own">normal folder</span><span class="to to--a">→ cool-mine</span><span class="to to--b">→ clean-world</span></span></li>
+        </ul>
+      </div>
+      <ol class="steps relink__steps">
+          <li data-step-item="1"><button class="steps__btn" type="button" data-step-go="1"><b data-i18n="in.s1.t">criar</b></button><span data-i18n="in.s1.d">Comece do zero, copie o Minecraft que você já joga, duplique outra instância ou importe um arquivo <code>.mrpack</code> ou <code>.elo</code>.</span></li>
+          <li data-step-item="2"><button class="steps__btn" type="button" data-step-go="2"><b data-i18n="in.s2.t">ativar</b></button><span data-i18n="in.s2.d">No modo seguro, suas pastas de verdade vão pro backup uma vez e entram links no lugar.</span></li>
+          <li data-step-item="3"><button class="steps__btn" type="button" data-step-go="3"><b data-i18n="in.s3.t">trocar</b></button><span data-i18n="in.s3.d">Mudar a instância ativa só move links. Nada é copiado de uma instância pra outra.</span></li>
+          <li data-step-item="4"><button class="steps__btn" type="button" data-step-go="4"><b data-i18n="in.s4.t">resetar</b></button><span data-i18n="in.s4.d">Remove os links do Elo e devolve os originais. Um link que não bate com o que o Elo criou nunca é apagado.</span></li>
+        </ol>
+    </div>
+    </div>
+  </section>
+
+  <!-- ─────────────────────────── 04 safety ─────────────────────────── -->
+  <section class="sec sec--stone" id="safety">
+    <div class="wrap">
+      <div class="head-row">
+        <div>
+          <div class="tag">
+        <span class="slot" aria-hidden="true"><span class="ico ico--shield"></span></span>
+        <p class="sec__num">04</p>
+        <p class="sec__label" data-i18n="sec.safety">segurança</p>
+      </div>
+          <h2 data-i18n="sa.title">A pasta do Minecraft é seu dado</h2>
+        </div>
+        <p class="lede" data-i18n="sa.lede">O Elo nunca destrói o que não consegue devolver. Todo caminho destrutivo tem par reversível — e o reversível roda por padrão.</p>
+      </div>
+      <ul class="bento" data-bento>
+        <li class="bento__cell bento__cell--1"><span class="ico ico--ender" aria-hidden="true"></span><span data-i18n="sa.g1">Pastas originais vão pro lado <b>uma vez</b>, e nunca são sobrescritas.</span></li>
+        <li class="bento__cell bento__cell--2"><span class="ico ico--chain" aria-hidden="true"></span><span data-i18n="sa.g2">Symlink que o Elo não criou é reportado, nunca removido.</span></li>
+        <li class="bento__cell bento__cell--3"><span class="ico ico--spyglass" aria-hidden="true"></span><span data-i18n="sa.g3">Todo addon que o Elo instalou é verificado por SHA-512 antes de ser reaproveitado ou removido.</span></li>
+        <li class="bento__cell bento__cell--4"><span class="ico ico--barrier" aria-hidden="true"></span><span data-i18n="sa.g4">Se já existe outro arquivo com o mesmo nome, a instalação é interrompida em vez de <b>sobrescrever</b>.</span></li>
+        <li class="bento__cell bento__cell--5"><span class="ico ico--nametag" aria-hidden="true"></span><span data-i18n="sa.g5">Remover um arquivo que você alterou exige que você o nomeie com <code>--file</code>.</span></li>
+        <li class="bento__cell bento__cell--6"><span class="ico ico--terminal" aria-hidden="true"></span><span data-i18n="sa.g6">Comandos que mudam algo perguntam antes. O <code>--yes</code> é o jeito de pular, e você precisa digitar.</span></li>
+        <li class="bento__cell bento__cell--7"><span class="ico ico--clock" aria-hidden="true"></span><span data-i18n="sa.g7">As últimas <b>cinco</b> mudanças nos addons de uma instância podem ser desfeitas.</span></li>
+        <li class="bento__cell bento__cell--8"><span class="ico ico--totem" aria-hidden="true"></span><span data-i18n="sa.g8">Desinstalar mantém <code>~/.elo</code> por padrão, pra suas instâncias sobreviverem.</span></li>
+        <li class="bento__cell bento__cell--status">
+          <figure class="figure">
+          <figcaption class="figure__label" data-i18n="sa.fig.label">elo status — de onde cada pasta vem agora</figcaption>
+          <div class="term term--flat term--fit" data-window>
+            <div class="term__bar">
+              <span class="term__title">elo status</span>
+              <span class="term__size">linked</span>
+              <span class="ctl">
+                <button class="ctl__btn ctl__btn--min" type="button" data-win="min" data-i18n-aria-label="win.min" aria-label="Minimizar janela"></button>
+                <button class="ctl__btn ctl__btn--max" type="button" data-win="max" data-i18n-aria-label="win.max" aria-label="Maximizar janela"></button>
+                <button class="ctl__btn ctl__btn--close" type="button" data-win="close" data-i18n-aria-label="win.close" aria-label="Fechar janela"></button>
+              </span>
+            </div>
+            <div class="term__body">
+<pre class="out" data-i18n="sa.fig.out">Minecraft: /home/steve/.minecraft
+Instância ativa: cool-mine
+PASTA            VEM DE               SEUS ARQUIVOS  ESTADO
+mods             cool-mine            não havia      ok
+resourcepacks    cool-mine            não havia      ok
+shaderpacks      cool-mine            não havia      ok
+config           cool-mine            guardados      ok
+saves            cool-mine            guardados      ok
+options.txt      cool-mine            guardados      ok</pre>
+            </div>
+          </div>
+          <p class="figure__note" data-i18n="sa.fig.note">Cinco pastas, mais os arquivos com seus ajustes do jogo e sua lista de servidores, tudo contabilizado. <code>guardados</code> quer dizer que seu dado original está em <code>~/.elo/backups/original</code>, pronto pro <code>elo instances reset</code>. Cada item também pode aparecer como <code>quebrado</code>, <code>alterado por outro programa</code>, <code>faltando</code>, <code>de outra instância</code>, <code>link de outro programa</code>, <code>pasta normal</code>, <code>fora do Elo</code>, <code>salvo pelo jogo</code> ou <code>compartilhado até a próxima troca</code>.</p>
+        </figure>
+        </li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ──────────────────────── 05 requirements ──────────────────────── -->
+  <section class="sec sec--deep sec--edge" id="requirements">
+    <div class="wrap">
+      <div class="head-row">
+        <div>
+          <div class="tag">
+        <span class="slot" aria-hidden="true"><span class="ico ico--table"></span></span>
+        <p class="sec__num">05</p>
+        <p class="sec__label" data-i18n="sec.requirements">requisitos</p>
+      </div>
+          <h2 data-i18n="rq.title">Traga a sua pasta do Minecraft</h2>
+        </div>
+        <p class="lede" data-i18n="rq.lede">O Elo não instala Minecraft, Java, loaders ou perfis. Monte a versão e o loader do jeito que você já faz, e depois aponte o Elo pro resultado.</p>
+      </div>
+      <div class="bench">
+        <div class="craft" data-craft aria-hidden="true">
+          <p class="craft__title" data-i18n="rq.craft">Bancada</p>
+          <div class="craft__grid"><span class="slot craft__in"><b>curl</b></span><span class="slot craft__in"><b>tar</b></span><span class="slot craft__in"><b>sha256</b></span><span class="slot"></span><span class="slot craft__in"><span class="ico ico--chest"></span></span><span class="slot"></span><span class="slot"></span><span class="slot craft__in"><span class="ico ico--terminal"></span></span><span class="slot"></span></div>
+          <svg class="craft__arrow" viewBox="0 0 11 9" shape-rendering="crispEdges"><path d="M0 3h6V0h1v1h1v1h1v1h1v1h1v1h-1v1H9v1H8v1H7v1H6V6H0z"></path></svg>
+          <span class="slot craft__out"><img src="../assets/img/icon.png" width="64" height="64" alt=""></span>
+        </div>
+        <dl class="specs">
+          <div class="spec">
+            <dt data-i18n="rq.s1.t">sistemas</dt>
+            <dd data-i18n="rq.s1.d">Linux e macOS. Windows nativo não é suportado.</dd>
+          </div>
+          <div class="spec">
+            <dt data-i18n="rq.s2.t">dependências</dt>
+            <dd data-i18n="rq.s2.d">Nenhuma pro Elo em si. O instalador usa <code>curl</code> <code>tar</code> <code>awk</code> e <code>sha256sum</code> ou <code>shasum</code>.</dd>
+          </div>
+          <div class="spec">
+            <dt data-i18n="rq.s3.t">onde instalar</dt>
+            <dd data-i18n="rq.s3.d"><code>~/.local/share/elo</code> pras releases, <code>~/.local/bin/elo</code> pro comando.</dd>
+          </div>
+          <div class="spec">
+            <dt>minecraft — linux</dt>
+            <dd><code>~/.minecraft</code></dd>
+          </div>
+          <div class="spec">
+            <dt>minecraft — macos</dt>
+            <dd><code>~/Library/Application Support/minecraft</code></dd>
+          </div>
+          <div class="spec">
+            <dt data-i18n="rq.s6.t">providers</dt>
+            <dd data-i18n="rq.s6.d">Modrinth, e Feed The Beast para modpacks. Uma pasta <code>.minecraft</code> por vez.</dd>
+          </div>
+        </dl>
+      </div>
+      <p class="note" data-i18n="rq.note">Se <code>~/.local/bin</code> não está no <code>PATH</code>, adicione <code>export PATH="$HOME/.local/bin:$PATH"</code> no seu shell e rode <code>elo --help</code>.</p>
+    </div>
+  </section>
+
+  <!-- ───────────────────────────── 06 faq ───────────────────────────── -->
+  <section class="sec sec--deep" id="faq">
+    <div class="wrap split split--faq">
+      <div class="split__copy">
+        <div class="tag">
+        <span class="slot" aria-hidden="true"><span class="ico ico--sign"></span></span>
+        <p class="sec__num">06</p>
+        <p class="sec__label" data-i18n="sec.faq">faq</p>
+      </div>
+        <h2 data-i18n="fq.title">Respostas rápidas</h2>
+        <span class="ico ico--sign faq__sign" aria-hidden="true"></span>
+      </div>
+      <div class="faq">
+          <details class="qa">
+            <summary data-i18n="fq.q1">Preciso trocar de launcher?</summary>
+            <p data-i18n="fq.a1">Não — a maioria dos launchers não gerencia modpacks. Vanilla, Legacy Launcher, Shiginima só apontam pra um <code>.minecraft</code>. Prism, PolyMC, MultiMC usam perfis; o Elo trabalha na camada de conteúdo, então você mantém seu launcher e só troca o conteúdo das pastas. O Elo só assume mods, resource packs, shaders, config, saves, os ajustes do jogo e a lista de servidores dentro do seu <code>.minecraft</code>.</p>
+          </details>
+          <details class="qa">
+            <summary data-i18n="fq.q12">O Elo acha meu launcher sozinho?</summary>
+            <p data-i18n="fq.a12">Ele acha os mais comuns, instalados ou só baixados, e as pastas onde cada um guarda o jogo, como os perfis do Prism Launcher. Se o seu não estiver na lista, escolha o arquivo que abre ele: o Elo diz o que procurar no seu sistema.</p>
+          </details>
+          <details class="qa">
+            <summary data-i18n="fq.q13">Dá pra usar o Elo antes de ter o Minecraft?</summary>
+            <p data-i18n="fq.a13">Dá. No guia inicial, escolha <b>Ainda não tenho o Minecraft</b>. Você já pode criar, importar e preparar instâncias. Pra jogar, instale o jogo e diga pro Elo onde fica a pasta dele.</p>
+          </details>
+          <details class="qa">
+            <summary data-i18n="fq.q2">E a pasta de mods que eu já tenho?</summary>
+            <p data-i18n="fq.a2">Na primeira ativação, pastas reais vão pra <code>~/.elo/backups/original</code> e entram links no lugar. O backup acontece uma vez e nunca é sobrescrito. <code>elo instances reset</code> devolve tudo.</p>
+          </details>
+          <details class="qa">
+            <summary data-i18n="fq.q7">Dá pra começar do Minecraft que eu já jogo?</summary>
+            <p data-i18n="fq.a7">Dá. O botão <b>Copiar meu Minecraft</b> cria uma instância com uma cópia dos seus mods, mundos e ajustes. Antes de copiar, o Elo mostra o que vai e o tamanho. Seus arquivos continuam onde estão.</p>
+          </details>
+          <details class="qa">
+            <summary data-i18n="fq.q8">Como eu mando uma instância pra um amigo?</summary>
+            <p data-i18n="fq.a8">Exporte. <b>Para amigos</b> cria um arquivo <code>.elo</code> só, com os mods e os ajustes do jogo dentro, pronto pra jogar, e deixa de fora seus mundos, seus mapas e sua lista de servidores. Seu amigo importa no Elo. Pra quem usa outro launcher, exporte um <code>.mrpack</code>. Também tem o <code>.elo</code> completo, pro seu backup ou pra outro computador.</p>
+          </details>
+          <details class="qa">
+            <summary data-i18n="fq.q9">Minhas teclas e ajustes de vídeo mudam com a instância?</summary>
+            <p data-i18n="fq.a9">Cada instância guarda o próprio <code>options.txt</code> e a própria lista de servidores. Em Configurações, Arquivos, você escolhe o que é separado e o que todas compartilham, um arquivo ou pasta por vez.</p>
+          </details>
+          <details class="qa">
+            <summary data-i18n="fq.q10">Atualizar pode quebrar minha instância?</summary>
+            <p data-i18n="fq.a10">O Elo lê de quais versões cada mod precisa e mostra, antes de mexer em algo, se a atualização é segura, se muda outros mods ou se quebra algum. Seus ajustes, teclas e mundos ficam como estão, e <b>Desfazer última mudança</b> traz as versões antigas de volta. Nem todo mod diz do que precisa, e o Elo avisa quando isso acontece.</p>
+          </details>
+          <details class="qa">
+            <summary data-i18n="fq.q11">Dá pra atualizar um modpack sem perder o que eu mudei?</summary>
+            <p data-i18n="fq.a11">Dá. Ficam os addons que você colocou e os ajustes que você mudou. Quando o modpack mudou os mesmos ajustes, os seus valem, e o Elo lista quais são.</p>
+          </details>
+          <details class="qa">
+            <summary data-i18n="fq.q3">Arquivo com esse nome já existe. Vai ser sobrescrito?</summary>
+            <p data-i18n="fq.a3">Não. Se o arquivo tem o nome e o hash SHA-512 exatos, o Elo reaproveita e registra. Senão, a instalação para e o Elo diz qual é o arquivo. Rode <code>elo addons list &lt;instance&gt;</code> e decida.</p>
+          </details>
+          <details class="qa">
+            <summary data-i18n="fq.q4">Algo parece errado. Por onde eu começo?</summary>
+            <p data-i18n="fq.a4">Começa pelo <code>elo status</code>. Ele mostra quais pastas estão faltando, quebradas ou não são do Elo. Só use <code>elo instances reset</code> depois de ler isso. Se o jogo não abre, <code>elo addons check &lt;instance&gt;</code> acha os mods em que falta algo ou que não funcionam juntos.</p>
+          </details>
+          <details class="qa">
+            <summary data-i18n="fq.q5">Dá pra usar em script?</summary>
+            <p data-i18n="fq.a5">Dá. Comandos estáveis, <code>--dry-run</code> pré-visualiza mudanças e <code>--yes</code> liga automação de propósito. Saída feita pra gente; sem modo JSON.</p>
+          </details>
+          <details class="qa">
+            <summary data-i18n="fq.q6">Precisa de root?</summary>
+            <p data-i18n="fq.a6">Não. O instalador nunca usa <code>sudo</code> e não mexe no seu gerenciador de pacotes. Update e uninstall rodam sem privilégios.</p>
+          </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- ──────────────────────────── 07 install ────────────────────────── -->
+  <section class="sec sec--deep sec--final" id="install">
+    <div class="wrap final" data-final>
+      <div class="tag">
+        <span class="slot" aria-hidden="true"><span class="ico ico--pickaxe"></span></span>
+        <p class="sec__num">07</p>
+        <p class="sec__label" data-i18n="sec.install">instalar</p>
+      </div>
+        <pre class="ascii ascii--cta" aria-hidden="true" data-ascii-logo>           /$$          
+          | $$          
+  /$$$$$$ | $$  /$$$$$$ 
+ /$$__  $$| $$ /$$__  $$
+| $$$$$$$$| $$| $$  \ $$
+| $$_____/| $$| $$  | $$
+|  $$$$$$$| $$|  $$$$$$/
+ \_______/|__/ \______/ 
+                        </pre>
+        <h2 data-i18n="it.title">Aponte pra pasta e vá</h2>
+
+        <div class="block block--wide">
+          <p class="block__label" data-i18n="hero.install">instalar</p>
+          <div class="block__row">
+            <code class="block__cmd" data-copy="curl -fsSL https://github.com/3nderXP/elo/releases/latest/download/install.sh | bash">curl -fsSL https://github.com/3nderXP/elo/releases/latest/download/install.sh | bash</code>
+            <button class="copy" type="button" data-copy data-i18n-aria-label="copy.install" aria-label="Copiar comando de instalação">
+              <span class="copy__idle" data-i18n="copy.idle">copiar</span><span class="copy__done" aria-hidden="true" data-i18n="copy.done">copiado</span>
+            </button>
+          </div>
+        </div>
+
+        <p class="note" data-i18n="it.note">Depois <code>elo init --minecraft-path "$HOME/.minecraft"</code> e <code>elo</code>. No macOS, use <code>"$HOME/Library/Application Support/minecraft"</code>.</p>
+
+        <p class="links">
+          <a href="https://github.com/3nderXP/elo/releases/latest" target="_blank" rel="noopener" data-i18n="it.l1">última release ↗</a>
+          <a href="https://github.com/3nderXP/elo#readme" target="_blank" rel="noopener" data-i18n="it.l2">readme ↗</a>
+          <a href="https://github.com/3nderXP/elo/issues" target="_blank" rel="noopener" data-i18n="it.l3">issues ↗</a>
+        </p>
+    </div>
+  </section>
+
+  <section class="people" aria-labelledby="people-title">
+    <div class="wrap">
+      <h2 id="people-title" data-i18n="pe.title">Quem faz o Elo</h2>
+      <p class="people__lede" data-i18n="pe.lede">Gente que escreveu código, avisou de um problema ou deu uma ideia.</p>
+      <ul class="people__wall" data-people>
+<!-- people:start -->
+        <li data-person><a class="portrait portrait--special portrait--synthwave" href="https://github.com/3nderXP" target="_blank" rel="noopener"><img src="../assets/img/people/3nderxp.png" width="80" height="80" alt="" loading="lazy"><span class="portrait__frame" aria-hidden="true"></span><span class="portrait__name">3nderXP <span class="portrait__role" data-i18n="pe.creator">Criou o Elo</span></span></a></li>
+        <li data-person><a class="portrait portrait--special portrait--champion" href="https://github.com/DaviCostaL" target="_blank" rel="noopener"><img src="../assets/img/people/davicostal.png" width="80" height="80" alt="" loading="lazy"><span class="portrait__frame" aria-hidden="true"></span><span class="portrait__name">DaviCostaL <span class="portrait__role" data-i18n="pe.champion">Destaque</span></span></a></li>
+        <!-- people:end -->
+        <li><a class="portrait portrait--free" href="https://github.com/3nderXP/elo/issues/new/choose" target="_blank" rel="noopener"><span class="portrait__empty" aria-hidden="true">+</span><span class="portrait__name" data-i18n="pe.you">Seu lugar aqui</span></a></li>
+      </ul>
+    </div>
+  </section>
+
+</main>
+
+<footer class="footer">
+  <div class="wrap">
+    <p class="footer__line" data-i18n="ft.1">elo — gerenciador de instâncias do minecraft</p>
+    <p class="footer__line footer__line--muted"><span data-i18n="ft.2">GPL-3.0</span> · <a href="https://github.com/3nderXP" target="_blank" rel="noopener">3nderXP</a> · <span data-i18n="ft.3">html estático, sem build, sem cookies</span> · <a href="https://github.com/3nderXP/elo/blob/main/site/README.md#telemetry" target="_blank" rel="noopener" data-i18n="ft.6">o que este site conta</a></p>
+    <p class="footer__line footer__line--muted">
+      <a href="https://github.com/3nderXP/elo/blob/main/specs/README.md" target="_blank" rel="noopener" data-i18n="ft.4">especificações</a>
+      <span aria-hidden="true">·</span>
+      <a href="https://github.com/3nderXP/elo/blob/main/specs/cli-contract.md" target="_blank" rel="noopener" data-i18n="ft.5">contrato da cli</a>
+      <span aria-hidden="true">·</span>
+      <a href="https://modrinth.com" target="_blank" rel="noopener">modrinth</a>
+      <span aria-hidden="true">·</span>
+      <a href="https://github.com/charmbracelet/bubbletea" target="_blank" rel="noopener">bubble tea</a>
+    </p>
+  </div>
+</footer>
+
+<div class="win toast" data-toast hidden>
+  <div class="win__bar">
+    <span data-i18n="toast.title">área de transferência</span>
+    <span class="ctl">
+      <button class="ctl__btn ctl__btn--close" type="button" data-toast-close data-i18n-aria-label="toast.close" aria-label="Dispensar notificação"></button>
+    </span>
+  </div>
+  <div class="toast__body">
+    <span class="slot" aria-hidden="true"><span class="ico ico--quill"></span></span>
+    <div role="status">
+      <p data-toast-ok hidden><b data-i18n="toast.ok.t">Comando copiado!</b><span data-i18n="toast.ok.d">Agora é só colar no terminal.</span></p>
+      <p data-toast-fail hidden><b data-i18n="toast.fail.t">Não deu pra copiar</b><span data-i18n="toast.fail.d">Selecione o comando e copie na mão.</span></p>
+    </div>
+  </div>
+</div>
+
+<dialog class="win alert" data-alert aria-labelledby="alert-title">
+  <div class="win__bar">
+    <span data-i18n="alert.bar">janela</span>
+    <span class="ctl">
+      <button class="ctl__btn ctl__btn--close" type="button" data-alert-close data-i18n-aria-label="win.close" aria-label="Fechar janela"></button>
+    </span>
+  </div>
+  <div class="alert__body">
+    <h2 id="alert-title" data-i18n="alert.t">Seu terminal morreu!</h2>
+    <p data-i18n="alert.d">Ainda bem que era só uma demo. O de verdade está a um comando de distância.</p>
+    <div class="alert__actions">
+      <button class="btn" type="button" data-alert-close data-i18n="alert.respawn" autofocus>Renascer</button>
+      <a class="btn" href="#install" data-alert-close data-i18n="alert.install">Instalar o Elo</a>
+    </div>
+  </div>
+</dialog>
+
+<script src="../assets/js/i18n.js" defer></script>
+<script src="../assets/js/terminal-text.js" defer></script>
+<script src="../assets/js/terminal.js" defer></script>
+<script src="../assets/js/sound.js" defer></script>
+<script src="../assets/js/main.js" defer></script>
+<script src="../assets/js/board.js" defer></script>
+<script src="../assets/vendor/lenis.min.js" defer></script>
+<script src="../assets/vendor/gsap.min.js" defer></script>
+<script src="../assets/vendor/ScrollTrigger.min.js" defer></script>
+<script src="../assets/js/motion.js" defer></script>
+<script src="../assets/js/analytics.js" defer></script>
+</body>
+</html>

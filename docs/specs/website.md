@@ -109,12 +109,13 @@ sky and grass through dirt and stone to deepslate.
   becomes a tangle. While pinned, each step takes its `STEP_SCROLL` pixels, and the
   animations follow the scroll instead of the clock. Never make the scroll wait for one: the
   scrollbar, the keyboard, and touch pass through, and steps are lost.
-- **Safety acts:** `acts.js` places the blocks of section 04, and each one acts out what its text says.
-  The scroll moves all of it, forward and back, and nothing plays by the clock or under the pointer. An
-  act has only the icon and the small squares beside it (`.bit`), lasts from 0 to 1, starts from what
-  `gsap.set` gives, only uses `to`, so that it goes back the same way, and ends as the static page is.
-  Gold is a file of the user, as in the relink stage, and red is what Elo does not let in. A new block
-  needs an act in `ACTS`, under the name in `data-act`.
+- **Safety acts:** the scroll places the blocks of section 04, and takes them out on the way up; past the
+  section, they stay. While a block is on the screen, `acts.js` makes it act out what its text says, again
+  and again, and nothing changes under the pointer. Out of the screen, it stops. An act has only the icon
+  and the small squares beside it (`.bit`), lasts from 0 to 1, and starts and ends as the static page is,
+  so nothing jumps when it repeats. What happens only once goes in `enter`, with the scroll. Gold is a file
+  of the user, as in the relink stage, and red is what Elo does not let in. A new block needs an act in
+  `ACTS`, under the name in `data-act`.
 - **Motion:** `assets/js/motion.js`, on self-hosted GSAP, ScrollTrigger and
   Lenis in `assets/vendor/`. It only enhances: the page must stay complete with
   the script blocked, with JavaScript off and under `prefers-reduced-motion`. A

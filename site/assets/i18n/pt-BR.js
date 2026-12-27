@@ -1,7 +1,8 @@
 window.ELO_I18N = window.ELO_I18N || {};
 
 window.ELO_I18N["pt-BR"] = {
-  "meta.desc": "O Elo mantém cada setup do Minecraft na sua própria pasta e troca entre eles só religando. Seu launcher continua funcionando; o Elo assume mods, resource packs, shaders e configs.",
+  "meta.title": "Elo — Gerenciador de mods e modpacks de Minecraft para Linux",
+  "meta.desc": "Cada modpack do Minecraft na sua própria pasta, e você troca entre eles sem copiar arquivos, com o launcher que já usa. Grátis e de código aberto, para Linux e macOS.",
   "meta.card": "Cada setup do Minecraft ganha sua própria pasta. Troque entre eles só religando, ao lado do launcher que você já usa.",
 
   "nav.theme": "Tema escuro: o End",
@@ -10,7 +11,7 @@ window.ELO_I18N["pt-BR"] = {
 
   "hero.splash": "Religa, não copia!",
   "hero.kicker": "// gerenciador de instâncias do minecraft",
-  "hero.t1": "Cada setup ganha sua própria pasta.",
+  "hero.t1": "Cada setup de Minecraft ganha sua própria pasta.",
   "hero.lede": "A maioria dos launchers não gerencia modpacks — vanilla, Legacy Launcher, Shiginima só apontam pra um <code>.minecraft</code>. Prism, PolyMC, MultiMC usam perfis. O Elo trabalha na camada de conteúdo: aponta seu <code>.minecraft</code> pra conjuntos diferentes de mods. Trocar é religar, não copiar GBs. Sem lock-in de launcher.",
   "hero.install": "instalar",
   "hero.foot": "Um programa só, sem mais nada pra instalar. Nunca pede <code>sudo</code>, nunca mexe no seu gerenciador de pacotes e nunca escreve no seu <code>.minecraft</code> sem você pedir.",
@@ -130,9 +131,10 @@ window.ELO_I18N["pt-BR"] = {
 
   "ft.1": "elo — gerenciador de instâncias do minecraft",
   "ft.2": "GPL-3.0",
-  "ft.3": "html estático, sem build, sem trackers",
+  "ft.3": "html estático, sem build, sem cookies",
   "ft.4": "especificações",
   "ft.5": "contrato da cli",
+  "ft.6": "o que este site conta",
 
   "sec.why": "por quê",
   "sec.example": "exemplo",

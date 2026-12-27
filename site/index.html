@@ -3,21 +3,23 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Elo — Minecraft instance manager</title>
-<meta name="description" data-i18n-content="meta.desc" content="Elo keeps each Minecraft setup in its own directory and switches between them by relinking. Your launcher keeps working; Elo takes over the mods, resource packs, shaders and config.">
-<meta name="keywords" content="Minecraft, mod manager, instance manager, mods, resource packs, shaders, config, launcher, Fabric, Forge, NeoForge, Quilt">
+<title data-i18n="meta.title">Elo — Minecraft modpack and mod manager for Linux and macOS</title>
+<meta name="description" data-i18n-content="meta.desc" content="Keep every Minecraft modpack in its own folder and switch without copying files, using the launcher you already have. Free and open source, for Linux and macOS.">
 <meta name="author" content="3nderXP">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#79A7E0" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0B0711" media="(prefers-color-scheme: dark)">
 <meta name="robots" content="index, follow">
 <link rel="canonical" href="https://elomc.netlify.app/">
+<link rel="alternate" hreflang="en" href="https://elomc.netlify.app/">
+<link rel="alternate" hreflang="pt-BR" href="https://elomc.netlify.app/pt-br/">
+<link rel="alternate" hreflang="x-default" href="https://elomc.netlify.app/">
 
 <meta property="og:type" content="website">
-<meta property="og:title" content="Elo — Minecraft instance manager">
+<meta property="og:title" data-i18n-content="meta.title" content="Elo — Minecraft modpack and mod manager for Linux and macOS">
 <meta property="og:description" data-i18n-content="meta.card" content="Give every Minecraft setup its own folder. Switch setups by relinking, next to the launcher you already use.">
-<meta property="og:image" content="https://elomc.netlify.app/assets/img/og-banner-v0.11.0-7423fb3.jpg">
-<meta property="og:image:secure_url" content="https://elomc.netlify.app/assets/img/og-banner-v0.11.0-7423fb3.jpg">
+<meta property="og:image" content="https://elomc.netlify.app/assets/img/og-banner-v0.11.0-a6f393d.jpg">
+<meta property="og:image:secure_url" content="https://elomc.netlify.app/assets/img/og-banner-v0.11.0-a6f393d.jpg">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="2400">
 <meta property="og:image:height" content="1260">
@@ -30,9 +32,9 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:site" content="@3nderXP">
 <meta name="twitter:creator" content="@3nderXP">
-<meta name="twitter:title" content="Elo — Minecraft instance manager">
+<meta name="twitter:title" data-i18n-content="meta.title" content="Elo — Minecraft modpack and mod manager for Linux and macOS">
 <meta name="twitter:description" data-i18n-content="meta.card" content="Give every Minecraft setup its own folder. Switch setups by relinking, next to the launcher you already use.">
-<meta name="twitter:image" content="https://elomc.netlify.app/assets/img/og-banner-v0.11.0-7423fb3.jpg">
+<meta name="twitter:image" content="https://elomc.netlify.app/assets/img/og-banner-v0.11.0-a6f393d.jpg">
 <meta name="twitter:image:alt" content="Elo sign over a pixel landscape, with the install command in a terminal window">
 
 <link rel="icon" href="assets/img/favicon.png" sizes="32x32">
@@ -46,26 +48,46 @@
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
-  "@type": "SoftwareApplication",
-  "name": "Elo",
-  "applicationCategory": "GameUtility",
-  "operatingSystem": "Linux, macOS",
-  "description": "Minecraft instance manager that organizes mods, resource packs, shaders and config into separate instances. Works with any launcher.",
-  "offers": {
-    "@type": "Offer",
-    "price": "0",
-    "priceCurrency": "USD"
-  },
-  "license": "https://www.gnu.org/licenses/gpl-3.0.html",
-  "author": {
-    "@type": "Person",
-    "name": "3nderXP"
-  },
-  "url": "https://github.com/3nderXP/elo",
-  "downloadUrl": "https://github.com/3nderXP/elo/releases/latest",
-  "codeRepository": "https://github.com/3nderXP/elo",
-  "image": "https://elomc.netlify.app/assets/img/og-banner-v0.11.0-7423fb3.jpg",
-  "keywords": "Minecraft, mods, resource packs, shaders, instance manager, Fabric, Forge, NeoForge, Quilt"
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "@id": "https://elomc.netlify.app/#site",
+      "url": "https://elomc.netlify.app/",
+      "name": "Elo",
+      "alternateName": [
+        "Elo for Minecraft",
+        "elomc"
+      ],
+      "inLanguage": [
+        "en",
+        "pt-BR"
+      ]
+    },
+    {
+      "@type": "SoftwareApplication",
+      "@id": "https://elomc.netlify.app/#elo",
+      "name": "Elo",
+      "url": "https://elomc.netlify.app/",
+      "description": "Keep every Minecraft modpack in its own folder and switch without copying files, using the launcher you already have. Free and open source, for Linux and macOS.",
+      "applicationCategory": "UtilitiesApplication",
+      "operatingSystem": "Linux, macOS",
+      "isAccessibleForFree": true,
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "USD"
+      },
+      "license": "https://www.gnu.org/licenses/gpl-3.0.html",
+      "downloadUrl": "https://github.com/3nderXP/elo/releases/latest",
+      "sameAs": "https://github.com/3nderXP/elo",
+      "image": "https://elomc.netlify.app/assets/img/og-banner-v0.11.0-a6f393d.jpg",
+      "author": {
+        "@type": "Person",
+        "name": "3nderXP",
+        "url": "https://github.com/3nderXP"
+      }
+    }
+  ]
 }
 </script>
 </head>
@@ -111,24 +133,24 @@
           </div>
         <ul class="lang__menu">
           <li>
-            <button class="lang__item is-active" type="button" data-lang="en" lang="en">
+            <a class="lang__item is-active" href="./" hreflang="en" data-lang="en" lang="en">
               <svg class="lang__flag" viewBox="0 0 16 12" width="16" height="12" aria-hidden="true" focusable="false">
                 <rect width="16" height="12" fill="#FFFFFF"></rect>
                 <path d="M0 .46h16M0 2.31h16M0 4.15h16M0 6h16M0 7.85h16M0 9.69h16M0 11.54h16" fill="none" stroke="#B22234" stroke-width=".92"></path>
                 <rect width="7" height="6.4" fill="#3C3B6E"></rect>
               </svg>
               <span>English</span>
-            </button>
+            </a>
           </li>
           <li>
-            <button class="lang__item" type="button" data-lang="pt-BR" lang="pt-BR">
+            <a class="lang__item" href="pt-br/" hreflang="pt-BR" data-lang="pt-BR" lang="pt-BR">
               <svg class="lang__flag" viewBox="0 0 16 12" width="16" height="12" aria-hidden="true" focusable="false">
                 <rect width="16" height="12" fill="#009C3B"></rect>
                 <path d="M8 1.4 14.4 6 8 10.6 1.6 6Z" fill="#FFDF00"></path>
                 <circle cx="8" cy="6" r="2.5" fill="#002776"></circle>
               </svg>
               <span>Português (Brasil)</span>
-            </button>
+            </a>
           </li>
         </ul>
         </div>
@@ -165,7 +187,7 @@
         <img class="sign__img" src="assets/img/sign.png" width="886" height="458" alt="Elo modpack manager" fetchpriority="high">
         <p class="splash" data-i18n="hero.splash">Relink, don't copy!</p>
       </div>
-      <h1 class="hero__title" data-i18n="hero.t1">Every setup gets its own folder.</h1>
+      <h1 class="hero__title" data-i18n="hero.t1">Every Minecraft setup gets its own folder.</h1>
     </div>
     <div class="wrap hero__grid">
 
@@ -639,7 +661,7 @@ options.txt      cool-mine            kept safe      ok</pre>
 <footer class="footer">
   <div class="wrap">
     <p class="footer__line" data-i18n="ft.1">elo — minecraft instance manager</p>
-    <p class="footer__line footer__line--muted"><span data-i18n="ft.2">GPL-3.0</span> · <a href="https://github.com/3nderXP" target="_blank" rel="noopener">3nderXP</a> · <span data-i18n="ft.3">static html, no build step, no trackers</span></p>
+    <p class="footer__line footer__line--muted"><span data-i18n="ft.2">GPL-3.0</span> · <a href="https://github.com/3nderXP" target="_blank" rel="noopener">3nderXP</a> · <span data-i18n="ft.3">static html, no build step, no cookies</span> · <a href="https://github.com/3nderXP/elo/blob/main/site/README.md#telemetry" target="_blank" rel="noopener" data-i18n="ft.6">what this site counts</a></p>
     <p class="footer__line footer__line--muted">
       <a href="https://github.com/3nderXP/elo/blob/main/specs/README.md" target="_blank" rel="noopener" data-i18n="ft.4">specifications</a>
       <span aria-hidden="true">·</span>
@@ -696,5 +718,6 @@ options.txt      cool-mine            kept safe      ok</pre>
 <script src="assets/vendor/gsap.min.js" defer></script>
 <script src="assets/vendor/ScrollTrigger.min.js" defer></script>
 <script src="assets/js/motion.js" defer></script>
+<script src="assets/js/analytics.js" defer></script>
 </body>
 </html>

@@ -44,6 +44,7 @@ planned tasks. Steps and commands: `specs/project-tracking.md`.
 # Syntax
 bash -n install.sh tests/*.sh
 node --check site/assets/js/*.js site/assets/i18n/*.js
+python3 scripts/gen-translations.py --check
 
 # Go
 gofmt -l cmd internal && go fix -diff ./... && go mod tidy -diff   # must print nothing
@@ -62,6 +63,8 @@ git diff --check
 ### Landing page publishing
 - `site/` folder is the Netlify publish directory (production: `https://elomc.netlify.app/`)
 - Relative assets only (`assets/...`, no leading `/`)
+- `site/pt-br/index.html` is written by `scripts/gen-translations.py`: run it after any change in `site/index.html` or in the catalog, never edit it
+- Visits are counted with PostHog, without cookies; events and rules in `site/README.md`, "Telemetry". The program sends nothing
 - `.nojekyll` already present
 - `scripts/inject-ascii.py` injects ASCII wordmark from `assets/branding/elo.asc` into `data-ascii-logo` slots
 - `scripts/inject-version.py` writes the highest version tag into every `data-repo-version` slot; run on release, never hand-edit the version
@@ -132,6 +135,7 @@ git diff --check
 ### Helper scripts
 - `scripts/inject-ascii.py` — injects ASCII wordmark
 - `scripts/inject-version.py` — injects the version into every `data-repo-version` slot
+- `scripts/gen-translations.py` — writes the page of each translation
 - `scripts/og-banner.sh` — renders the og/twitter card from `scripts/og-banner.html`; never edit the image
 - `scripts/gen-pixel-art.py` — generates the site pixel art (needs Pillow)
 - `scripts/gen-contributors.py` — writes the wall of contributors into the site (needs Pillow)

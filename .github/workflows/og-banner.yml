@@ -49,11 +49,14 @@ jobs:
       - name: Render the banner
         run: ./scripts/og-banner.sh
 
+      - name: Write the translations
+        run: python3 scripts/gen-translations.py
+
       - name: Open a pull request
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          git add -A site/assets/img site/index.html
+          git add -A site/assets/img site/index.html site/pt-br
           if git diff --cached --quiet; then
             echo "Nothing changed."
             exit 0

@@ -393,6 +393,7 @@ dd code {
 .lang__item:hover {
   color: #FFFFA0;
   background: var(--wood);
+  text-decoration: none;
 }
 
 .lang__item.is-active {

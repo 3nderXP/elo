@@ -159,7 +159,7 @@ func TestFailedUpdateIsExplained(t *testing.T) {
 func TestSystemIsUsedWithoutTheMouse(t *testing.T) {
 	u, _ := newInstalledUser(t)
 	u.openSystem()
-	u.press("tab", "down", "down", "down", "right", "enter")
+	u.press("tab", "down", "down", "right", "enter")
 	u.requireSees("1/")
 	u.press("esc")
 	u.press("up", "up", "up", "up", "enter")

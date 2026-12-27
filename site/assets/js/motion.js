@@ -106,7 +106,7 @@
   ScrollTrigger.config({ ignoreMobileResize: true });
 
   // XP bar over the hotbar: how far down the player has dug. It is full on
-  // reaching the last section, not at the end of the footer.
+  // reaching the installation, which is the goal: the wall and the footer come after it.
   gsap.fromTo("[data-xp]", { scaleX: 0 }, {
     scaleX: 1,
     ease: "none",
@@ -203,10 +203,10 @@
     });
     gsap.to(".sign", { y: 90, ease: "none", scrollTrigger: hero });
 
-    // Example: commands arrive one after the other.
-    gsap.from("#example .out__row", {
-      autoAlpha: 0, x: -24, duration: 0.45, ease: "power2.out", stagger: 0.16, clearProps: "all",
-      scrollTrigger: { trigger: "#example .session", start: "top 72%", once: true }
+    // Compare: one row after the other.
+    gsap.from("#compare tbody tr", {
+      autoAlpha: 0, x: -24, duration: 0.45, ease: "power2.out", stagger: 0.12, clearProps: "all",
+      scrollTrigger: { trigger: "#compare .versus", start: "top 72%", once: true }
     });
 
     // Safety: blocks being placed.

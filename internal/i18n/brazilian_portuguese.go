@@ -1018,9 +1018,9 @@ atrás. Sem ele, só a versão registrada muda. Um arquivo modificado nunca é t
 		Working:     "Trabalhando… não feche o Elo.",
 		Downloading: "Baixando",
 		Cancelled:   "Cancelado",
-		HelpText: `Uma instância é um Minecraft separado, com seus próprios mods, configurações e mundos.
+		HelpText: `Cada instância tem seus próprios mods, configurações e mundos. Todas usam o mesmo Minecraft: o seu.
 
-1. Crie uma, ou copie o Minecraft que você já tem.
+1. Crie uma, ou copie o que você já tem no Minecraft.
 2. Adicione mods, resource packs e shaders a ela.
 3. Escolha Jogar. O Elo ativa ela e abre seu launcher, onde você inicia o jogo.
 4. Desative para ter seus arquivos de volta.
@@ -1036,7 +1036,7 @@ Mouse
 Arraste a barra de título, as bordas e a rolagem.
 Clique duas vezes para abrir um item.`,
 
-		InstancesPurpose: "Jogos separados, cada um com seus mods",
+		InstancesPurpose: "Cada uma tem seus mods e mundos",
 		AddonsPurpose:    "Busque mods, shaders e modpacks",
 		SettingsPurpose:  "Tema, idioma e a pasta do jogo",
 		HelpPurpose:      "Como o Elo funciona, teclas e mouse",
@@ -1085,7 +1085,7 @@ Clique duas vezes para abrir um item.`,
 
 		Library:      func(count int) string { return fmt.Sprintf("Suas instâncias (%d)", count) },
 		FindModpack:  "Buscar modpack",
-		EmptyLibrary: "Uma instância é um Minecraft separado, com seus próprios mods, mundos e configurações. Você ainda não tem nenhuma.\n\nCopie o Minecraft que você já tem, crie uma vazia ou busque um modpack pronto.",
+		EmptyLibrary: "Cada instância tem seus próprios mods, mundos e configurações, e todas usam o mesmo Minecraft: o seu. Você ainda não tem nenhuma.\n\nCopie o que você já tem no Minecraft, crie uma vazia ou busque um modpack pronto.",
 		ConfirmRemoval: func(name string) string {
 			return fmt.Sprintf("Apagar a instância '%s' para sempre?\n\nOs mods, as configurações e os mundos dela vão junto.", name)
 		},
@@ -1338,7 +1338,7 @@ Clique duas vezes para abrir um item.`,
 			return launcher + " guarda o jogo em pastas próprias. Qual delas você quer usar?"
 		},
 		Choose:         "Pasta do Minecraft",
-		EmptyLibrary:   "Uma instância é um Minecraft separado, com seus próprios mods, mundos e configurações. Você ainda não tem nenhuma.\n\nCrie uma vazia ou busque um modpack pronto. Quando tiver o Minecraft, escolha a pasta dele aqui para jogar.",
+		EmptyLibrary:   "Cada instância tem seus próprios mods, mundos e configurações. Você ainda não tem nenhuma.\n\nCrie uma vazia ou busque um modpack pronto. Quando tiver o Minecraft, escolha a pasta dele aqui para jogar.",
 		Waiting:        "Por enquanto sem o Minecraft",
 		WaitingPurpose: "Você já pode criar, importar e preparar instâncias. Para jogar, ativar uma instância ou copiar o seu Minecraft, escolha a pasta do jogo.",
 	},

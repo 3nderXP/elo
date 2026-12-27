@@ -33,7 +33,7 @@ func TestEnterAcceptsEverySuggestion(t *testing.T) {
 		t.Error("the preferences were not saved")
 	}
 	u.press("enter")
-	u.requireSees("An instance is a separate Minecraft")
+	u.requireSees("Each instance has its own mods")
 }
 
 func TestGuideFollowsTheChosenLanguage(t *testing.T) {

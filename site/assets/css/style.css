@@ -1677,32 +1677,47 @@ dd code {
 /* The wall of who helps, with a frame of the game for each one. */
 
 .people {
+  position: relative;
   overflow-x: clip;
-  padding-block: 2.5rem 3rem;
+  padding-block: clamp(2.5rem, 6vw, 4.5rem);
   background: var(--panel) var(--img-planks) 0 0 / 192px 96px;
   border-top: 3px solid var(--ink);
   text-align: center;
 }
 
+.people .tag,
+.people .links {
+  justify-content: center;
+}
+
+.people h2 {
+  font-size: clamp(1.5rem, 3.6vw, 2.6rem);
+  text-wrap: balance;
+}
+
 .people__lede {
   color: var(--muted);
-  margin-top: 0.4rem;
+  margin: 0.6rem auto 0;
+  max-width: 60ch;
 }
 
 .people__wall {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  align-items: center;
-  gap: 1.4rem;
-  margin: 2.2rem 0 0;
+  align-items: flex-start;
+  gap: 1.6rem 2.6rem;
+  margin: 2.6rem 0 0;
   padding: 0;
   list-style: none;
 }
 
+/* The pictures have 40 pixels, so the side is a multiple of it. */
 .portrait {
+  --side: 120px;
   position: relative;
   display: block;
+  width: calc(var(--side) + 24px);
   padding: 6px;
   background: var(--slot-line);
   border: 6px solid var(--oak);
@@ -1712,8 +1727,9 @@ dd code {
 .portrait img,
 .portrait__empty {
   display: block;
-  width: 80px;
-  height: 80px;
+  width: var(--side);
+  height: var(--side);
+  image-rendering: pixelated;
 }
 
 .portrait:hover,
@@ -1726,7 +1742,7 @@ dd code {
    in its middle. */
 
 .portrait--special {
-  margin: 18px;
+  margin: calc(var(--side) * 0.225) calc(var(--side) * 0.225) 0;
   background: none;
   border-color: transparent;
   box-shadow: none;
@@ -1739,10 +1755,10 @@ dd code {
 
 .portrait__frame {
   position: absolute;
-  top: -34px;
-  left: calc(50% - 80px);
-  width: 160px;
-  height: 160px;
+  top: calc(var(--side) * -0.5 + 6px);
+  left: calc(50% - var(--side));
+  width: calc(var(--side) * 2);
+  height: calc(var(--side) * 2);
   background-size: 100% 100%;
   image-rendering: pixelated;
   pointer-events: none;
@@ -1767,9 +1783,9 @@ dd code {
 /* The shine of an enchanted item, only over the rails and the corners. */
 .portrait--champion .portrait__frame::after {
   clip-path: polygon(evenodd,
-    16px 16px, 48px 16px, 48px 24px, 112px 24px, 112px 16px, 144px 16px, 144px 48px, 136px 48px, 136px 112px, 144px 112px,
-    144px 144px, 112px 144px, 112px 136px, 48px 136px, 48px 144px, 16px 144px, 16px 112px, 24px 112px, 24px 48px, 16px 48px,
-    16px 16px, 40px 40px, 120px 40px, 120px 120px, 40px 120px, 40px 40px, 16px 16px);
+    10% 10%, 30% 10%, 30% 15%, 70% 15%, 70% 10%, 90% 10%, 90% 30%, 85% 30%, 85% 70%, 90% 70%,
+    90% 90%, 70% 90%, 70% 85%, 30% 85%, 30% 90%, 10% 90%, 10% 70%, 15% 70%, 15% 30%, 10% 30%,
+    10% 10%, 25% 25%, 75% 25%, 75% 75%, 25% 75%, 25% 25%, 10% 10%);
   background: linear-gradient(115deg, transparent 44%, rgba(203, 132, 255, 0.55) 44% 49%, transparent 49% 51%, rgba(203, 132, 255, 0.35) 51% 53%, transparent 53%) 100% 0 / 400% 100% no-repeat;
   animation: enchanted 5s linear infinite;
 }
@@ -1791,34 +1807,23 @@ dd code {
 .portrait__empty {
   display: grid;
   place-items: center;
-  font: 2rem/1 var(--pixel);
+  font: 2.6rem/1 var(--pixel);
   color: var(--dim);
 }
 
 .portrait__name {
-  position: absolute;
-  bottom: calc(100% + 14px);
-  left: 50%;
-  z-index: 2;
-  transform: translateX(-50%);
-  padding: 0.15rem 0.6rem 0.25rem;
+  display: block;
+  margin-top: 8px;
+  overflow: hidden;
   font-family: var(--pixel);
-  font-size: 13px;
-  white-space: nowrap;
+  font-size: 14px;
+  text-overflow: ellipsis;
   color: #FFF;
-  background: #1A0B1F;
-  border: 2px solid #4B2A86;
-  opacity: 0;
-  pointer-events: none;
-}
-
-.portrait:hover .portrait__name,
-.portrait:focus-visible .portrait__name {
-  opacity: 1;
+  text-shadow: 2px 2px 0 var(--ink);
 }
 
 .portrait--special .portrait__name {
-  bottom: calc(100% + 36px);
+  margin-top: calc(var(--side) * 0.5 + 10px);
 }
 
 .portrait--champion .portrait__name {
@@ -1827,13 +1832,11 @@ dd code {
 
 .portrait--synthwave .portrait__name {
   color: #FF7AD1;
-  background: #0B0220;
-  border-color: #FF3CAC;
 }
 
 .portrait__role {
   display: block;
-  font-size: 11px;
+  font-size: 12px;
   color: #C9B8E6;
 }
 
@@ -3011,6 +3014,18 @@ html.has-motion {
 }
 
 @media (max-width: 560px) {
+  .people__wall {
+    gap: 1.2rem 0.75rem;
+  }
+
+  .portrait {
+    --side: 80px;
+  }
+
+  .portrait__name {
+    font-size: 12px;
+  }
+
   .topbar__inner {
     gap: 0.5rem;
   }
@@ -3106,7 +3121,7 @@ html.has-motion {
   }
 
   .hotbar__slot {
-    width: 46px;
+    width: min(46px, (100vw - 18px) / 8);
     height: 46px;
   }
 
@@ -3127,47 +3142,6 @@ html.has-motion {
 @media (hover: none) {
   .hotbar__slot:hover .hotbar__tip {
     opacity: 0;
-  }
-
-  /* Without a pointer, the names are always there, below the frames. */
-  .people__wall {
-    align-items: flex-start;
-    gap: 1.2rem 0.75rem;
-  }
-
-  .portrait {
-    width: 104px;
-  }
-
-  .portrait--free .portrait__name {
-    white-space: normal;
-  }
-
-  .portrait__name {
-    position: static;
-    display: block;
-    transform: none;
-    opacity: 1;
-    margin-top: 6px;
-    padding: 0;
-    font-size: 11px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    background: none;
-    border: 0;
-  }
-
-  .portrait--special {
-    margin-bottom: 0;
-  }
-
-  .portrait--special .portrait__name {
-    margin-top: 42px;
-    background: none;
-  }
-
-  .portrait__role {
-    white-space: normal;
   }
 }
 

@@ -104,7 +104,7 @@ git diff --check
 - Elo is **not a launcher**, doesn't replace one
 - Most don't manage modpacks: vanilla, Legacy Launcher, Shiginima, etc.
 - Prism/PolyMC/MultiMC use profiles; Elo = content layer
-- "Switch modpacks, not launchers"
+- "All your modpacks. One Minecraft.", and the launcher stays
 - Main benefit: all the modpacks in the Minecraft and launcher that the player already has, without a second copy of the game
 - Prism and similar also keep the game once for all of their instances: never say that an instance of Elo is smaller than theirs
 - Say "catalogs such as Modrinth", not a closed list

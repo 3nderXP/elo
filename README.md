@@ -12,7 +12,7 @@
   </p>
 
   <p>
-    <b>Switch Minecraft modpacks, not launchers.</b>
+    <b>All your modpacks. One Minecraft.</b>
   </p>
 
   <p>
@@ -367,6 +367,9 @@ TEST_DIR="$(mktemp -d)"
 ./install.sh --source . --no-shortcut --install-dir "$TEST_DIR/elo" --bin-dir "$TEST_DIR/bin"
 ELO_HOME="$TEST_DIR/data" "$TEST_DIR/bin/elo"
 ```
+
+Code, a reported problem, or an idea: who helps gets a portrait on the
+[wall of the site](https://elomc.netlify.app/#people).
 
 Before contributing, see the [roadmap](https://github.com/3nderXP/elo/issues/65),
 [code style](specs/code-style.md), and [testing](specs/testing.md). All

@@ -3,7 +3,7 @@ window.ELO_I18N = window.ELO_I18N || {};
 window.ELO_I18N["pt-BR"] = {
   "meta.title": "Elo — Gerenciador de mods e modpacks de Minecraft para Linux",
   "meta.desc": "Jogue vários modpacks de Minecraft com o jogo e o launcher que você já tem. Cada um com seus próprios mods, mundos e configurações. Grátis, Linux e macOS.",
-  "meta.card": "Todos os seus modpacks, um Minecraft só. Escolha um, aperte Jogar e continue no launcher que você já usa.",
+  "meta.card": "Cada modpack com seus próprios mods, mundos e configurações. Escolha um, aperte Jogar e continue no launcher que você já usa.",
 
   "nav.theme": "Tema escuro: o End",
   "nav.sound": "Efeitos sonoros",
@@ -11,7 +11,7 @@ window.ELO_I18N["pt-BR"] = {
 
   "hero.splash": "Seu launcher fica!",
   "hero.kicker": "// gerenciador de mods e modpacks de minecraft",
-  "hero.t1": "Troque de modpack, não de launcher.",
+  "hero.t1": "Todos os seus modpacks. Um Minecraft só.",
   "hero.lede": "Jogue vários modpacks sem bagunçar seu Minecraft nem baixar outro. Cada um tem seus próprios mods, mundos e configurações: escolha, aperte <b>Jogar</b>, e o Elo abre o launcher que você já usa.",
   "hero.lede2": "Não é mais um launcher pra aprender. Continua a mesma conta, o mesmo jogo e o launcher que você gosta.",
   "hero.install": "pra instalar, cole isto no terminal",
@@ -33,7 +33,7 @@ window.ELO_I18N["pt-BR"] = {
   "tui.replay_hint": "clique ou digite: este terminal é ao vivo",
   "tui.outside": "esta parte só funciona no Elo de verdade",
 
-  "why.title": "Um Minecraft, vários jeitos de jogar",
+  "why.title": "Cada modpack no seu canto",
   "why.lede": "Os mods de um modpack brigam com os do outro, e o jogo pode nem abrir. No Elo, cada modpack tem sua <b>instância</b>: mods, mundos e configurações só dele. O jogo continua um só, o que você já tem.",
   "why.d1.t": "Escolha o modpack e jogue",
   "why.d1.d": "Modpack pesado com os amigos hoje, seu mundo tranquilo amanhã. Escolha a instância e aperte Jogar: o Elo põe tudo no lugar e abre seu launcher.",
@@ -190,9 +190,12 @@ window.ELO_I18N["pt-BR"] = {
   "it.l2": "readme ↗",
   "it.l3": "issues ↗",
 
-  "pe.title": "Quem faz o Elo",
-  "pe.lede": "Gente que escreveu código, avisou de um problema ou deu uma ideia.",
+  "pe.title": "Quem ajuda ganha retrato",
+  "pe.lede": "Código, problema avisado ou uma ideia: tudo conta. Estas são as pessoas por trás do Elo.",
   "pe.you": "Seu lugar aqui",
+  "pe.l1": "contar um bug ou ideia ↗",
+  "pe.l2": "ver o que vem por aí ↗",
+  "pe.l3": "mexer no código ↗",
   "pe.creator": "Criou o Elo",
   "pe.champion": "Destaque",
 
@@ -210,6 +213,7 @@ window.ELO_I18N["pt-BR"] = {
   "sec.requirements": "requisitos",
   "sec.faq": "faq",
   "sec.install": "instalar",
+  "sec.people": "comunidade",
 
   "win.min": "Minimizar janela",
   "win.max": "Maximizar janela",

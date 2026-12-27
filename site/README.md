@@ -114,6 +114,11 @@ too. Bots and language models are left out, and so are issues with the label `in
 workflow runs it each week and opens a pull request when something changed. `main.js` only
 changes the order at each visit, so the wall also works without it.
 
+The wall is the last section, after the installation, because it asks for something else: who came
+to install must not have to choose between two invitations. It is where who got to the end of the
+page finds how to help. With ten people or more, a row of small faces can go below the install
+command, as a proof that others trust Elo; with fewer, it would say the opposite.
+
 A person who does not want to be there goes to `LEFT_OUT` in the script.
 
 Two frames are special, on the same wall. `CREATOR` has a synthwave one, after the portfolio of
@@ -218,7 +223,7 @@ sky and grass through dirt and stone to deepslate.
   under `elo.level`. It gains one, at most once per page load, when the bar
   fills. The orbs and the chime play only for that gain. It never leaves the
   browser.
-- **Hotbar:** the section navigation. Keys 1 to 7 jump to a section, except
+- **Hotbar:** the section navigation. Keys 1 to 8 jump to a section, except
   while the live terminal has focus.
 
 ## Accuracy rules
@@ -306,6 +311,7 @@ Each section has one job, and hands over to the next:
 | 05 requirements | "I already have what it needs" |
 | 06 faq | "No doubt is left" |
 | 07 install | "I will try it" |
+| 08 community | "There are people here, and I can help too" |
 
 ## Voice
 

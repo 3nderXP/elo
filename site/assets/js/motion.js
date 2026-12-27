@@ -106,7 +106,7 @@
   ScrollTrigger.config({ ignoreMobileResize: true });
 
   // XP bar over the hotbar: how far down the player has dug. It is full on
-  // reaching the last section, not at the end of the footer.
+  // reaching the installation, which is the goal: the wall and the footer come after it.
   gsap.fromTo("[data-xp]", { scaleX: 0 }, {
     scaleX: 1,
     ease: "none",

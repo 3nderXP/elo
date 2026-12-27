@@ -12,12 +12,17 @@ import (
 
 type computer struct {
 	installed []Launcher
+	folders   []Folder
 	failure   error
+	// hidden has the folders that the sandbox of a launcher does not show.
+	hidden map[string]bool
+	// isStubborn keeps them hidden after the permission.
+	isStubborn bool
 }
 
 func (c computer) Installed() []Launcher { return slices.Clone(c.installed) }
 
-func (c computer) Folders() []Folder { return nil }
+func (c computer) Folders() []Folder { return slices.Clone(c.folders) }
 
 func (c computer) Find(text string) (Launcher, error) {
 	index := slices.IndexFunc(c.installed, func(found Launcher) bool { return found.Path == text })
@@ -28,6 +33,20 @@ func (c computer) Find(text string) (Launcher, error) {
 }
 
 func (c computer) Open(Launcher) error { return c.failure }
+
+func (c computer) MissingPermission(chosen Launcher, folder string) Permission {
+	if chosen.Flatpak == "" || !c.hidden[folder] {
+		return Permission{}
+	}
+	return Permission{Launcher: chosen, Folder: folder, Command: "allow " + folder}
+}
+
+func (c computer) Grant(missing Permission) error {
+	if c.failure == nil && !c.isStubborn {
+		delete(c.hidden, missing.Folder)
+	}
+	return c.failure
+}
 
 type freeLock struct{}
 

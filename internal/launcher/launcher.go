@@ -23,6 +23,8 @@ type Launcher struct {
 	HasProfiles bool
 	// IsInMenu tells that the menu of the system has it, so its name is enough to know it.
 	IsInMenu bool
+	// Flatpak is its name there. It is empty for a program that did not come from it.
+	Flatpak string
 }
 
 // StartsFrom tells whether it can start the game that is in a folder. Any program can,
@@ -49,6 +51,8 @@ type System interface {
 	Folders() []Folder
 	Find(text string) (Launcher, error)
 	Open(chosen Launcher) error
+	MissingPermission(chosen Launcher, folder string) Permission
+	Grant(missing Permission) error
 }
 
 // Locker fails when another process of Elo is changing something.
@@ -82,6 +86,20 @@ func (m Manager) Installed() []Launcher {
 
 // StartsHere tells whether a launcher starts the game from the Minecraft directory in use.
 func (m Manager) StartsHere(chosen Launcher) bool { return chosen.StartsFrom(m.minecraft()) }
+
+// ProfileOf returns the profile of a launcher whose folder Elo uses. It is empty in the launchers
+// that have none.
+func (m Manager) ProfileOf(chosen Launcher) string {
+	if !chosen.HasProfiles {
+		return ""
+	}
+	minecraft, folders := m.minecraft(), m.system.Folders()
+	index := slices.IndexFunc(folders, func(folder Folder) bool { return folder.Path == minecraft })
+	if index < 0 {
+		return ""
+	}
+	return folders[index].Profile
+}
 
 // Suitable leaves out the launchers that cannot start the game from there.
 func (m Manager) Suitable() []Launcher {

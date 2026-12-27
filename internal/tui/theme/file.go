@@ -23,7 +23,7 @@ const (
 	fastest     = 10 // pixels in a breeze
 )
 
-// written is a theme as its file has it. specs/gifts.md explains each part.
+// written is a theme as its file has it. docs/specs/gifts.md explains each part.
 type written struct {
 	Format  int
 	Kind    string

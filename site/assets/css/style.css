@@ -36,6 +36,7 @@
   --slot-line: #57524F;
   --slot-hover: #4A4542;
   --refusal: #4A2018;
+  --bad: #D0503F;
   --ground: #1B1A1D;
   --splash: #FFFF00;
   --splash-shadow: #3F3F00;
@@ -245,6 +246,8 @@ dd code {
 .ico--yes { --icon: 21; }
 .ico--part { --icon: 22; }
 .ico--no { --icon: 23; }
+.ico--heart { --icon: 24; }
+.ico--heartless { --icon: 25; }
 
 .btn,
 .copy,
@@ -1231,6 +1234,11 @@ dd code {
   .app__toolname {
     display: none;
   }
+
+  /* As in the program, only the open tab keeps its name where the names do not fit. */
+  .app__tabs.is-long .app__tab:not(.is-open) .app__tabname {
+    display: none;
+  }
 }
 
 @container (max-width: 430px) {
@@ -2147,6 +2155,69 @@ dd code {
   color: var(--grass-lit);
 }
 
+.reasons__title {
+  margin-top: 2rem;
+  font-size: 18px;
+}
+
+.reasons__title + .reasons {
+  grid-template-columns: repeat(auto-fit, minmax(min(400px, 100%), 1fr));
+}
+
+/* The other programs are one click away, so Elo is what stays on the screen. */
+.picks {
+  margin-top: 1.5rem;
+}
+
+.picks table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--well);
+}
+
+.picks th,
+.picks td {
+  padding: 0.65rem 0.9rem;
+  border-bottom: 2px solid var(--line);
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.45;
+  text-align: left;
+  vertical-align: middle;
+}
+
+.picks thead th {
+  font-family: var(--pixel);
+  font-size: 13px;
+  color: var(--dim);
+}
+
+.picks tbody th {
+  width: 58%;
+  color: var(--text);
+}
+
+.picks tbody td {
+  color: var(--muted);
+}
+
+.picks .picks__who {
+  font-family: var(--pixel);
+}
+
+.picks__who a {
+  color: var(--sky);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.picks td .ico {
+  --size: 24px;
+  display: inline-block;
+  margin-right: 0.6rem;
+  vertical-align: middle;
+}
+
 /* 06: the title on one side, the answers on the other */
 
 .split {
@@ -2521,6 +2592,7 @@ dd code {
 }
 
 .bento__cell {
+  position: relative;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -2540,18 +2612,223 @@ dd code {
   --size: 48px;
 }
 
-.bento__cell--1 { grid-column: span 5; font-size: 18px; }
-.bento__cell--2 { grid-column: span 3; }
-.bento__cell--3 { grid-column: span 4; }
-.bento__cell--status { grid-column: 1 / span 8; grid-row: 2 / span 2; }
-.bento__cell--4 { grid-column: 9 / span 4; grid-row: 2; background-color: var(--refusal); }
-.bento__cell--5 { grid-column: 9 / span 4; grid-row: 3; }
-.bento__cell--6 { grid-column: span 5; }
-.bento__cell--7 { grid-column: span 3; }
+.bento__cell--status { grid-column: span 8; grid-row: span 2; }
+.bento__cell--1 { grid-column: span 4; font-size: 17px; }
+.bento__cell--4 { grid-column: span 4; background-color: var(--refusal); }
+.bento__cell--2,
+.bento__cell--3,
+.bento__cell--5,
+.bento__cell--6,
+.bento__cell--7,
 .bento__cell--8 { grid-column: span 4; }
 
 .bento .figure {
   margin: 0;
+}
+
+/* The drawing of each block, which acts.js acts out. Without it, this is how the act ends. */
+
+.bento__art {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  min-height: 48px;
+}
+
+.bits {
+  position: relative;
+  display: flex;
+  gap: 6px;
+}
+
+.bit {
+  --face: var(--grass);
+  width: 18px;
+  height: 18px;
+  background: var(--face);
+  border: 2px solid var(--ink);
+  box-shadow: inset 2px 2px 0 rgba(255, 255, 255, 0.35), inset -2px -2px 0 rgba(0, 0, 0, 0.3);
+}
+
+.bit--own { --face: var(--oak); }
+.bit--other { --face: var(--alert); }
+
+/* What Elo does not let in is only there during the act. */
+.bit--bad {
+  --face: var(--bad);
+  position: absolute;
+  top: 0;
+  left: calc(100% + 6px);
+  opacity: 0;
+}
+
+.bento__art .ico {
+  position: relative;
+  z-index: 1;
+}
+
+.bento__cell--4 .bento__art {
+  gap: 3rem;
+}
+
+.bento__cell--4 .bento__art .ico + .ico {
+  --size: 32px;
+}
+
+/* The two beside `elo status` are as tall as it, so their drawings are larger. */
+@media (min-width: 861px) {
+  .bento__cell--1 .bento__art,
+  .bento__cell--4 .bento__art {
+    flex: 1;
+  }
+
+  .bento__cell--1 .ico,
+  .bento__cell--4 .ico {
+    --size: 96px;
+  }
+
+  .bento__cell--4 .bento__art .ico + .ico {
+    --size: 64px;
+  }
+
+  .bento__cell--1 .bits {
+    display: grid;
+    grid-template-columns: repeat(2, 34px);
+    gap: 10px;
+  }
+
+  .bento__cell--1 .bit {
+    width: 34px;
+    height: 34px;
+  }
+}
+
+.bento__cell.is-told {
+  outline: 4px solid var(--alert);
+}
+
+.plan {
+  display: grid;
+  gap: 5px;
+}
+
+.plan i {
+  width: 88px;
+  height: 11px;
+  background: var(--grass);
+  border: 2px solid var(--ink);
+}
+
+.plan i:nth-child(2) { width: 56px; background: var(--alert); }
+.plan i:nth-child(3) { width: 72px; background: var(--bad); }
+
+/* `elo status`, which the visitor can break. status.js draws the lines and turns on the panel. */
+
+.out__line,
+.out__cells {
+  display: block;
+}
+
+.out__line--said,
+.out__line--wrong {
+  white-space: pre-wrap;
+}
+
+.out__line--typed {
+  color: var(--grass-lit);
+}
+
+.out__cells {
+  display: grid;
+  grid-template-columns: 17ch 21ch 15ch minmax(0, 1fr);
+  margin-inline: -0.4rem;
+  padding-inline: 0.4rem;
+  white-space: normal;
+}
+
+.out__cells--head {
+  color: var(--screen-muted);
+}
+
+.out__cells:not(.out__cells--head) .out__state {
+  color: var(--grass-lit);
+}
+
+.out__cells.is-broken {
+  background: var(--refusal);
+}
+
+.out__cells.is-broken .out__state,
+.out__line--wrong {
+  color: var(--alert);
+}
+
+/* As tall as the most that it shows, so the page below stays where it is. */
+.out.is-live {
+  min-height: calc(14 * 1.65em);
+  overflow: visible;
+}
+
+.check {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.7rem 1.4rem;
+  margin-top: 1rem;
+}
+
+.check__hearts {
+  position: relative;
+  display: flex;
+  gap: 2px;
+}
+
+.bento__cell .check__hearts .ico {
+  --size: 32px;
+}
+
+.check__dare {
+  margin: 0;
+  font-family: var(--pixel);
+  font-size: 14px;
+  color: var(--text);
+}
+
+.check__moves {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.check__moves .btn {
+  white-space: normal;
+  text-align: left;
+}
+
+.check__moves [aria-disabled="true"] {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.is-hurt .btn--go {
+  color: #FFFFA0;
+  background-color: var(--grass);
+}
+
+/* The notes share one place, as tall as the longest. */
+.check__notes {
+  display: grid;
+}
+
+.check__notes > span {
+  grid-area: 1 / 1;
+  visibility: hidden;
+}
+
+.check__notes > .is-on {
+  visibility: visible;
 }
 
 /* 05: the recipe */
@@ -2721,6 +2998,17 @@ dd code {
   background: #C8F53C;
 }
 
+.bento .orbs {
+  z-index: 2;
+  bottom: 50%;
+}
+
+.bento .orbs--shards i {
+  background: var(--bad);
+  border-color: var(--ink);
+  box-shadow: inset 2px 2px 0 rgba(255, 255, 255, 0.4), inset -2px -2px 0 rgba(0, 0, 0, 0.3);
+}
+
 html.lenis,
 html.has-motion {
   scroll-behavior: auto;
@@ -2882,7 +3170,7 @@ html.has-motion {
 
   .versus tr {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.25fr);
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, 1fr);
   }
 
   .versus th,
@@ -2973,6 +3261,29 @@ html.has-motion {
     margin-top: 0.3rem;
   }
 
+  .picks thead {
+    display: none;
+  }
+
+  .picks tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding: 0.7rem 0.2rem;
+    border-bottom: 2px solid var(--line);
+  }
+
+  .picks th,
+  .picks td {
+    width: auto;
+    padding: 0.15rem 0.45rem;
+    border: 0;
+  }
+
+  .picks tbody th {
+    grid-column: 1 / -1;
+    width: auto;
+  }
+
   .faq__sign {
     display: none;
   }
@@ -2994,6 +3305,10 @@ html.has-motion {
 
   .bento .bento__cell--status {
     grid-column: 1 / -1;
+  }
+
+  .check {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .relink.is-pinned .relink__steps {
@@ -3047,6 +3362,31 @@ html.has-motion {
 
   .bento .bento__cell {
     grid-column: 1 / -1;
+  }
+
+  .bento .bento__cell--status {
+    padding-inline: 0.7rem;
+  }
+
+  /* Every folder comes from the same instance, and the state is what must fit. */
+  .out__cells {
+    grid-template-columns: 14ch 10ch minmax(0, 1fr);
+  }
+
+  .out__cells > :nth-child(2) {
+    display: none;
+  }
+
+  [data-check] .term__body {
+    padding: 0.7rem;
+  }
+
+  [data-check] .out {
+    font-size: 11.5px;
+  }
+
+  .out.is-live {
+    min-height: calc(19 * 1.65em);
   }
 
   .relink__stage {

@@ -19,6 +19,8 @@ func describe(err error, messages i18n.Messages) string {
 		explain.When(func(e missingFlagError) string { return text.MissingFlag(e.flag) }),
 		explain.When(func(e confirmationNeededError) string { return messages.Confirmation.NeedsYes(e.question) }),
 		explain.When(func(terminalNeededError) string { return text.TerminalNeeded }),
+		explain.When(func(noShortcutError) string { return messages.Shortcut.None + " " + messages.Shortcut.HowToChoose }),
+		explain.When(func(confirmationTerminalError) string { return text.TestNeedsTerminal }),
 		explain.When(func(minecraftOrNoneError) string { return text.MinecraftOrNone }),
 		// The interface already shows what to look for.
 		explain.When(func(e launcher.NotProgramError) string {

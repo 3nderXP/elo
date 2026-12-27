@@ -59,19 +59,38 @@ one.
 Elo is not a launcher: it does not install the game, Java, or the mod loader. If you are starting
 from zero and want one program that installs everything, a launcher such as Prism is the better choice.
 
+With Elo, you can:
+
 - Choose an instance and play: its mods, resource packs, shaders, configuration, and worlds take
   their places together.
 - Search and install mods, modpacks, resource packs, and shaders from catalogs such as Modrinth.
 - Install the addons that another one needs, and remove them when nothing uses them.
-- Update addons and modpacks without losing settings, controls, and worlds, and see first
-  what would stop working.
+- Update all of the addons at once: Elo shows first what would stop working, and leaves it out.
+- Update modpacks without losing settings, controls, and worlds.
 - Find what may keep the game from opening, and undo the last changes.
 - Recognize the mods that you added by hand.
 - Preserve the original `.minecraft` directories before managing them.
 - Use it without a graphical interface, even over SSH: windows with the keyboard or the mouse, or
   script-friendly commands.
+- Read the code: it is all here. Elo has no ads, no account, and no telemetry.
 - English and Brazilian Portuguese.
 - Update or uninstall Elo without `sudo`.
+
+<details>
+<summary>When is another program the better choice?</summary>
+
+| You want | Go with | Code |
+| --- | --- | --- |
+| One program for everything: the game, Java, and mods | [Prism Launcher](https://prismlauncher.org/) | Open source |
+| The app from Modrinth itself, where the ads pay who makes the mods | [Modrinth App](https://modrinth.com/app) | Open source |
+| A modpack that only CurseForge has | [CurseForge](https://www.curseforge.com/download/app) | Closed source |
+| A button that backs up the whole modpack, worlds too | [ATLauncher](https://atlauncher.com/) | Open source |
+| Only to update mods, with one command | [ferium](https://github.com/gorilla-devs/ferium) | Open source |
+| To make a modpack with other people, using git | [packwiz](https://packwiz.infra.link/), [Pakku](https://github.com/juraj-hrivnak/Pakku) | Open source |
+
+Already use Prism? Use both: Elo opens it too, and takes care of the profile that you choose.
+
+</details>
 
 ## Supported systems and requirements
 
@@ -106,6 +125,8 @@ Use `--terminal <command>` to choose the terminal of the shortcut, or `--no-shor
 curl -fsSL https://github.com/3nderXP/elo/releases/latest/download/install.sh | bash -s -- --no-shortcut
 ```
 
+Later, `elo shortcut set <terminal>` changes it.
+
 If the installer warns that `~/.local/bin` is not in `PATH`, add this line to
 your shell configuration (`~/.bashrc`, `~/.zshrc`, or equivalent) and open a new terminal:
 
@@ -134,8 +155,9 @@ end. Nothing is saved before the last step.
    Feed The Beast, or **Import file** for a `.mrpack` of yours.
 2. Press Enter on the instance and choose **Add addons**. The search shows only what works
    in it, and the list of what will be installed appears before anything is downloaded.
-3. Choose **Play**. Elo activates the instance, opens your launcher, and says which version to
-   choose there. Your own files are kept, and come back when you deactivate it.
+3. Choose **Play**. Elo says which version to choose in the launcher, activates the instance, and opens
+   your launcher. Your own files are kept, and come back when you deactivate it. To close Elo at this
+   moment, choose it in **Settings > System > When you play**.
    **Activate instance** does the same without opening the launcher.
 4. Later, **Update addons** or **Update modpack** shows what is new and what each version
    changes. **Undo last change** goes back.
@@ -149,7 +171,7 @@ end. Nothing is saved before the last step.
 | Esc | close or cancel |
 
 Everything also works with the mouse: windows move, resize, minimize, and maximize.
-**Settings** has the theme, the language, the Minecraft directory, the launcher, updates, and the guide.
+**Settings** has the theme, the language, the title bar of the terminal, the Minecraft directory, the launcher, updates, and the guide.
 Elo finds the most common launchers and their folders, and any other one can be chosen by hand.
 Without Minecraft yet, you can already create, import, and prepare instances.
 There are eleven themes, from the Overworld to the Deep Dark and the Twilight Forest, and `t`
@@ -210,6 +232,10 @@ links, and deactivating removes them and restores the originals.
 | `elo files` | List what is separate or shared between instances |
 | `elo files separate <file>` | Give each instance its own file or folder |
 | `elo files share <file>` | Use the same one in every instance |
+| `elo shortcut` | Tell which terminal the shortcut opens, and `list` the ones that Elo found |
+| `elo shortcut set <terminal>` | Open another terminal, such as `kitty` or `"myterm --run {cmd}"` |
+| `elo shortcut test` | Open a test window, and find another way when it does not work |
+| `elo shortcut remove` | Remove the shortcut |
 | `elo status` | Diagnose links, backups, and the active instance |
 | `elo unlock <code>` | Open something exclusive with a secret code |
 | `elo update` | Install the newest stable version |
@@ -308,7 +334,7 @@ elo uninstall --purge          # delete the instances and their worlds too
 ```
 
 Elo tells when there is a new version, in the menu and at the end of the commands. The
-interface also updates and uninstalls in **Settings > About**. The previous version stays on the disk for recovery.
+interface also updates and uninstalls in **Settings > System**. The previous version stays on the disk for recovery.
 
 ## Troubleshooting
 
@@ -330,6 +356,15 @@ There is a file with the same name and different content. Look at it with
 `elo addons check <instance>` tells what is wrong and how to solve it, and
 `elo addons undo <instance>` goes back.
 
+### The launcher does not find the mods, or the game stops with `FileAlreadyExistsException`
+
+A launcher from Flatpak only sees the folders that it has permission for. **Play** notices it and offers
+the permission. To give it by hand, close the launcher and run this, with the name of yours:
+
+```bash
+flatpak override --user --filesystem=~/.elo/instances org.prismlauncher.PrismLauncher
+```
+
 ### Links or backups look wrong
 
 `elo status` tells what is missing, broken, or not from Elo. Read it before running
@@ -338,7 +373,21 @@ There is a file with the same name and different content. Look at it with
 ### The interface looks wrong in my terminal
 
 XTerm opened by hand has few colors and an old font. Use the shortcut of Elo, which prepares
-it, or choose another terminal in **Settings > About > Setup guide**.
+it, or choose another terminal in **Settings > System > Shortcut**.
+
+### The window has no title bar
+
+The shortcut hides it in the terminals that can do it, because Elo already has a button to leave. The
+window moves with the keys of your system, such as Super and dragging. To have the title bar back, turn
+on **Settings > Appearance > Terminal title bar**. Elo offers to open again at once, because only a new
+window can have it.
+
+### The shortcut does not open Elo
+
+`elo shortcut test` opens a window in the chosen terminal, tries the other ways that terminals use, and
+saves the one that works. For a terminal that needs something else, write its complete command, with
+`{cmd}` in the place of Elo: `elo shortcut set "myterm --run {cmd}"`. The interface has the same in
+**Settings > System > Shortcut**.
 
 `ELO_ICONS=off` hides the pictures and `ELO_MOTION=off` stops the animations. Both are also in
 **Settings > Appearance**.
@@ -372,8 +421,8 @@ Code, a reported problem, or an idea: who helps gets a portrait on the
 [wall of the site](https://elomc.netlify.app/#people).
 
 Before contributing, see the [roadmap](https://github.com/3nderXP/elo/issues/65),
-[code style](specs/code-style.md), and [testing](specs/testing.md). All
-[technical specifications](specs/README.md) are in `specs/`.
+[code style](docs/specs/code-style.md), and [testing](docs/skills/testing.md). The rest of the
+[documentation](docs/README.md) is in `docs/`.
 
 ## License
 

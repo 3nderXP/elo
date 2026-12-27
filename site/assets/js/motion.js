@@ -113,32 +113,42 @@
     scrollTrigger: { start: 0, endTrigger: "#install", end: "top 80px", scrub: true }
   });
 
-  // Orbs jump out of the full bar, tumble and fall, like a broken XP bottle.
-  function burst() {
-    var bar = $(".xp");
-    var hotbar = $(".hotbar");
-    if (!bar || !hotbar) return;
+  // Pieces jump out, tumble and fall, like the orbs of a broken XP bottle. They cover the width of
+  // the host, or of `from` inside it.
+  function spill(host, options) {
     var random = gsap.utils.random;
     var layer = document.createElement("span");
-    layer.className = "orbs";
+    layer.className = "orbs " + (options.name || "");
     layer.setAttribute("aria-hidden", "true");
-    hotbar.appendChild(layer);
+    if (options.from) {
+      layer.style.left = options.from.offsetLeft + "px";
+      layer.style.width = options.from.offsetWidth + "px";
+    }
+    host.appendChild(layer);
 
     var show = gsap.timeline({ onComplete: function () { layer.remove(); } });
-    show.fromTo(bar, { filter: "brightness(2.2)" }, { filter: "brightness(1)", duration: 0.7, clearProps: "filter" }, 0);
-    for (var i = 0; i < 34; i += 1) {
+    for (var i = 0; i < options.count; i += 1) {
       var orb = document.createElement("i");
-      var delay = random(0, 0.45);
+      var delay = random(0, options.spread);
       var rise = random(0.35, 0.6);
       var fall = random(0.5, 0.8);
       orb.style.left = random(2, 98) + "%";
       layer.appendChild(orb);
       show.set(orb, { scale: random([0.5, 0.75, 1, 1.25]), autoAlpha: 1 }, delay)
-        .to(orb, { x: random(-110, 110), duration: rise + fall, ease: "none" }, delay)
-        .to(orb, { y: random(-210, -70), duration: rise, ease: "power2.out" }, delay)
+        .to(orb, { x: random(-options.across, options.across), duration: rise + fall, ease: "none" }, delay)
+        .to(orb, { y: random(-options.up, -options.up / 3), duration: rise, ease: "power2.out" }, delay)
         .to(orb, { y: 40, duration: fall, ease: "power2.in" }, delay + rise)
         .to(orb, { autoAlpha: 0, duration: 0.2 }, delay + rise + fall - 0.2);
     }
+  }
+  window.ELO_SPILL = spill;
+
+  function burst() {
+    var bar = $(".xp");
+    var hotbar = $(".hotbar");
+    if (!bar || !hotbar) return;
+    gsap.fromTo(bar, { filter: "brightness(2.2)" }, { filter: "brightness(1)", duration: 0.7, clearProps: "filter" });
+    spill(hotbar, { count: 34, spread: 0.45, across: 110, up: 210 });
     if (window.ELO_SOUND) window.ELO_SOUND.play("xp", true);
   }
 
@@ -207,12 +217,6 @@
     gsap.from("#compare tbody tr", {
       autoAlpha: 0, x: -24, duration: 0.45, ease: "power2.out", stagger: 0.12, clearProps: "all",
       scrollTrigger: { trigger: "#compare .versus", start: "top 72%", once: true }
-    });
-
-    // Safety: blocks being placed.
-    gsap.from(".bento__cell", {
-      autoAlpha: 0, y: -46, scale: 0.94, duration: 0.5, ease: "bounce.out", stagger: 0.07, clearProps: "all",
-      scrollTrigger: { trigger: "[data-bento]", start: "top 74%", once: true }
     });
 
     // Requirements: the scroll crafts Elo, one ingredient at a time, and

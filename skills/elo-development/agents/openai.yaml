@@ -1,4 +1,0 @@
-interface:
-  display_name: "Elo Development"
-  short_description: "Safe and consistent Elo development rules"
-  default_prompt: "Use $elo-development to implement a safe and consistent change in Elo."

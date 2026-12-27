@@ -66,6 +66,7 @@ type (
 		interrupted instance.Name
 		// launcher is empty while the user has to choose one.
 		launcher launcher.Launcher
+		shortcut shortcutInUse
 		// selected is an instance that was just created.
 		selected instance.Name
 		// opened has the instance of the open window. Its name is empty when there is none.
@@ -97,6 +98,7 @@ type (
 		destructive bool
 		apply       tea.Cmd
 		dismiss     tea.Cmd // runs when the user does not accept
+		decline     string  // "Cancel" when empty
 		another     alternative
 	}
 	// alternative is another way to accept, or something to see before. It has no label when
@@ -112,7 +114,11 @@ type (
 		// installed has the addons whose icons are worth keeping for later.
 		installed []addon.Key
 	}
-	failed struct {
+	// told has something to read before going on, such as what to do in another program.
+	told struct{ heading, advice string }
+	// handedOver says nothing, because the launcher is in front of Elo now. Elo may close after it.
+	handedOver struct{}
+	failed     struct {
 		problem error
 		advice  string
 	}
@@ -152,6 +158,7 @@ func (o operations) load(request int, opened, selected instance.Name) tea.Cmd {
 			}
 		}
 		data.launcher, _ = o.core.Launchers.Usual()
+		data.shortcut = o.shortcutInUse()
 		data.waitsForMinecraft = settings.WaitsForMinecraft(o.core.Home)
 		if data.waitsForMinecraft {
 			return data
@@ -268,7 +275,7 @@ func (o operations) activate(name instance.Name) tea.Cmd {
 	})
 }
 
-// askToActivate asks nothing when there is nothing to decide.
+// askToActivate asks nothing when there is nothing to decide or to explain.
 func (o operations) askToActivate(name instance.Name, wanted activating) tea.Cmd {
 	return func() tea.Msg {
 		activation, err := o.core.Links.PlanActivation(name, link.Backup)
@@ -285,10 +292,10 @@ func (o operations) askToActivate(name instance.Name, wanted activating) tea.Cmd
 			question = strings.TrimSpace("▲ " + problems + "\n\n" + question)
 			another = another.or(alternative{label: o.text.Workshop.SeeProblems, ask: o.check(name)})
 		}
+		question = strings.TrimSpace(question + "\n\n" + wanted.explanation)
 		if question == "" {
 			return apply()
 		}
-		question = strings.TrimSpace(question + "\n\n" + wanted.explanation)
 		return asked{title: string(name), question: question, accept: wanted.accept, apply: apply, another: another}
 	}
 }

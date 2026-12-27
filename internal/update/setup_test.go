@@ -19,12 +19,27 @@ type fakeDesktop struct {
 	created []update.Shortcut
 	removed []update.Shortcut
 	problem error
+	// isEmpty is true after the terminals were uninstalled.
+	isEmpty bool
 }
 
 func (d *fakeDesktop) FindTerminal(command string) (update.Terminal, bool) {
 	return kitty, command == kitty.Command
 }
-func (d *fakeDesktop) Terminals() []update.Terminal { return []update.Terminal{kitty} }
+func (d *fakeDesktop) Terminals() []update.Terminal {
+	if d.isEmpty {
+		return nil
+	}
+	return []update.Terminal{kitty}
+}
+func (d *fakeDesktop) Has(terminal update.Terminal) bool {
+	return !d.isEmpty && terminal.Command == kitty.Command
+}
+func (d *fakeDesktop) CanHideTitleBar(update.Terminal) bool { return false }
+func (d *fakeDesktop) WaysToOpen(terminal update.Terminal) []update.Terminal {
+	return []update.Terminal{terminal}
+}
+func (d *fakeDesktop) Open(update.Terminal, string) (<-chan error, error) { return nil, nil }
 func (d *fakeDesktop) Place(terminal update.Terminal) (update.Shortcut, error) {
 	return update.Shortcut{IsEnabled: true, Terminal: terminal, Path: "menu"}, nil
 }

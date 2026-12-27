@@ -64,7 +64,34 @@ unless you use --purge.`,
 		},
 		Launch: CommandHelp{
 			Summary: "Open Elo in the chosen terminal",
-			Details: `Opens Elo in the terminal chosen during the installation. The shortcut runs it.`,
+			Details: `Opens Elo in the terminal chosen for the shortcut. The shortcut runs it.`,
+		},
+		Shortcut: CommandHelp{
+			Summary: "Choose the terminal that the shortcut opens",
+			Details: `Elo runs inside a terminal, and the shortcut in the menu of the system opens one.
+Without a subcommand, shows which one it is.`,
+		},
+		ListTerminals: CommandHelp{
+			Summary: "List the terminals that Elo found",
+			Details: "List the terminals that Elo found. The one of the shortcut has an asterisk.",
+		},
+		SetTerminal: CommandHelp{
+			Summary: "Make the shortcut open another terminal",
+			Details: `Accepts the name of a terminal, its command, or the path of its program.
+
+When Elo does not know the terminal, it opens test windows to find out how to use it. You
+can also write the complete command, in quotes and with {cmd} in the place of the program
+to run.`,
+		},
+		TestTerminal: CommandHelp{
+			Summary: "Open a test window in the terminal of the shortcut",
+			Details: `Opens a small window in the terminal of the shortcut and asks whether it worked. If it did
+not, Elo tries the other ways that terminals use, and saves the one that works.`,
+		},
+		RemoveShortcut: CommandHelp{
+			Summary: "Remove the shortcut from the menu of the system",
+			Details: `Remove the shortcut from the menu of the system. Elo still opens by typing elo. To have
+the shortcut again, use "elo shortcut set".`,
 		},
 		Look: CommandHelp{
 			Summary: "Look for a new version of Elo",
@@ -349,6 +376,42 @@ touched.`,
 		NeedsYes: func(question string) string {
 			return question + " Use --yes for non-interactive execution."
 		},
+	},
+	Shortcut: ShortcutMessages{
+		Title: "Shortcut",
+		Opens: func(terminal string) string { return "The shortcut opens Elo in " + terminal + "." },
+		OpensOnly: func(terminal string) string {
+			return "The shortcut opens " + terminal + ". There, type elo to open Elo."
+		},
+		None:      "There is no shortcut. Elo opens by typing elo in a terminal.",
+		NoneFound: "Elo found no terminal on this computer.",
+		Removed:   "The shortcut was removed. Elo still opens by typing elo in a terminal.",
+		Lost: func(terminal string) string {
+			return "The terminal of the shortcut is not installed anymore: " + terminal + "."
+		},
+		HowToChoose:   "To choose another one, run: elo shortcut set <terminal>",
+		WhereToChoose: "Choose another one in Settings, System, Shortcut.",
+		HowToTest:     "To check that it opens, run: elo shortcut test",
+
+		Another:    "Another terminal…",
+		Test:       "Test the current one",
+		Field:      "Terminal",
+		HowToWrite: "Type the command that opens the terminal, such as kitty, or the complete path of its program.\n\nIf you know how it runs a program, type the complete command, with {cmd} in the place of the program:\nmyterm --run {cmd}\n\nElo opens a small window to test it.",
+		Testing:    "Testing the terminal",
+		TestingIn: func(terminal string) string {
+			return "Opening a test window in " + terminal + ". This may take some seconds, and more than one window may open."
+		},
+		InTheWindow: "It worked! This is the test window of Elo.\n\nGo back to Elo and say that you saw this message.\nThen press Enter to close this window.",
+		Question: func(terminal string) string {
+			return "Did a window of " + terminal + " open and say that it worked?"
+		},
+		QuestionOfElo: func(terminal string) string { return "Did Elo open in a new window of " + terminal + "?" },
+		Works:         "Yes, it worked",
+		TryAnother:    "No",
+		ByHand: func(terminal string) string {
+			return "Elo could not open itself in " + terminal + ". The shortcut will open only the terminal, and there you type elo.\n\nYou can choose another terminal, or write its complete command with {cmd}."
+		},
+		Unproven: "Elo does not know this terminal, so it may not open.",
 	},
 	Program: ProgramMessages{
 		ChooseTerminal:  "Elo runs inside a terminal. Which one should open when you click the Elo shortcut?",
@@ -1146,7 +1209,7 @@ Double click opens an item.`,
 		Terminal:             "How should the shortcut open Elo?",
 		TerminalPurpose:      "Elo runs inside a terminal. Choose which one opens when you click the icon of Elo in the menu of the system. If you are not sure, leave it as it is.",
 		OtherTerminal:        "Which terminal is it?",
-		OtherTerminalPurpose: "Type the command that opens the terminal, such as kitty, or the complete path of the program, such as /opt/kitty/bin/kitty.",
+		OtherTerminalPurpose: "Type the command that opens the terminal, such as kitty, or the complete path of the program, such as /opt/kitty/bin/kitty. To say how it runs a program, use {cmd}:\nmyterm --run {cmd}",
 		TerminalMissing: func(command string) string {
 			if command == "" {
 				return "Type the command, or go back and choose a terminal from the list."
@@ -1170,6 +1233,7 @@ Double click opens an item.`,
 		Appearance: "Appearance",
 		Files:      "Files",
 		Minecraft:  "Minecraft",
+		System:     "System",
 		About:      "About",
 
 		Theme:             "Theme",
@@ -1181,6 +1245,18 @@ Double click opens an item.`,
 		AnimationsPurpose: "Windows and clouds that move",
 		Icons:             "Icons",
 		IconsPurpose:      "Pictures of addons and instances",
+		TitleBar:          "Terminal title bar",
+		TitleBarPurpose:   "From the next time that the shortcut opens Elo",
+		TitleBarStays:     func(terminal string) string { return "The shortcut cannot hide it in " + terminal },
+		AfterPlay:         "When you play",
+		AfterPlayPurpose:  "What Elo does after it opens your launcher",
+		StaysOpen:         "Stay open",
+		Closes:            "Close",
+		ShortcutPurpose:   "The terminal where it opens Elo",
+		NoShortcut:        "None",
+		OpenAgainQuestion: "The title bar only changes when a window opens. Open Elo again now, in a new window?",
+		OpenAgain:         "Open again",
+		Later:             "Later",
 		On:                "On",
 		Off:               "Off",
 		Channel:           "Addon versions",
@@ -1359,14 +1435,24 @@ Double click opens an item.`,
 		NotChosen: "you choose it the first time you play",
 		Chosen:    func(name string) string { return "Play now opens " + name + "." },
 
-		OpensAfter: func(name string) string { return "Then " + name + " opens, and you start the game there." },
-		Opened:     func(name string) string { return name + " is open" },
+		Opens:  func(name string) string { return "Play opens " + name + "." },
+		Opened: func(name string) string { return name + " is open" },
 		WhatToChoose: func(version string) string {
 			return "There, choose " + version + " and start the game.\n\nIf it is not in the list, install it in the launcher: Elo takes care of the mods, not of the game itself."
+		},
+		InProfile: func(profile, version string) string {
+			return "There, start the profile " + profile + ". It has to use " + version + ".\n\nIf it uses another one, change it in the launcher: Elo takes care of the mods, not of the game itself."
 		},
 		WithLoader:  func(version, loader string) string { return version + " with " + loader },
 		AnyVersion:  "the version of this instance",
 		StillActive: "The instance is active, so you can open the launcher yourself. To use another one, go to Settings, Minecraft.",
+
+		Permission: "Permission",
+		CannotSee: func(name, command string) string {
+			return name + " came from Flatpak, which does not let it see your instances. Without them, the game does not find the mods and the worlds, and may not even open.\n\nThe permission is only for the folder of the instances: your backups and the settings of Elo stay out of its reach. If the launcher is open, close it first.\n\nIt is the same as running:\n" + command + "\n\nAllow it?"
+		},
+		Allow:      "Allow",
+		NotAllowed: "Nothing changed.",
 	},
 	Errors: ErrorMessages{
 		NotInstalled:      "This Elo did not come from the installer, so it cannot update or uninstall itself.",
@@ -1375,7 +1461,10 @@ Double click opens an item.`,
 			return "Elo did not create this, so it will not replace it: " + path
 		},
 		TerminalNotFound: func(command string) string {
-			return "Terminal not found: " + command + ". To choose another one, run the installer again with --configure-shortcut."
+			return "Terminal not found: " + command + ". Check the command, or see the ones that Elo found with: elo shortcut list"
+		},
+		WindowNotOpened: func(terminal string) string {
+			return "The new window of " + terminal + " did not open, so this one stays. Your choice is saved, for the next time that the shortcut opens Elo."
 		},
 		LauncherNotFound: func(text string) string {
 			return "Launcher not found: " + text + ". Use the file that opens it, or its command."
@@ -1389,6 +1478,9 @@ Double click opens an item.`,
 		},
 		LauncherNotOpened: func(name, cause string) string {
 			return name + " did not open: " + cause
+		},
+		HiddenInstances: func(name, command string) string {
+			return "Flatpak does not let " + name + " see your instances. Allow it with this command, and open the launcher again:\n" + command
 		},
 		LauncherNeeded: "Elo does not know which launcher to open. Say it with --launcher, such as --launcher minecraft-launcher.",
 		JavaMissing:    "This launcher is a .jar file and needs Java, which was not found. Install Java, or choose another launcher.",
@@ -1448,9 +1540,10 @@ Double click opens an item.`,
 		MissingFlag: func(flag string) string {
 			return fmt.Sprintf("Provide %s.", flag)
 		},
-		TerminalNeeded: "Interactive mode requires a terminal. Run 'elo help' to see the commands.",
-		NewlineInValue: "Configuration values cannot contain newlines.",
-		NotInitialized: "Elo is not initialized. Run 'elo init --minecraft-path <path>'.",
+		TerminalNeeded:    "Interactive mode requires a terminal. Run 'elo help' to see the commands.",
+		TestNeedsTerminal: "Only you can say whether the window opened, so run this command in a terminal.",
+		NewlineInValue:    "Configuration values cannot contain newlines.",
+		NotInitialized:    "Elo is not initialized. Run 'elo init --minecraft-path <path>'.",
 		AlreadyInitialized: func(home string) string {
 			return fmt.Sprintf("Elo is already initialized in %s.", home)
 		},

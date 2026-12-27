@@ -27,6 +27,7 @@ func (a App) newRootCommand() *cobra.Command {
 		a.newLaunchCommand(),
 		a.newLookCommand(),
 		a.newSetupCommand(),
+		a.newShortcutCommand(),
 		a.newStatusCommand(),
 		a.newUninstallCommand(),
 		a.newUnlockCommand(),

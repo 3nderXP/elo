@@ -17,6 +17,8 @@ type computer struct {
 	folders   []launcher.Folder
 	opened    []string
 	failure   error
+	// isHidden is true while the sandbox of a launcher does not show the instances to it.
+	isHidden bool
 }
 
 func (c *computer) Installed() []launcher.Launcher { return slices.Clone(c.installed) }
@@ -34,6 +36,18 @@ func (c *computer) Find(text string) (launcher.Launcher, error) {
 func (c *computer) Open(chosen launcher.Launcher) error {
 	c.opened = append(c.opened, chosen.Name)
 	return c.failure
+}
+
+func (c *computer) MissingPermission(chosen launcher.Launcher, folder string) launcher.Permission {
+	if chosen.Flatpak == "" || !c.isHidden {
+		return launcher.Permission{}
+	}
+	return launcher.Permission{Launcher: chosen, Folder: folder, Command: "flatpak override"}
+}
+
+func (c *computer) Grant(launcher.Permission) error {
+	c.isHidden = false
+	return nil
 }
 
 var (
@@ -67,21 +81,77 @@ func TestPlayActivatesAndOpensTheLauncher(t *testing.T) {
 	u := newUserWith(t, "first", "second")
 	u.computer.installed = []launcher.Launcher{legacy}
 	u.press("enter", "p")
-	u.mustShow("Activate 'first'?", "Then Legacy Launcher opens")
+	u.mustShow("Activate 'first'?", "Play opens Legacy Launcher", "1.21.1 with Fabric")
 	if len(u.computer.opened) > 0 {
 		t.Fatal("the launcher opened before the answer")
 	}
 	u.press("enter")
-	u.mustShow("Legacy Launcher is open", "Minecraft 1.21.1 with Fabric")
 	if u.active() != "first" || len(u.computer.opened) != 1 {
 		t.Errorf("active: %q, opened: %v", u.active(), u.computer.opened)
 	}
-
-	u.press("enter", "p")
-	u.mustShow("Legacy Launcher is open")
-	if len(u.computer.opened) != 2 {
-		t.Error("an active instance asked again before opening the launcher")
+	if u.left {
+		t.Error("Elo closed, and nobody chose it")
 	}
+	if u.app.overlay != nil || u.app.toast != nil {
+		t.Errorf("something waits for the user behind the launcher:\n%s", u.screen())
+	}
+}
+
+func TestPlayClosesEloWhenTheUserChoseIt(t *testing.T) {
+	u := newUserWith(t, "first")
+	u.computer.installed, u.computer.failure = []launcher.Launcher{legacy}, errors.New("exit status 1")
+	u.openSystem()
+	u.press("tab", "enter")
+	u.requireSees("When you play", "◂ Close ▸")
+	u.press("esc", "up", "up", "enter", "p", "enter")
+	u.mustShow("Legacy Launcher did not open")
+	if u.left {
+		t.Fatal("Elo closed, and nobody read the problem")
+	}
+	u.computer.failure = nil
+	u.press("esc", "p", "enter")
+	if !u.left || len(u.computer.opened) != 2 || u.active() != "first" {
+		t.Errorf("left: %t, opened: %v, active: %q", u.left, u.computer.opened, u.active())
+	}
+}
+
+func TestPlayExplainsTheSameWhenTheInstanceIsActive(t *testing.T) {
+	u := newUserWith(t, "first")
+	u.computer.installed = []launcher.Launcher{legacy}
+	u.press("enter", "p", "enter", "p")
+	u.mustShow("Play opens Legacy Launcher", "1.21.1 with Fabric")
+	if strings.Contains(u.screen(), "Activate 'first'?") || len(u.computer.opened) != 1 {
+		t.Errorf("opened: %v, with this on the screen:\n%s", u.computer.opened, u.screen())
+	}
+	u.press("esc")
+	if len(u.computer.opened) != 1 {
+		t.Error("the launcher opened after a refusal")
+	}
+	u.press("p", "enter")
+	if len(u.computer.opened) != 2 {
+		t.Errorf("opened: %v", u.computer.opened)
+	}
+}
+
+func TestPlayAsksBeforeLettingALauncherSeeTheInstances(t *testing.T) {
+	sandboxed := legacy
+	sandboxed.Flatpak = "ch.tlaun.TL"
+	u := newUserWith(t, "first")
+	u.computer.installed, u.computer.isHidden = []launcher.Launcher{sandboxed}, true
+	u.press("enter", "p")
+	u.mustShow("Legacy Launcher came from Flatpak", "flatpak override", "Allow it?")
+	u.press("esc")
+	if !u.computer.isHidden || u.active() != "" {
+		t.Fatal("a refusal changed something")
+	}
+	u.press("p", "enter")
+	u.mustShow("Activate 'first'?", "Play opens Legacy Launcher")
+	u.press("enter")
+	if u.computer.isHidden || len(u.computer.opened) != 1 {
+		t.Errorf("hidden: %v, opened: %v", u.computer.isHidden, u.computer.opened)
+	}
+	u.press("p")
+	u.mustShow("Play opens Legacy Launcher")
 }
 
 func TestPlayAsksForTheLauncherOnlyOnce(t *testing.T) {
@@ -90,8 +160,8 @@ func TestPlayAsksForTheLauncherOnlyOnce(t *testing.T) {
 	u.press("enter", "p")
 	u.mustShow("Which launcher do you use?", "Legacy Launcher", "Minecraft Launcher", "Another program")
 	u.press("down", "enter")
-	u.mustShow("Then Minecraft Launcher opens")
-	u.press("enter", "enter", "p")
+	u.mustShow("Play opens Minecraft Launcher")
+	u.press("enter", "p", "enter")
 	if !slices.Equal(u.computer.opened, []string{official.Name, official.Name}) {
 		t.Errorf("opened: %v", u.computer.opened)
 	}
@@ -118,7 +188,7 @@ func TestPlayWithoutAKnownLauncherAsksForAProgram(t *testing.T) {
 	}
 	u.computer.installed = []launcher.Launcher{{Name: "mine", Path: "/bin/mine"}}
 	accept()
-	u.mustShow("Then mine opens")
+	u.mustShow("Play opens mine")
 }
 
 func TestALauncherThatFailsLeavesTheInstanceActive(t *testing.T) {
@@ -157,4 +227,6 @@ func TestALauncherWithProfilesAsksForTheFolder(t *testing.T) {
 	if status, err := u.core.Links.Status(); err != nil || status.Minecraft != folder {
 		t.Errorf("got %q, %v, want %q", status.Minecraft, err, folder)
 	}
+	u.do(u.app.run.play("first"))
+	u.mustShow("There, start the profile", "mine. It has to use Minecraft 1.21.1 with Fabric")
 }

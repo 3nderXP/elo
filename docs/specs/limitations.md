@@ -1,0 +1,42 @@
+# Current limitations
+
+- Activating an instance has no transaction journal and no rollback command. Only changes of
+  addons and modpacks can be undone, the last five of each instance
+- One configured `.minecraft` directory
+- Elo knows the folders of common mods, such as `xaero` and `journeymap`. What it does not
+  know is shared until the user separates it
+- Trees that a modpack brings (`icon.png`, `data`, `defaultconfigs`, `kubejs`, `scripts`)
+  are tracked per instance through `MANAGED_PATHS`; transient logs, caches, crash
+  reports and screenshots remain unmanaged
+- Addons come only from Modrinth, and modpacks from Modrinth and Feed The Beast; no CurseForge
+  provider or provider authentication; see [providers.md](providers.md)
+- No automatic loader installation
+- `.mrpack` files that belong to the launcher are skipped
+- Shader ZIP installation does not install or configure Iris or OptiFine; Elo
+  only uses that platform choice to resolve compatible provider versions
+- What a mod needs is only known when the provider or its file says so. Elo names the mods
+  that it cannot read
+- Whether a config file, a data pack, or a script needs a mod is not known
+- Changing the loader of an instance does not change its addons
+- When every instance shares `options.txt`, a resource pack whose file gets another name in an
+  update has to be turned on again
+- A modpack from a file is updated with another file, and it is not compared with Modrinth
+- Cached list status relies on portable file metadata fingerprints; destructive
+  addon operations always bypass it and recalculate SHA-512
+- No native Windows support yet ([#39](https://github.com/3nderXP/elo/issues/39))
+- **Play** opens the launcher, and the user starts the game there: no launcher has a common way
+  to start a version from outside. Elo does not check whether the launcher has that version
+- Elo recognizes the launchers of a list, by their name; see [launchers.md](launchers.md). Any other
+  program has to be chosen by hand, and so does a folder of the game that was moved
+- Only one profile at a time in Prism, MultiMC, and others with one folder for each
+- The launcher from the Microsoft Store is not found on Windows
+- A launcher from Flatpak only sees the instances with a permission. **Play** offers it, and who only
+  activates and opens the launcher by hand gives it by hand; see
+  [launchers.md](launchers.md#launchers-from-flatpak)
+- A terminal that opens a program in a way that Elo does not know needs the complete command of the user.
+  Without it, the shortcut opens only the terminal
+- The shortcut was not tried with Kitty and Warp on macOS
+- GNOME Terminal, Ptyxis, GNOME Console, Konsole, Warp, Apple Terminal, iTerm2, and others always show
+  their title bar, because they have no option to hide it in one window; see
+  [runtime](runtime.md#the-title-bar)
+- Human-oriented output only; no JSON

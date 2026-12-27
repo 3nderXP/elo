@@ -7,6 +7,7 @@ type Messages struct {
 	Prefixes     PrefixMessages
 	Confirmation ConfirmationMessages
 	Program      ProgramMessages
+	Shortcut     ShortcutMessages
 	Setup        SetupMessages
 	Instances    InstanceMessages
 	Addons       AddonMessages
@@ -76,6 +77,11 @@ type CommandMessages struct {
 	Uninstall         CommandHelp
 	Setup             CommandHelp
 	Launch            CommandHelp
+	Shortcut          CommandHelp
+	ListTerminals     CommandHelp
+	SetTerminal       CommandHelp
+	TestTerminal      CommandHelp
+	RemoveShortcut    CommandHelp
 	Look              CommandHelp
 	Unlock            CommandHelp
 }
@@ -156,6 +162,38 @@ type ConfirmationMessages struct {
 	Hint     string
 	Accepted []string
 	NeedsYes func(question string) string
+}
+
+// ShortcutMessages are about the terminal that the shortcut opens.
+type ShortcutMessages struct {
+	Title     string
+	Opens     func(terminal string) string
+	OpensOnly func(terminal string) string
+	None      string
+	NoneFound string
+	Removed   string
+	// Lost says that the terminal of the shortcut is no longer installed.
+	Lost func(terminal string) string
+	// HowToChoose and WhereToChoose follow Lost: one for commands, and one for the interface.
+	HowToChoose   string
+	WhereToChoose string
+	HowToTest     string
+
+	Another     string
+	Test        string
+	Field       string
+	HowToWrite  string
+	Testing     string
+	TestingIn   func(terminal string) string
+	InTheWindow string
+	Question    func(terminal string) string
+	// QuestionOfElo is for a terminal that can only open Elo itself.
+	QuestionOfElo func(terminal string) string
+	Works         string
+	TryAnother    string
+	// ByHand explains what is left when no way of opening Elo worked.
+	ByHand   func(terminal string) string
+	Unproven string
 }
 
 // ProgramMessages are about Elo itself: how it is installed, updated, and removed.
@@ -639,6 +677,7 @@ type SettingsMessages struct {
 	Appearance string
 	Files      string
 	Minecraft  string
+	System     string
 	About      string
 
 	Theme             string
@@ -650,6 +689,19 @@ type SettingsMessages struct {
 	AnimationsPurpose string
 	Icons             string
 	IconsPurpose      string
+	TitleBar          string
+	TitleBarPurpose   string
+	TitleBarStays     func(terminal string) string
+	AfterPlay         string
+	AfterPlayPurpose  string
+	StaysOpen         string
+	Closes            string
+	ShortcutPurpose   string
+	NoShortcut        string
+	// OpenAgainQuestion comes after a choice that this window cannot follow.
+	OpenAgainQuestion string
+	OpenAgain         string
+	Later             string
 	On                string
 	Off               string
 	Channel           string
@@ -811,15 +863,23 @@ type LauncherMessages struct {
 	NotChosen     string
 	Chosen        func(name string) string
 
-	// OpensAfter follows the question of an activation.
-	OpensAfter func(name string) string
-	Opened     func(name string) string
+	// Opens says what Play does, and what to do in the launcher follows it.
+	Opens  func(name string) string
+	Opened func(name string) string
 	// WhatToChoose has the version, such as "Minecraft 1.21.1 with Fabric".
 	WhatToChoose func(version string) string
-	WithLoader   func(version, loader string) string
-	AnyVersion   string
+	// InProfile is for the launchers with one folder for each profile.
+	InProfile  func(profile, version string) string
+	WithLoader func(version, loader string) string
+	AnyVersion string
 	// StillActive follows the reason why a launcher did not open.
 	StillActive string
+
+	Permission string
+	// CannotSee ends with the question of whether to run a command that gives the permission.
+	CannotSee  func(name, command string) string
+	Allow      string
+	NotAllowed string
 }
 
 // BySystem has a text for each system, because files and folders look different in them.
@@ -971,11 +1031,13 @@ type ErrorMessages struct {
 	SystemUnsupported     string
 	OccupiedPath          func(path string) string
 	TerminalNotFound      func(command string) string
+	WindowNotOpened       func(terminal string) string
 	LauncherNotFound      func(text string) string
 	MinecraftOrNone       string
 	LauncherNotProgram    func(path string) string
 	LauncherNotExecutable func(path string) string
 	LauncherNotOpened     func(name, cause string) string
+	HiddenInstances       func(name, command string) string
 	LauncherNeeded        string
 	JavaMissing           string
 	InvalidVersion        func(text string) string
@@ -1002,6 +1064,7 @@ type ErrorMessages struct {
 	MissingFlag             func(flag string) string
 	NewlineInValue          string
 	TerminalNeeded          string
+	TestNeedsTerminal       string
 	NotInitialized          string
 	AlreadyInitialized      func(home string) string
 	DirectoryNotFound       func(path string) string

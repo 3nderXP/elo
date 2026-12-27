@@ -197,7 +197,7 @@
         <p class="kicker" data-i18n="hero.kicker">// gerenciador de mods e modpacks de minecraft</p>
 
         <p class="lede" data-i18n="hero.lede">O Elo guarda cada modpack separado, com seus próprios mods, mundos e configurações. Escolha um e aperte <b>Jogar</b>: o Elo põe tudo no lugar e abre o launcher que você já usa.</p>
-        <p class="lede" data-i18n="hero.lede2">Não é outro launcher. O seu continua abrindo o jogo, com a mesma conta.</p>
+        <p class="lede" data-i18n="hero.lede2">Não é outro launcher nem outro Minecraft: ele usa os que você já tem, com a mesma conta.</p>
 
         <div class="block">
           <p class="block__label" data-i18n="hero.install">pra instalar, cole isto no terminal</p>
@@ -288,14 +288,19 @@
         <p class="sec__num">01</p>
         <p class="sec__label" data-i18n="sec.why">por quê</p>
       </div>
-          <h2 data-i18n="why.title">Um Minecraft pra cada jeito de jogar</h2>
-          <p class="lede" data-i18n="why.lede">Misture dois modpacks na mesma pasta e o jogo pode nem abrir. No Elo, cada um é uma <b>instância</b>: um Minecraft separado, com seus próprios mods, mundos e configurações.</p>
+          <h2 data-i18n="why.title">Um Minecraft, vários jeitos de jogar</h2>
+          <p class="lede" data-i18n="why.lede">Misture dois modpacks na mesma pasta e o jogo pode nem abrir. No Elo, cada um tem sua <b>instância</b>, com os mods, mundos e configurações dele. O jogo continua um só: o Minecraft que você já tem.</p>
         </div>
         <dl class="dig__cards">
           <div class="def">
             <dt data-i18n="why.d1.t">Pra trocar, aperte Jogar</dt>
             <dd class="def__icon" aria-hidden="true"><span class="slot"><span class="ico ico--lever"></span></span></dd>
             <dd data-i18n="why.d1.d">Modpack pesado hoje, mundo limpo amanhã. Escolha a instância e aperte Jogar: os mods, mundos e configurações dela entram no lugar, e seu launcher abre.</dd>
+          </div>
+          <div class="def">
+            <dt data-i18n="why.d7.t">Sem um segundo Minecraft</dt>
+            <dd class="def__icon" aria-hidden="true"><span class="slot"><span class="ico ico--grass"></span></span></dd>
+            <dd data-i18n="why.d7.d">O Elo não traz o jogo nem copia ele: usa o Minecraft que você escolher. Uma instância tem só os mods, mundos e configurações dela, e ocupa menos espaço que uma cópia da pasta inteira.</dd>
           </div>
           <div class="def">
             <dt data-i18n="why.d2.t">Mods sem caçar arquivo</dt>
@@ -341,53 +346,82 @@
       </div>
           <h2 data-i18n="cp.title">Por que não usar só outro launcher?</h2>
         </div>
-        <p class="lede" data-i18n="cp.lede">Dá pra usar. Mas aí você larga o que já tem: instala outro, entra na conta de novo e leva seus mundos pra lá. O Elo dá modpacks separados pro launcher que você já usa.</p>
+        <p class="lede" data-i18n="cp.lede">Dá pra usar, e são bons programas. A diferença: eles pedem que você mude pra eles. O Elo dá modpacks separados pro launcher e pro Minecraft que você já tem.</p>
       </div>
       <div class="panel versus">
         <table>
           <thead>
-          <tr>
-            <td></td>
-            <th scope="col" data-i18n="cp.who1">Só o launcher oficial</th>
-            <th scope="col" data-i18n="cp.who2">Outro launcher, como o Prism</th>
-            <th scope="col" class="versus__elo" data-i18n="cp.who3">Seu launcher com o Elo</th>
-          </tr>
+            <tr>
+              <td></td>
+              <th scope="col">
+                <span class="versus__art" aria-hidden="true"><span class="slot"><span class="ico ico--grass"></span></span></span>
+                <span class="versus__name" data-i18n="cp.who1">Só o launcher oficial</span>
+              </th>
+              <th scope="col">
+                <span class="versus__art" aria-hidden="true"><span class="slot"><span class="ico ico--chest"></span></span></span>
+                <span class="versus__name" data-i18n="cp.who2">Prism e parecidos</span>
+                <span class="versus__also" data-i18n="cp.also2">Modrinth App, CurseForge e outros</span>
+              </th>
+              <th scope="col" class="versus__elo">
+                <span class="versus__art" aria-hidden="true"><span class="slot"><span class="ico ico--rocket"></span></span><b>+</b><span class="slot"><img src="../assets/img/icon.png" alt="" width="48" height="48"></span></span>
+                <span class="versus__name" data-i18n="cp.who3">Seu launcher + Elo</span>
+                <span class="versus__also" data-i18n="cp.also3">o oficial, o Legacy Launcher e outros</span>
+              </th>
+            </tr>
           </thead>
           <tbody>
-          <tr>
-            <th scope="row" data-i18n="cp.r1">Pra começar</th>
-            <td><b class="versus__who" data-i18n="cp.who1">Só o launcher oficial</b><span data-i18n="cp.r1.a">Nada a fazer</span></td>
-            <td><b class="versus__who" data-i18n="cp.who2">Outro launcher, como o Prism</b><span data-i18n="cp.r1.b">Instalar, entrar na conta e levar seus modpacks e mundos pra lá</span></td>
-            <td class="versus__elo"><b class="versus__who" data-i18n="cp.who3">Seu launcher com o Elo</b><span data-i18n="cp.r1.c">Instalar o Elo e escolher seu launcher numa lista</span></td>
-          </tr>
-          <tr>
-            <th scope="row" data-i18n="cp.r2">Pra trocar de modpack</th>
-            <td><b class="versus__who" data-i18n="cp.who1">Só o launcher oficial</b><span data-i18n="cp.r2.a">Trocar os arquivos da pasta de mods, ou configurar uma pasta pra cada um</span></td>
-            <td><b class="versus__who" data-i18n="cp.who2">Outro launcher, como o Prism</b><span data-i18n="cp.r2.b">Escolher o perfil e jogar</span></td>
-            <td class="versus__elo"><b class="versus__who" data-i18n="cp.who3">Seu launcher com o Elo</b><span data-i18n="cp.r2.c">Escolher a instância e apertar Jogar</span></td>
-          </tr>
-          <tr>
-            <th scope="row" data-i18n="cp.r3">Pra colocar mods</th>
-            <td><b class="versus__who" data-i18n="cp.who1">Só o launcher oficial</b><span data-i18n="cp.r3.a">Baixar cada arquivo e pôr na pasta</span></td>
-            <td><b class="versus__who" data-i18n="cp.who2">Outro launcher, como o Prism</b><span data-i18n="cp.r3.b">Buscar dentro dele</span></td>
-            <td class="versus__elo"><b class="versus__who" data-i18n="cp.who3">Seu launcher com o Elo</b><span data-i18n="cp.r3.c">Buscar dentro do Elo</span></td>
-          </tr>
-          <tr>
-            <th scope="row" data-i18n="cp.r4">Se a atualização der errado</th>
-            <td><b class="versus__who" data-i18n="cp.who1">Só o launcher oficial</b><span data-i18n="cp.r4.a">Achar o arquivo antigo e pôr de volta</span></td>
-            <td><b class="versus__who" data-i18n="cp.who2">Outro launcher, como o Prism</b><span data-i18n="cp.r4.b">Depende do launcher</span></td>
-            <td class="versus__elo"><b class="versus__who" data-i18n="cp.who3">Seu launcher com o Elo</b><span data-i18n="cp.r4.c">Apertar “Desfazer última mudança”</span></td>
-          </tr>
-          <tr>
-            <th scope="row" data-i18n="cp.r5">Quem instala o jogo, o Java e o Fabric ou Forge</th>
-            <td><b class="versus__who" data-i18n="cp.who1">Só o launcher oficial</b><span data-i18n="cp.r5.a">Ele instala o jogo e o Java. O resto é com você</span></td>
-            <td><b class="versus__who" data-i18n="cp.who2">Outro launcher, como o Prism</b><span data-i18n="cp.r5.b">Ele instala tudo</span></td>
-            <td class="versus__elo"><b class="versus__who" data-i18n="cp.who3">Seu launcher com o Elo</b><span data-i18n="cp.r5.c">Seu launcher, como hoje. O Elo não instala</span></td>
-          </tr>
+            <tr class="versus__for">
+              <th scope="row" data-i18n="cp.for">Bom pra</th>
+              <td data-i18n="cp.for1">Jogar sem mods</td>
+              <td data-i18n="cp.for2">Começar do zero, com tudo num programa só</td>
+              <td class="versus__elo" data-i18n="cp.for3">Ter modpacks sem sair do launcher que você gosta</td>
+            </tr>
+            <tr>
+              <th scope="row" data-i18n="cp.r1">Você fica no launcher que já usa</th>
+              <td><span class="ico ico--yes" aria-hidden="true"></span><span data-i18n="cp.r1.a">Sim</span></td>
+              <td><span class="ico ico--no" aria-hidden="true"></span><span data-i18n="cp.r1.b">Não, você muda pra ele</span></td>
+              <td class="versus__elo"><span class="ico ico--yes" aria-hidden="true"></span><span data-i18n="cp.r1.c">Sim, e o Elo abre ele</span></td>
+            </tr>
+            <tr>
+              <th scope="row" data-i18n="cp.r2">Usa o Minecraft que você já tem</th>
+              <td><span class="ico ico--yes" aria-hidden="true"></span><span data-i18n="cp.r2.a">Sim</span></td>
+              <td><span class="ico ico--no" aria-hidden="true"></span><span data-i18n="cp.r2.b">Não, baixa o dele</span></td>
+              <td class="versus__elo"><span class="ico ico--yes" aria-hidden="true"></span><span data-i18n="cp.r2.c">Sim, sem baixar outro</span></td>
+            </tr>
+            <tr>
+              <th scope="row" data-i18n="cp.r3">Cada modpack fica separado</th>
+              <td><span class="ico ico--part" aria-hidden="true"></span><span data-i18n="cp.r3.a">Na mão, uma pasta pra cada</span></td>
+              <td><span class="ico ico--yes" aria-hidden="true"></span><span data-i18n="cp.r3.b">Sim</span></td>
+              <td class="versus__elo"><span class="ico ico--yes" aria-hidden="true"></span><span data-i18n="cp.r3.c">Sim, você troca apertando Jogar</span></td>
+            </tr>
+            <tr>
+              <th scope="row" data-i18n="cp.r4">Busca e instala mods</th>
+              <td><span class="ico ico--no" aria-hidden="true"></span><span data-i18n="cp.r4.a">Não</span></td>
+              <td><span class="ico ico--yes" aria-hidden="true"></span><span data-i18n="cp.r4.b">Sim</span></td>
+              <td class="versus__elo"><span class="ico ico--yes" aria-hidden="true"></span><span data-i18n="cp.r4.c">Sim, do Modrinth</span></td>
+            </tr>
+            <tr>
+              <th scope="row" data-i18n="cp.r5">Avisa o que a atualização quebra</th>
+              <td><span class="ico ico--no" aria-hidden="true"></span><span data-i18n="cp.r5.a">Não</span></td>
+              <td><span class="ico ico--part" aria-hidden="true"></span><span data-i18n="cp.r5.b">Depende de qual</span></td>
+              <td class="versus__elo"><span class="ico ico--yes" aria-hidden="true"></span><span data-i18n="cp.r5.c">Sim, antes de mexer em algo</span></td>
+            </tr>
+            <tr>
+              <th scope="row" data-i18n="cp.r6">Desfaz mudanças nos seus mods</th>
+              <td><span class="ico ico--no" aria-hidden="true"></span><span data-i18n="cp.r6.a">Não</span></td>
+              <td><span class="ico ico--part" aria-hidden="true"></span><span data-i18n="cp.r6.b">Depende de qual</span></td>
+              <td class="versus__elo"><span class="ico ico--yes" aria-hidden="true"></span><span data-i18n="cp.r6.c">Sim, as cinco últimas</span></td>
+            </tr>
+            <tr>
+              <th scope="row" data-i18n="cp.r7">Instala o jogo, o Java e o Fabric ou Forge</th>
+              <td><span class="ico ico--part" aria-hidden="true"></span><span data-i18n="cp.r7.a">Só o jogo e o Java</span></td>
+              <td><span class="ico ico--yes" aria-hidden="true"></span><span data-i18n="cp.r7.b">Sim, tudo</span></td>
+              <td class="versus__elo"><span class="ico ico--no" aria-hidden="true"></span><span data-i18n="cp.r7.c">Não, isso é com seu launcher</span></td>
+            </tr>
           </tbody>
         </table>
       </div>
-      <p class="note" data-i18n="cp.note"><b>Vai começar do zero e quer um programa que instale tudo?</b> Um launcher como o Prism te atende bem. <b>Já joga num launcher que você gosta?</b> É pra isso que o Elo existe.</p>
+      <p class="note" data-i18n="cp.note"><b>O Elo e o Prism podem trabalhar juntos.</b> O Elo também abre o Prism e os outros, e cuida do perfil que você escolher, um por vez. Mas eles já separam os modpacks, então o que o Elo soma ali é avisar o que uma atualização quebra e desfazer mudanças.</p>
     </div>
   </section>
 
@@ -566,6 +600,10 @@ options.txt      cool-mine            guardados      ok</pre>
           <details class="qa">
             <summary data-i18n="fq.q15">Preciso entender de terminal?</summary>
             <p data-i18n="fq.a15">Só pra instalar: copie um comando e cole. Depois, o Elo abre pelo menu do seu sistema, com janelas e botões que funcionam com o mouse.</p>
+          </details>
+          <details class="qa">
+            <summary data-i18n="fq.q16">O Elo vem com o Minecraft? Quanto espaço ele ocupa?</summary>
+            <p data-i18n="fq.a16">Não vem. Ele usa o Minecraft que você escolher, e nada do jogo é copiado. Cada instância ocupa o espaço dos mods, mundos e configurações dela. Um mod que está em duas instâncias é guardado duas vezes.</p>
           </details>
           <details class="qa">
             <summary data-i18n="fq.q12">O Elo acha meu launcher sozinho?</summary>

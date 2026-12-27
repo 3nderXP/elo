@@ -47,12 +47,13 @@ elo addons install fabric sodium  # Install a compatible addon
 
 ## Why use Elo?
 
-Mix two modpacks in the same folder, and the game may not even open. In Elo, each one is an
-instance: a separate Minecraft, with its own mods, worlds, and settings.
+Mix two modpacks in the same folder, and the game may not even open. In Elo, each one has its own
+instance, with its mods, worlds, and settings. The game is still only one: Elo does not bring or copy
+Minecraft, and uses the one that you choose.
 
 Elo is not a launcher. Launchers such as Prism also keep modpacks separate, but you have to move to
-them. Elo does it for the launcher that you already use, and does not install the game, Java, or the
-mod loader. If you are starting from zero and want one program that installs everything, a launcher
+them, and they download their own copy of the game. Elo does it for the launcher that you already use,
+and does not install the game, Java, or the mod loader. If you are starting from zero and want one program that installs everything, a launcher
 such as Prism is the better choice.
 
 - Switch mods, resource packs, shaders, configuration, and worlds together, by pressing Play.

@@ -242,6 +242,9 @@ dd code {
 .ico--clock { --icon: 18; }
 .ico--totem { --icon: 19; }
 .ico--quill { --icon: 20; }
+.ico--yes { --icon: 21; }
+.ico--part { --icon: 22; }
+.ico--no { --icon: 23; }
 
 .btn,
 .copy,
@@ -1985,67 +1988,133 @@ dd code {
   margin-bottom: 40px;
 }
 
-/* 02: the ways to have separate modpacks, side by side. On a phone, each row is a card. */
+/* 02: the ways to have separate modpacks, side by side. The marks mean the same in every
+   column, and only the frame says which one is Elo. */
 
 .versus table {
   width: 100%;
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
 }
 
 .versus th,
 .versus td {
-  padding: 0.8rem 1rem 0.9rem;
-  font-size: 14px;
+  padding: 0.7rem 0.9rem;
+  font-size: 13.5px;
   font-weight: 400;
+  line-height: 1.45;
   text-align: left;
-  vertical-align: top;
-}
-
-.versus th {
-  font-family: var(--pixel);
-}
-
-.versus td {
-  color: var(--muted);
+  vertical-align: middle;
 }
 
 .versus thead td {
-  width: 20%;
+  width: 23%;
 }
 
 .versus thead th {
-  width: 26.6%;
-}
-
-.versus tbody th {
-  color: var(--oak);
-}
-
-.versus tbody tr {
-  border-top: 2px solid var(--line);
-}
-
-.versus .versus__elo {
-  color: var(--text);
-  background: var(--well);
-  border-inline: 3px solid var(--grass);
+  width: 23%;
+  padding-bottom: 1.1rem;
+  vertical-align: top;
 }
 
 .versus thead .versus__elo {
+  width: 31%;
+}
+
+.versus__art {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  margin-bottom: 0.9rem;
+}
+
+.versus__art b {
+  font-family: var(--pixel);
+  font-weight: 400;
+  font-size: 24px;
   color: var(--grass-lit);
-  border-top: 3px solid var(--grass);
 }
 
-.versus tr:last-child .versus__elo {
-  border-bottom: 3px solid var(--grass);
+.versus__art img {
+  image-rendering: auto;
 }
 
-.versus thead tr:last-child .versus__elo {
-  border-bottom: 0;
+.versus__name,
+.versus__also {
+  display: block;
 }
 
-.versus__who {
-  display: none;
+.versus__name {
+  font-family: var(--pixel);
+  font-size: 15px;
+  color: var(--text);
+}
+
+.versus__also {
+  margin-top: 0.3rem;
+  font-size: 12.5px;
+  color: var(--dim);
+}
+
+.versus tbody th {
+  font-family: var(--pixel);
+  color: var(--oak);
+}
+
+.versus tbody th,
+.versus tbody td {
+  border-top: 2px solid var(--line);
+}
+
+.versus tbody td {
+  color: var(--muted);
+}
+
+.versus td .ico {
+  --size: 24px;
+  display: inline-block;
+  margin-right: 0.6rem;
+  vertical-align: middle;
+}
+
+.versus td .ico + span {
+  display: inline-block;
+  max-width: calc(100% - 24px - 0.7rem);
+  vertical-align: middle;
+}
+
+.versus .versus__elo {
+  padding-inline: 1.2rem;
+  background: var(--well);
+  border-inline: 4px solid var(--grass);
+}
+
+.versus thead .versus__elo {
+  padding-top: 1.2rem;
+  border-top: 4px solid var(--grass);
+}
+
+.versus tbody tr:last-child .versus__elo {
+  border-bottom: 4px solid var(--grass);
+}
+
+.versus .versus__elo .versus__name {
+  font-size: 20px;
+  color: var(--grass-lit);
+}
+
+.versus tbody .versus__elo {
+  font-size: 14.5px;
+  color: var(--text);
+}
+
+.versus tbody .versus__for > * {
+  padding-block: 1rem;
+  color: var(--text);
+}
+
+.versus tbody .versus__for .versus__elo {
+  color: var(--grass-lit);
 }
 
 /* 06: the title on one side, the answers on the other */
@@ -2775,50 +2844,103 @@ html.has-motion {
     position: static;
   }
 
-  .versus thead {
+  .versus table,
+  .versus thead,
+  .versus tbody {
+    display: block;
+  }
+
+  .versus tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.25fr);
+  }
+
+  .versus th,
+  .versus td,
+  .versus .versus__elo {
+    padding: 0.6rem 0.45rem;
+  }
+
+  .versus thead td {
     display: none;
   }
 
-  .versus table,
-  .versus tbody,
-  .versus tr,
-  .versus th,
-  .versus td {
-    display: block;
+  .versus thead th,
+  .versus thead .versus__elo {
     width: auto;
   }
 
-  .versus tbody tr {
-    padding-block: 0.6rem 1.1rem;
+  .versus__art {
+    gap: 0.3rem;
+    margin-bottom: 0.4rem;
   }
 
-  .versus tbody tr:first-child {
-    border-top: 0;
+  .versus__art .slot {
+    width: 24px;
+    height: 24px;
+    background: none;
+    box-shadow: none;
   }
 
-  .versus tbody th {
-    padding: 0.5rem 0;
+  .versus__art .ico {
+    --size: 24px;
+  }
+
+  .versus__art img {
+    width: 24px;
+    height: 24px;
+  }
+
+  .versus__art b {
     font-size: 16px;
   }
 
-  .versus tbody td {
-    padding: 0.4rem 0.8rem 0.6rem;
+  .versus__name,
+  .versus .versus__elo .versus__name {
+    font-size: 12.5px;
+  }
+
+  .versus__also {
+    display: none;
+  }
+
+  .versus thead {
+    position: sticky;
+    z-index: 1;
+    top: 56px;
+    background: var(--panel);
+  }
+
+  .versus thead .versus__elo {
+    border-bottom: 4px solid var(--grass);
+  }
+
+  .versus tbody th,
+  .versus tbody .versus__for th {
+    grid-column: 1 / -1;
+    padding-block: 0.8rem 0.3rem;
+    font-size: 14px;
+  }
+
+  .versus tbody .versus__for td {
+    padding-block: 0.6rem;
+  }
+
+  .versus tbody td,
+  .versus tbody .versus__elo {
+    border-top: 0;
+    font-size: 12.5px;
   }
 
   .versus tbody .versus__elo {
-    border: 3px solid var(--grass);
+    border-top: 4px solid var(--grass);
+    border-bottom: 4px solid var(--grass);
   }
 
-  .versus__who {
+  .versus td .ico + span {
     display: block;
-    font-family: var(--pixel);
-    font-weight: 400;
-    font-size: 12px;
-    color: var(--dim);
-  }
-
-  .versus__elo .versus__who {
-    color: var(--grass-lit);
+    max-width: none;
+    margin-top: 0.3rem;
   }
 
   .faq__sign {

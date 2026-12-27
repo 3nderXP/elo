@@ -247,9 +247,12 @@ up while writing the copy, and each one is a trap:
 - **Do not say "atomic switching" or "transactional".** Activation links one
   folder at a time, and `specs/limitations.md` states there is no transaction journal.
   The site says that only the links change, which is what actually happens.
-- **Do not say that another launcher lacks something** without checking it in its documentation.
-  They change often. The table of section 02 only says what stays true: where you sign in, where
-  your files are, and who installs what.
+- **Do not say that another launcher lacks something** without checking it in its documentation
+  or code. They change often, so section 02 says "depends on which one" when they are not all the
+  same. Its marks mean the same in every column, and each column has what it is good for.
+- **Do not say that an instance of Elo is smaller than one of Prism or of the Modrinth App.** They
+  also keep the files of the game only once for all instances. What is true: Elo uses the
+  Minecraft that is already there, and they download their own.
 - **Do not imply content-addressed storage, dedup, or hardlinks.** They do not
   exist. Each instance holds real copies; `~/.elo/cache/addons/` stores
   integrity results, not blobs.
@@ -275,8 +278,8 @@ have read the page and still asked what makes it better, so:
   mod needs". A sentence that is only about how Elo is made stays out of the hero and of section 01.
 - **Answer the question of who compares.** Section 02 says why not to just use another launcher,
   and also when another launcher is the better choice.
-- **Explain a word the first time.** An instance is "a separate Minecraft, with its own mods,
-  worlds and settings", the same words as in the program.
+- **Explain a word the first time.** An instance has the mods, worlds and settings of one modpack.
+  Never "a separate Minecraft": the game is only one, and is not in the instance.
 - **Never** "content layer", "lock-in", "relink", "setup", or "handler". A link appears only from
   section 03 on, where the drawing shows it. Commands are in the FAQ, for who writes scripts.
 - **One test:** read each title alone. If a friend who plays would ask "and what does that mean?",

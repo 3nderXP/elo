@@ -195,8 +195,8 @@ sky and grass through dirt and stone to deepslate.
   `--wood`, `--sky`, `--text`, `--alert`. The `-lit` variants and `--oak` are
   lighter versions for small text on wood. A test in `internal/tui/theme` compares both
   stylesheets with the themes of the program.
-- **Sections:** each one has its own composition: a sideways tunnel (01), copy
-  beside a terminal (02), the relink stage (03), a bento grid (04), a crafting
+- **Sections:** each one has its own composition: a sideways tunnel (01), a table
+  that compares (02), the relink stage (03), a bento grid (04), a crafting
   recipe (05), a sticky title with answers (06) and a full-height ending (07).
   Do not go back to seven equal panels.
 - **Relink stage:** a circuit made of `.wire` elements, with no SVG, so the pixels never
@@ -246,7 +246,10 @@ up while writing the copy, and each one is a trap:
 
 - **Do not say "atomic switching" or "transactional".** Activation links one
   folder at a time, and `specs/limitations.md` states there is no transaction journal.
-  The site says "switching is a relink", which is what actually happens.
+  The site says that only the links change, which is what actually happens.
+- **Do not say that another launcher lacks something** without checking it in its documentation.
+  They change often. The table of section 02 only says what stays true: where you sign in, where
+  your files are, and who installs what.
 - **Do not imply content-addressed storage, dedup, or hardlinks.** They do not
   exist. Each instance holds real copies; `~/.elo/cache/addons/` stores
   integrity results, not blobs.
@@ -262,6 +265,22 @@ up while writing the copy, and each one is a trap:
   and a few settings files inside
   an existing `.minecraft`. The pitch is "keep your launcher", not "abandon
   your launcher".
+
+## Voice
+
+Who arrives knows Minecraft, but may never have heard of an instance, a symlink, or Elo. People
+have read the page and still asked what makes it better, so:
+
+- **Say what the player gets, and then how.** "Know what an update breaks" before "reads what each
+  mod needs". A sentence that is only about how Elo is made stays out of the hero and of section 01.
+- **Answer the question of who compares.** Section 02 says why not to just use another launcher,
+  and also when another launcher is the better choice.
+- **Explain a word the first time.** An instance is "a separate Minecraft, with its own mods,
+  worlds and settings", the same words as in the program.
+- **Never** "content layer", "lock-in", "relink", "setup", or "handler". A link appears only from
+  section 03 on, where the drawing shows it. Commands are in the FAQ, for who writes scripts.
+- **One test:** read each title alone. If a friend who plays would ask "and what does that mean?",
+  write it again.
 
 ## Positioning
 

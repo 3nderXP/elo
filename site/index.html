@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title data-i18n="meta.title">Elo — Minecraft modpack and mod manager for Linux and macOS</title>
-<meta name="description" data-i18n-content="meta.desc" content="Keep every Minecraft modpack in its own folder and switch without copying files, using the launcher you already have. Free and open source, for Linux and macOS.">
+<meta name="description" data-i18n-content="meta.desc" content="Keep each Minecraft modpack separate, with its own mods, worlds and settings, and switch without changing launcher. Free and open source, for Linux and macOS.">
 <meta name="author" content="3nderXP">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#79A7E0" media="(prefers-color-scheme: light)">
@@ -18,9 +18,9 @@
 
 <meta property="og:type" content="website">
 <meta property="og:title" data-i18n-content="meta.title" content="Elo — Minecraft modpack and mod manager for Linux and macOS">
-<meta property="og:description" data-i18n-content="meta.card" content="Give every Minecraft setup its own folder. Switch setups by relinking, next to the launcher you already use.">
-<meta property="og:image" content="https://elomc.netlify.app/assets/img/og-banner-v0.11.0-a6f393d.jpg">
-<meta property="og:image:secure_url" content="https://elomc.netlify.app/assets/img/og-banner-v0.11.0-a6f393d.jpg">
+<meta property="og:description" data-i18n-content="meta.card" content="Each modpack separate, with its own mods, worlds and settings. Choose one, press Play, and stay in the launcher you already use.">
+<meta property="og:image" content="https://elomc.netlify.app/assets/img/og-banner-v0.11.0-97d28c3.jpg">
+<meta property="og:image:secure_url" content="https://elomc.netlify.app/assets/img/og-banner-v0.11.0-97d28c3.jpg">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="2400">
 <meta property="og:image:height" content="1260">
@@ -34,8 +34,8 @@
 <meta name="twitter:site" content="@3nderXP">
 <meta name="twitter:creator" content="@3nderXP">
 <meta name="twitter:title" data-i18n-content="meta.title" content="Elo — Minecraft modpack and mod manager for Linux and macOS">
-<meta name="twitter:description" data-i18n-content="meta.card" content="Give every Minecraft setup its own folder. Switch setups by relinking, next to the launcher you already use.">
-<meta name="twitter:image" content="https://elomc.netlify.app/assets/img/og-banner-v0.11.0-a6f393d.jpg">
+<meta name="twitter:description" data-i18n-content="meta.card" content="Each modpack separate, with its own mods, worlds and settings. Choose one, press Play, and stay in the launcher you already use.">
+<meta name="twitter:image" content="https://elomc.netlify.app/assets/img/og-banner-v0.11.0-97d28c3.jpg">
 <meta name="twitter:image:alt" content="Elo sign over a pixel landscape, with the install command in a terminal window">
 
 <link rel="icon" href="assets/img/favicon.png" sizes="32x32">
@@ -69,7 +69,7 @@
       "@id": "https://elomc.netlify.app/#elo",
       "name": "Elo",
       "url": "https://elomc.netlify.app/",
-      "description": "Keep every Minecraft modpack in its own folder and switch without copying files, using the launcher you already have. Free and open source, for Linux and macOS.",
+      "description": "Keep each Minecraft modpack separate, with its own mods, worlds and settings, and switch without changing launcher. Free and open source, for Linux and macOS.",
       "applicationCategory": "UtilitiesApplication",
       "operatingSystem": "Linux, macOS",
       "isAccessibleForFree": true,
@@ -81,7 +81,7 @@
       "license": "https://www.gnu.org/licenses/gpl-3.0.html",
       "downloadUrl": "https://github.com/3nderXP/elo/releases/latest",
       "sameAs": "https://github.com/3nderXP/elo",
-      "image": "https://elomc.netlify.app/assets/img/og-banner-v0.11.0-a6f393d.jpg",
+      "image": "https://elomc.netlify.app/assets/img/og-banner-v0.11.0-97d28c3.jpg",
       "author": {
         "@type": "Person",
         "name": "3nderXP",
@@ -164,7 +164,7 @@
   <span class="xp" aria-hidden="true"><i data-xp></i></span>
   <span class="level" data-level aria-hidden="true" hidden></span>
   <a class="hotbar__slot" href="#why"><span class="hotbar__key" aria-hidden="true">1</span><span class="ico ico--book" aria-hidden="true"></span><span class="hotbar__tip" data-i18n="sec.why">why</span></a>
-  <a class="hotbar__slot" href="#example"><span class="hotbar__key" aria-hidden="true">2</span><span class="ico ico--terminal" aria-hidden="true"></span><span class="hotbar__tip" data-i18n="sec.example">example</span></a>
+  <a class="hotbar__slot" href="#compare"><span class="hotbar__key" aria-hidden="true">2</span><span class="ico ico--rocket" aria-hidden="true"></span><span class="hotbar__tip" data-i18n="sec.compare">compare</span></a>
   <a class="hotbar__slot" href="#instances"><span class="hotbar__key" aria-hidden="true">3</span><span class="ico ico--chest" aria-hidden="true"></span><span class="hotbar__tip" data-i18n="sec.instances">instances</span></a>
   <a class="hotbar__slot" href="#safety"><span class="hotbar__key" aria-hidden="true">4</span><span class="ico ico--shield" aria-hidden="true"></span><span class="hotbar__tip" data-i18n="sec.safety">safety</span></a>
   <a class="hotbar__slot" href="#requirements"><span class="hotbar__key" aria-hidden="true">5</span><span class="ico ico--table" aria-hidden="true"></span><span class="hotbar__tip" data-i18n="sec.requirements">requirements</span></a>
@@ -186,26 +186,27 @@
     <div class="wrap hero__title-screen">
       <div class="sign">
         <img class="sign__img" src="assets/img/sign.png" width="886" height="458" alt="Elo modpack manager" fetchpriority="high">
-        <p class="splash" data-i18n="hero.splash">Relink, don't copy!</p>
+        <p class="splash" data-i18n="hero.splash">Keep your launcher!</p>
       </div>
-      <h1 class="hero__title" data-i18n="hero.t1">Every Minecraft setup gets its own folder.</h1>
+      <h1 class="hero__title" data-i18n="hero.t1">Switch Minecraft modpacks, not launchers.</h1>
     </div>
     <div class="wrap hero__grid">
 
       <div class="hero__copy panel">
-        <p class="kicker" data-i18n="hero.kicker">// minecraft instance manager</p>
+        <p class="kicker" data-i18n="hero.kicker">// minecraft mod and modpack manager</p>
 
-        <p class="lede" data-i18n="hero.lede">Most launchers don't manage modpacks — vanilla, Legacy Launcher, Shiginima just point at one <code>.minecraft</code>. Prism, PolyMC, MultiMC use profiles. Elo works at the content layer: points your <code>.minecraft</code> at different mod sets. Switching is a relink, not a multi-GB copy. No launcher lock-in.</p>
+        <p class="lede" data-i18n="hero.lede">Elo keeps each modpack separate, with its own mods, worlds and settings. Choose one and press <b>Play</b>: Elo puts everything in its place and opens the launcher you already use.</p>
+        <p class="lede" data-i18n="hero.lede2">It is not another launcher. Yours still opens the game, with the same account.</p>
 
         <div class="block">
-          <p class="block__label" data-i18n="hero.install">install</p>
+          <p class="block__label" data-i18n="hero.install">to install, paste this in the terminal</p>
           <div class="block__row">
             <code class="block__cmd" data-copy="curl -fsSL https://github.com/3nderXP/elo/releases/latest/download/install.sh | bash">curl -fsSL https://github.com/3nderXP/elo/releases/latest/download/install.sh | bash</code>
             <button class="copy" type="button" data-copy data-i18n-aria-label="copy.install" aria-label="Copy install command">
               <span class="copy__idle" data-i18n="copy.idle">copy</span><span class="copy__done" aria-hidden="true" data-i18n="copy.done">copied</span>
             </button>
           </div>
-          <p class="block__foot" data-i18n="hero.foot">One program, nothing else to install. Never asks for <code>sudo</code>, never touches your package manager, and never writes to <code>.minecraft</code> before you tell it to.</p>
+          <p class="block__foot" data-i18n="hero.foot">Free and open source. Needs no administrator password, and never touches your <code>.minecraft</code> before you tell it to.</p>
         </div>
 
         <p class="hero__meta">
@@ -286,39 +287,39 @@
         <p class="sec__num">01</p>
         <p class="sec__label" data-i18n="sec.why">why</p>
       </div>
-          <h2 data-i18n="why.title">A launcher manages the game. Elo manages what is inside the folder.</h2>
-          <p class="lede" data-i18n="why.lede">Two different jobs. Elo never installs Java, picks versions, or manages launcher profiles. It works on the content your launcher already reads.</p>
+          <h2 data-i18n="why.title">One Minecraft for each way you play</h2>
+          <p class="lede" data-i18n="why.lede">Mix two modpacks in the same folder, and the game may not even open. In Elo, each one is an <b>instance</b>: a separate Minecraft, with its own mods, worlds and settings.</p>
         </div>
         <dl class="dig__cards">
           <div class="def">
-            <dt data-i18n="why.d1.t">Works with your launcher</dt>
-            <dd class="def__icon" aria-hidden="true"><span class="slot"><span class="ico ico--rocket"></span></span></dd>
-            <dd data-i18n="why.d1.d">Most launchers don't manage modpacks — vanilla, Legacy Launcher, Shiginima just point at one folder. Prism, PolyMC, MultiMC use profiles. Elo works at the content layer, so you keep your launcher and just swap folder contents. Your <code>.minecraft</code> stays put; only what belongs to a setup becomes a link.</dd>
-          </div>
-          <div class="def">
-            <dt data-i18n="why.d2.t">Owns content, nothing else</dt>
-            <dd class="def__icon" aria-hidden="true"><span class="slot"><span class="ico ico--bundle"></span></span></dd>
-            <dd data-i18n="why.d2.d">Mods, resource packs, shaders, config, worlds and game settings. Java, Minecraft versions, accounts and the game itself stay entirely your launcher's business.</dd>
-          </div>
-          <div class="def">
-            <dt data-i18n="why.d3.t">Switching is a relink</dt>
+            <dt data-i18n="why.d1.t">To switch, press Play</dt>
             <dd class="def__icon" aria-hidden="true"><span class="slot"><span class="ico ico--lever"></span></span></dd>
-            <dd data-i18n="why.d3.d">Changing setups moves a handful of symlinks. No copying, no duplicated worlds, no waiting on gigabytes to finish duplicating.</dd>
+            <dd data-i18n="why.d1.d">Heavy modpack today, clean world tomorrow. Choose the instance and press Play: its mods, worlds and settings take their places, and your launcher opens.</dd>
           </div>
           <div class="def">
-            <dt data-i18n="why.d4.t">Knows if a file is still original</dt>
+            <dt data-i18n="why.d2.t">Mods without hunting for files</dt>
+            <dd class="def__icon" aria-hidden="true"><span class="slot"><span class="ico ico--bundle"></span></span></dd>
+            <dd data-i18n="why.d2.d">Search Modrinth, and the modpacks of Feed The Beast, inside Elo. It shows what works in your version and brings what each mod needs.</dd>
+          </div>
+          <div class="def">
+            <dt data-i18n="why.d3.t">Know what an update breaks</dt>
             <dd class="def__icon" aria-hidden="true"><span class="slot"><span class="ico ico--spyglass"></span></span></dd>
-            <dd data-i18n="why.d4.d">Every file that Elo installed is verified by SHA-512, so a mod you edited by hand is reported as changed instead of being silently replaced.</dd>
+            <dd data-i18n="why.d3.d">Elo reads what each mod needs, and tells you before it touches anything if an update is safe or breaks another mod. When a mod does not say, Elo tells you that too.</dd>
           </div>
           <div class="def">
-            <dt data-i18n="why.d5.t">Refuses instead of overwriting</dt>
-            <dd class="def__icon" aria-hidden="true"><span class="slot"><span class="ico ico--barrier"></span></span></dd>
-            <dd data-i18n="why.d5.d">A name collision, an unknown symlink or a mismatched hash stops the command and tells you what it found.</dd>
+            <dt data-i18n="why.d4.t">Went wrong? Go back</dt>
+            <dd class="def__icon" aria-hidden="true"><span class="slot"><span class="ico ico--clock"></span></span></dd>
+            <dd data-i18n="why.d4.d">One button undoes the last change to your mods. Elo keeps the last five of each instance.</dd>
           </div>
           <div class="def">
-            <dt data-i18n="why.d6.t">Same engine, two front-ends</dt>
-            <dd class="def__icon" aria-hidden="true"><span class="slot"><span class="ico ico--command"></span></span></dd>
-            <dd data-i18n="why.d6.d">The guided menu and the command line call the same handlers, with the same checks and the same exit codes.</dd>
+            <dt data-i18n="why.d5.t">One file for your friends</dt>
+            <dd class="def__icon" aria-hidden="true"><span class="slot"><span class="ico ico--chest"></span></span></dd>
+            <dd data-i18n="why.d5.d">Everybody with the same mods and settings: export the instance and send the file. They import it in Elo, and your worlds stay out of it.</dd>
+          </div>
+          <div class="def">
+            <dt data-i18n="why.d6.t">What you have today is kept</dt>
+            <dd class="def__icon" aria-hidden="true"><span class="slot"><span class="ico ico--ender"></span></span></dd>
+            <dd data-i18n="why.d6.d">The first time, your own mods, worlds and settings are put aside. They come back when you deactivate the instance.</dd>
           </div>
         </dl>
       </div>
@@ -327,60 +328,65 @@
     </div>
   </section>
 
-  <!-- ─────────────────────────── 02 example ─────────────────────────── -->
-  <section class="sec sec--dirt" id="example">
-    <div class="wrap split">
-      <div class="split__copy">
-        <div class="tag">
-        <span class="slot" aria-hidden="true"><span class="ico ico--terminal"></span></span>
+  <!-- ─────────────────────────── 02 compare ─────────────────────────── -->
+  <section class="sec sec--dirt" id="compare">
+    <div class="wrap">
+      <div class="head-row">
+        <div>
+          <div class="tag">
+        <span class="slot" aria-hidden="true"><span class="ico ico--rocket"></span></span>
         <p class="sec__num">02</p>
-        <p class="sec__label" data-i18n="sec.example">example</p>
+        <p class="sec__label" data-i18n="sec.compare">compare</p>
       </div>
-        <h2 data-i18n="ex.title">Or script it</h2>
-        <p class="lede" data-i18n="ex.lede">The menu isn't a separate product. Every entry is a real command, so anything you click also fits in a cron, modpack script, or Makefile.</p>
-        <p class="note" data-i18n="ex.note">Commands that change something ask first. <code>--yes</code> is the deliberate opt-out for automation, and <code>--dry-run</code> shows you the whole plan before a single file is written.</p>
-      </div>
-      <div class="session">
-          <div class="term term--flat term--fit" data-window>
-            <div class="term__bar">
-              <span class="term__title">session</span>
-              <span class="term__size">bash</span>
-              <span class="ctl">
-                <button class="ctl__btn ctl__btn--min" type="button" data-win="min" data-i18n-aria-label="win.min" aria-label="Minimize window"></button>
-                <button class="ctl__btn ctl__btn--max" type="button" data-win="max" data-i18n-aria-label="win.max" aria-label="Maximize window"></button>
-                <button class="ctl__btn ctl__btn--close" type="button" data-win="close" data-i18n-aria-label="win.close" aria-label="Close window"></button>
-              </span>
-            </div>
-            <div class="term__body">
-              <div class="out out--rows">
-                <div class="out__row">
-                  <code class="out__cmd"><span class="prompt">$</span> elo init --minecraft-path <span class="arg">"$HOME/.minecraft"</span></code>
-                  <button class="copy copy--row" type="button" data-copy='elo init --minecraft-path "$HOME/.minecraft"' data-i18n-aria-label="copy.cmd" aria-label="Copy command"><span class="copy__idle" data-i18n="copy.idle">copy</span><span class="copy__done" aria-hidden="true" data-i18n="copy.ok">ok</span></button>
-                </div>
-                <div class="out__row">
-                  <code class="out__cmd"><span class="prompt">$</span> elo instances create cool-mine <span class="flag">--version</span> 1.21.1 <span class="flag">--loader</span> fabric</code>
-                  <button class="copy copy--row" type="button" data-copy="elo instances create cool-mine --version 1.21.1 --loader fabric" data-i18n-aria-label="copy.cmd" aria-label="Copy command"><span class="copy__idle" data-i18n="copy.idle">copy</span><span class="copy__done" aria-hidden="true" data-i18n="copy.ok">ok</span></button>
-                </div>
-                <div class="out__row">
-                  <code class="out__cmd"><span class="prompt">$</span> elo addons install cool-mine sodium</code>
-                  <button class="copy copy--row" type="button" data-copy="elo addons install cool-mine sodium" data-i18n-aria-label="copy.cmd" aria-label="Copy command"><span class="copy__idle" data-i18n="copy.idle">copy</span><span class="copy__done" aria-hidden="true" data-i18n="copy.ok">ok</span></button>
-                </div>
-                <div class="out__row">
-                  <code class="out__cmd"><span class="prompt">$</span> elo instances activate cool-mine</code>
-                  <button class="copy copy--row" type="button" data-copy="elo instances activate cool-mine" data-i18n-aria-label="copy.cmd" aria-label="Copy command"><span class="copy__idle" data-i18n="copy.idle">copy</span><span class="copy__done" aria-hidden="true" data-i18n="copy.ok">ok</span></button>
-                </div>
-                <div class="out__row">
-                  <code class="out__cmd"><span class="prompt">$</span> elo status</code>
-                  <button class="copy copy--row" type="button" data-copy="elo status" data-i18n-aria-label="copy.cmd" aria-label="Copy command"><span class="copy__idle" data-i18n="copy.idle">copy</span><span class="copy__done" aria-hidden="true" data-i18n="copy.ok">ok</span></button>
-                </div>
-                <div class="out__row">
-                  <code class="out__cmd"><span class="prompt">$</span> elo instances export cool-mine cool-mine.elo <span class="flag">--share</span></code>
-                  <button class="copy copy--row" type="button" data-copy="elo instances export cool-mine cool-mine.elo --share" data-i18n-aria-label="copy.cmd" aria-label="Copy command"><span class="copy__idle" data-i18n="copy.idle">copy</span><span class="copy__done" aria-hidden="true" data-i18n="copy.ok">ok</span></button>
-                </div>
-              </div>
-            </div>
-          </div>
+          <h2 data-i18n="cp.title">Why not just use another launcher?</h2>
         </div>
+        <p class="lede" data-i18n="cp.lede">You can. But then you leave the one you have: install another, sign in again, and take your worlds there. Elo gives separate modpacks to the launcher you already use.</p>
+      </div>
+      <div class="panel versus">
+        <table>
+          <thead>
+          <tr>
+            <td></td>
+            <th scope="col" data-i18n="cp.who1">The official launcher alone</th>
+            <th scope="col" data-i18n="cp.who2">Another launcher, such as Prism</th>
+            <th scope="col" class="versus__elo" data-i18n="cp.who3">Your launcher with Elo</th>
+          </tr>
+          </thead>
+          <tbody>
+          <tr>
+            <th scope="row" data-i18n="cp.r1">To start</th>
+            <td><b class="versus__who" data-i18n="cp.who1">The official launcher alone</b><span data-i18n="cp.r1.a">Nothing to do</span></td>
+            <td><b class="versus__who" data-i18n="cp.who2">Another launcher, such as Prism</b><span data-i18n="cp.r1.b">Install it, sign in, and take your modpacks and worlds there</span></td>
+            <td class="versus__elo"><b class="versus__who" data-i18n="cp.who3">Your launcher with Elo</b><span data-i18n="cp.r1.c">Install Elo and choose your launcher in a list</span></td>
+          </tr>
+          <tr>
+            <th scope="row" data-i18n="cp.r2">To switch modpacks</th>
+            <td><b class="versus__who" data-i18n="cp.who1">The official launcher alone</b><span data-i18n="cp.r2.a">Swap the files of the mods folder, or set up a folder for each one</span></td>
+            <td><b class="versus__who" data-i18n="cp.who2">Another launcher, such as Prism</b><span data-i18n="cp.r2.b">Choose the profile and play</span></td>
+            <td class="versus__elo"><b class="versus__who" data-i18n="cp.who3">Your launcher with Elo</b><span data-i18n="cp.r2.c">Choose the instance and press Play</span></td>
+          </tr>
+          <tr>
+            <th scope="row" data-i18n="cp.r3">To add mods</th>
+            <td><b class="versus__who" data-i18n="cp.who1">The official launcher alone</b><span data-i18n="cp.r3.a">Download each file and put it in the folder</span></td>
+            <td><b class="versus__who" data-i18n="cp.who2">Another launcher, such as Prism</b><span data-i18n="cp.r3.b">Search inside it</span></td>
+            <td class="versus__elo"><b class="versus__who" data-i18n="cp.who3">Your launcher with Elo</b><span data-i18n="cp.r3.c">Search inside Elo</span></td>
+          </tr>
+          <tr>
+            <th scope="row" data-i18n="cp.r4">If an update goes wrong</th>
+            <td><b class="versus__who" data-i18n="cp.who1">The official launcher alone</b><span data-i18n="cp.r4.a">Find the old file and put it back</span></td>
+            <td><b class="versus__who" data-i18n="cp.who2">Another launcher, such as Prism</b><span data-i18n="cp.r4.b">Depends on the launcher</span></td>
+            <td class="versus__elo"><b class="versus__who" data-i18n="cp.who3">Your launcher with Elo</b><span data-i18n="cp.r4.c">Press “Undo last change”</span></td>
+          </tr>
+          <tr>
+            <th scope="row" data-i18n="cp.r5">Who installs the game, Java, and Fabric or Forge</th>
+            <td><b class="versus__who" data-i18n="cp.who1">The official launcher alone</b><span data-i18n="cp.r5.a">It installs the game and Java. The rest is up to you</span></td>
+            <td><b class="versus__who" data-i18n="cp.who2">Another launcher, such as Prism</b><span data-i18n="cp.r5.b">It installs everything</span></td>
+            <td class="versus__elo"><b class="versus__who" data-i18n="cp.who3">Your launcher with Elo</b><span data-i18n="cp.r5.c">Your launcher, as it does today. Elo does not</span></td>
+          </tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="note" data-i18n="cp.note"><b>Starting from zero, and want one program that installs everything?</b> A launcher such as Prism serves you well. <b>Already play in a launcher that you like?</b> That is what Elo is for.</p>
     </div>
   </section>
 
@@ -394,8 +400,8 @@
         <p class="sec__num">03</p>
         <p class="sec__label" data-i18n="sec.instances">instances</p>
       </div>
-        <h2 data-i18n="in.title">Relink, don't copy</h2>
-        <p class="lede" data-i18n="in.lede">Elo keeps every setup under <code>~/.elo</code>. The active one appears inside your <code>.minecraft</code> via links Elo created and owns.</p>
+        <h2 data-i18n="in.title">The folder stays. What is inside changes.</h2>
+        <p class="lede" data-i18n="in.lede">Your launcher always opens the same <code>.minecraft</code>. Elo makes its mods, worlds and settings point to the instance that you chose. Nothing is copied, no matter how big the modpack is.</p>
       </div>
       <div class="relink__stage panel" aria-hidden="true">
         <p class="relink__title">~/.elo/</p>
@@ -420,9 +426,9 @@
       </div>
       <ol class="steps relink__steps">
           <li data-step-item="1"><button class="steps__btn" type="button" data-step-go="1"><b data-i18n="in.s1.t">create</b></button><span data-i18n="in.s1.d">Start empty, copy the Minecraft you play today, duplicate another instance, or import a <code>.mrpack</code> or <code>.elo</code> file.</span></li>
-          <li data-step-item="2"><button class="steps__btn" type="button" data-step-go="2"><b data-i18n="in.s2.t">activate</b></button><span data-i18n="in.s2.d">Safe mode moves your real folders into the backup once, then puts links in their place.</span></li>
-          <li data-step-item="3"><button class="steps__btn" type="button" data-step-go="3"><b data-i18n="in.s3.t">switch</b></button><span data-i18n="in.s3.d">Changing the active instance only moves links. Nothing is copied between instances.</span></li>
-          <li data-step-item="4"><button class="steps__btn" type="button" data-step-go="4"><b data-i18n="in.s4.t">reset</b></button><span data-i18n="in.s4.d">Removes Elo's links and hands your originals back. A link that does not match what Elo created is never deleted.</span></li>
+          <li data-step-item="2"><button class="steps__btn" type="button" data-step-go="2"><b data-i18n="in.s2.t">activate</b></button><span data-i18n="in.s2.d">The first time, your own files are put aside and kept. Then Minecraft starts to use the instance.</span></li>
+          <li data-step-item="3"><button class="steps__btn" type="button" data-step-go="3"><b data-i18n="in.s3.t">switch</b></button><span data-i18n="in.s3.d">Choose another instance, and only the links change. No file is copied.</span></li>
+          <li data-step-item="4"><button class="steps__btn" type="button" data-step-go="4"><b data-i18n="in.s4.t">go back</b></button><span data-i18n="in.s4.d">Deactivate, and your original files return to their place. A link that Elo did not create is never deleted.</span></li>
         </ol>
     </div>
     </div>
@@ -438,19 +444,19 @@
         <p class="sec__num">04</p>
         <p class="sec__label" data-i18n="sec.safety">safety</p>
       </div>
-          <h2 data-i18n="sa.title">Your Minecraft folder is your data</h2>
+          <h2 data-i18n="sa.title">Your files come first</h2>
         </div>
-        <p class="lede" data-i18n="sa.lede">Elo never destroys what it can't put back. Every destructive path has a reversible counterpart, and the reversible one runs by default.</p>
+        <p class="lede" data-i18n="sa.lede">There are years of worlds in that folder. Elo keeps the originals, asks before it changes something, and stops when it is not sure.</p>
       </div>
       <ul class="bento" data-bento>
-        <li class="bento__cell bento__cell--1"><span class="ico ico--ender" aria-hidden="true"></span><span data-i18n="sa.g1">Your original folders are moved aside <b>once</b>, and never overwritten.</span></li>
-        <li class="bento__cell bento__cell--2"><span class="ico ico--chain" aria-hidden="true"></span><span data-i18n="sa.g2">Symlinks Elo does not own are reported, never removed.</span></li>
-        <li class="bento__cell bento__cell--3"><span class="ico ico--spyglass" aria-hidden="true"></span><span data-i18n="sa.g3">Every addon that Elo installed is verified by SHA-512 before it is reused and before it is removed.</span></li>
-        <li class="bento__cell bento__cell--4"><span class="ico ico--barrier" aria-hidden="true"></span><span data-i18n="sa.g4">When another file already has that name, the install stops instead of <b>overwriting</b> it.</span></li>
-        <li class="bento__cell bento__cell--5"><span class="ico ico--nametag" aria-hidden="true"></span><span data-i18n="sa.g5">Removing a file that you changed requires you to name it explicitly with <code>--file</code>.</span></li>
-        <li class="bento__cell bento__cell--6"><span class="ico ico--terminal" aria-hidden="true"></span><span data-i18n="sa.g6">Commands that change something ask first. <code>--yes</code> is the only way past that, and you have to type it.</span></li>
-        <li class="bento__cell bento__cell--7"><span class="ico ico--clock" aria-hidden="true"></span><span data-i18n="sa.g7">The last <b>five</b> changes to the addons of an instance can be undone.</span></li>
-        <li class="bento__cell bento__cell--8"><span class="ico ico--totem" aria-hidden="true"></span><span data-i18n="sa.g8">Uninstalling keeps <code>~/.elo</code> by default, so your instances survive.</span></li>
+        <li class="bento__cell bento__cell--1"><span class="ico ico--ender" aria-hidden="true"></span><span data-i18n="sa.g1">Your original files are put aside <b>once</b>, and nothing ever writes over them.</span></li>
+        <li class="bento__cell bento__cell--2"><span class="ico ico--chain" aria-hidden="true"></span><span data-i18n="sa.g2">Links made by another program are shown to you, never removed.</span></li>
+        <li class="bento__cell bento__cell--3"><span class="ico ico--spyglass" aria-hidden="true"></span><span data-i18n="sa.g3">Every download is checked by its SHA-512, so a corrupted file is never installed.</span></li>
+        <li class="bento__cell bento__cell--4"><span class="ico ico--barrier" aria-hidden="true"></span><span data-i18n="sa.g4">When another file already has that name, Elo stops instead of <b>overwriting</b> it.</span></li>
+        <li class="bento__cell bento__cell--5"><span class="ico ico--nametag" aria-hidden="true"></span><span data-i18n="sa.g5">A mod that you changed by hand only leaves if you choose that exact file.</span></li>
+        <li class="bento__cell bento__cell--6"><span class="ico ico--terminal" aria-hidden="true"></span><span data-i18n="sa.g6">Before it installs, updates or removes a mod, Elo shows everything that will change, and asks.</span></li>
+        <li class="bento__cell bento__cell--7"><span class="ico ico--clock" aria-hidden="true"></span><span data-i18n="sa.g7">The last <b>five</b> changes to the mods of an instance can be undone.</span></li>
+        <li class="bento__cell bento__cell--8"><span class="ico ico--totem" aria-hidden="true"></span><span data-i18n="sa.g8">If you uninstall Elo, your instances stay, unless you ask to delete them too.</span></li>
         <li class="bento__cell bento__cell--status">
           <figure class="figure">
           <figcaption class="figure__label" data-i18n="sa.fig.label">elo status — where every folder comes from right now</figcaption>
@@ -476,7 +482,7 @@ saves            cool-mine            kept safe      ok
 options.txt      cool-mine            kept safe      ok</pre>
             </div>
           </div>
-          <p class="figure__note" data-i18n="sa.fig.note">Five folders, plus the files with your game settings and server list, each one accounted for. <code>kept safe</code> means your original data is still in <code>~/.elo/backups/original</code>, ready for <code>elo instances reset</code>. Each can also come back as <code>broken</code>, <code>changed by another program</code>, <code>missing</code>, <code>from another instance</code>, <code>link of another program</code>, <code>normal folder</code>, <code>outside Elo</code>, <code>saved by the game</code> or <code>shared until the next switch</code>.</p>
+          <p class="figure__note" data-i18n="sa.fig.note">With one command, you see where each folder comes from. <code>kept safe</code> means that your original files are in <code>~/.elo/backups/original</code>, ready to come back. If something is broken, missing, or changed by another program, it shows here.</p>
         </figure>
         </li>
       </ul>
@@ -493,9 +499,9 @@ options.txt      cool-mine            kept safe      ok</pre>
         <p class="sec__num">05</p>
         <p class="sec__label" data-i18n="sec.requirements">requirements</p>
       </div>
-          <h2 data-i18n="rq.title">Bring your own Minecraft folder</h2>
+          <h2 data-i18n="rq.title">What you need</h2>
         </div>
-        <p class="lede" data-i18n="rq.lede">Elo doesn't install Minecraft, Java, loaders, or launcher profiles. Set up the version and loader you want, then point Elo at it.</p>
+        <p class="lede" data-i18n="rq.lede">Minecraft Java Edition that already opens in your launcher. To play with mods, install Fabric, Forge, NeoForge or Quilt there too: Elo does not install the game or the loader.</p>
       </div>
       <div class="bench">
         <div class="craft" data-craft aria-hidden="true">
@@ -549,8 +555,16 @@ options.txt      cool-mine            kept safe      ok</pre>
       </div>
       <div class="faq">
           <details class="qa">
-            <summary data-i18n="fq.q1">Do I have to replace my launcher?</summary>
-            <p data-i18n="fq.a1">No, and that is the point. Most launchers don't manage modpacks — the vanilla launcher, Legacy Launcher, Shiginima and others just point at one <code>.minecraft</code>. Prism, PolyMC and MultiMC do, but via profiles. Elo works at the content layer: it points your existing <code>.minecraft</code> at different mod sets, so switching between a heavy modpack and a clean world is a relink, not a multi-GB copy. No launcher lock-in, no profile migration.</p>
+            <summary data-i18n="fq.q1">Is Elo a launcher? Do I have to change mine?</summary>
+            <p data-i18n="fq.a1">No, and no. A launcher signs in to your account, installs Minecraft and opens the game. Elo takes care of the mods, worlds and settings, and then opens the launcher that you already use: the official one, Legacy Launcher, Prism, or another.</p>
+          </details>
+          <details class="qa">
+            <summary data-i18n="fq.q14">I already use Prism, the Modrinth App or CurseForge. Is it worth it?</summary>
+            <p data-i18n="fq.a14">If you are happy with them, maybe you do not need it: they already keep each modpack separate. Elo also works with them, one profile at a time. It is worth it if you want to see what an update breaks before you do it, undo changes, or take your instances along when you change launcher.</p>
+          </details>
+          <details class="qa">
+            <summary data-i18n="fq.q15">Do I need to understand the terminal?</summary>
+            <p data-i18n="fq.a15">Only to install: copy one command and paste it. After that, Elo opens from the menu of your system, with windows and buttons that work with the mouse.</p>
           </details>
           <details class="qa">
             <summary data-i18n="fq.q12">Does Elo find my launcher by itself?</summary>
@@ -562,7 +576,7 @@ options.txt      cool-mine            kept safe      ok</pre>
           </details>
           <details class="qa">
             <summary data-i18n="fq.q2">What happens to the mods folder I already have?</summary>
-            <p data-i18n="fq.a2">On first activation in safe mode, your real folders are moved to <code>~/.elo/backups/original</code> and replaced with links that Elo owns. The backup happens at most once and is never overwritten. <code>elo instances reset</code> puts everything back.</p>
+            <p data-i18n="fq.a2">It is kept. When you activate the first instance, your files go to <code>~/.elo/backups/original</code>, and nothing writes over them. When you deactivate it, they come back to where they were.</p>
           </details>
           <details class="qa">
             <summary data-i18n="fq.q7">Can I start from the Minecraft I already play?</summary>
@@ -594,7 +608,48 @@ options.txt      cool-mine            kept safe      ok</pre>
           </details>
           <details class="qa">
             <summary data-i18n="fq.q5">Can I use it in scripts?</summary>
-            <p data-i18n="fq.a5">Yes. Commands are grouped and stable, <code>--dry-run</code> previews any change and <code>--yes</code> enables deliberate automation. Output is human-oriented; there is no JSON mode.</p>
+            <p data-i18n="fq.a5">Yes. What you do with instances and mods also has a command. <code>--dry-run</code> shows what would change, and <code>--yes</code> answers the questions for you. The output is for people; there is no JSON.</p>
+            <div class="session">
+                <div class="term term--flat term--fit" data-window>
+                  <div class="term__bar">
+                    <span class="term__title">session</span>
+                    <span class="term__size">bash</span>
+                    <span class="ctl">
+                      <button class="ctl__btn ctl__btn--min" type="button" data-win="min" data-i18n-aria-label="win.min" aria-label="Minimize window"></button>
+                      <button class="ctl__btn ctl__btn--max" type="button" data-win="max" data-i18n-aria-label="win.max" aria-label="Maximize window"></button>
+                      <button class="ctl__btn ctl__btn--close" type="button" data-win="close" data-i18n-aria-label="win.close" aria-label="Close window"></button>
+                    </span>
+                  </div>
+                  <div class="term__body">
+                    <div class="out out--rows">
+                      <div class="out__row">
+                        <code class="out__cmd"><span class="prompt">$</span> elo init --minecraft-path <span class="arg">"$HOME/.minecraft"</span></code>
+                        <button class="copy copy--row" type="button" data-copy='elo init --minecraft-path "$HOME/.minecraft"' data-i18n-aria-label="copy.cmd" aria-label="Copy command"><span class="copy__idle" data-i18n="copy.idle">copy</span><span class="copy__done" aria-hidden="true" data-i18n="copy.ok">ok</span></button>
+                      </div>
+                      <div class="out__row">
+                        <code class="out__cmd"><span class="prompt">$</span> elo instances create cool-mine <span class="flag">--version</span> 1.21.1 <span class="flag">--loader</span> fabric</code>
+                        <button class="copy copy--row" type="button" data-copy="elo instances create cool-mine --version 1.21.1 --loader fabric" data-i18n-aria-label="copy.cmd" aria-label="Copy command"><span class="copy__idle" data-i18n="copy.idle">copy</span><span class="copy__done" aria-hidden="true" data-i18n="copy.ok">ok</span></button>
+                      </div>
+                      <div class="out__row">
+                        <code class="out__cmd"><span class="prompt">$</span> elo addons install cool-mine sodium</code>
+                        <button class="copy copy--row" type="button" data-copy="elo addons install cool-mine sodium" data-i18n-aria-label="copy.cmd" aria-label="Copy command"><span class="copy__idle" data-i18n="copy.idle">copy</span><span class="copy__done" aria-hidden="true" data-i18n="copy.ok">ok</span></button>
+                      </div>
+                      <div class="out__row">
+                        <code class="out__cmd"><span class="prompt">$</span> elo instances activate cool-mine</code>
+                        <button class="copy copy--row" type="button" data-copy="elo instances activate cool-mine" data-i18n-aria-label="copy.cmd" aria-label="Copy command"><span class="copy__idle" data-i18n="copy.idle">copy</span><span class="copy__done" aria-hidden="true" data-i18n="copy.ok">ok</span></button>
+                      </div>
+                      <div class="out__row">
+                        <code class="out__cmd"><span class="prompt">$</span> elo status</code>
+                        <button class="copy copy--row" type="button" data-copy="elo status" data-i18n-aria-label="copy.cmd" aria-label="Copy command"><span class="copy__idle" data-i18n="copy.idle">copy</span><span class="copy__done" aria-hidden="true" data-i18n="copy.ok">ok</span></button>
+                      </div>
+                      <div class="out__row">
+                        <code class="out__cmd"><span class="prompt">$</span> elo instances export cool-mine cool-mine.elo <span class="flag">--share</span></code>
+                        <button class="copy copy--row" type="button" data-copy="elo instances export cool-mine cool-mine.elo --share" data-i18n-aria-label="copy.cmd" aria-label="Copy command"><span class="copy__idle" data-i18n="copy.idle">copy</span><span class="copy__done" aria-hidden="true" data-i18n="copy.ok">ok</span></button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
           </details>
           <details class="qa">
             <summary data-i18n="fq.q6">Does it need root?</summary>
@@ -621,10 +676,10 @@ options.txt      cool-mine            kept safe      ok</pre>
 |  $$$$$$$| $$|  $$$$$$/
  \_______/|__/ \______/ 
                         </pre>
-        <h2 data-i18n="it.title">Point at your folder and go</h2>
+        <h2 data-i18n="it.title">Ready to play?</h2>
 
         <div class="block block--wide">
-          <p class="block__label" data-i18n="hero.install">install</p>
+          <p class="block__label" data-i18n="hero.install">to install, paste this in the terminal</p>
           <div class="block__row">
             <code class="block__cmd" data-copy="curl -fsSL https://github.com/3nderXP/elo/releases/latest/download/install.sh | bash">curl -fsSL https://github.com/3nderXP/elo/releases/latest/download/install.sh | bash</code>
             <button class="copy" type="button" data-copy data-i18n-aria-label="copy.install" aria-label="Copy install command">
@@ -633,7 +688,7 @@ options.txt      cool-mine            kept safe      ok</pre>
           </div>
         </div>
 
-        <p class="note" data-i18n="it.note">Then run <code>elo init --minecraft-path "$HOME/.minecraft"</code> followed by <code>elo</code>. On macOS use <code>"$HOME/Library/Application Support/minecraft"</code>.</p>
+        <p class="note" data-i18n="it.note">The first time, a guide looks for your launcher and your Minecraft, and every question comes with a suggestion. After that, open Elo from the menu of your system, or type <code>elo</code>.</p>
 
         <p class="links">
           <a href="https://github.com/3nderXP/elo/releases/latest" target="_blank" rel="noopener" data-i18n="it.l1">latest release ↗</a>

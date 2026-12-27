@@ -1985,7 +1985,70 @@ dd code {
   margin-bottom: 40px;
 }
 
-/* 02 and 06: copy on one side, the thing itself on the other */
+/* 02: the ways to have separate modpacks, side by side. On a phone, each row is a card. */
+
+.versus table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.versus th,
+.versus td {
+  padding: 0.8rem 1rem 0.9rem;
+  font-size: 14px;
+  font-weight: 400;
+  text-align: left;
+  vertical-align: top;
+}
+
+.versus th {
+  font-family: var(--pixel);
+}
+
+.versus td {
+  color: var(--muted);
+}
+
+.versus thead td {
+  width: 20%;
+}
+
+.versus thead th {
+  width: 26.6%;
+}
+
+.versus tbody th {
+  color: var(--oak);
+}
+
+.versus tbody tr {
+  border-top: 2px solid var(--line);
+}
+
+.versus .versus__elo {
+  color: var(--text);
+  background: var(--well);
+  border-inline: 3px solid var(--grass);
+}
+
+.versus thead .versus__elo {
+  color: var(--grass-lit);
+  border-top: 3px solid var(--grass);
+}
+
+.versus tr:last-child .versus__elo {
+  border-bottom: 3px solid var(--grass);
+}
+
+.versus thead tr:last-child .versus__elo {
+  border-bottom: 0;
+}
+
+.versus__who {
+  display: none;
+}
+
+/* 06: the title on one side, the answers on the other */
 
 .split {
   display: grid;
@@ -2022,6 +2085,17 @@ dd code {
 
 .split .faq {
   margin: 0;
+}
+
+.qa .session {
+  padding: 0.3rem 0.6rem 0.6rem;
+  background: var(--well);
+  border: 2px solid var(--ink);
+  border-top: 0;
+}
+
+.qa p:has(+ .session) {
+  border-bottom: 0;
 }
 
 /* 03: the relink stage. A circuit that is always there, and only the active instance powers
@@ -2699,6 +2773,52 @@ html.has-motion {
 
   .split--faq .split__copy {
     position: static;
+  }
+
+  .versus thead {
+    display: none;
+  }
+
+  .versus table,
+  .versus tbody,
+  .versus tr,
+  .versus th,
+  .versus td {
+    display: block;
+    width: auto;
+  }
+
+  .versus tbody tr {
+    padding-block: 0.6rem 1.1rem;
+  }
+
+  .versus tbody tr:first-child {
+    border-top: 0;
+  }
+
+  .versus tbody th {
+    padding: 0.5rem 0;
+    font-size: 16px;
+  }
+
+  .versus tbody td {
+    padding: 0.4rem 0.8rem 0.6rem;
+  }
+
+  .versus tbody .versus__elo {
+    border: 3px solid var(--grass);
+  }
+
+  .versus__who {
+    display: block;
+    font-family: var(--pixel);
+    font-weight: 400;
+    font-size: 12px;
+    color: var(--dim);
+  }
+
+  .versus__elo .versus__who {
+    color: var(--grass-lit);
   }
 
   .faq__sign {

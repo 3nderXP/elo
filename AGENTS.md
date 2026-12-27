@@ -104,7 +104,8 @@ git diff --check
 - Elo is **not a launcher**, doesn't replace one
 - Most don't manage modpacks: vanilla, Legacy Launcher, Shiginima, etc.
 - Prism/PolyMC/MultiMC use profiles; Elo = content layer
-- "Keep your launcher, fix your mod folder"
+- "Switch modpacks, not launchers"
+- Say what the player gets before how it works; no "content layer", "relink", or "lock-in". Rules in `site/README.md`, "Voice"
 
 ### Data structure
 ```

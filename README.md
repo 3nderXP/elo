@@ -12,13 +12,13 @@
   </p>
 
   <p>
-    A terminal application for organizing Minecraft mods, resource packs,
-    shaders, and configuration into separate instances.
+    <b>Switch Minecraft modpacks, not launchers.</b>
   </p>
 
   <p>
-    Launcher-independent · Interactive when you want guidance · Scriptable
-    when you want speed
+    Elo keeps each modpack separate, with its own mods, worlds, and settings.
+    Choose one and press Play: Elo puts everything in its place and opens the
+    launcher you already use.
   </p>
 
   <p>
@@ -47,12 +47,15 @@ elo addons install fabric sodium  # Install a compatible addon
 
 ## Why use Elo?
 
-A single Minecraft installation often accumulates incompatible mods and
-configuration. Elo keeps each setup in its own directory, so a Fabric profile,
-a modpack, and a clean vanilla setup do not need to share the same files.
+Mix two modpacks in the same folder, and the game may not even open. In Elo, each one is an
+instance: a separate Minecraft, with its own mods, worlds, and settings.
 
-- Create isolated Minecraft instances without depending on a launcher.
-- Switch mods, resource packs, shaders, configuration, and worlds together.
+Elo is not a launcher. Launchers such as Prism also keep modpacks separate, but you have to move to
+them. Elo does it for the launcher that you already use, and does not install the game, Java, or the
+mod loader. If you are starting from zero and want one program that installs everything, a launcher
+such as Prism is the better choice.
+
+- Switch mods, resource packs, shaders, configuration, and worlds together, by pressing Play.
 - Search and install compatible projects and modpacks from Modrinth, and the modpacks of
   Feed The Beast.
 - Install the addons that another one needs, and remove them when nothing uses them.

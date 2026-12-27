@@ -106,6 +106,8 @@ Use `--terminal <command>` to choose the terminal of the shortcut, or `--no-shor
 curl -fsSL https://github.com/3nderXP/elo/releases/latest/download/install.sh | bash -s -- --no-shortcut
 ```
 
+Later, `elo shortcut set <terminal>` changes it.
+
 If the installer warns that `~/.local/bin` is not in `PATH`, add this line to
 your shell configuration (`~/.bashrc`, `~/.zshrc`, or equivalent) and open a new terminal:
 
@@ -149,7 +151,7 @@ end. Nothing is saved before the last step.
 | Esc | close or cancel |
 
 Everything also works with the mouse: windows move, resize, minimize, and maximize.
-**Settings** has the theme, the language, the Minecraft directory, the launcher, updates, and the guide.
+**Settings** has the theme, the language, the title bar of the terminal, the Minecraft directory, the launcher, updates, and the guide.
 Elo finds the most common launchers and their folders, and any other one can be chosen by hand.
 Without Minecraft yet, you can already create, import, and prepare instances.
 There are eleven themes, from the Overworld to the Deep Dark and the Twilight Forest, and `t`
@@ -210,6 +212,10 @@ links, and deactivating removes them and restores the originals.
 | `elo files` | List what is separate or shared between instances |
 | `elo files separate <file>` | Give each instance its own file or folder |
 | `elo files share <file>` | Use the same one in every instance |
+| `elo shortcut` | Tell which terminal the shortcut opens, and `list` the ones that Elo found |
+| `elo shortcut set <terminal>` | Open another terminal, such as `kitty` or `"myterm --run {cmd}"` |
+| `elo shortcut test` | Open a test window, and find another way when it does not work |
+| `elo shortcut remove` | Remove the shortcut |
 | `elo status` | Diagnose links, backups, and the active instance |
 | `elo unlock <code>` | Open something exclusive with a secret code |
 | `elo update` | Install the newest stable version |
@@ -338,7 +344,20 @@ There is a file with the same name and different content. Look at it with
 ### The interface looks wrong in my terminal
 
 XTerm opened by hand has few colors and an old font. Use the shortcut of Elo, which prepares
-it, or choose another terminal in **Settings > About > Setup guide**.
+it, or choose another terminal in **Settings > About > Shortcut**.
+
+### The window has no title bar
+
+The shortcut hides it in the terminals that can do it, because Elo already has a button to leave. The
+window moves with the keys of your system, such as Super and dragging. To have the title bar back, turn
+on **Settings > Appearance > Terminal title bar**, and open Elo again.
+
+### The shortcut does not open Elo
+
+`elo shortcut test` opens a window in the chosen terminal, tries the other ways that terminals use, and
+saves the one that works. For a terminal that needs something else, write its complete command, with
+`{cmd}` in the place of Elo: `elo shortcut set "myterm --run {cmd}"`. The interface has the same in
+**Settings > About > Shortcut**.
 
 `ELO_ICONS=off` hides the pictures and `ELO_MOTION=off` stops the animations. Both are also in
 **Settings > Appearance**.

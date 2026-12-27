@@ -100,18 +100,15 @@ func (o operations) suggestTerminal(choices *guideChoices) {
 	if !program.IsInstalled {
 		return
 	}
-	saved, err := program.Installation.Shortcut()
+	known, err := program.Installation.Choices(program.Desktop)
 	if err != nil {
 		return
 	}
 	choices.asksTerminal = true
-	terminals := program.Desktop.Terminals()
-	isKnown := slices.ContainsFunc(terminals, func(known update.Terminal) bool { return known.Command == saved.Terminal.Command })
-	if saved.IsEnabled && !isKnown {
-		terminals = append([]update.Terminal{saved.Terminal}, terminals...)
+	choices.terminal.found, choices.terminal.chosen = known.Terminals, known.Current
+	if _, hasShortcut := known.InUse(); !hasShortcut {
+		choices.terminal.chooseNone()
 	}
-	choices.terminal.found = terminals
-	choices.terminal.chosen = suggestedTerminal(terminals, saved)
 	choices.savedTerminal = choices.terminal.chosen
 }
 
@@ -154,8 +151,12 @@ func (o operations) finishGuide(choices guideChoices) tea.Cmd {
 		if choices.onlyPreferences {
 			return finished{notice: notice}
 		}
-		if err := errors.Join(o.applyLauncher(&choices), o.applyTerminal(choices)); err != nil {
+		chosen, terminalProblem := o.applyTerminal(choices)
+		if err := errors.Join(o.applyLauncher(&choices), terminalProblem); err != nil {
 			return failed{problem: err}
+		}
+		if chosen.IsGuess {
+			return o.tryTerminal(chosen)()
 		}
 		return finished{notice: notice}
 	}
@@ -170,15 +171,16 @@ func (o operations) applyLauncher(choices *guideChoices) error {
 	return err
 }
 
-func (o operations) applyTerminal(choices guideChoices) error {
+// applyTerminal saves even one that needs a test, because the user may leave without it.
+func (o operations) applyTerminal(choices guideChoices) (chosen update.Terminal, err error) {
 	if choices.terminal.chosen == choices.savedTerminal {
-		return nil
+		return update.Terminal{}, nil
 	}
 	chosen, exists := o.chosenTerminal(choices.terminal)
 	if !exists {
-		return update.TerminalNotFoundError{Command: choices.terminal.other.value()}
+		return update.Terminal{}, update.TerminalNotFoundError{Command: choices.terminal.other.value()}
 	}
-	return o.core.Program.Installation.ChangeTerminal(o.core.Program.Desktop, chosen)
+	return chosen, o.core.Program.Installation.ChangeTerminal(o.core.Program.Desktop, chosen)
 }
 
 // chosenTerminal is empty for no shortcut.
@@ -192,8 +194,10 @@ func (o operations) chosenTerminal(terminals finding[update.Terminal]) (chosen u
 	return update.Terminal{}, true
 }
 
-func (o operations) findTerminal(typed string) (found update.Terminal, exists bool) {
-	return o.core.Program.Desktop.FindTerminal(o.typedPath(typed))
+// canHideTitleBar is false without a shortcut, and while the typed terminal does not exist.
+func (o operations) canHideTitleBar(terminals finding[update.Terminal]) bool {
+	chosen, exists := o.chosenTerminal(terminals)
+	return exists && o.core.Program.Desktop.CanHideTitleBar(chosen)
 }
 
 func (o operations) applyFolder(choices *guideChoices) (notice string, err error) {

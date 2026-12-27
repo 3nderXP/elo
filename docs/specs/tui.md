@@ -66,10 +66,15 @@ The goal is to feel like a native program, and to guide the future GUI.
   a theme, but leaving the guide undoes it. It offers the launchers and the folders that Elo
   found, then another one, and then none; see [launchers.md](launchers.md). Who chooses another
   one reads what to look for in that system. Elo only suggests a launcher when there is just one,
-  because any other suggestion is a guess.
-- **Settings** has everything that applies to all of Elo: appearance, which versions of addons
+  because any other suggestion is a guess. It asks about the
+  [title bar of the terminal](runtime.md#the-title-bar) only when the chosen terminal can hide it.
+- **Settings** has everything that applies to all of Elo: appearance, with the title bar of the terminal
+  for who has a shortcut to change, which versions of addons
   are offered, what each instance has for itself, the Minecraft directory with the state of its links, and what Elo is. A choice applies at once. Its last page
-  updates and uninstalls Elo.
+  updates and uninstalls Elo, and changes the terminal of the shortcut. One that Elo does not know, there
+  or in the guide, is [tested](runtime.md#terminals-that-elo-does-not-know): a progress window while it
+  opens, and a question about what the user saw. When the terminal is no longer installed, a notice says it
+  every time that Elo opens.
 - **Secret code** is the small button with a `✦` at the end of the menu, like the ones with only an
   icon in the title screen of the game. It has no label, because few people have a code: the
   symbol has the color of the selection and twinkles now and then, and the line below the menu says

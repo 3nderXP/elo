@@ -1,12 +1,12 @@
 package cli
 
 import (
-	"os"
 	"path/filepath"
 	"slices"
 
 	"github.com/spf13/cobra"
 
+	"github.com/3nderXP/elo/internal/settings"
 	"github.com/3nderXP/elo/internal/update"
 )
 
@@ -61,17 +61,17 @@ func (a App) newLaunchCommand() *cobra.Command {
 	}
 }
 
+func (a App) hidesTitleBar() bool { return !settings.PreferencesIn(a.Home).TitleBar }
+
 func (a App) launch() error {
 	installed, err := a.Program.installation()
 	if err != nil {
 		return err
 	}
-	shortcut, err := installed.Shortcut()
+	terminal, err := installed.TerminalToOpen(a.Program.Desktop)
 	if err != nil {
 		return err
 	}
-	if _, err := os.Stat(shortcut.Terminal.Command); err != nil {
-		return update.TerminalNotFoundError{Command: shortcut.Terminal.Command}
-	}
-	return a.Program.OpenIn(shortcut.Terminal, installed.Program())
+	terminal.HidesTitleBar = a.hidesTitleBar()
+	return a.Program.OpenIn(terminal, installed.Program())
 }

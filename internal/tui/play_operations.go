@@ -9,9 +9,6 @@ import (
 	"github.com/3nderXP/elo/internal/tui/widget"
 )
 
-// launcherOpened tells what to do in the program that is now in front of Elo.
-type launcherOpened struct{ heading, advice string }
-
 // play activates an instance and opens the launcher, where the user starts the game.
 func (o operations) play(name instance.Name) tea.Cmd {
 	return func() tea.Msg {
@@ -38,7 +35,7 @@ func (o operations) openLauncher(chosen launcher.Launcher, name instance.Name) t
 	}
 	// Without a description, the advice does not have the version.
 	described, _ := o.core.Library.Find(name)
-	return launcherOpened{
+	return told{
 		heading: text.Opened(chosen.Name),
 		advice:  explain.WhatToChoose(described.Target(), o.core.Library.LoaderVersion(name), text),
 	}

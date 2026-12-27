@@ -16,6 +16,9 @@ import (
 // to open a program.
 var withoutPrograms = []string{"guake", "tilda", "yakuake"}
 
+// flatpakTerminals are known terminals whose command there is the name of the application.
+var flatpakTerminals = map[string]string{"org.wezfurlong.wezterm": "wezterm"}
+
 // modesByArgument has what a terminal can declare that goes before a program. Without the
 // declaration, the custom is -e.
 var modesByArgument = map[string]update.LaunchMode{
@@ -61,12 +64,20 @@ func (d Desktop) readTerminal(path string) (terminal update.Terminal, isTerminal
 	if !isListed || !slices.Contains(strings.Split(entry["Categories"], ";"), "TerminalEmulator") {
 		return update.Terminal{}, false
 	}
-	mode, isUnderstood := modesByArgument[cmp.Or(entry["X-TerminalArgExec"], entry["X-ExecArg"])]
+	argument := cmp.Or(entry["X-TerminalArgExec"], entry["X-ExecArg"])
+	mode, isUnderstood := modesByArgument[argument]
 	command, exists := d.commandOf(path, entry["Exec"])
+	if known, isKnown := d.knownAs(flatpakTerminals[filepath.Base(command)]); exists && isKnown {
+		known.Command = command
+		return known, true
+	}
 	if !isUnderstood || !exists || d.isLeftOut(filepath.Base(command)) {
 		return update.Terminal{}, false
 	}
-	return update.Terminal{ID: update.CustomTerminal, Label: cmp.Or(entry["Name"], filepath.Base(command)), Command: command, Mode: mode}, true
+	return update.Terminal{
+		ID: update.CustomTerminal, Label: cmp.Or(entry["Name"], filepath.Base(command)),
+		Command: command, Mode: mode, IsGuess: argument == "",
+	}, true
 }
 
 func (d Desktop) isLeftOut(name string) bool {
@@ -75,9 +86,13 @@ func (d Desktop) isLeftOut(name string) bool {
 }
 
 // commandOf finds the program of an entry. Flatpak has one for each application, beside the
-// entries that it shares.
+// entries that it shares. Older versions of Snap put env and variables before the program.
 func (d Desktop) commandOf(entry, line string) (command string, exists bool) {
 	fields := strings.Fields(line)
+	if len(fields) > 0 && filepath.Base(fields[0]) == "env" {
+		isVariable := func(field string) bool { return strings.Contains(field, "=") }
+		fields = slices.DeleteFunc(fields[1:], isVariable)
+	}
 	if len(fields) == 0 {
 		return "", false
 	}

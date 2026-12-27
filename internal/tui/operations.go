@@ -66,6 +66,8 @@ type (
 		interrupted instance.Name
 		// launcher is empty while the user has to choose one.
 		launcher launcher.Launcher
+		// fixedTitleBar has the terminal of the shortcut when it cannot hide its title bar.
+		fixedTitleBar string
 		// selected is an instance that was just created.
 		selected instance.Name
 		// opened has the instance of the open window. Its name is empty when there is none.
@@ -112,6 +114,8 @@ type (
 		// installed has the addons whose icons are worth keeping for later.
 		installed []addon.Key
 	}
+	// told has something to read before going on, such as what to do in another program.
+	told   struct{ heading, advice string }
 	failed struct {
 		problem error
 		advice  string
@@ -152,6 +156,7 @@ func (o operations) load(request int, opened, selected instance.Name) tea.Cmd {
 			}
 		}
 		data.launcher, _ = o.core.Launchers.Usual()
+		data.fixedTitleBar = o.fixedTitleBar()
 		data.waitsForMinecraft = settings.WaitsForMinecraft(o.core.Home)
 		if data.waitsForMinecraft {
 			return data

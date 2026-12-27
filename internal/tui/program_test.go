@@ -9,6 +9,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -16,6 +17,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/3nderXP/elo/internal/platform"
+	"github.com/3nderXP/elo/internal/settings"
 	"github.com/3nderXP/elo/internal/update"
 )
 
@@ -155,23 +157,22 @@ func TestFailedUpdateIsExplained(t *testing.T) {
 }
 
 func TestGuideChangesTheShortcut(t *testing.T) {
-	u, root := newInstalledUser(t)
-	u.app.options.Core.Program.Desktop = fakeDesktop{}
-	u.app.run.core = u.app.options.Core
-	u.app.furnish()
+	u, root := newShortcutUser(t)
 	u.openAbout()
 	u.clickOn("Setup guide")
 	u.press("enter", "enter")
 	u.requireSees("3/5", "How should the shortcut open Elo?", "Kitty", "Another terminal", "No shortcut")
-	u.press("up", "up", "enter", "enter", "enter")
+	u.press("up", "up", "enter")
+	u.requireSees("4/6", "Terminal title bar", "▸ Off")
+	u.press("up", "enter", "enter", "enter")
 	requireTerminal(t, root, "/usr/bin/kitty")
+	if !settings.PreferencesIn(u.core.Home).TitleBar {
+		t.Error("the choice about the title bar was not saved")
+	}
 }
 
 func TestGuideAsksForAnotherTerminal(t *testing.T) {
-	u, root := newInstalledUser(t)
-	u.app.options.Core.Program.Desktop = fakeDesktop{}
-	u.app.run.core = u.app.options.Core
-	u.app.furnish()
+	u, root := newShortcutUser(t)
 	u.openAbout()
 	u.clickOn("Setup guide")
 	u.press("enter", "enter", "up", "enter")
@@ -197,17 +198,39 @@ func requireTerminal(t *testing.T, root, command string) {
 	}
 }
 
-type fakeDesktop struct{ update.Desktop }
+// fakeDesktop opens windows only in the modes that work.
+type fakeDesktop struct{ works []update.LaunchMode }
+
+func (fakeDesktop) CanHideTitleBar(terminal update.Terminal) bool { return terminal.ID == "kitty" }
+
+func (fakeDesktop) WaysToOpen(terminal update.Terminal) []update.Terminal {
+	return []update.Terminal{terminal, terminal.In(update.AfterDashes)}
+}
+
+func (d fakeDesktop) Open(terminal update.Terminal, program string) (<-chan error, error) {
+	ended := make(chan error, 1)
+	if !slices.Contains(d.works, terminal.Mode) {
+		ended <- errors.New("unknown option")
+		return ended, nil
+	}
+	// The program leaves this file when somebody can see it.
+	return ended, os.WriteFile(filepath.Join(filepath.Dir(program), "opened"), nil, 0o600)
+}
 
 func (fakeDesktop) Terminals() []update.Terminal {
 	return []update.Terminal{{ID: "kitty", Label: "Kitty", Command: "/usr/bin/kitty", Mode: update.Direct}}
 }
 func (d fakeDesktop) FindTerminal(command string) (update.Terminal, bool) {
-	if command == "mine" {
+	switch command {
+	case "mine":
 		return update.Terminal{ID: update.CustomTerminal, Label: command, Command: "/opt/mine", Mode: update.AfterE}, true
+	case "guess", "guess --run {cmd}":
+		return update.Terminal{ID: update.CustomTerminal, Label: "guess", Command: "/opt/guess", Mode: update.AfterE, IsGuess: true}, true
 	}
 	return update.Terminal{}, false
 }
+
+func (fakeDesktop) Has(terminal update.Terminal) bool { return terminal.Command != "/usr/bin/gone" }
 
 func (fakeDesktop) Place(terminal update.Terminal) (update.Shortcut, error) {
 	return update.Shortcut{IsEnabled: true, Terminal: terminal, Path: "menu"}, nil

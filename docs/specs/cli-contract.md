@@ -30,6 +30,7 @@ elo addons channel [release|beta|alpha]
 elo addons remove <instance> <id-or-slug> [--provider <provider>] [--keep-dependencies] [--force] [--yes]
 elo addons remove <instance> --file <mods|resourcepacks|shaderpacks>/<filename> [--keep-dependencies] [--force] [--yes]
 elo files [separate|share <file>]
+elo shortcut [list|set <terminal>|test|remove]
 elo status
 elo unlock <code>
 elo update [--version <version>] [--yes]
@@ -121,9 +122,19 @@ cancelled or failed update never restarts the process. Direct CLI
 `elo update` never restarts the invoking shell; the next command already runs
 the new release.
 
+`elo shortcut` tells which terminal the shortcut opens, and `list` shows the ones that Elo found, with
+an asterisk in the current one. `set` accepts a name, a command, a path, or a complete command with
+`{cmd}` in the place of the program, in quotes. `test` opens a window and asks whether it worked. `set`
+does the same with a terminal that Elo does not know, and saves nothing when the user stops it. Without a
+terminal to answer in, `set` saves the choice and says how to test it, and `test` fails. What is tried, and
+what happens when nothing works, is in [runtime.md](runtime.md#terminals-that-elo-does-not-know). `remove`
+deletes the shortcut without a question, because `set` brings it back. All of them fail in a program that
+the installer did not install.
+
 Three commands are hidden from the help. `elo setup` installs the program
 that runs it, and is called by `install.sh` and `elo update`; its options are the ones of
-`install.sh`, except `--source`. `elo launch` opens Elo in the terminal of the shortcut.
+`install.sh`, except `--source`. `elo launch` opens Elo in the terminal of the shortcut, or
+in another one when it is gone.
 `elo look` asks which version is the newest, remembers it, and prints nothing.
 `setup` asks nothing: the shortcut opens the terminal in use, or is not created when Elo
 finds none, and the setup guide lets the user change it. Only `--configure-shortcut` asks,

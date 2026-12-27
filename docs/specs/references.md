@@ -38,6 +38,24 @@ Elo uses version 2 of these modules. Most examples on the internet are for versi
 
 Also: [NO_COLOR](https://no-color.org/).
 
+## Terminals
+
+How each one opens a program, and hides its title bar where it can. The entries of [runtime](runtime.md#terminals-of-the-shortcut) follow them.
+
+| Terminal | Documentation |
+| --- | --- |
+| Alacritty | [`alacritty(1)`](https://alacritty.org/cmd-alacritty.html) and [`window.decorations`](https://alacritty.org/config-alacritty.html) |
+| foot | [`foot(1)`](https://codeberg.org/dnkl/foot/raw/branch/master/doc/foot.1.scd) and [`csd.preferred`](https://codeberg.org/dnkl/foot/raw/branch/master/doc/foot.ini.5.scd) |
+| Ghostty | [configuration, `initial-command`, `-e`, and `window-decoration`](https://ghostty.org/docs/config/reference) |
+| iTerm2 | [documentation](https://iterm2.com/documentation.html); its `Info.plist` declares that it runs programs |
+| Kitty | [`kitty`](https://sw.kovidgoyal.net/kitty/invocation/) and [`hide_window_decorations`](https://sw.kovidgoyal.net/kitty/conf/) |
+| Terminator | [`terminator(1)`](https://raw.githubusercontent.com/gnome-terminator/terminator/master/doc/terminator.adoc) |
+| Tilix | `tilix --help`, from [its options](https://raw.githubusercontent.com/gnunn1/tilix/master/source/gx/tilix/application.d) |
+| Warp | [launch configurations](https://docs.warp.dev/terminal/sessions/launch-configurations) and [where its files are](https://docs.warp.dev/terminal/settings/file-locations) |
+| WezTerm | [`wezterm start`](https://wezterm.org/cli/start.html), [`--config`](https://wezterm.org/cli/general.html), and [`window_decorations`](https://wezterm.org/config/lua/config/window_decorations.html) |
+| Xfce Terminal | [options](https://docs.xfce.org/apps/xfce4-terminal/command-line) |
+| Any, on Linux | [`xdg-terminal-exec`](https://github.com/Vladimir-csp/xdg-terminal-exec) and the [desktop entry](https://specifications.freedesktop.org/desktop-entry/latest/) |
+
 ## Command line
 
 - Cobra: [README](https://raw.githubusercontent.com/spf13/cobra/main/README.md),

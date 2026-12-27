@@ -73,6 +73,9 @@ func (a App) reportSetup(version string, installed update.Installed) {
 	if installed.ShortcutProblem == nil && installed.Shortcut.IsEnabled {
 		a.inform(text.ShortcutCreated(installed.Shortcut.Path))
 	}
+	if installed.Shortcut.Terminal.IsGuess {
+		a.warn(a.Messages.Shortcut.Unproven + " " + a.Messages.Shortcut.HowToTest)
+	}
 	if folder := filepath.Dir(installed.Command); !a.Program.isInSearchPath(folder) {
 		a.warn(text.NotInSearchPath(folder))
 	}

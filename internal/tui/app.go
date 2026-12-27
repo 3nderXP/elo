@@ -377,7 +377,9 @@ func (a *App) openHelp() response {
 	return response{overlay: newNotice(text.Help, text.HelpText, text.Accept)}
 }
 
-func (a *App) Init() tea.Cmd { return tea.Batch(a.load(), a.run.recallNewer, a.run.lookForNewer) }
+func (a *App) Init() tea.Cmd {
+	return tea.Batch(a.load(), a.run.recallNewer, a.run.lookForNewer, a.run.lookForTerminal)
+}
 
 func (a *App) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 	if moved, isMotion := message.(tea.MouseMotionMsg); isMotion && a.ignores(image.Pt(moved.X, moved.Y)) {
@@ -466,7 +468,7 @@ func (a *App) receive(message tea.Msg) tea.Cmd {
 	case offered:
 		a.stopWorking()
 		a.open(message.window)
-	case launcherOpened:
+	case told:
 		a.stopWorking()
 		a.open(newNotice(message.heading, message.advice, text.Accept))
 		return a.load()
@@ -496,6 +498,9 @@ func (a *App) receive(message tea.Msg) tea.Cmd {
 		if a.desktop.Focused() != "" {
 			a.notify(&widget.Toast{Heading: a.news(), Message: a.options.Messages.Program.WhereToUpdate})
 		}
+	case terminalLost:
+		words := a.options.Messages.Shortcut
+		a.notify(&widget.Toast{Heading: words.Title, Message: words.Lost(message.terminal.Name()) + " " + words.WhereToChoose})
 	case updated:
 		a.leave = a.options.Core.Program.Restart
 		return tea.Quit

@@ -31,6 +31,7 @@ A rule of this repository wins over the default of a tool.
 | A new file or folder | [`specs/repository-layout.md`](docs/specs/repository-layout.md) |
 | A library or an external tool | [`specs/references.md`](docs/specs/references.md) |
 | A new provider | [`skills/add-provider.md`](docs/skills/add-provider.md), [`specs/providers.md`](docs/specs/providers.md) |
+| A terminal for the shortcut | [`skills/add-terminal.md`](docs/skills/add-terminal.md), [`specs/runtime.md`](docs/specs/runtime.md) |
 | A version, a tag, a milestone, or a merge into `main` | [`skills/release.md`](docs/skills/release.md) |
 | Workflows, Netlify, PostHog, Search Console, or the protection of branches | [`specs/infrastructure.md`](docs/specs/infrastructure.md) |
 

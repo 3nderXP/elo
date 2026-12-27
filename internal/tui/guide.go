@@ -1,11 +1,9 @@
 package tui
 
 import (
-	"cmp"
 	"fmt"
 	"image"
 	"runtime"
-	"slices"
 	"strings"
 
 	tea "charm.land/bubbletea/v2"
@@ -16,7 +14,6 @@ import (
 	"github.com/3nderXP/elo/internal/settings"
 	"github.com/3nderXP/elo/internal/tui/theme"
 	"github.com/3nderXP/elo/internal/tui/widget"
-	"github.com/3nderXP/elo/internal/update"
 )
 
 const (
@@ -92,6 +89,9 @@ func (g *guide) arrange() {
 	if g.choices.asksTerminal && g.choices.terminal.isOther() {
 		g.steps = append(g.steps, g.askOtherTerminal())
 	}
+	if g.choices.asksTerminal && g.run.canHideTitleBar(g.choices.terminal) {
+		g.steps = append(g.steps, g.askPreference(titleBarPreference(g.text.Settings)))
+	}
 	g.steps = append(g.steps, g.askLauncher())
 	if g.choices.launcher.isOther() {
 		g.steps = append(g.steps, g.askOtherLauncher())
@@ -122,7 +122,7 @@ func (g *guide) askTerminal() *guideStep {
 		return nil
 	}}
 	for _, terminal := range g.choices.terminal.found {
-		step.options = append(step.options, widget.Item{Title: cmp.Or(terminal.Label, terminal.Command)})
+		step.options = append(step.options, widget.Item{Title: terminal.Name()})
 	}
 	step.options = append(step.options, itemsOf([]string{g.text.Program.OtherTerminal, g.text.Program.WithoutShortcut})...)
 	step.cursor.MoveTo(g.choices.terminal.chosen, len(step.options))
@@ -387,11 +387,3 @@ func (g *guide) abandon() response {
 }
 
 func (g *guide) hold(problem string) { g.problem = problem }
-
-// suggestedTerminal keeps the last choice, or takes the terminal in use.
-func suggestedTerminal(terminals []update.Terminal, saved update.Shortcut) int {
-	if !saved.IsEnabled {
-		return len(terminals) + 1
-	}
-	return max(0, slices.IndexFunc(terminals, func(terminal update.Terminal) bool { return terminal.Command == saved.Terminal.Command }))
-}

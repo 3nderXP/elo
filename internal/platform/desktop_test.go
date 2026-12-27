@@ -32,8 +32,12 @@ func newTestDesktop(t *testing.T, system string, variables map[string]string, co
 			if name := strings.TrimPrefix(command, "/usr/bin/"); slices.Contains(commands, name) {
 				return "/usr/bin/" + name, nil
 			}
+			if strings.HasPrefix(command, home) && pathExists(command) {
+				return command, nil
+			}
 			return "", exec.ErrNotFound
 		},
+		applications: filepath.Join(home, "every user"),
 	}
 }
 
@@ -135,8 +139,30 @@ func TestTerminalOfFlatpakHasItsOwnProgram(t *testing.T) {
 	}
 }
 
+func TestKnownTerminalOfFlatpak(t *testing.T) {
+	desktop := newTestDesktop(t, "linux", map[string]string{"TERM_PROGRAM": "WezTerm"}, "konsole")
+	declare(t, desktop, "org.wezfurlong.wezterm", "Name=WezTerm",
+		"Exec=/usr/bin/flatpak run --command=wezterm org.wezfurlong.wezterm start --cwd .", "Categories=TerminalEmulator;")
+	program := filepath.Join(filepath.Dir(desktop.data()), "bin", "org.wezfurlong.wezterm")
+	usual := desktop.lookPath
+	desktop.lookPath = func(command string) (string, error) {
+		if command == program {
+			return program, nil
+		}
+		return usual(command)
+	}
+	if got := labels(desktop.Terminals()); got != "WezTerm, Konsole" {
+		t.Errorf("got %s, but the one in use comes first", got)
+	}
+	want := update.Terminal{ID: "wezterm", Label: "WezTerm", Command: program, Mode: update.WezTermStart}
+	if found, exists := desktop.FindTerminal(program); !exists || found != want {
+		t.Errorf("got %+v, %t", found, exists)
+	}
+}
+
 func TestPlainTerminalOpensReadable(t *testing.T) {
-	got := strings.Join(argumentsToRun(update.Terminal{ID: "xterm", Mode: update.AfterE}, "/bin/elo"), " ")
+	_, arguments := commandToRun(update.Terminal{ID: "xterm", Command: "xterm", Mode: update.AfterE}, "/bin/elo")
+	got := strings.Join(arguments, " ")
 	for _, wanted := range []string{"-tn xterm-256color", "-fa Monospace", "-geometry", "COLORTERM=truecolor /bin/elo"} {
 		if !strings.Contains(got, wanted) {
 			t.Errorf("%q does not have %q", got, wanted)
@@ -190,11 +216,11 @@ func TestDesktopEntry(t *testing.T) {
 func TestWarpFile(t *testing.T) {
 	desktop := newTestDesktop(t, "linux", nil, "warp-terminal")
 	shortcut := create(t, desktop, "warp-terminal")
-	content, err := os.ReadFile(shortcut.WarpFile)
+	content, err := os.ReadFile(shortcut.LaunchFile)
 	if err != nil || !strings.Contains(string(content), "- exec: '/bin/it''s elo'") {
 		t.Errorf("got %s, %v", content, err)
 	}
-	if err := desktop.Remove(shortcut); err != nil || pathExists(shortcut.WarpFile) {
+	if err := desktop.Remove(shortcut); err != nil || pathExists(shortcut.LaunchFile) {
 		t.Errorf("not removed: %v", err)
 	}
 }

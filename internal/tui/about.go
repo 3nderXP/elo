@@ -14,6 +14,7 @@ import (
 
 const (
 	guideButton     = "guide"
+	shortcutButton  = "shortcut"
 	updateButton    = "update"
 	uninstallButton = "uninstall"
 	projectAddress  = "https://github.com/3nderXP/elo"
@@ -48,7 +49,8 @@ func (p *aboutPage) buttons() []widget.Button {
 	if newer := p.newer(); newer != "" {
 		update.Label = p.text.Program.UpdateTo(string(newer))
 	}
-	return []widget.Button{update, guide, {ID: uninstallButton, Symbol: closeSymbol, Label: p.text.Program.Uninstall}}
+	shortcut := widget.Button{ID: shortcutButton, Symbol: openSymbol, Label: p.text.Shortcut.Title}
+	return []widget.Button{update, guide, shortcut, {ID: uninstallButton, Symbol: closeSymbol, Label: p.text.Program.Uninstall}}
 }
 
 func (p *aboutPage) show(loaded) {}
@@ -92,6 +94,8 @@ func (p *aboutPage) choose(button string) response {
 	switch button {
 	case guideButton:
 		return response{effect: func() tea.Msg { return guideRequested{} }}
+	case shortcutButton:
+		return response{operation: p.run.changeShortcut}
 	case updateButton:
 		return response{operation: p.run.updateProgram(p.version)}
 	case uninstallButton:

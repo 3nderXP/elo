@@ -19,7 +19,6 @@ import (
 const (
 	desktopEntryMark = "X-Elo-Managed=true"
 	bundleMark       = "Managed by the Elo installer."
-	warpMark         = "# " + bundleMark
 
 	bundleMarkFile = "Contents/Resources/.elo-managed"
 )
@@ -29,10 +28,12 @@ type Desktop struct {
 	system   string
 	getenv   func(string) string
 	lookPath func(string) (string, error)
+	// applications is the folder of macOS for the ones of every user.
+	applications string
 }
 
 func NewDesktop() Desktop {
-	return Desktop{system: runtime.GOOS, getenv: os.Getenv, lookPath: exec.LookPath}
+	return Desktop{system: runtime.GOOS, getenv: os.Getenv, lookPath: exec.LookPath, applications: "/Applications"}
 }
 
 func (d Desktop) shortcutPath() string {
@@ -49,11 +50,12 @@ func (d Desktop) Place(terminal update.Terminal) (update.Shortcut, error) {
 	if err := requireFreeOrOwn(placed.Path, isOwnShortcut); err != nil {
 		return update.Shortcut{}, err
 	}
-	if terminal.Mode != update.WarpFile {
+	needed, isNeeded := launchFiles[terminal.Mode]
+	if !isNeeded {
 		return placed, nil
 	}
-	placed.WarpFile = filepath.Join(d.data(), "warp-terminal", "launch_configurations", "elo-cli.yaml")
-	return placed, requireFreeOrOwn(placed.WarpFile, isOwnWarpFile)
+	placed.LaunchFile = needed.place(d)
+	return placed, requireFreeOrOwn(placed.LaunchFile, isOwnLaunchFile)
 }
 
 func requireFreeOrOwn(path string, isOwn func(string) bool) error {
@@ -66,8 +68,6 @@ func requireFreeOrOwn(path string, isOwn func(string) bool) error {
 func isOwnShortcut(path string) bool {
 	return hasLine(path, desktopEntryMark) || hasLine(filepath.Join(path, bundleMarkFile), bundleMark)
 }
-
-func isOwnWarpFile(path string) bool { return hasLine(path, warpMark) }
 
 // hasLine never follows a link, because a file of Elo is never one.
 func hasLine(path, wanted string) bool {
@@ -85,10 +85,11 @@ func (d Desktop) Create(shortcut update.Shortcut, installed update.Installation,
 	if err := d.createShortcut(shortcut.Path, installed); err != nil {
 		return err
 	}
-	if shortcut.WarpFile == "" {
+	needed, isNeeded := launchFiles[shortcut.Terminal.Mode]
+	if !isNeeded {
 		return nil
 	}
-	return writeNew(shortcut.WarpFile, warpConfiguration(d.home(), command))
+	return writeNew(shortcut.LaunchFile, needed.content(d.home(), command))
 }
 
 func (d Desktop) createShortcut(path string, installed update.Installation) error {
@@ -116,8 +117,8 @@ func (d Desktop) Remove(shortcut update.Shortcut) error {
 		problems = append(problems, os.RemoveAll(shortcut.Path))
 		refreshMenu(filepath.Dir(shortcut.Path))
 	}
-	if shortcut.WarpFile != "" && isOwnWarpFile(shortcut.WarpFile) {
-		problems = append(problems, os.Remove(shortcut.WarpFile))
+	if shortcut.LaunchFile != "" && isOwnLaunchFile(shortcut.LaunchFile) {
+		problems = append(problems, os.Remove(shortcut.LaunchFile))
 	}
 	return errors.Join(problems...)
 }
@@ -151,21 +152,3 @@ func desktopEntry(installed update.Installation) string {
 var entryQuotes = strings.NewReplacer(`\`, `\\`, `"`, `\"`, "`", "\\`", "$", `\$`, "%", "%%")
 
 func quoteForEntry(text string) string { return entryQuotes.Replace(text) }
-
-// warpConfiguration follows https://docs.warp.dev/terminal/sessions/launch-configurations
-func warpConfiguration(home, command string) string {
-	return warpMark + `
----
-name: Elo CLI
-windows:
-  - tabs:
-      - title: Elo
-        layout:
-          cwd: ` + quoteForYAML(home) + `
-          commands:
-            - exec: ` + quoteForYAML(command) + "\n"
-}
-
-func quoteForYAML(text string) string {
-	return "'" + strings.ReplaceAll(text, "'", "''") + "'"
-}

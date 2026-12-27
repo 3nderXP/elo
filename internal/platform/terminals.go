@@ -8,9 +8,8 @@ import (
 	"github.com/3nderXP/elo/internal/update"
 )
 
-const warpAddress = "warp://launch/Elo%20CLI"
-
-// knownTerminals starts with the ones that most systems bring.
+// knownTerminals are found by their command, on any system. The first ones are what most systems
+// bring. How to add one is in docs/skills/add-terminal.md.
 var knownTerminals = []update.Terminal{
 	{ID: "warp-terminal", Label: "Warp", Command: "warp-terminal", Mode: update.WarpFile},
 	{ID: "kitty", Label: "Kitty", Command: "kitty", Mode: update.Direct},
@@ -40,18 +39,15 @@ var knownTerminals = []update.Terminal{
 // plainTerminal opens small, with an old font and few colors, so it is the last suggestion.
 const plainTerminal = "xterm"
 
-var appleTerminal = update.Terminal{ID: "apple-terminal", Label: "Apple Terminal", Command: "open", Mode: update.AppleTerminal}
-
-func (d Desktop) known() []update.Terminal {
-	if d.system == "darwin" {
-		return append([]update.Terminal{appleTerminal}, knownTerminals...)
-	}
-	return knownTerminals
-}
-
-// FindTerminal also accepts the name that the menu of the system shows. It assumes that a
-// terminal it does not know accepts -e, as most do.
+// FindTerminal assumes that a terminal it does not know accepts -e, as most do.
 func (d Desktop) FindTerminal(command string) (found update.Terminal, exists bool) {
+	command = strings.TrimSpace(command)
+	if strings.Contains(command, programMark) {
+		return d.writtenTerminal(command)
+	}
+	if application, exists := d.findApplication(command); exists {
+		return application, true
+	}
 	path, exists := d.locate(command)
 	if !exists {
 		return d.findByLabel(command)
@@ -65,11 +61,18 @@ func (d Desktop) FindTerminal(command string) (found update.Terminal, exists boo
 	if index >= 0 {
 		return declared[index], true
 	}
-	return update.Terminal{ID: update.CustomTerminal, Label: filepath.Base(command), Command: path, Mode: update.AfterE}, true
+	return update.Terminal{ID: update.CustomTerminal, Label: filepath.Base(command), Command: path, Mode: update.AfterE, IsGuess: true}, true
 }
+
+// snapCommands is where Snap puts its commands. A session that started before the first
+// application of Snap does not have it in the PATH.
+const snapCommands = "/snap/bin"
 
 func (d Desktop) locate(command string) (path string, exists bool) {
 	path, err := d.lookPath(command)
+	if err != nil && d.system == "linux" && command != "" && filepath.Base(command) == command {
+		path, err = d.lookPath(filepath.Join(snapCommands, command))
+	}
 	if err != nil {
 		return "", false
 	}
@@ -78,7 +81,10 @@ func (d Desktop) locate(command string) (path string, exists bool) {
 }
 
 func (d Desktop) knownAs(name string) (known update.Terminal, isKnown bool) {
-	terminals := d.known()
+	terminals := knownTerminals
+	if d.system == "darwin" {
+		terminals = append([]update.Terminal{appleTerminal}, terminals...)
+	}
 	index := slices.IndexFunc(terminals, func(terminal update.Terminal) bool { return terminal.Command == name })
 	if index < 0 {
 		return update.Terminal{}, false
@@ -97,19 +103,32 @@ func (d Desktop) findByLabel(label string) (found update.Terminal, exists bool) 
 
 // Terminals returns the ones that are installed, starting with the one in use.
 func (d Desktop) Terminals() []update.Terminal {
-	var installed []update.Terminal
-	for _, terminal := range d.known() {
-		if path, exists := d.locate(terminal.Command); exists {
+	installed := d.applicationTerminals()
+	isRepeated := func(id string) bool {
+		return slices.ContainsFunc(installed, func(found update.Terminal) bool { return found.ID == id })
+	}
+	var commands []update.Terminal
+	for _, terminal := range knownTerminals {
+		path, exists := d.locate(terminal.Command)
+		if exists && !isRepeated(terminal.ID) {
 			terminal.Command = path
-			installed = append(installed, terminal)
+			commands = append(commands, terminal)
 		}
 	}
-	installed = append(installed, d.declaredTerminals()...)
+	installed = slices.Concat(installed, commands, d.declaredTerminals())
 	inUse := d.terminalInUse()
 	slices.SortStableFunc(installed, func(first, second update.Terminal) int {
 		return rank(first, inUse) - rank(second, inUse)
 	})
 	return installed
+}
+
+func (d Desktop) Has(terminal update.Terminal) bool {
+	if isApplication(terminal.Command) {
+		return isFolder(terminal.Command)
+	}
+	_, exists := d.locate(terminal.Command)
+	return exists
 }
 
 func rank(terminal update.Terminal, inUse string) int {
@@ -125,6 +144,8 @@ func rank(terminal update.Terminal, inUse string) int {
 // marksOfTerminals are variables that only one terminal sets. TERM does not help: most say
 // that they are XTerm.
 var marksOfTerminals = []struct{ variable, value, terminal string }{
+	{"TERM_PROGRAM", "Apple_Terminal", appleTerminal.ID},
+	{"TERM_PROGRAM", "iTerm.app", "iterm2"},
 	{"TERM_PROGRAM", "WarpTerminal", "warp-terminal"},
 	{"TERM_PROGRAM", "kitty", "kitty"},
 	{"TERM_PROGRAM", "WezTerm", "wezterm"},
@@ -148,42 +169,4 @@ func (d Desktop) terminalInUse() string {
 		}
 	}
 	return ""
-}
-
-// argumentsToRun returns what makes a terminal open a program.
-func argumentsToRun(terminal update.Terminal, program string) []string {
-	if terminal.ID == plainTerminal {
-		return readablePlainTerminal(program)
-	}
-	switch terminal.Mode {
-	case update.AppleTerminal:
-		return []string{"-a", "Terminal", program}
-	case update.WarpFile:
-		return []string{warpAddress}
-	case update.AfterDashes:
-		return []string{"--", program}
-	case update.AfterE:
-		return []string{"-e", program}
-	case update.AfterX:
-		return []string{"-x", program}
-	case update.XfceCommand:
-		return []string{"--command=" + program}
-	case update.WezTermStart:
-		return []string{"start", "--", program}
-	}
-	return []string{program}
-}
-
-// readablePlainTerminal asks for all colors, a scalable font, and space for the windows of
-// Elo. XTerm has all of it, but turned off.
-func readablePlainTerminal(program string) []string {
-	return []string{
-		"-tn", "xterm-256color", "-fa", "Monospace", "-fs", "11", "-geometry", "120x36",
-		"-e", "env", "COLORTERM=truecolor", program,
-	}
-}
-
-// OpenIn puts a terminal in the place of this process.
-func OpenIn(terminal update.Terminal, program string) error {
-	return Become(terminal.Command, argumentsToRun(terminal, program)...)
 }

@@ -31,6 +31,10 @@
 - Only one profile at a time in Prism, MultiMC, and others with one folder for each
 - The launcher from the Microsoft Store is not found on Windows
 - A launcher from Flatpak only sees the instances when it may read `~/.elo`
-- A terminal that Elo does not know, and that declares nothing in the menu of the system, must
-  accept a program after `-e`
+- A terminal that opens a program in a way that Elo does not know needs the complete command of the user.
+  Without it, the shortcut opens only the terminal
+- The shortcut was not tried with Kitty and Warp on macOS
+- GNOME Terminal, Ptyxis, GNOME Console, Konsole, Warp, Apple Terminal, iTerm2, and others always show
+  their title bar, because they have no option to hide it in one window; see
+  [runtime](runtime.md#the-title-bar)
 - Human-oriented output only; no JSON

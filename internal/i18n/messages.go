@@ -7,6 +7,7 @@ type Messages struct {
 	Prefixes     PrefixMessages
 	Confirmation ConfirmationMessages
 	Program      ProgramMessages
+	Shortcut     ShortcutMessages
 	Setup        SetupMessages
 	Instances    InstanceMessages
 	Addons       AddonMessages
@@ -76,6 +77,11 @@ type CommandMessages struct {
 	Uninstall         CommandHelp
 	Setup             CommandHelp
 	Launch            CommandHelp
+	Shortcut          CommandHelp
+	ListTerminals     CommandHelp
+	SetTerminal       CommandHelp
+	TestTerminal      CommandHelp
+	RemoveShortcut    CommandHelp
 	Look              CommandHelp
 	Unlock            CommandHelp
 }
@@ -156,6 +162,38 @@ type ConfirmationMessages struct {
 	Hint     string
 	Accepted []string
 	NeedsYes func(question string) string
+}
+
+// ShortcutMessages are about the terminal that the shortcut opens.
+type ShortcutMessages struct {
+	Title     string
+	Opens     func(terminal string) string
+	OpensOnly func(terminal string) string
+	None      string
+	NoneFound string
+	Removed   string
+	// Lost says that the terminal of the shortcut is no longer installed.
+	Lost func(terminal string) string
+	// HowToChoose and WhereToChoose follow Lost: one for commands, and one for the interface.
+	HowToChoose   string
+	WhereToChoose string
+	HowToTest     string
+
+	Another     string
+	Test        string
+	Field       string
+	HowToWrite  string
+	Testing     string
+	TestingIn   func(terminal string) string
+	InTheWindow string
+	Question    func(terminal string) string
+	// QuestionOfElo is for a terminal that can only open Elo itself.
+	QuestionOfElo func(terminal string) string
+	Works         string
+	TryAnother    string
+	// ByHand explains what is left when no way of opening Elo worked.
+	ByHand   func(terminal string) string
+	Unproven string
 }
 
 // ProgramMessages are about Elo itself: how it is installed, updated, and removed.
@@ -650,6 +688,9 @@ type SettingsMessages struct {
 	AnimationsPurpose string
 	Icons             string
 	IconsPurpose      string
+	TitleBar          string
+	TitleBarPurpose   string
+	TitleBarStays     func(terminal string) string
 	On                string
 	Off               string
 	Channel           string
@@ -1002,6 +1043,7 @@ type ErrorMessages struct {
 	MissingFlag             func(flag string) string
 	NewlineInValue          string
 	TerminalNeeded          string
+	TestNeedsTerminal       string
 	NotInitialized          string
 	AlreadyInitialized      func(home string) string
 	DirectoryNotFound       func(path string) string

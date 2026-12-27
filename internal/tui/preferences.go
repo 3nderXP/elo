@@ -1,6 +1,7 @@
 package tui
 
 import (
+	"cmp"
 	"image"
 	"slices"
 	"strings"
@@ -32,6 +33,15 @@ type preference struct {
 	apply  func(chosen *settings.Preferences, position int)
 	// isScenic shows each option on the screen while the user goes through them.
 	isScenic bool
+	// limit says why the choice changes nothing now, if that is so. It may be nil.
+	limit func(loaded) string
+}
+
+func (p preference) describe(data loaded) string {
+	if p.limit == nil {
+		return p.purpose
+	}
+	return cmp.Or(p.limit(data), p.purpose)
 }
 
 // preferencesPage changes choices that apply at once.
@@ -40,15 +50,20 @@ type preferencesPage struct {
 	preferences []preference
 	explained   tip
 	cursor      widget.Cursor
+	data        loaded
 }
 
-func newAppearancePage(labels i18n.SettingsMessages, themes theme.Catalog, current func() settings.Preferences) *preferencesPage {
-	return &preferencesPage{current: current, preferences: []preference{
+func newAppearancePage(labels i18n.SettingsMessages, themes theme.Catalog, hasShortcuts bool, current func() settings.Preferences) *preferencesPage {
+	created := &preferencesPage{current: current, preferences: []preference{
 		themePreference(labels, themes),
 		languagePreference(labels),
 		switchPreference(labels, labels.Animations, labels.AnimationsPurpose, func(p *settings.Preferences) *bool { return &p.Animated }),
 		switchPreference(labels, labels.Icons, labels.IconsPurpose, func(p *settings.Preferences) *bool { return &p.Icons }),
 	}}
+	if hasShortcuts {
+		created.preferences = append(created.preferences, titleBarPreference(labels))
+	}
+	return created
 }
 
 func newAddonsPage(text i18n.Messages, current func() settings.Preferences) *preferencesPage {
@@ -105,6 +120,17 @@ func languagePreference(text i18n.SettingsMessages) preference {
 	}
 }
 
+func titleBarPreference(text i18n.SettingsMessages) preference {
+	created := switchPreference(text, text.TitleBar, text.TitleBarPurpose, func(p *settings.Preferences) *bool { return &p.TitleBar })
+	created.limit = func(data loaded) string {
+		if data.fixedTitleBar == "" {
+			return ""
+		}
+		return text.TitleBarStays(data.fixedTitleBar)
+	}
+	return created
+}
+
 func switchPreference(text i18n.SettingsMessages, label, purpose string, choice func(*settings.Preferences) *bool) preference {
 	return preference{
 		label: label, purpose: purpose, options: []string{text.On, text.Off},
@@ -118,7 +144,7 @@ func switchPreference(text i18n.SettingsMessages, label, purpose string, choice 
 	}
 }
 
-func (p *preferencesPage) show(loaded) {}
+func (p *preferencesPage) show(data loaded) { p.data = data }
 
 func (p *preferencesPage) tip() tip { return p.explained }
 
@@ -126,7 +152,7 @@ func (p *preferencesPage) draw(palette theme.Palette, size image.Point, focused 
 	options := widget.Options{Cursor: &p.cursor}
 	for _, one := range p.preferences {
 		options.Items = append(options.Items, widget.Option{
-			Label: one.label, Purpose: one.purpose, Value: one.options[one.chosen(p.current())],
+			Label: one.label, Purpose: one.describe(p.data), Value: one.options[one.chosen(p.current())],
 		})
 	}
 	return options.Draw(palette, size, focused)

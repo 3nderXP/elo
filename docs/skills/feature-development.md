@@ -39,6 +39,7 @@ Read before any change in `cmd/`, `internal/`, `install.sh`, or `tests/`.
 | A choice that is saved | its key and its default in `internal/settings/preferences.go`, its page in `internal/tui/preferences.go`, and its line in [storage](../specs/storage.md) |
 | Something of the system | an interface in the package that needs it, its implementation in `internal/platform`, and the connection in `cmd/elo/main.go` |
 | A launcher | an entry in `internal/platform/products.go`, its folder in `game_folders.go` when it has another one, and the tables of [launchers](../specs/launchers.md) |
+| A terminal | [adding a terminal](add-terminal.md) |
 | A theme | one file in `internal/tui/theme`, and its name in `All`; the rules are in [themes](../specs/tui.md#themes) |
 | A catalog | [adding a provider](add-provider.md) |
 | A key in a `.conf` file | a default for who does not have it, because older files stay. When the format changes, the older file is kept, as `addons.conf.before-v0.9.0` is |

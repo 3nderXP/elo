@@ -9,10 +9,12 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/3nderXP/elo/internal/i18n"
+	"github.com/3nderXP/elo/internal/storage"
 	"github.com/3nderXP/elo/internal/update"
 )
 
@@ -28,11 +30,17 @@ func (r newestRelease) Latest(context.Context, string) (string, error) { return 
 // installedUser runs the commands of an installed program in a terminal.
 type installedUser struct {
 	program  string
+	home     storage.Home
 	releases update.Releases
-	isPiped  bool
-	now      time.Time
+	desktop  update.Desktop
+	// answer is empty without a terminal to answer in.
+	answer  string
+	isPiped bool
+	now     time.Time
 	// left has the commands that were left running.
 	left []string
+	// opened has the last terminal that took the place of the program.
+	opened update.Terminal
 }
 
 func newInstalledUser(t *testing.T) *installedUser {
@@ -58,11 +66,19 @@ func (u *installedUser) run(args ...string) result {
 	code := App{
 		Version:  "v1.0.0",
 		Messages: i18n.MessagesIn(i18n.English),
+		Home:     u.home,
 		Now:      func() time.Time { return u.now },
-		Console:  Console{Input: fakeInput{}, Stdout: &stdout, Stderr: &stderr, ShowsNotices: !u.isPiped},
+		Console: Console{
+			Input: fakeInput{Reader: strings.NewReader(u.answer), terminal: u.answer != ""}, Stdout: &stdout, Stderr: &stderr, ShowsNotices: !u.isPiped,
+		},
 		Program: Program{
 			Executable: func() (string, error) { return u.program, nil },
 			Releases:   u.releases,
+			Desktop:    u.desktop,
+			OpenIn: func(terminal update.Terminal, _ string) error {
+				u.opened = terminal
+				return nil
+			},
 			Leave: func(_ string, arguments ...string) error {
 				u.left = append(u.left, arguments...)
 				return nil

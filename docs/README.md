@@ -45,6 +45,7 @@ How to do each kind of work, without having to interpret the specs again.
 - [Testing](skills/testing.md): checks, suites, and trials by hand
 - [Changing the website](skills/website.md), and publishing it
 - [Adding a provider](skills/add-provider.md)
+- [Adding a terminal](skills/add-terminal.md)
 - [Git and GitHub](skills/git-workflow.md): branches, commits, pull requests
 - [Project tracking](skills/project-tracking.md): issues, board, roadmap
 - [Releases](skills/release.md): versions, tags, milestones

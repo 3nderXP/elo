@@ -175,6 +175,15 @@ func newLauncherForm(text i18n.Messages, run operations, after func(launcher.Lau
 	return created
 }
 
+func newTerminalForm(text i18n.Messages, run operations) *form {
+	labels := text.Shortcut
+	created := newForm(text.Guide.OtherTerminal, text.Workshop.Continue, text.Interface.Cancel, func(values []string) tea.Cmd {
+		return run.useOtherTerminal(values[0])
+	}, newTextField(description{labels.Field, ""}, ""))
+	created.introduction = labels.HowToWrite
+	return created
+}
+
 func newForm(title string, accept, cancel string, submit func(values []string) tea.Cmd, fields ...field) *form {
 	created := &form{
 		title:   title,

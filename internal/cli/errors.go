@@ -36,6 +36,16 @@ type terminalNeededError struct{}
 
 func (terminalNeededError) Error() string { return "a terminal is needed" }
 
+// noShortcutError means that there is no terminal to test.
+type noShortcutError struct{}
+
+func (noShortcutError) Error() string { return "there is no shortcut" }
+
+// confirmationTerminalError means that nobody can say whether the test worked.
+type confirmationTerminalError struct{}
+
+func (confirmationTerminalError) Error() string { return "a test needs somebody to answer" }
+
 // launcherNeededError reports that there is no launcher to open, and nobody to ask.
 type minecraftOrNoneError struct{}
 

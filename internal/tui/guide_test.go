@@ -90,7 +90,7 @@ func TestGuideAcceptsWhatAnotherTerminalDid(t *testing.T) {
 
 func TestGuideOpensAgain(t *testing.T) {
 	u := newUserWith(t, "first")
-	u.openAbout()
+	u.openSystem()
 	u.clickOn("Setup guide")
 	u.requireSees("1/4")
 	u.press("enter", "down")

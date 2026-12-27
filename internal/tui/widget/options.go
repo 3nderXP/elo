@@ -24,7 +24,7 @@ type Option struct {
 	Value   string
 }
 
-const optionHeight = 3
+const OptionHeight = 3
 
 // Options is a column of choices, with their values aligned to the right.
 type Options struct {
@@ -33,7 +33,7 @@ type Options struct {
 }
 
 func (o Options) Draw(palette theme.Palette, size image.Point, focused bool) Block {
-	o.Cursor.fit(len(o.Items), size.Y/optionHeight)
+	o.Cursor.fit(len(o.Items), size.Y/OptionHeight)
 	width := size.X
 	if o.Cursor.overflows() {
 		width--
@@ -42,7 +42,7 @@ func (o Options) Draw(palette theme.Palette, size image.Point, focused bool) Blo
 	for i := o.Cursor.first; i < o.Cursor.End(); i++ {
 		rows = append(rows, o.Items[i].draw(palette, i, width, focused && i == o.Cursor.position))
 	}
-	return o.Cursor.drawBar(palette, Stack(rows...), image.Pt(size.X, max(1, size.Y/optionHeight*optionHeight)))
+	return o.Cursor.drawBar(palette, Stack(rows...), image.Pt(size.X, max(1, size.Y/OptionHeight*OptionHeight)))
 }
 
 func (o Option) draw(palette theme.Palette, index, width int, focused bool) Block {
@@ -62,7 +62,7 @@ func (o Option) draw(palette theme.Palette, index, width int, focused bool) Bloc
 	return Block{
 		Text: label.Render(fit(marker+o.Label, space)) + face.Render(value) + "\n" + purpose + "\n" + strings.Repeat(" ", width),
 		Targets: []Target{
-			{ID: OptionRow, Index: index, Area: image.Rect(0, 0, width, optionHeight-1)},
+			{ID: OptionRow, Index: index, Area: image.Rect(0, 0, width, OptionHeight-1)},
 			target(OptionPrevious, space, space+arrow),
 			target(OptionValue, space+arrow, width-arrow),
 			target(OptionNext, width-arrow, width),

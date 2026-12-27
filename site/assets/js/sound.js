@@ -245,6 +245,8 @@
     if (target.closest("button[data-copy]")) return null;
     if (target.closest('[data-win="close"]')) return "hurt";
     if (target.closest(".alert a")) return "level";
+    // status.js plays what happened to the links.
+    if (target.closest("[data-check-do]")) return null;
     if (target.closest("[data-lang-close]")) return "boardShut";
     if (target.closest("[data-lang]")) return "boardTurn";
     var summary = target.closest("summary");

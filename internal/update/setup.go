@@ -107,7 +107,7 @@ func (s *Setup) chooseShortcut(request Request, saved manifest) error {
 		if !saved.shortcut.IsEnabled {
 			return s.UseTerminal(Terminal{})
 		}
-		if _, exists := s.installer.Desktop.FindTerminal(saved.shortcut.Terminal.Command); exists {
+		if s.installer.Desktop.Has(saved.shortcut.Terminal) {
 			return s.UseTerminal(saved.shortcut.Terminal)
 		}
 	}
@@ -214,8 +214,8 @@ func (s Setup) replaceShortcut(command string) error {
 	if abandoned.Path == next.Path {
 		abandoned.Path = ""
 	}
-	if abandoned.WarpFile == next.WarpFile {
-		abandoned.WarpFile = ""
+	if abandoned.LaunchFile == next.LaunchFile {
+		abandoned.LaunchFile = ""
 	}
 	err := desktop.Remove(abandoned)
 	if !next.IsEnabled {

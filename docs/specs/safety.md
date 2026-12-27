@@ -6,6 +6,7 @@
 - Keep the files of the user by default. Replace mode is a choice.
 - Never repair a path that is not of Elo.
 - Never execute `.conf` files.
+- Never change a permission of another program without showing it and having a yes. `--yes` is not enough.
 - Require confirmation for replace mode and instance removal.
 - Keep recovery state after reset failures.
 - `ACTIVE_INSTANCE`, `LINKED_*`, `ORIGINAL_*`, symlinks, and backups must agree.

@@ -66,10 +66,18 @@ The goal is to feel like a native program, and to guide the future GUI.
   a theme, but leaving the guide undoes it. It offers the launchers and the folders that Elo
   found, then another one, and then none; see [launchers.md](launchers.md). Who chooses another
   one reads what to look for in that system. Elo only suggests a launcher when there is just one,
-  because any other suggestion is a guess.
+  because any other suggestion is a guess. It asks about the
+  [title bar of the terminal](runtime.md#the-title-bar) only when the chosen terminal can hide it.
 - **Settings** has everything that applies to all of Elo: appearance, which versions of addons
-  are offered, what each instance has for itself, the Minecraft directory with the state of its links, and what Elo is. A choice applies at once. Its last page
-  updates and uninstalls Elo.
+  are offered, what each instance has for itself, the Minecraft directory with the state of its links,
+  how Elo works on this computer, and what Elo is. A choice applies at once.
+- **System**, in the settings, has what Elo does after Play, the terminal of the shortcut, and its title
+  bar, and the buttons that update Elo, open the setup guide, and uninstall. Who has no installation to
+  change sees only the first choice and the guide. The choice about the title bar, which only a new window
+  can follow, comes with [an offer to open Elo again](runtime.md#the-title-bar). A terminal that Elo does
+  not know, there or in the guide, is [tested](runtime.md#terminals-that-elo-does-not-know): a progress
+  window while it opens, and a question about what the user saw. When the terminal is no longer installed,
+  a notice says it every time that Elo opens. **About** only tells what Elo is, and changes nothing.
 - **Secret code** is the small button with a `✦` at the end of the menu, like the ones with only an
   icon in the title screen of the game. It has no label, because few people have a code: the
   symbol has the color of the selection and twinkles now and then, and the line below the menu says
@@ -124,11 +132,15 @@ The goal is to feel like a native program, and to guide the future GUI.
 - The taskbar has the window and the keys that work at that moment.
 - A window shows a list and what the selected item has. Its buttons are only the
   actions that make sense for that item, such as Activate or Deactivate.
-- **Play** is the first action of an instance. It activates it, asks what an activation asks,
-  and opens the launcher. The notice that follows says which version and loader to choose
-  there, and waits for the user to come back. An instance that is already active only opens the
-  launcher. When the launcher is not known yet, Elo asks which one, and with none it
-  asks for the program. **Settings, Minecraft** changes the answer.
+- **Play** is the first action of an instance. One window says what an activation asks, which launcher
+  opens, and which version, loader, and profile to choose there. An instance that is already active
+  shows the same, without the activation. After the answer nothing else opens, not even a notice: the
+  launcher is in front of Elo by then, and only a problem has something to say. Elo stays open behind it,
+  or closes, as the user chose in **Settings, System**. It never minimizes, because the window belongs to
+  the terminal, and most of them ignore the request. When the launcher is not
+  known yet, Elo asks which one before, and with none it asks for the program. **Settings, Minecraft**
+  changes the answer. A launcher that does not see the instances needs
+  [a permission](launchers.md#launchers-from-flatpak) first.
 - Only what is not clear by its name has a tip: the `i` key, the `i` in the title bar, or
   the `i` in a row. The `i` and its hint in the taskbar appear only while the focus is on
   something with a tip. Explain a consequence or a term that the name does not tell, such

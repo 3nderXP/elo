@@ -65,6 +65,7 @@ func explanations(text i18n.ErrorMessages) []Explanation {
 		When(func(update.UnsupportedSystemError) string { return text.SystemUnsupported }),
 		When(func(e update.OccupiedPathError) string { return text.OccupiedPath(e.Path) }),
 		When(func(e update.TerminalNotFoundError) string { return text.TerminalNotFound(e.Command) }),
+		When(func(e update.WindowNotOpenedError) string { return text.WindowNotOpened(e.Terminal) }),
 		When(func(e update.InvalidVersionError) string { return text.InvalidVersion(e.Text) }),
 		When(func(e update.InvalidRepositoryError) string { return text.InvalidRepository(e.Text) }),
 		When(func(e update.ReleaseNotFoundError) string { return text.ReleaseNotFound(string(e.Version)) }),
@@ -88,6 +89,7 @@ func explanations(text i18n.ErrorMessages) []Explanation {
 		When(func(e launcher.NotExecutableError) string { return text.LauncherNotExecutable(e.Path) }),
 		// Before the next one, because it may be its cause.
 		When(func(launcher.JavaMissingError) string { return text.JavaMissing }),
+		When(func(e launcher.HiddenInstancesError) string { return text.HiddenInstances(e.Name, e.Command) }),
 		When(func(e launcher.NotOpenedError) string { return text.LauncherNotOpened(e.Name, e.Cause.Error()) }),
 		When(func(settings.MinecraftPathMissingError) string { return text.NoMinecraftPath }),
 

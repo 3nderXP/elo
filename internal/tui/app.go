@@ -153,7 +153,12 @@ func (a *App) furnish() {
 
 // prefer applies choices at once and then saves them.
 func (a *App) prefer(chosen settings.Preferences) tea.Cmd {
-	return tea.Batch(a.run.savePreferences(chosen), a.load(), a.preview(chosen))
+	save := a.run.savePreferences(chosen)
+	// The options have what this window opened with.
+	if chosen.TitleBar != a.preferences.TitleBar && chosen.TitleBar != a.options.Preferences.TitleBar {
+		save = a.run.offerToOpenAgain(save, chosen)
+	}
+	return tea.Batch(save, a.load(), a.preview(chosen))
 }
 
 func (a *App) preview(chosen settings.Preferences) tea.Cmd {
@@ -377,7 +382,9 @@ func (a *App) openHelp() response {
 	return response{overlay: newNotice(text.Help, text.HelpText, text.Accept)}
 }
 
-func (a *App) Init() tea.Cmd { return tea.Batch(a.load(), a.run.recallNewer, a.run.lookForNewer) }
+func (a *App) Init() tea.Cmd {
+	return tea.Batch(a.load(), a.run.recallNewer, a.run.lookForNewer, a.run.lookForTerminal)
+}
 
 func (a *App) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 	if moved, isMotion := message.(tea.MouseMotionMsg); isMotion && a.ignores(image.Pt(moved.X, moved.Y)) {
@@ -466,9 +473,16 @@ func (a *App) receive(message tea.Msg) tea.Cmd {
 	case offered:
 		a.stopWorking()
 		a.open(message.window)
-	case launcherOpened:
+	case told:
 		a.stopWorking()
 		a.open(newNotice(message.heading, message.advice, text.Accept))
+		return a.load()
+	case handedOver:
+		a.stopWorking()
+		a.overlay = nil
+		if a.preferences.ClosesAfterPlay {
+			return tea.Quit
+		}
 		return a.load()
 	case minecraftFound:
 		a.stopWorking()
@@ -483,7 +497,7 @@ func (a *App) receive(message tea.Msg) tea.Cmd {
 		return a.preview(message.chosen)
 	case asked:
 		a.stopWorking()
-		a.open(newQuestion(message, text.Cancel))
+		a.open(newQuestion(message, cmp.Or(message.decline, text.Cancel)))
 		// What comes before a question may have changed something.
 		return a.load()
 	case newerFound:
@@ -496,8 +510,13 @@ func (a *App) receive(message tea.Msg) tea.Cmd {
 		if a.desktop.Focused() != "" {
 			a.notify(&widget.Toast{Heading: a.news(), Message: a.options.Messages.Program.WhereToUpdate})
 		}
+	case terminalLost:
+		words := a.options.Messages.Shortcut
+		a.notify(&widget.Toast{Heading: words.Title, Message: words.Lost(message.terminal.Name()) + " " + words.WhereToChoose})
 	case updated:
 		a.leave = a.options.Core.Program.Restart
+		return tea.Quit
+	case openedAgain:
 		return tea.Quit
 	case removed:
 		a.leave = func() error {

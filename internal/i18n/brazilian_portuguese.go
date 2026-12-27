@@ -64,7 +64,34 @@ a menos que você use --purge.`,
 		},
 		Launch: CommandHelp{
 			Summary: "Abre o Elo no terminal escolhido",
-			Details: `Abre o Elo no terminal escolhido na instalação. Quem usa é o atalho.`,
+			Details: `Abre o Elo no terminal escolhido para o atalho. Quem usa é o atalho.`,
+		},
+		Shortcut: CommandHelp{
+			Summary: "Escolhe o terminal que o atalho abre",
+			Details: `O Elo roda dentro de um terminal, e o atalho no menu do sistema abre um.
+Sem subcomando, mostra qual é.`,
+		},
+		ListTerminals: CommandHelp{
+			Summary: "Lista os terminais que o Elo encontrou",
+			Details: "Lista os terminais que o Elo encontrou. O do atalho aparece com um asterisco.",
+		},
+		SetTerminal: CommandHelp{
+			Summary: "Faz o atalho abrir outro terminal",
+			Details: `Aceita o nome de um terminal, o comando dele ou o caminho do programa.
+
+Quando o Elo não conhece o terminal, ele abre janelas de teste para descobrir como usar.
+Você também pode escrever o comando completo, entre aspas e com {cmd} no lugar do programa
+a executar.`,
+		},
+		TestTerminal: CommandHelp{
+			Summary: "Abre uma janela de teste no terminal do atalho",
+			Details: `Abre uma janela pequena no terminal do atalho e pergunta se funcionou. Se não funcionou, o
+Elo tenta os outros jeitos que os terminais usam e guarda o que der certo.`,
+		},
+		RemoveShortcut: CommandHelp{
+			Summary: "Remove o atalho do menu do sistema",
+			Details: `Remove o atalho do menu do sistema. O Elo continua abrindo quando você digita elo. Para ter
+o atalho de volta, use "elo shortcut set".`,
 		},
 		Look: CommandHelp{
 			Summary: "Busca uma versão nova do Elo",
@@ -349,6 +376,42 @@ atrás. Sem ele, só a versão registrada muda. Um arquivo modificado nunca é t
 		NeedsYes: func(question string) string {
 			return question + " Use --yes para executar sem interação."
 		},
+	},
+	Shortcut: ShortcutMessages{
+		Title: "Atalho",
+		Opens: func(terminal string) string { return "O atalho abre o Elo no " + terminal + "." },
+		OpensOnly: func(terminal string) string {
+			return "O atalho abre o " + terminal + ". Lá, digite elo para abrir o Elo."
+		},
+		None:      "Não há atalho. O Elo abre quando você digita elo em um terminal.",
+		NoneFound: "O Elo não encontrou nenhum terminal neste computador.",
+		Removed:   "O atalho foi removido. O Elo continua abrindo quando você digita elo em um terminal.",
+		Lost: func(terminal string) string {
+			return "O terminal do atalho não está mais instalado: " + terminal + "."
+		},
+		HowToChoose:   "Para escolher outro, rode: elo shortcut set <terminal>",
+		WhereToChoose: "Escolha outro em Configurações, Sistema, Atalho.",
+		HowToTest:     "Para conferir se ele abre, rode: elo shortcut test",
+
+		Another:    "Outro terminal…",
+		Test:       "Testar o atual",
+		Field:      "Terminal",
+		HowToWrite: "Escreva o comando que abre o terminal, como kitty, ou o caminho completo do programa.\n\nSe você sabe como ele executa um programa, escreva o comando completo, com {cmd} no lugar do programa:\nmyterm --run {cmd}\n\nO Elo abre uma janela pequena para testar.",
+		Testing:    "Testando o terminal",
+		TestingIn: func(terminal string) string {
+			return "Abrindo uma janela de teste no " + terminal + ". Pode levar alguns segundos e abrir mais de uma janela."
+		},
+		InTheWindow: "Funcionou! Esta é a janela de teste do Elo.\n\nVolte ao Elo e diga que você viu esta mensagem.\nDepois, aperte Enter para fechar esta janela.",
+		Question: func(terminal string) string {
+			return "Uma janela do " + terminal + " abriu e disse que funcionou?"
+		},
+		QuestionOfElo: func(terminal string) string { return "O Elo abriu em uma nova janela do " + terminal + "?" },
+		Works:         "Sim, funcionou",
+		TryAnother:    "Não",
+		ByHand: func(terminal string) string {
+			return "O Elo não conseguiu se abrir no " + terminal + ". O atalho vai abrir só o terminal, e lá você digita elo.\n\nVocê pode escolher outro terminal ou escrever o comando completo dele com {cmd}."
+		},
+		Unproven: "O Elo não conhece este terminal, então ele pode não abrir.",
 	},
 	Program: ProgramMessages{
 		ChooseTerminal:  "O Elo roda dentro de um terminal. Qual deve abrir quando você clicar no atalho do Elo?",
@@ -1146,7 +1209,7 @@ Clique duas vezes para abrir um item.`,
 		Terminal:             "Como o atalho deve abrir o Elo?",
 		TerminalPurpose:      "O Elo roda dentro de um terminal. Escolha qual abre quando você clica no ícone do Elo, no menu do sistema. Na dúvida, deixe como está.",
 		OtherTerminal:        "Qual é o terminal?",
-		OtherTerminalPurpose: "Escreva o comando que abre o terminal, como kitty, ou o caminho completo do programa, como /opt/kitty/bin/kitty.",
+		OtherTerminalPurpose: "Escreva o comando que abre o terminal, como kitty, ou o caminho completo do programa, como /opt/kitty/bin/kitty. Para dizer como ele executa um programa, use {cmd}:\nmyterm --run {cmd}",
 		TerminalMissing: func(command string) string {
 			if command == "" {
 				return "Escreva o comando, ou volte e escolha um terminal da lista."
@@ -1170,6 +1233,7 @@ Clique duas vezes para abrir um item.`,
 		Appearance: "Aparência",
 		Files:      "Arquivos",
 		Minecraft:  "Minecraft",
+		System:     "Sistema",
 		About:      "Sobre",
 
 		Theme:             "Tema",
@@ -1181,6 +1245,18 @@ Clique duas vezes para abrir um item.`,
 		AnimationsPurpose: "Janelas e nuvens que se movem",
 		Icons:             "Ícones",
 		IconsPurpose:      "Imagens dos addons e das instâncias",
+		TitleBar:          "Barra de título do terminal",
+		TitleBarPurpose:   "Vale na próxima vez que o atalho abrir o Elo",
+		TitleBarStays:     func(terminal string) string { return "O atalho não consegue esconder no " + terminal },
+		AfterPlay:         "Ao jogar",
+		AfterPlayPurpose:  "O que o Elo faz depois de abrir o seu launcher",
+		StaysOpen:         "Ficar aberto",
+		Closes:            "Fechar",
+		ShortcutPurpose:   "O terminal onde ele abre o Elo",
+		NoShortcut:        "Nenhum",
+		OpenAgainQuestion: "A barra de título só muda quando uma janela abre. Abrir o Elo de novo agora, em uma nova janela?",
+		OpenAgain:         "Abrir de novo",
+		Later:             "Depois",
 		On:                "Ligado",
 		Off:               "Desligado",
 		Channel:           "Versões dos addons",
@@ -1359,14 +1435,24 @@ Clique duas vezes para abrir um item.`,
 		NotChosen: "você escolhe na primeira vez que jogar",
 		Chosen:    func(name string) string { return "Agora Jogar abre: " + name + "." },
 
-		OpensAfter: func(name string) string { return "Depois abre: " + name + ". É lá que você inicia o jogo." },
-		Opened:     func(name string) string { return "Launcher aberto: " + name },
+		Opens:  func(name string) string { return "Jogar abre: " + name + "." },
+		Opened: func(name string) string { return "Launcher aberto: " + name },
 		WhatToChoose: func(version string) string {
 			return "Lá, escolha " + version + " e inicie o jogo.\n\nSe não estiver na lista, instale pelo launcher: o Elo cuida dos mods, não do jogo em si."
+		},
+		InProfile: func(profile, version string) string {
+			return "Lá, inicie o perfil " + profile + ". Ele precisa usar " + version + ".\n\nSe usar outra versão, troque pelo launcher: o Elo cuida dos mods, não do jogo em si."
 		},
 		WithLoader:  func(version, loader string) string { return version + " com " + loader },
 		AnyVersion:  "a versão desta instância",
 		StillActive: "A instância está ativa, então você pode abrir o launcher por conta própria. Para usar outro, vá em Configurações, Minecraft.",
+
+		Permission: "Permissão",
+		CannotSee: func(name, command string) string {
+			return "O Flatpak não deixa este launcher ver suas instâncias: " + name + ". Sem elas, o jogo não encontra os mods nem os mundos, e pode nem abrir.\n\nA permissão vale só para a pasta das instâncias: seus backups e as configurações do Elo continuam fora do alcance dele. Se o launcher estiver aberto, feche antes.\n\nÉ o mesmo que rodar:\n" + command + "\n\nPermitir?"
+		},
+		Allow:      "Permitir",
+		NotAllowed: "Nada mudou.",
 	},
 	Errors: ErrorMessages{
 		NotInstalled:      "Este Elo não veio do instalador, então não consegue se atualizar nem se desinstalar.",
@@ -1375,7 +1461,10 @@ Clique duas vezes para abrir um item.`,
 			return "O Elo não criou isto, então não vai substituir: " + path
 		},
 		TerminalNotFound: func(command string) string {
-			return "Terminal não encontrado: " + command + ". Para escolher outro, rode o instalador de novo com --configure-shortcut."
+			return "Terminal não encontrado: " + command + ". Confira o comando ou veja os que o Elo encontrou com: elo shortcut list"
+		},
+		WindowNotOpened: func(terminal string) string {
+			return "A nova janela do " + terminal + " não abriu, então esta continua aqui. Sua escolha está salva, para a próxima vez que o atalho abrir o Elo."
 		},
 		LauncherNotFound: func(text string) string {
 			return "Launcher não encontrado: " + text + ". Use o arquivo que abre ele, ou o comando."
@@ -1389,6 +1478,9 @@ Clique duas vezes para abrir um item.`,
 		},
 		LauncherNotOpened: func(name, cause string) string {
 			return "O launcher não abriu (" + name + "): " + cause
+		},
+		HiddenInstances: func(name, command string) string {
+			return "O Flatpak não deixa este launcher ver suas instâncias: " + name + ". Permita com este comando e abra o launcher de novo:\n" + command
 		},
 		LauncherNeeded: "O Elo não sabe qual launcher abrir. Diga com --launcher, como em --launcher minecraft-launcher.",
 		JavaMissing:    "Este launcher é um arquivo .jar e precisa do Java, que não foi encontrado. Instale o Java ou escolha outro launcher.",
@@ -1448,9 +1540,10 @@ Clique duas vezes para abrir um item.`,
 		MissingFlag: func(flag string) string {
 			return fmt.Sprintf("Informe %s.", flag)
 		},
-		TerminalNeeded: "O modo interativo precisa de um terminal. Execute 'elo help' para ver os comandos.",
-		NewlineInValue: "Os valores de configuração não podem ter quebra de linha.",
-		NotInitialized: "O Elo ainda não foi configurado. Execute 'elo init --minecraft-path <caminho>'.",
+		TerminalNeeded:    "O modo interativo precisa de um terminal. Execute 'elo help' para ver os comandos.",
+		TestNeedsTerminal: "Só você pode dizer se a janela abriu, então rode este comando em um terminal.",
+		NewlineInValue:    "Os valores de configuração não podem ter quebra de linha.",
+		NotInitialized:    "O Elo ainda não foi configurado. Execute 'elo init --minecraft-path <caminho>'.",
 		AlreadyInitialized: func(home string) string {
 			return fmt.Sprintf("O Elo já está configurado em %s.", home)
 		},

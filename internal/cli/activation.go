@@ -97,6 +97,9 @@ func (a App) playInstance(nameText, modeText, wanted string, assumeYes bool) err
 	if err != nil {
 		return err
 	}
+	if err := a.letSeeInstances(chosen, assumeYes); err != nil {
+		return err
+	}
 	if err := a.activateInstance(nameText, modeText, assumeYes); err != nil {
 		return err
 	}
@@ -105,8 +108,25 @@ func (a App) playInstance(nameText, modeText, wanted string, assumeYes bool) err
 	}
 	text := a.Messages.Launchers
 	a.inform(text.Opened(chosen.Name))
-	a.inform(explain.WhatToChoose(played.Target(), a.library().LoaderVersion(played.Name), text))
+	a.inform(explain.WhatToChoose(played.Target(), a.library().LoaderVersion(played.Name), a.Launchers.ProfileOf(chosen), text))
 	return nil
+}
+
+// letSeeInstances never takes --yes as an answer, because it changes the permissions of another
+// program.
+func (a App) letSeeInstances(chosen launcher.Launcher, assumeYes bool) error {
+	missing := a.Launchers.MissingPermission(chosen)
+	if !missing.IsMissing() {
+		return nil
+	}
+	if assumeYes || !a.Console.Input.IsTerminal() {
+		return missing.Refused()
+	}
+	text := a.Messages.Launchers
+	if err := a.confirm(text.CannotSee(chosen.Name, missing.Command), false, text.NotAllowed); err != nil {
+		return err
+	}
+	return a.Launchers.Grant(missing)
 }
 
 // findLauncher asks only when there is more than one, and when somebody can answer.

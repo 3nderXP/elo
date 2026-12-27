@@ -105,6 +105,9 @@ func wasEmpty(directory string) bool {
 }
 
 func (i Installation) remove() error {
+	if err := i.dropTrials(); err != nil {
+		return err
+	}
 	entries, err := os.ReadDir(i.releases())
 	if err != nil {
 		return err

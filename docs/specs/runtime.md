@@ -4,7 +4,7 @@
 - Linux, macOS, and Windows on amd64 and arm64
 - One executable with embedded assets, built without cgo
 - No external programs: it does not call `curl`, `jq`, `unzip`, `tar`, or Gum. Only the
-  shortcut runs others: the terminal that the user chose, and
+  shortcut and its test run others: the terminal that the user chose, `open` on macOS, and
   `update-desktop-database` when it exists
 - `install.sh` needs `curl`, `tar`, `awk`, and `sha256sum` or `shasum`; with
   `--source`, only Go
@@ -31,25 +31,97 @@ are in [#39](https://github.com/3nderXP/elo/issues/39).
 
 ## Terminals of the shortcut
 
-The Linux shortcut is written under `${XDG_DATA_HOME:-$HOME/.local/share}/applications`.
-Elo knows how to open a program in the common terminals, listed in
-`internal/platform/terminals.go`. It also finds the applications of the menu whose
-`Categories` have `TerminalEmulator`, and reads what goes before a program from
-`X-TerminalArgExec` or `X-ExecArg`, as `xdg-terminal-exec` does. Without that key, and for a
-command that the user types, Elo uses `-e`. Terminals that slide from the edge of the screen,
-such as Guake, are left out, because they are not made to open a program.
+The Linux shortcut is `elo.desktop`, under `${XDG_DATA_HOME:-$HOME/.local/share}/applications`. On
+macOS it is `Elo.app`, under `~/Applications`. `ELO_APPLICATIONS_DIR` changes the directory on both.
+Both run `elo launch`, which opens Elo in the chosen terminal.
+
+### What Elo finds
+
+- The terminals that it knows, by their command: `knownTerminals`, in `internal/platform/terminals.go`.
+  What is not in the `PATH` is also looked for in `/snap/bin`.
+- On macOS, the ones that it knows by their place in `/Applications` or `~/Applications`:
+  `macTerminals`, in `internal/platform/mac_terminals.go`. They win over a command of the same terminal.
+- On Linux, the applications of the menu whose `Categories` have `TerminalEmulator`. What goes before
+  a program comes from `X-TerminalArgExec` or `X-ExecArg`, as `xdg-terminal-exec` does. Terminals that
+  slide from the edge of the screen, such as Guake, are left out, because they are not made to open a
+  program.
 
 The terminal in use is the first suggestion, and XTerm the last. Elo recognizes the one in use
 by a variable that only it sets, because most terminals say in `TERM` that they are XTerm.
-Warp uses its launch configurations, because it does not accept a program in its command.
+
+### How a terminal opens Elo
+
+Each terminal has a mode, which is saved in `install.conf`, so its name never changes:
+
+| Mode | The terminal receives |
+| --- | --- |
+| `direct`, `double-dash`, `dash-e`, `dash-x`, `xfce`, `wezterm` | the program, after nothing, `--`, `-e`, `-x`, `--command=`, or `start --` |
+| `mac-terminal` | the program as a file to open, in Apple Terminal |
+| `warp` | the address of a launch configuration, because Warp does not accept a program |
+| `written` | what the user wrote, with the program in the place of `{cmd}`; saved in `TERMINAL_ARGUMENTS` |
+| `by-hand` | nothing: the user types `elo` there |
+
+A mode that needs a file has an entry in `launchFiles`, in `internal/platform/launch_files.go`, with its
+place in each system and its content. The file is created with the shortcut, and removed with it.
+
+A complete command, such as `myterm --run {cmd}`, is separated in words as a shell does, but no shell
+runs it, and nothing in it is expanded.
+
+An application of macOS opens with `open`. It receives the program as a file, or as arguments of a
+new copy (`open -n --args`), because one that is already open ignores them. iTerm2 asks before it
+runs a program, and can remember the answer. Apple Terminal, Ghostty, WezTerm, and Alacritty were tried
+on macOS 26. Kitty and Warp follow their documentation, and nobody tried them on macOS yet.
+
+### The title bar
+
+The shortcut opens the terminal without its title bar, because the interface has its own controls and
+its own way to leave. The preference is `TITLE_BAR`, in [storage](storage.md), and `elo launch` reads it
+each time. `withoutTitleBar`, in `internal/platform/title_bars.go`, has the arguments of each terminal
+that can do it: Kitty, Alacritty, Ghostty, WezTerm, foot, Xfce Terminal, Terminator, and Tilix.
+
+- The arguments are for one window. Elo never changes the settings of a terminal.
+- The others have no such option, so their title bar stays, and the interface says so.
+- An open window cannot change it. After the choice, the interface offers to open Elo again in a new
+  window of the shortcut, and closes the old one. When the new one does not open, the old one stays.
+  Nothing is asked when the window already is as the user wants, or the terminal cannot hide it.
+- It also stays in a command that the user wrote, which runs as it is, and in `by-hand`, where the
+  terminal goes on after Elo.
+- Without it, the window moves and changes its size with the keys of the system, such as Super and
+  dragging.
+
+Kitty 0.32, Alacritty 0.13, and WezTerm from Flatpak were tried on GNOME 46, with Wayland. The others
+follow their documentation.
+
+### Terminals that Elo does not know
+
+A command that the user types, and an application of the menu that declares no argument, are guesses
+with `-e`. Elo tests a guess before it trusts it:
+
+1. It opens a small program in the terminal, in each mode of `waysToTry`, starting with the guess. The
+   program leaves a file only when it has a terminal, so Elo knows which mode opened a window.
+2. It asks whether the user saw the window. The answer *no* goes on to the next mode.
+3. The mode that worked is saved. When none does, `by-hand` is.
+
+A slow window counts for the mode that opened it. The files of the test are in a folder `.trial-*` of
+the installation, and are deleted after it, by the next test, and by `elo uninstall`. A terminal that
+needs a file opens Elo itself, because its file has the command of Elo. Without somebody to answer, a
+guess is saved, and Elo says how to test it.
+
+### When the terminal is gone
+
+`elo launch` opens Elo in another installed terminal, without changing the choice, because a shortcut
+that does nothing explains nothing. The interface then says what happened and where to choose again.
+
+### Details
 
 XTerm starts with an old font, a small window, and few colors, so the shortcut asks it for
 256 colors, a scalable font, and 120 by 36 characters. The arguments are chosen when the
 shortcut opens, so an update also corrects shortcuts that already exist.
 
-On macOS, the shortcut is `Elo.app` under `~/Applications`, and opens Apple Terminal by
-default. `ELO_APPLICATIONS_DIR` changes the directory on both systems.
+Shortcuts, bundles, and the files that a terminal reads have a mark of Elo, and are changed only while
+they have it.
 
-Shortcuts, bundles, and Warp files have a mark of Elo, and are changed only while they
-have it. `--configure-shortcut` asks for the terminal again, `--terminal <command>` chooses
-it without a question, and `--no-shortcut` removes the shortcut.
+The choice changes in **Settings, System, Shortcut**, with `elo shortcut`, in the setup guide, and with
+the options of the installer: `--configure-shortcut` asks again, `--terminal <command>` chooses without
+a question, and `--no-shortcut` removes the shortcut. How to add a terminal is in
+[adding a terminal](../skills/add-terminal.md).

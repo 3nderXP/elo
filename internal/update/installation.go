@@ -96,7 +96,10 @@ const (
 	keyTerminalID      = "TERMINAL_ID"
 	keyTerminalCommand = "TERMINAL_COMMAND"
 	keyTerminalMode    = "TERMINAL_MODE"
-	keyWarpFile        = "WARP_CONFIG_PATH"
+	// keyTerminalArguments exists since v0.12.0. Older versions choose another terminal.
+	keyTerminalArguments = "TERMINAL_ARGUMENTS"
+	// keyLaunchFile has the name from when only Warp needed a file.
+	keyLaunchFile = "WARP_CONFIG_PATH"
 )
 
 // manifest has the choices of the installation. What it does not know is kept, such as
@@ -123,13 +126,14 @@ func (i Installation) readManifest() (manifest, error) {
 		commandFolder: document.Value(keyCommandFolder),
 		version:       document.Value(keyVersion),
 		shortcut: Shortcut{
-			IsEnabled: enabled == "1",
-			Path:      document.Value(keyShortcutPath),
-			WarpFile:  document.Value(keyWarpFile),
+			IsEnabled:  enabled == "1",
+			Path:       document.Value(keyShortcutPath),
+			LaunchFile: document.Value(keyLaunchFile),
 			Terminal: Terminal{
-				ID:      document.Value(keyTerminalID),
-				Command: document.Value(keyTerminalCommand),
-				Mode:    LaunchMode(document.Value(keyTerminalMode)),
+				ID:        document.Value(keyTerminalID),
+				Command:   document.Value(keyTerminalCommand),
+				Mode:      LaunchMode(document.Value(keyTerminalMode)),
+				Arguments: document.Value(keyTerminalArguments),
 			},
 		},
 		isShortcutChosen: enabled == "0" || enabled == "1",
@@ -149,7 +153,8 @@ func (m manifest) write(path string) error {
 		{keyTerminalID, m.shortcut.Terminal.ID},
 		{keyTerminalCommand, m.shortcut.Terminal.Command},
 		{keyTerminalMode, string(m.shortcut.Terminal.Mode)},
-		{keyWarpFile, m.shortcut.WarpFile},
+		{keyTerminalArguments, m.shortcut.Terminal.Arguments},
+		{keyLaunchFile, m.shortcut.LaunchFile},
 		{keyVersion, m.version},
 	} {
 		if err := m.document.Set(pair[0], pair[1]); err != nil {

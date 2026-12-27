@@ -9,9 +9,6 @@ import (
 	"github.com/3nderXP/elo/internal/tui/widget"
 )
 
-// launcherOpened tells what to do in the program that is now in front of Elo.
-type launcherOpened struct{ heading, advice string }
-
 // play activates an instance and opens the launcher, where the user starts the game.
 func (o operations) play(name instance.Name) tea.Cmd {
 	return func() tea.Msg {
@@ -23,25 +20,51 @@ func (o operations) play(name instance.Name) tea.Cmd {
 	}
 }
 
+// playIn says everything before the launcher opens, because it opens in front of Elo and takes the
+// focus. What comes after would only be seen when the game ends.
 func (o operations) playIn(chosen launcher.Launcher, name instance.Name) tea.Cmd {
-	return o.askToActivate(name, activating{
+	play := o.askToActivate(name, activating{
 		accept:      o.text.Interface.Play,
-		explanation: o.text.Launchers.OpensAfter(chosen.Name),
-		after:       func() tea.Msg { return o.openLauncher(chosen, name) },
+		explanation: o.whatToDoIn(chosen, name),
+		after:       func() tea.Msg { return o.openLauncher(chosen) },
 	})
+	return func() tea.Msg {
+		missing := o.core.Launchers.MissingPermission(chosen)
+		if !missing.IsMissing() {
+			return play()
+		}
+		return o.askPermission(missing, play)
+	}
 }
 
-func (o operations) openLauncher(chosen launcher.Launcher, name instance.Name) tea.Msg {
+func (o operations) askPermission(missing launcher.Permission, after tea.Cmd) tea.Msg {
 	text := o.text.Launchers
-	if err := o.core.Launchers.Open(chosen); err != nil {
-		return failed{problem: err, advice: text.StillActive}
+	return asked{
+		title:    text.Permission,
+		question: text.CannotSee(missing.Launcher.Name, missing.Command),
+		accept:   text.Allow,
+		apply: func() tea.Msg {
+			if err := o.core.Launchers.Grant(missing); err != nil {
+				return failed{problem: err}
+			}
+			return after()
+		},
 	}
+}
+
+func (o operations) whatToDoIn(chosen launcher.Launcher, name instance.Name) string {
+	text, library := o.text.Launchers, o.core.Library
 	// Without a description, the advice does not have the version.
-	described, _ := o.core.Library.Find(name)
-	return launcherOpened{
-		heading: text.Opened(chosen.Name),
-		advice:  explain.WhatToChoose(described.Target(), o.core.Library.LoaderVersion(name), text),
+	described, _ := library.Find(name)
+	profile := o.core.Launchers.ProfileOf(chosen)
+	return text.Opens(chosen.Name) + " " + explain.WhatToChoose(described.Target(), library.LoaderVersion(name), profile, text)
+}
+
+func (o operations) openLauncher(chosen launcher.Launcher) tea.Msg {
+	if err := o.core.Launchers.Open(chosen); err != nil {
+		return failed{problem: err, advice: o.text.Launchers.StillActive}
 	}
+	return handedOver{}
 }
 
 func (o operations) changeLauncher() tea.Msg {

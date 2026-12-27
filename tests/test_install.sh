@@ -72,6 +72,12 @@ cat >"$FAKE_BIN/kitty" <<'EOF'
 printf '%s\n' "$@" >"$TERMINAL_LOG"
 EOF
 cp "$FAKE_BIN/kitty" "$FAKE_BIN/warp-terminal"
+# Only opens a program after an option that Elo cannot guess.
+cat >"$FAKE_BIN/myterm" <<'EOF'
+#!/usr/bin/env bash
+[[ "$1" == --run ]] || exit 1
+exec python3 -c 'import pty, sys; pty.spawn(sys.argv[1:])' "$2"
+EOF
 chmod +x "$FAKE_BIN"/*
 export TERMINAL_LOG="$TEST_ROOT/terminal.log"
 export PATH="$FAKE_BIN:$PATH"
@@ -166,12 +172,30 @@ test_shortcut_choices() {
   assert_absent "$SHORTCUT"
   install_elo --terminal warp-terminal >/dev/null 2>&1
   local warp="$XDG_DATA_HOME/warp-terminal/launch_configurations/elo-cli.yaml"
+  [[ "$SYSTEM" != darwin ]] || warp="$HOME/.warp/launch_configurations/elo-cli.yaml"
   assert_file "$warp"
   "$COMMAND" launch
   assert_line "$TERMINAL_LOG" 'warp://launch/Elo%20CLI'
-  install_elo --configure-shortcut --terminal kitty >/dev/null 2>&1
+  "$COMMAND" shortcut set kitty >/dev/null
   assert_absent "$warp"
+  "$COMMAND" launch
+  assert_line "$TERMINAL_LOG" "$LAUNCHER"
+  install_elo --configure-shortcut --terminal kitty >/dev/null 2>&1
   [[ "$(count_releases)" == 2 ]] || fail "old releases should be deleted"
+}
+
+# The window of the test has to be a real terminal, and Ctrl+C keeps the last choice.
+test_unknown_terminals_are_tested() {
+  local try='"$0" shortcut set "$1" || true'
+  python3 "$PROJECT_DIR/tests/in_terminal.py" "Did a window of myterm open" bash -c "$try" "$COMMAND" "myterm --run {cmd}" ||
+    fail "the test window should open"
+  python3 "$PROJECT_DIR/tests/in_terminal.py" "there you type elo" bash -c "$try" "$COMMAND" myterm ||
+    fail "a terminal that does not open programs should open alone"
+  assert_line "$INSTALL_DIR/install.conf" "TERMINAL_MODE=by-hand"
+  "$COMMAND" shortcut set "myterm --run {cmd}" >/dev/null 2>&1
+  assert_line "$INSTALL_DIR/install.conf" "TERMINAL_ARGUMENTS=--run {cmd}"
+  [[ -z "$(find "$INSTALL_DIR" -maxdepth 1 -name '.trial-*')" ]] || fail "the test left its files"
+  "$COMMAND" shortcut set kitty >/dev/null
 }
 
 test_bash_version_updates_to_go() {
@@ -267,6 +291,7 @@ tests=(
   test_first_installation
   test_guide_opens_only_for_who_arrives
   test_shortcut_choices
+  test_unknown_terminals_are_tested
   test_bash_version_updates_to_go
   test_gum_leaves_with_the_last_bash_release
   test_old_shortcuts_still_open

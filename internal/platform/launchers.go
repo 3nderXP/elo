@@ -76,12 +76,14 @@ func named(path string) launcher.Launcher {
 	if slices.Contains([]string{".app", ".appimage", ".desktop", ".exe", ".jar", ".lnk"}, strings.ToLower(extension)) {
 		name = strings.TrimSuffix(name, extension)
 	}
+	var entry map[string]string
 	if extension == entryExtension {
 		content, _ := os.ReadFile(path)
-		name = cmp.Or(parseEntry(content)["Name"], name)
+		entry = parseEntry(content)
 	}
+	name = cmp.Or(entry["Name"], name)
 	known, _ := recognize(name)
-	return launcher.Launcher{Name: name, Path: path, Product: known.name, HasProfiles: known.hasProfiles}
+	return launcher.Launcher{Name: name, Path: path, Product: known.name, HasProfiles: known.hasProfiles, Flatpak: entry["X-Flatpak"]}
 }
 
 const entryExtension = ".desktop"

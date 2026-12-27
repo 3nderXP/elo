@@ -11,6 +11,9 @@ const (
 	keyTheme      = "THEME"
 	keyAnimations = "ANIMATIONS"
 	keyIcons      = "ICONS"
+	keyTitleBar   = "TITLE_BAR"
+
+	keyCloseAfterPlay = "CLOSE_AFTER_PLAY"
 
 	keyInstanceOrder = "INSTANCE_ORDER"
 	keyAddonOrder    = "ADDON_ORDER"
@@ -28,6 +31,11 @@ type Preferences struct {
 	Theme    string
 	Animated bool
 	Icons    bool
+	// TitleBar is the one of the terminal that the shortcut opens. It is off until the user
+	// chooses it, because the interface has its own way to leave.
+	TitleBar bool
+	// ClosesAfterPlay is off until the user chooses it, because Elo always stayed open.
+	ClosesAfterPlay bool
 	// Channel is empty until the user chooses one.
 	Channel string
 	// The orders of the lists are empty until the user chooses them.
@@ -45,7 +53,10 @@ func PreferencesIn(home storage.Home) Preferences {
 		Theme:    current.document.Value(keyTheme),
 		Animated: current.document.Value(keyAnimations) != off,
 		Icons:    current.document.Value(keyIcons) != off,
+		TitleBar: current.document.Value(keyTitleBar) == on,
 		Channel:  current.PreferredChannel(),
+
+		ClosesAfterPlay: current.document.Value(keyCloseAfterPlay) == on,
 
 		InstanceOrder: current.document.Value(keyInstanceOrder),
 		AddonOrder:    current.document.Value(keyAddonOrder),
@@ -71,6 +82,8 @@ func SetPreferences(home storage.Home, chosen Preferences) error {
 		current.document.Set(keyTheme, chosen.Theme),
 		current.document.Set(keyAnimations, switched(chosen.Animated)),
 		current.document.Set(keyIcons, switched(chosen.Icons)),
+		current.document.Set(keyTitleBar, switched(chosen.TitleBar)),
+		current.document.Set(keyCloseAfterPlay, switched(chosen.ClosesAfterPlay)),
 		current.document.Set(keyPreferredChannel, chosen.Channel),
 		current.document.Set(keyInstanceOrder, chosen.InstanceOrder),
 		current.document.Set(keyAddonOrder, chosen.AddonOrder),

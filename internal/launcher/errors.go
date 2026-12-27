@@ -25,6 +25,18 @@ func (e NotOpenedError) Error() string { return e.Name + " did not open: " + e.C
 
 func (e NotOpenedError) Unwrap() error { return e.Cause }
 
+// HiddenInstancesError is about a launcher whose sandbox does not show the instances to it.
+type HiddenInstancesError struct {
+	Name string
+	// Command is what lets the launcher see them.
+	Command string
+	Cause   error
+}
+
+func (e HiddenInstancesError) Error() string { return e.Name + " cannot see the instances" }
+
+func (e HiddenInstancesError) Unwrap() error { return e.Cause }
+
 // JavaMissingError is about launchers that are only a .jar file.
 type JavaMissingError struct{}
 

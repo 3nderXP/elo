@@ -21,6 +21,7 @@ const (
 	folderSymbol     = "▤"
 	cleanSymbol      = "≡"
 	appearanceSymbol = "◐"
+	systemSymbol     = "◫"
 	blockSymbol      = "▣"
 	resourceSymbol   = "▧"
 	shaderSymbol     = "☼"

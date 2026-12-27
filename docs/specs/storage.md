@@ -18,8 +18,8 @@ line and are parsed as data. Values cannot contain newlines.
 
 `config.conf` stores `MINECRAFT_PATH`, `ACTIVE_INSTANCE`, `MANAGED_FOLDERS`,
 `PREFERRED_PROVIDER`, and `PREFERRED_CHANNEL`, and the preferences `LANGUAGE` (a code, empty for the
-language of the system), `THEME`, `ANIMATIONS`, `ICONS`, and `TITLE_BAR` (`on` or `off`; the last one is off until the user
-chooses it). `INSTANCE_ORDER`,
+language of the system), `THEME`, `ANIMATIONS`, `ICONS`, `TITLE_BAR`, and `CLOSE_AFTER_PLAY`. The last
+four are `on` or `off`, and the last two are off until the user chooses them. `INSTANCE_ORDER`,
 `ADDON_ORDER`, and `SEARCH_ORDER` are how the lists are sorted, such as `size` or
 `size-reversed`. `LAUNCHER` is the
 path of the launcher that the user chose, and is empty until then. A missing

@@ -677,6 +677,7 @@ type SettingsMessages struct {
 	Appearance string
 	Files      string
 	Minecraft  string
+	System     string
 	About      string
 
 	Theme             string
@@ -691,6 +692,12 @@ type SettingsMessages struct {
 	TitleBar          string
 	TitleBarPurpose   string
 	TitleBarStays     func(terminal string) string
+	AfterPlay         string
+	AfterPlayPurpose  string
+	StaysOpen         string
+	Closes            string
+	ShortcutPurpose   string
+	NoShortcut        string
 	// OpenAgainQuestion comes after a choice that this window cannot follow.
 	OpenAgainQuestion string
 	OpenAgain         string

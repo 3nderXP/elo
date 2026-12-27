@@ -15,6 +15,14 @@ import (
 // terminalLost means that the shortcut had to open another terminal, or opens nothing.
 type terminalLost struct{ terminal update.Terminal }
 
+// shortcutInUse is what the settings say about the shortcut.
+type shortcutInUse struct {
+	// terminal is empty without a shortcut.
+	terminal string
+	// keepsTitleBar is true for a terminal that cannot hide it.
+	keepsTitleBar bool
+}
+
 func (o operations) lookForTerminal() tea.Msg {
 	if !o.core.Program.IsInstalled {
 		return nil
@@ -61,20 +69,21 @@ func (o operations) newTerminalPicker(choices update.Choices) *picker {
 	return created
 }
 
-// fixedTitleBar returns the name of the terminal of the shortcut when its title bar always shows.
-func (o operations) fixedTitleBar() string {
+func (o operations) shortcutInUse() shortcutInUse {
 	program := o.core.Program
 	if !program.IsInstalled {
-		return ""
+		return shortcutInUse{}
 	}
 	shortcut, err := program.Installation.Shortcut()
-	if err != nil || !shortcut.IsEnabled || program.Desktop.CanHideTitleBar(shortcut.Terminal) {
-		return ""
+	if err != nil || !shortcut.IsEnabled {
+		return shortcutInUse{}
 	}
+	inUse := shortcutInUse{terminal: shortcut.Terminal.Name(), keepsTitleBar: !program.Desktop.CanHideTitleBar(shortcut.Terminal)}
+	// Older versions saved some terminals without their names.
 	if found, exists := program.Desktop.FindTerminal(shortcut.Terminal.Command); exists {
-		return found.Name()
+		inUse.terminal = found.Name()
 	}
-	return shortcut.Terminal.Name()
+	return inUse
 }
 
 // offerToOpenAgain is for a choice about the title bar, which an open window cannot follow. It

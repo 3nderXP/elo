@@ -35,6 +35,17 @@ type preference struct {
 	isScenic bool
 	// limit says why the choice changes nothing now, if that is so. It may be nil.
 	limit func(loaded) string
+	// window is for a choice that needs more than a row, and inUse tells the current one. They take
+	// the place of the options.
+	window tea.Cmd
+	inUse  func(loaded) string
+}
+
+func (p preference) value(current settings.Preferences, data loaded) string {
+	if p.window != nil {
+		return p.inUse(data)
+	}
+	return p.options[p.chosen(current)]
 }
 
 func (p preference) describe(data loaded) string {
@@ -53,17 +64,13 @@ type preferencesPage struct {
 	data        loaded
 }
 
-func newAppearancePage(labels i18n.SettingsMessages, themes theme.Catalog, hasShortcuts bool, current func() settings.Preferences) *preferencesPage {
-	created := &preferencesPage{current: current, preferences: []preference{
+func newAppearancePage(labels i18n.SettingsMessages, themes theme.Catalog, current func() settings.Preferences) *preferencesPage {
+	return &preferencesPage{current: current, preferences: []preference{
 		themePreference(labels, themes),
 		languagePreference(labels),
 		switchPreference(labels, labels.Animations, labels.AnimationsPurpose, func(p *settings.Preferences) *bool { return &p.Animated }),
 		switchPreference(labels, labels.Icons, labels.IconsPurpose, func(p *settings.Preferences) *bool { return &p.Icons }),
 	}}
-	if hasShortcuts {
-		created.preferences = append(created.preferences, titleBarPreference(labels))
-	}
-	return created
 }
 
 func newAddonsPage(text i18n.Messages, current func() settings.Preferences) *preferencesPage {
@@ -123,12 +130,34 @@ func languagePreference(text i18n.SettingsMessages) preference {
 func titleBarPreference(text i18n.SettingsMessages) preference {
 	created := switchPreference(text, text.TitleBar, text.TitleBarPurpose, func(p *settings.Preferences) *bool { return &p.TitleBar })
 	created.limit = func(data loaded) string {
-		if data.fixedTitleBar == "" {
+		if !data.shortcut.keepsTitleBar {
 			return ""
 		}
-		return text.TitleBarStays(data.fixedTitleBar)
+		return text.TitleBarStays(data.shortcut.terminal)
 	}
 	return created
+}
+
+func shortcutPreference(text i18n.Messages, run operations) preference {
+	return preference{
+		label: text.Shortcut.Title, purpose: text.Settings.ShortcutPurpose,
+		window: run.changeShortcut,
+		inUse:  func(data loaded) string { return cmp.Or(data.shortcut.terminal, text.Settings.NoShortcut) },
+	}
+}
+
+func afterPlayPreference(text i18n.SettingsMessages) preference {
+	const closes = 1
+	return preference{
+		label: text.AfterPlay, purpose: text.AfterPlayPurpose, options: []string{text.StaysOpen, text.Closes},
+		chosen: func(current settings.Preferences) int {
+			if current.ClosesAfterPlay {
+				return closes
+			}
+			return 0
+		},
+		apply: func(chosen *settings.Preferences, position int) { chosen.ClosesAfterPlay = position == closes },
+	}
 }
 
 func switchPreference(text i18n.SettingsMessages, label, purpose string, choice func(*settings.Preferences) *bool) preference {
@@ -152,7 +181,7 @@ func (p *preferencesPage) draw(palette theme.Palette, size image.Point, focused 
 	options := widget.Options{Cursor: &p.cursor}
 	for _, one := range p.preferences {
 		options.Items = append(options.Items, widget.Option{
-			Label: one.label, Purpose: one.describe(p.data), Value: one.options[one.chosen(p.current())],
+			Label: one.label, Purpose: one.describe(p.data), Value: one.value(p.current(), p.data),
 		})
 	}
 	return options.Draw(palette, size, focused)
@@ -174,8 +203,16 @@ func (p *preferencesPage) press(key string) response {
 	return response{}
 }
 
+// height is what every choice takes, when there is space for all.
+func (p *preferencesPage) height() int { return len(p.preferences) * widget.OptionHeight }
+
+func (p *preferencesPage) isAtTheEnd() bool { return p.cursor.Position() == len(p.preferences)-1 }
+
 func (p *preferencesPage) change(delta int) response {
 	focused := p.preferences[p.cursor.Position()]
+	if focused.window != nil {
+		return response{operation: focused.window}
+	}
 	total := len(focused.options)
 	return p.choose((focused.chosen(p.current()) + delta + total) % total)
 }
@@ -189,7 +226,7 @@ func (p *preferencesPage) choose(position int) response {
 // pick shows every option when there are more than two.
 func (p *preferencesPage) pick() response {
 	focused := p.preferences[p.cursor.Position()]
-	if len(focused.options) == 2 {
+	if focused.window != nil || len(focused.options) == 2 {
 		return p.change(1)
 	}
 	options := newPicker(focused.label, focused.options, focused.chosen(p.current()), p.choose)

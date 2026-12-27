@@ -80,7 +80,7 @@ func (u *user) reopen() {
 func TestNewVersionIsAnnounced(t *testing.T) {
 	u, _ := newInstalledUser(t)
 	u.requireSees("elo v1 → v2.0.0", "Elo v2.0.0 is out")
-	u.openAbout()
+	u.openSystem()
 	u.requireSees("Update to v2.0.0", "Uninstall")
 }
 
@@ -110,7 +110,7 @@ func TestNewVersionStaysInTheMenuWithoutInternet(t *testing.T) {
 
 func TestNewVersionIsAnnouncedOverAnOpenWindow(t *testing.T) {
 	u, _ := newInstalledUser(t)
-	u.openAbout()
+	u.openSystem()
 	u.send(newerFound{version: "v2.1.0"})
 	u.requireSees("Elo v2.1.0 is out", "To install it")
 }
@@ -146,7 +146,7 @@ func TestUpdateButtonDoesNotTakeTheFocus(t *testing.T) {
 
 func TestFailedUpdateIsExplained(t *testing.T) {
 	u, _ := newInstalledUser(t)
-	u.openAbout()
+	u.openSystem()
 	u.clickOn("Update to v2.0.0")
 	u.requireSees("Update Elo from v1 to v2.0.0?", "opens again")
 	u.press("enter")
@@ -156,9 +156,34 @@ func TestFailedUpdateIsExplained(t *testing.T) {
 	}
 }
 
+func TestSystemIsUsedWithoutTheMouse(t *testing.T) {
+	u, _ := newInstalledUser(t)
+	u.openSystem()
+	u.press("tab", "down", "down", "down", "right", "enter")
+	u.requireSees("1/")
+	u.press("esc")
+	u.press("up", "up", "up", "up", "enter")
+	if !settings.PreferencesIn(u.core.Home).ClosesAfterPlay {
+		t.Error("the arrows do not come back from the buttons to the first choice")
+	}
+	u.requireSees("When you play", "◂ Close ▸")
+}
+
+func TestAboutOnlyTellsWhatEloIs(t *testing.T) {
+	u, _ := newInstalledUser(t)
+	u.openSettings()
+	u.clickOn("? About")
+	u.requireSees("Elo is not a launcher", projectAddress)
+	for _, action := range []string{"Uninstall", "Setup guide", "Shortcut"} {
+		if strings.Contains(u.screen(), action) {
+			t.Errorf("%s belongs to System", action)
+		}
+	}
+}
+
 func TestGuideChangesTheShortcut(t *testing.T) {
 	u, root := newShortcutUser(t)
-	u.openAbout()
+	u.openSystem()
 	u.clickOn("Setup guide")
 	u.press("enter", "enter")
 	u.requireSees("3/5", "How should the shortcut open Elo?", "Kitty", "Another terminal", "No shortcut")
@@ -173,7 +198,7 @@ func TestGuideChangesTheShortcut(t *testing.T) {
 
 func TestGuideAsksForAnotherTerminal(t *testing.T) {
 	u, root := newShortcutUser(t)
-	u.openAbout()
+	u.openSystem()
 	u.clickOn("Setup guide")
 	u.press("enter", "enter", "up", "enter")
 	u.requireSees("4/6", "Which terminal is it?", "/opt/kitty/bin/kitty")
@@ -222,6 +247,8 @@ func (fakeDesktop) Terminals() []update.Terminal {
 }
 func (d fakeDesktop) FindTerminal(command string) (update.Terminal, bool) {
 	switch command {
+	case "/usr/bin/kitty":
+		return update.Terminal{ID: "kitty", Label: "Kitty", Command: command, Mode: update.Direct}, true
 	case "mine":
 		return update.Terminal{ID: update.CustomTerminal, Label: command, Command: "/opt/mine", Mode: update.AfterE}, true
 	case "guess", "guess --run {cmd}":
@@ -253,7 +280,7 @@ func TestUninstallGivesMinecraftBack(t *testing.T) {
 	if u.active() != "first" {
 		t.Fatal("the instance is not active")
 	}
-	u.openAbout()
+	u.openSystem()
 	u.clickOn("Uninstall")
 	u.requireSees("Your instances stay in")
 	u.press("right", "enter")
@@ -267,7 +294,7 @@ func TestUninstallGivesMinecraftBack(t *testing.T) {
 
 func TestUninstallCanDeleteEverything(t *testing.T) {
 	u, root := newInstalledUser(t)
-	u.openAbout()
+	u.openSystem()
 	u.clickOn("Uninstall")
 	u.clickOn("Delete everything")
 	u.requireReads("worlds included?")
@@ -290,7 +317,7 @@ func TestUninstallCanDeleteEverything(t *testing.T) {
 
 func TestProgramOfADeveloperCannotChangeItself(t *testing.T) {
 	u := newUserWith(t)
-	u.openAbout()
+	u.openSystem()
 	if strings.Contains(u.screen(), "Uninstall") {
 		t.Error("it cannot uninstall itself")
 	}

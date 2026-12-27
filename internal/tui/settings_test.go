@@ -19,10 +19,10 @@ func (u *user) openSettings() {
 	u.requireSees("Appearance", "Theme", "Language")
 }
 
-func (u *user) openAbout() {
+func (u *user) openSystem() {
 	u.Helper()
 	u.openSettings()
-	u.clickOn("? About")
+	u.clickOn("◫ System")
 }
 
 func TestPreferencesApplyAtOnceAndAreSaved(t *testing.T) {

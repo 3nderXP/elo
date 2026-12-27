@@ -121,7 +121,7 @@ shortcut opens, so an update also corrects shortcuts that already exist.
 Shortcuts, bundles, and the files that a terminal reads have a mark of Elo, and are changed only while
 they have it.
 
-The choice changes in **Settings, About, Shortcut**, with `elo shortcut`, in the setup guide, and with
+The choice changes in **Settings, System, Shortcut**, with `elo shortcut`, in the setup guide, and with
 the options of the installer: `--configure-shortcut` asks again, `--terminal <command>` chooses without
 a question, and `--no-shortcut` removes the shortcut. How to add a terminal is in
 [adding a terminal](../skills/add-terminal.md).

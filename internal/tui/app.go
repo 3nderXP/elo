@@ -480,6 +480,9 @@ func (a *App) receive(message tea.Msg) tea.Cmd {
 	case handedOver:
 		a.stopWorking()
 		a.overlay = nil
+		if a.preferences.ClosesAfterPlay {
+			return tea.Quit
+		}
 		return a.load()
 	case minecraftFound:
 		a.stopWorking()

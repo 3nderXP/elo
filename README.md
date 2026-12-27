@@ -156,7 +156,8 @@ end. Nothing is saved before the last step.
 2. Press Enter on the instance and choose **Add addons**. The search shows only what works
    in it, and the list of what will be installed appears before anything is downloaded.
 3. Choose **Play**. Elo says which version to choose in the launcher, activates the instance, and opens
-   your launcher. Your own files are kept, and come back when you deactivate it.
+   your launcher. Your own files are kept, and come back when you deactivate it. To close Elo at this
+   moment, choose it in **Settings > System > When you play**.
    **Activate instance** does the same without opening the launcher.
 4. Later, **Update addons** or **Update modpack** shows what is new and what each version
    changes. **Undo last change** goes back.
@@ -333,7 +334,7 @@ elo uninstall --purge          # delete the instances and their worlds too
 ```
 
 Elo tells when there is a new version, in the menu and at the end of the commands. The
-interface also updates and uninstalls in **Settings > About**. The previous version stays on the disk for recovery.
+interface also updates and uninstalls in **Settings > System**. The previous version stays on the disk for recovery.
 
 ## Troubleshooting
 
@@ -372,13 +373,13 @@ flatpak override --user --filesystem=~/.elo/instances org.prismlauncher.PrismLau
 ### The interface looks wrong in my terminal
 
 XTerm opened by hand has few colors and an old font. Use the shortcut of Elo, which prepares
-it, or choose another terminal in **Settings > About > Shortcut**.
+it, or choose another terminal in **Settings > System > Shortcut**.
 
 ### The window has no title bar
 
 The shortcut hides it in the terminals that can do it, because Elo already has a button to leave. The
 window moves with the keys of your system, such as Super and dragging. To have the title bar back, turn
-on **Settings > Appearance > Terminal title bar**. Elo offers to open again at once, because only a new
+on **Settings > System > Terminal title bar**. Elo offers to open again at once, because only a new
 window can have it.
 
 ### The shortcut does not open Elo
@@ -386,7 +387,7 @@ window can have it.
 `elo shortcut test` opens a window in the chosen terminal, tries the other ways that terminals use, and
 saves the one that works. For a terminal that needs something else, write its complete command, with
 `{cmd}` in the place of Elo: `elo shortcut set "myterm --run {cmd}"`. The interface has the same in
-**Settings > About > Shortcut**.
+**Settings > System > Shortcut**.
 
 `ELO_ICONS=off` hides the pictures and `ELO_MOTION=off` stops the animations. Both are also in
 **Settings > Appearance**.

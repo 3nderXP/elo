@@ -26,7 +26,7 @@ func TestPreferencesKeepTheOtherSettings(t *testing.T) {
 	if got := settings.PreferencesIn(home); got != defaults {
 		t.Errorf("never chosen: %+v", got)
 	}
-	want := settings.Preferences{Language: "pt-BR", Theme: "end", TitleBar: true, InstanceOrder: "used", AddonOrder: "size-reversed", SearchOrder: "downloads"}
+	want := settings.Preferences{Language: "pt-BR", Theme: "end", TitleBar: true, ClosesAfterPlay: true, InstanceOrder: "used", AddonOrder: "size-reversed", SearchOrder: "downloads"}
 	if err := settings.SetPreferences(home, want); err != nil {
 		t.Fatal(err)
 	}

@@ -66,8 +66,7 @@ type (
 		interrupted instance.Name
 		// launcher is empty while the user has to choose one.
 		launcher launcher.Launcher
-		// fixedTitleBar has the terminal of the shortcut when it cannot hide its title bar.
-		fixedTitleBar string
+		shortcut shortcutInUse
 		// selected is an instance that was just created.
 		selected instance.Name
 		// opened has the instance of the open window. Its name is empty when there is none.
@@ -117,7 +116,7 @@ type (
 	}
 	// told has something to read before going on, such as what to do in another program.
 	told struct{ heading, advice string }
-	// handedOver says nothing, because the launcher is in front of Elo now.
+	// handedOver says nothing, because the launcher is in front of Elo now. Elo may close after it.
 	handedOver struct{}
 	failed     struct {
 		problem error
@@ -159,7 +158,7 @@ func (o operations) load(request int, opened, selected instance.Name) tea.Cmd {
 			}
 		}
 		data.launcher, _ = o.core.Launchers.Usual()
-		data.fixedTitleBar = o.fixedTitleBar()
+		data.shortcut = o.shortcutInUse()
 		data.waitsForMinecraft = settings.WaitsForMinecraft(o.core.Home)
 		if data.waitsForMinecraft {
 			return data

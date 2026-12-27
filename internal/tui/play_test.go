@@ -89,8 +89,29 @@ func TestPlayActivatesAndOpensTheLauncher(t *testing.T) {
 	if u.active() != "first" || len(u.computer.opened) != 1 {
 		t.Errorf("active: %q, opened: %v", u.active(), u.computer.opened)
 	}
+	if u.left {
+		t.Error("Elo closed, and nobody chose it")
+	}
 	if u.app.overlay != nil || u.app.toast != nil {
 		t.Errorf("something waits for the user behind the launcher:\n%s", u.screen())
+	}
+}
+
+func TestPlayClosesEloWhenTheUserChoseIt(t *testing.T) {
+	u := newUserWith(t, "first")
+	u.computer.installed, u.computer.failure = []launcher.Launcher{legacy}, errors.New("exit status 1")
+	u.openSystem()
+	u.press("tab", "enter")
+	u.requireSees("When you play", "◂ Close ▸")
+	u.press("esc", "up", "up", "enter", "p", "enter")
+	u.mustShow("Legacy Launcher did not open")
+	if u.left {
+		t.Fatal("Elo closed, and nobody read the problem")
+	}
+	u.computer.failure = nil
+	u.press("esc", "p", "enter")
+	if !u.left || len(u.computer.opened) != 2 || u.active() != "first" {
+		t.Errorf("left: %t, opened: %v, active: %q", u.left, u.computer.opened, u.active())
 	}
 }
 

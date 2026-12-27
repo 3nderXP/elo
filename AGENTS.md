@@ -1,158 +1,86 @@
-# AGENTS.md — Instructions for AI agents in the Elo repository
+# AGENTS.md
 
-## Overview
+**Elo** manages Minecraft modpacks. Each instance has its own mods, settings, and worlds, and Elo links
+the active one into the `.minecraft` that the launcher already uses. The program is in Go (`cmd/`,
+`internal/`), with an interface for the terminal and direct commands. The website is in `site/`.
 
-This repository contains **Elo**, a Minecraft instance manager. It is written
-in Go (`cmd/`, `internal/`); see `specs/architecture.md` and the roadmap in issue #65. The static landing page lives in `site/` and is published via Netlify from that directory.
+The knowledge about it is in `docs/`: `docs/specs/` says what Elo is and what must stay true, and
+`docs/skills/` says how to do each kind of work. Index: [`docs/README.md`](docs/README.md).
 
-## How to write code here
+## Before any task
 
-Mandatory for every LLM. Full rules and examples: `specs/code-style.md`.
+1. Find the task in the table below, and read the files of its row **before** answering or editing.
+2. Read each one **whole**. A rule at the end of a file counts as much as one at the beginning. Save
+   tokens by choosing the files, never by cutting one with `head` or a limit of lines. Only
+   `cli-contract.md` and `references.md` may be searched by section.
+3. Read the skill again at the moment of acting: `git-workflow.md` before a commit, a push, or a pull
+   request, and `release.md` before a version.
+4. Do not ask the user what is written there. When something is missing, ask, and then write it down.
 
-1. **Readable first** — a newcomer understands each function without help.
-2. **No useless comments** — never describe what the code already says. Comment
-   only a reason, constraint, workaround, or danger.
-3. **SOLID** — one responsibility each; small interfaces declared by their user;
-   dependencies passed in from `cmd/elo`.
-4. **Object calisthenics** — shallow nesting, no `else`, domain types instead of
-   bare strings, no abbreviations.
-5. **Modern and efficient** — current idioms of each language; check the official
-   documentation, linked in `specs/references.md`; no repeated disk or network work.
-6. **Every language** — text shown to the user lives in `internal/i18n`, in
-   English and Brazilian Portuguese, never inside other packages. See
-   `specs/localization.md`.
-7. **Organized** — each file goes where `specs/repository-layout.md` says. No
-   empty packages, no plans or notes in the repository.
+A rule of this repository wins over the default of a tool.
 
-## How to work in this repo
+## What to read
 
-### Issues and board — always check
-Before a task, while working on it, and after finishing it, check the issues, pull
-requests, and project board on GitHub. This avoids repeating work and forgetting
-planned tasks. Steps and commands: `specs/project-tracking.md`.
+| Task | Read |
+| --- | --- |
+| Any change of a file | [`skills/git-workflow.md`](docs/skills/git-workflow.md), [`skills/project-tracking.md`](docs/skills/project-tracking.md) |
+| Understand Elo, or explain it to somebody | [`specs/product.md`](docs/specs/product.md), [`specs/limitations.md`](docs/specs/limitations.md) |
+| Any change of the program | [`skills/feature-development.md`](docs/skills/feature-development.md), [`specs/code-style.md`](docs/specs/code-style.md), [`specs/architecture.md`](docs/specs/architecture.md), [`specs/safety.md`](docs/specs/safety.md), [`skills/testing.md`](docs/skills/testing.md), and the area below |
+| Any text for the user | [`specs/localization.md`](docs/specs/localization.md) |
+| The website, the banner, or how Elo is presented | [`skills/website.md`](docs/skills/website.md), [`specs/website.md`](docs/specs/website.md), [`specs/website-copy.md`](docs/specs/website-copy.md) |
+| A new file or folder | [`specs/repository-layout.md`](docs/specs/repository-layout.md) |
+| A library or an external tool | [`specs/references.md`](docs/specs/references.md) |
+| A new provider | [`skills/add-provider.md`](docs/skills/add-provider.md), [`specs/providers.md`](docs/specs/providers.md) |
+| A version, a tag, a milestone, or a merge into `main` | [`skills/release.md`](docs/skills/release.md) |
 
-### Branches and commits
-- Main branch: `develop`
-- Features in `feat/<name>` from `develop`
-- Commits follow Conventional Commits
-- `git diff --check` must pass before commit
-- Versions follow SemVer: the number comes from what changed since the last published version, never from a milestone. Work gathers in `develop` and goes out as one version, only when the user agrees; rules in `specs/release-management.md`, "Versioning" and "When to release"
-- Delete a branch on the remote and locally once its PR is merged; checks and commands in `specs/release-management.md`, "Cleaning up merged branches"
+### Areas of the program
 
-### Mandatory validation (run before PR/commit)
+| Area | Spec | Code |
+| --- | --- | --- |
+| Commands and their output | [`cli-contract.md`](docs/specs/cli-contract.md) | `internal/cli` |
+| Interactive interface, themes | [`tui.md`](docs/specs/tui.md) | `internal/tui`, preview in `cmd/elo-gallery` |
+| Instances, activation, backups, `status`, `files` | [`linking.md`](docs/specs/linking.md), [`storage.md`](docs/specs/storage.md) | `internal/link`, `internal/instance`, `internal/replica`, `internal/parcel` |
+| Addons, updates, undo | [`addons.md`](docs/specs/addons.md) | `internal/addon`, `internal/manifest`, `internal/lineup`, `internal/history` |
+| Modpacks | [`addons.md`](docs/specs/addons.md) | `internal/modpack`, `internal/cli/modpack_update.go` |
+| Providers | [`providers.md`](docs/specs/providers.md) | `internal/modrinth`, `internal/ftb` |
+| Launchers and folders of the game | [`launchers.md`](docs/specs/launchers.md) | `internal/launcher`, `internal/platform` |
+| Settings, files in `~/.elo` | [`storage.md`](docs/specs/storage.md) | `internal/settings`, `internal/storage` |
+| Installation, update, removal, shortcuts | [`runtime.md`](docs/specs/runtime.md), [`architecture.md`](docs/specs/architecture.md) | `install.sh`, `internal/update`, `internal/platform` |
+| Gifts and secret codes | [`gifts.md`](docs/specs/gifts.md) | `internal/gift`, `internal/giftshop`, `cmd/elo-gift` |
+
+## Always
+
+1. **The files of the user come first.** Never overwrite an original backup, never remove what Elo does
+   not own, and never use the real `~/.elo` or `~/.minecraft` in a test.
+2. **Readable code.** Shallow nesting, no `else`, types of the domain, one responsibility each, and
+   comments only for a reason, a constraint, or a danger.
+3. **English in the repository**, and text for the user in English and Brazilian Portuguese, in
+   `internal/i18n` or in the catalog of the site.
+4. **Nothing invented.** Copy the output of the program from the program, check another launcher in its
+   documentation, and never promise a feature that does not exist.
+5. **Elo is not a launcher, and an instance is not another Minecraft.** The game is only one.
+6. **GitHub has the plan.** Check issues, pull requests, and the board before, during, and after a task.
+   No plans or notes in files.
+7. **Nothing goes to `main` and no version goes out** without the user agreeing to it.
+
+## Checks before a commit
+
 ```bash
-# Syntax
-bash -n install.sh tests/*.sh
-node --check site/assets/js/*.js site/assets/i18n/*.js
-python3 scripts/gen-translations.py --check
-
-# Go
+# Program
 gofmt -l cmd internal && go fix -diff ./... && go mod tidy -diff   # must print nothing
 go vet ./... && go test ./...
-
-# HTML/CSS
-python3 -c "import re, pathlib; ..."  # see validator in scripts/
-
-# Tests
+bash -n install.sh tests/*.sh
 for suite in tests/test_*.sh; do "$suite"; done
 
-# Git
+# Website
+for script in site/assets/js/*.js site/assets/i18n/*.js; do node --check "$script"; done
+python3 scripts/gen-translations.py --check
+
 git diff --check
 ```
 
-### Landing page publishing
-- `site/` folder is the Netlify publish directory (production: `https://elomc.netlify.app/`)
-- Relative assets only (`assets/...`, no leading `/`)
-- `site/pt-br/index.html` is written by `scripts/gen-translations.py`: run it after any change in `site/index.html` or in the catalog, never edit it
-- Visits are counted with PostHog, without cookies; events and rules in `site/README.md`, "Telemetry". The program sends nothing
-- `.nojekyll` already present
-- `scripts/inject-ascii.py` injects ASCII wordmark from `assets/branding/elo.asc` into `data-ascii-logo` slots
-- `scripts/inject-version.py` writes the highest version tag into every `data-repo-version` slot; run on release, never hand-edit the version
+## Keeping the documentation right
 
-### Design system (site/)
-- Minecraft title screen + terminal/OS look, derived from `assets/branding/banner.png`
-- Terminal palette from `internal/tui/theme`: `--grass`, `--wood`, `--sky`, `--text`, `--alert`
-- Two themes: Overworld (light, `style.css`) and End (dark, `end.css`, only variables); colors and world art go in variables, in both files
-- Typography: `--pixel` (Monocraft) for headings, labels, buttons; `--mono` for prose and terminals
-- Square corners, hard bevels, integer-scaled pixel art; no blur, glassmorphism or smooth gradients
-- Motion lives in `assets/js/motion.js` (self-hosted GSAP + Lenis) and only enhances: the page must work without it
-- Popups, alerts, toasts and terminals are windows: `.ctl` traffic lights on the right, always functional
-- Art is original, generated by `scripts/gen-pixel-art.py`; never use assets extracted from the game
-- Details in `site/README.md`
-
-### Copy and i18n
-- EN is source of truth, inline in HTML (`data-i18n`)
-- PT-BR in `assets/i18n/pt-BR.js` (JS, not JSON, for `file://` compatibility)
-- Missing keys = fallback to EN
-- `tui.*` = actual text of the interface, taken from the same language in `internal/i18n`
-- PT-BR natural, not literal translation
-
-### Accuracy rules (site/README.md)
-- Terminal blocks = literal transcriptions of what the program shows
-- Do not invent command output
-- `elo status` = the states of `internal/link`, with the words of `internal/i18n`
-- Menus = real strings from `internal/i18n`
-
-### Prohibited claims (see site/README.md)
-- ❌ "Atomic switching" / "transactional" — activation links one path at a time, no journal
-- ❌ Content-addressed storage / dedup / hardlinks — don't exist; sharing addons (#192) only as "in the plans"
-- ❌ Java/Minecraft/loader installation — metadata only
-- ❌ Rollback of an activation — only changes of addons and modpacks can be undone, the last five
-- ❌ JSON output — human-only
-
-### Launchers — positioning
-- Elo is **not a launcher**, doesn't replace one
-- Most don't manage modpacks: vanilla, Legacy Launcher, Shiginima, etc.
-- Prism/PolyMC/MultiMC use profiles; Elo = content layer
-- "All your modpacks. One Minecraft.", and the launcher stays
-- Main benefit: all the modpacks in the Minecraft and launcher that the player already has, without a second copy of the game
-- Prism and similar also keep the game once for all of their instances: never say that an instance of Elo is smaller than theirs
-- Say "catalogs such as Modrinth", not a closed list
-- Say what the player gets before how it works; no "content layer", "relink", or "lock-in". Rules in `site/README.md`, "Brief" and "Voice"
-
-### Data structure
-```
-~/.elo/
-├── config.conf          # MINECRAFT_PATH, ACTIVE_INSTANCE, OWN_PATHS, COMMON_PATHS, etc.
-├── state.conf           # LINKED_*, ORIGINAL_*, MISSING_*
-├── instances/<name>/    # mods, resourcepacks, shaderpacks, config, saves, options.txt, servers.dat, instance.conf, addons.conf, .elo-history, .elo-modpack.json
-├── cache/addons/        # integrity (not blobs)
-├── gifts/               # themes that secret codes opened
-└── backups/original/    # at-most-once, never overwritten
-```
-
-### Main commands
-| Command | Code |
-|---------|------|
-| (no args) → interactive UI | `internal/tui` |
-| `init` | `internal/cli/init.go`, `internal/settings` |
-| `instances` | `internal/cli/instances.go`, `internal/instance`, `internal/link`, `internal/launcher`, `internal/replica`, `internal/parcel` |
-| `addons` | `internal/cli/addon*.go`, `internal/addon`, `internal/manifest`, `internal/lineup`, `internal/history`; rules in `specs/addons.md` |
-| providers | `internal/modrinth`, `internal/ftb`; rules in `specs/providers.md` |
-| launchers and folders of the game | `internal/launcher`, `internal/platform`; rules in `specs/launchers.md` |
-| `instances update` | `internal/cli/modpack_update.go`, `internal/modpack` |
-| `files` | `internal/cli/files.go`, `internal/instance`, `internal/link` |
-| `status` | `internal/cli/status.go`, `internal/link` |
-| `update` / `uninstall` | `internal/cli`, `internal/update` |
-| `unlock`, and `cmd/elo-gift` for the author | `internal/gift`, `internal/giftshop`; rules in `specs/gifts.md` |
-
-### Helper scripts
-- `scripts/inject-ascii.py` — injects ASCII wordmark
-- `scripts/inject-version.py` — injects the version into every `data-repo-version` slot
-- `scripts/gen-translations.py` — writes the page of each translation
-- `scripts/og-banner.sh` — renders the og/twitter card from `scripts/og-banner.html`; never edit the image
-- `scripts/gen-pixel-art.py` — generates the site pixel art (needs Pillow)
-- `scripts/gen-contributors.py` — writes the wall of contributors into the site (needs Pillow)
-- `scripts/gen-portrait-frames.py` — generates the special frames of that wall (needs Pillow)
-- `scripts/check-release-files.sh` — checks the archives that GoReleaser built
-- `scripts/` — only build tools, never part of the installed program
-
-## Rules for agents
-
-1. **Don't invent command output** — use literal transcriptions
-2. **Don't promise non-existent features** — see "Prohibited claims"
-3. **Keep i18n synced** — EN in HTML, PT-BR in JS catalog
-4. **Tests before commit** — run full suite
-3. **Pixel design** — follow the Minecraft/terminal kit in `site/README.md`
-4. **Launchers** — Elo complements, doesn't replace; most don't manage modpacks
-5. **Document decisions** — in the matching file under `specs/`
+A change of behavior updates its spec, and a change of procedure updates its skill, in the same pull
+request. Each rule is written in one place. The rest is in
+[`docs/README.md`](docs/README.md#keeping-it-right).

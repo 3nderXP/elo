@@ -13,8 +13,8 @@ elo/
 ├── assets/branding/    brand artwork
 ├── site/               website
 ├── scripts/            website build tools and checks of release files
-├── specs/              normative contracts
-├── skills/             LLM knowledge
+├── docs/specs/         what Elo is, and what must stay true
+├── docs/skills/        how to do each kind of work
 ├── .github/workflows/  automation
 ├── AGENTS.md           starting point for LLMs
 └── README.md           user documentation
@@ -23,8 +23,9 @@ elo/
 Go tests sit next to the code they test, as `<name>_test.go`.
 
 New program code belongs in `internal/`, brand artwork in `assets/branding/`, the
-static project website in `site/`, LLM knowledge in valid skill folders,
-normative contracts in `specs/`, and human documentation in README. Runtime data must never be created in the repository.
+static project website in `site/`, and documentation in `docs/`, as its
+[index](../README.md) says. How to use Elo is in the README. `scripts/` has only tools for who develops,
+never a part of the installed program. Runtime data must never be created in the repository.
 
 `site/` is the Netlify publishing root. It MUST stay plain HTML, CSS, and
 vanilla JavaScript with no build step and no bundler. Its only external runtime dependency is
@@ -42,4 +43,4 @@ Generated artifacts must use specific
 `.gitignore` rules.
 
 Plans live in GitHub issues, not in the repository. See
-[project tracking](project-tracking.md).
+[project tracking](../skills/project-tracking.md).

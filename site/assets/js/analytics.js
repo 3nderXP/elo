@@ -1,7 +1,7 @@
 (() => {
   "use strict";
 
-  // Counts visits and a few actions with PostHog, without cookies. site/README.md lists every
+  // Counts visits and a few actions with PostHog, without cookies. docs/specs/website.md lists every
   // event, under "Telemetry". The key only sends events, so it may be public.
   const KEY = "phc_vzgqGmB85F75QAvSYzNqaVL5wPzbVrpXuGzixytZRneQ";
   const API = "https://us.i.posthog.com";

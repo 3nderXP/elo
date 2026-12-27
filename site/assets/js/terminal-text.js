@@ -1,5 +1,5 @@
 // What the program shows, copied from internal/i18n in each language. A test there fails when
-// the two are different. See the accuracy rules in site/README.md.
+// the two are different. See the accuracy rules in docs/specs/website-copy.md.
 window.ELO_TERMINAL_TEXT = {
   en: {
     subtitle: "Minecraft instance manager",

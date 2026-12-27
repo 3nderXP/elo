@@ -1,4 +1,4 @@
-// Command elo-gift is how the author of Elo gives exclusive themes. See specs/gifts.md.
+// Command elo-gift is how the author of Elo gives exclusive themes. See docs/specs/gifts.md.
 package main
 
 import (

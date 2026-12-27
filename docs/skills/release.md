@@ -1,96 +1,12 @@
-# GitFlow, versioning, and releases
+# Releases
 
-## Branch model
+Read before any talk about a version, a tag, a milestone number, or a merge into `main`. Branches and
+pull requests are in [Git and GitHub](git-workflow.md).
 
-```text
-feature/* ─┐
-fix/* ─────┴─ squash merge ─> develop
-                                  └─ release PR ─> main ─> tag ─> Release
-                                  └─ site-only PR ─> main   (no tag, no release)
-```
-
-- `main` contains releasable versions, exists authoritatively on GitHub, and
-  accepts release PRs through normal merge commits.
-- `main` may also carry site-only merges with no tag, as described under
-  "What counts as a release".
-- `develop` is the integration branch and accepts feature/fix PRs through
-  squash merge.
-- `feature/*` and `fix/*` branch from `origin/develop`.
-- optional `release/vX.Y.Z` branches stabilize releases.
-- `hotfix/*` branches from `origin/main`, targets `main`, receives a PATCH
-  release, and must be reapplied to `develop`.
-
-Temporary branches must not receive version tags.
-
-## LLM task branches
-
-Before modifying files or preparing a commit for a new task, every LLM MUST
-inspect the current branch, working tree, upstream, and remotes. When it is
-`develop`, the working tree must be clean and local `develop` must first be
-updated from its configured upstream without merge commits:
-
-```bash
-git pull --ff-only <remote> develop
-git switch -c <type>/<short-task-name> develop
-```
-
-`<remote>` is the remote tracked by local `develop`; do not assume its name.
-Verify that the pull completed successfully before creating the task branch.
-If the branch has diverged, has no valid upstream, contains local changes, or
-cannot be updated, stop and request direction instead of stashing, rebasing,
-merging, or discarding work automatically.
-
-Use an appropriate prefix such as `feature/`, `fix/`, or `docs/`. If the
-current branch is not `develop`, the LLM MUST ask the user what to do before
-switching, pulling, rebasing, or editing, unless it is the branch of the day, which
-continues until its pull request. It must not silently reuse any other branch or infer
-permission to return to `develop`. Release and hotfix work that
-needs a different base therefore requires explicit user direction before the
-LLM changes repository state.
-
-## Pull requests
-
-Gather the work of the day in one branch, with one commit for each subject. Validate it
-locally, and open a single pull request when the whole set is stable. Every pull request costs
-minutes of checks, so a small change never gets its own, except an urgent fix.
-
-While the checks run, go on with other work instead of waiting for them. Merge as soon as
-they pass. Each pull request has:
-
-- a Conventional Commits title, which becomes the squash commit;
-- the sections of `.github/pull_request_template.md`, without the empty ones;
-- an assignee, the type and `area:` labels, and the milestone of its issue;
-- `Closes #N` for each issue it finishes, and `Part of #N` for the others.
-
-[Project tracking](project-tracking.md) defines how issues and the board follow the
-work.
-
-## Cleaning up merged branches
-
-A temporary branch lives only until its pull request is merged. Delete it then,
-both on the remote and locally, so no leftovers pile up. `main` and `develop`
-are permanent and MUST NOT be deleted.
-
-Before deleting, confirm that the pull request state is `MERGED` and that its
-head commit equals the local and remote branch tips. A different tip means
-commits that were never merged: stop and ask instead of deleting.
-
-```bash
-gh pr view <number> --json state,headRefOid
-git fetch <remote>
-git rev-parse <branch> <remote>/<branch>
-
-git switch develop
-git pull --ff-only <remote> develop
-git push <remote> --delete <branch>
-git branch -D <branch>
-git fetch --prune <remote>
-```
-
-`-D` is required because a squash merge creates a new commit, so `git branch -d`
-reports the branch as unmerged. That is why the check above comes first. A branch
-whose pull request is open, or closed without merging, stays until the user
-decides.
+- Show [the proposal](#before-asking-to-release) and wait for a yes before a merge into `main` or a tag.
+- Tag only the merge in `main`, or a commit of `develop` for a release candidate. Never tag a feature,
+  fix, or release branch.
+- Never move, recreate, convert, or reuse a published tag. Correct a release with a new version.
 
 ## Versioning
 
@@ -122,7 +38,7 @@ This lists what counts:
 ```bash
 git fetch --tags
 last="$(git tag --list 'v*' --sort=-v:refname | grep -v rc | head -1)"
-git log --oneline "$last"..origin/develop -- cmd internal install.sh specs/cli-contract.md
+git log --oneline "$last"..origin/develop -- cmd internal install.sh docs/specs/cli-contract.md
 ```
 
 In the titles, `fix` points to PATCH, `feat` to MINOR, and `!` to a break. Read the changes too: a
@@ -174,15 +90,15 @@ A candidate has the number of the version that it prepares: `v0.11.0-rc.1`, `v0.
 
 ## What counts as a release
 
-A release versions the CLI, and the CLI is defined by `specs/cli-contract.md`:
+A release versions the CLI, and the CLI is defined by `docs/specs/cli-contract.md`:
 its commands, flags, output, exit codes and on-disk layout. The tag is the
 release. A merge is not.
 
 - A PR touching `cmd/`, `internal/`, `install.sh`, or
-  `specs/cli-contract.md` changes the program, so it counts for the number of the
+  `docs/specs/cli-contract.md` changes the program, so it counts for the number of the
   next version. It does not release anything by itself.
 - A PR touching only `site/`, `assets/branding/`, `scripts/inject-*.py`, `scripts/gen-*.py`,
-  `AGENTS.md`, or documentation and non-contract specs changes no part of the
+  `AGENTS.md`, the README, or `docs/` without the CLI contract changes no part of the
   installed program. Merge it to `main` with **no release and no tag**. Bumping
   the version for it misleads every installer about what changed, because no
   user of the CLI receives a feature or a fix.
@@ -248,31 +164,6 @@ request; run them by hand only when it did not.
 Commit the result as a site-only merge, with no new tag. Running the script
 before tagging publishes a version that does not exist yet.
 
-## GitHub protection
-
-- `develop`: require PR, the `Go (ubuntu-latest)` and `Go (windows-latest)` checks, conversation
-  resolution, squash merge; block force push and deletion. Administrators can bypass it, so check the
-  result of both before a merge.
-- `main`: require PR, checks, conversation resolution, merge commit; block
-  direct push, force push, and deletion.
-- `v*`: block updates and deletion while allowing authorized release creation.
-- Actions policies (Settings, Actions, Policies) say which events may start each workflow. GitHub
-  blocks `pull_request_target` in public repositories by default, because it runs with
-  permission to write for pull requests of anybody:
-  - `Labels of issues and pull requests` allows `issues` and `pull_request_target`, only for
-    `.github/workflows/labels.yml`. That workflow MUST NOT check out, download, or run anything
-    of the pull request.
-  - `Every other workflow` allows `pull_request`, `push`, `release`, `schedule`, and
-    `workflow_dispatch`. A workflow with another event ends as `startup_failure` until the policy
-    has it. Never add `pull_request_target` there.
-- A workflow gives each job only the permissions that it needs.
-
-Do not require linear history on `main` because release merge commits are
-intentional.
-
-GitHub starts no checks for a pull request that a workflow opened, such as the one of the link preview
-banner. Close it and open it again, and they run.
-
 ## Release validation
 
 ```bash
@@ -281,8 +172,8 @@ go vet ./... && go test ./...
 for suite in tests/test_*.sh; do "$suite"; done
 ```
 
-Validate modified skills, review changes since the previous tag, verify English
-documentation, and confirm the tag does not exist.
+Review the changes since the previous tag, check that the documentation is in English,
+and confirm that the tag does not exist.
 
 Before tagging, confirm the release is a CLI release: if the diff against the
 previous tag is limited to `site/`, `assets/branding/`, `scripts/inject-*.py`,

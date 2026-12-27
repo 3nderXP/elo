@@ -16,10 +16,10 @@ area:providers:
       - any-glob-to-any-file: internal/modrinth/**
 area:site:
   - changed-files:
-      - any-glob-to-any-file: [site/**, scripts/gen-*.py, scripts/og-banner*, scripts/inject-*.py]
+      - any-glob-to-any-file: [site/**, docs/*/website*.md, scripts/gen-*.py, scripts/og-banner*, scripts/inject-*.py]
 documentation:
   - changed-files:
-      - any-glob-to-any-file: [README.md, AGENTS.md, specs/**, skills/**]
+      - any-glob-to-any-file: [README.md, AGENTS.md, docs/**]
 platform:macos:
   - changed-files:
       - any-glob-to-any-file: internal/**/*_darwin.go

@@ -19,7 +19,7 @@ site/
     ├── css/{style,end}.css
     ├── fonts/{monocraft.woff2,OFL.txt}
     ├── i18n/pt-BR.js
-    ├── js/{theme,main,i18n,terminal-text,terminal,sound,board,motion,analytics}.js
+    ├── js/{theme,main,i18n,terminal-text,terminal,status,sound,board,motion,acts,analytics}.js
     ├── vendor/{gsap,ScrollTrigger,lenis}.min.js
     └── img/   # brand icons, social card and generated pixel art
 ```
@@ -99,8 +99,8 @@ sky and grass through dirt and stone to deepslate.
   lighter versions for small text on wood. A test in `internal/tui/theme` compares both
   stylesheets with the themes of the program.
 - **Sections:** each one has its own composition: a sideways tunnel (01), a table
-  that compares, and a list of what each program is the better choice for (02), the relink stage (03), a bento grid (04), a crafting
-  recipe (05), a sticky title with answers (06), a full-height ending (07), and the wall of
+  that compares, with Elo in the first column, and the other programs in a list that opens (02), the relink
+  stage (03), a bento grid around an `elo status` that can be broken (04), a crafting recipe (05), a sticky title with answers (06), a full-height ending (07), and the wall of
   portraits (08). Do not go back to equal panels.
 - **Relink stage:** a circuit made of `.wire` elements, with no SVG, so the pixels never
   stretch. `motion.js` sets `data-step`, and CSS has the animations: gold carries the
@@ -109,6 +109,10 @@ sky and grass through dirt and stone to deepslate.
   becomes a tangle. While pinned, each step takes its `STEP_SCROLL` pixels, and the
   animations follow the scroll instead of the clock. Never make the scroll wait for one: the
   scrollbar, the keyboard, and touch pass through, and steps are lost.
+- **Safety acts:** `acts.js` places the blocks of section 04 one by one, and each one acts out what its
+  text says, when it lands and under the pointer. An act has only the icon and the small squares beside
+  it (`.bit`), and ends as the static page is. Gold is a file of the user, as in the relink stage, and red
+  is what Elo does not let in. A new block needs an act in `ACTS`, under the name in `data-act`.
 - **Motion:** `assets/js/motion.js`, on self-hosted GSAP, ScrollTrigger and
   Lenis in `assets/vendor/`. It only enhances: the page must stay complete with
   the script blocked, with JavaScript off and under `prefers-reduced-motion`. A
@@ -198,7 +202,7 @@ Beside the automatic events (visits, clicks, heatmap, and loading times):
 | `install_copy` | the install command was copied, which is the goal of the site | `place`, `way` |
 | `command_copy` | another command was copied | `command`, `way` |
 | `section_view` | a section stayed on the screen for one second | `section` |
-| `question_open` | an answer of the FAQ was opened | `question`, `text` |
+| `question_open` | an answer of the FAQ, or the list of other programs, was opened | `question`, `text` |
 | `terminal_use` | somebody took over the terminal of the hero | |
 | `github_click` | a link to GitHub was opened | `page`, `place` |
 | `language_change` | another language was chosen | `to` |
@@ -230,3 +234,14 @@ and the program is already open. Without JavaScript, the HTML shows its first wi
 
 The `80×24` in the title bar is set dressing: the screen is made of HTML elements, not of
 terminal cells.
+
+### The `elo status` that breaks
+
+In section 04, `status.js` lets the visitor delete a link, or have another program change one, and shows
+what the program answers. `MOMENTS` has each situation, what was typed before it, and where each button
+leads. Elo repairs the link that is gone, and refuses to touch the one that it did not make, so the demo
+proves two of the blocks around it. Each heart is one folder.
+
+It works without `acts.js`, which only listens to `elo:check` to move things. Without JavaScript, the page
+has the output with everything in place, and no buttons. The terminal and the notes are as tall as their
+longest content, so nothing below moves.

@@ -43,7 +43,9 @@ have read the page and still asked what makes it better, so:
 - **Lead with one game.** Using the Minecraft that is already there, without space for a second one,
   comes before warnings and undo, also when the text is about Prism.
 - **Answer the question of who compares.** Section 02 says why not to just use another launcher,
-  and also when another launcher is the better choice.
+  and also when another launcher is the better choice. Elo comes first: it has the first column, and what
+  the player gets with it is right after the table. The others are in a list that starts closed, because
+  open it made the reader leave knowing more about them than about Elo. The README has the same order.
 - **Answer the row, and only the row.** A cell of section 02 that says "Yes" goes on about the same
   question. Pressing Play means starting the game, so it does not explain how to switch modpacks:
   say "choose", and then "play".
@@ -114,6 +116,7 @@ verbatim.
 | --- | --- |
 | Texts of the live terminal | `internal/i18n`, compared by a test there |
 | `elo status` output and its columns | the output of the command, in each language |
+| What `status.js` shows when a link breaks | the output of `elo status` and `elo instances activate`, with the same problem made by hand in a temporary folder |
 | Names of the folders | [storage](storage.md) |
 | States and values of `YOUR FILES` | `internal/link`, with the words of `internal/i18n` |
 | Commands shown in the example | repository `README.md` |

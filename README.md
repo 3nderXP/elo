@@ -58,17 +58,6 @@ one.
 
 Elo is not a launcher: it does not install the game, Java, or the mod loader. If you are starting
 from zero and want one program that installs everything, a launcher such as Prism is the better choice.
-Others are better for other things:
-
-| You want | Go with | Code |
-| --- | --- | --- |
-| One program for everything: the game, Java, and mods | [Prism Launcher](https://prismlauncher.org/) | Open source |
-| The app from Modrinth itself, where the ads pay who makes the mods | [Modrinth App](https://modrinth.com/app) | Open source |
-| A modpack that only CurseForge has | [CurseForge](https://www.curseforge.com/download/app) | Closed source |
-| A button that backs up the whole modpack, worlds too | [ATLauncher](https://atlauncher.com/) | Open source |
-| Only to update mods, with one command | [ferium](https://github.com/gorilla-devs/ferium) | Open source |
-| To make a modpack with other people, using git | [packwiz](https://packwiz.infra.link/), [Pakku](https://github.com/juraj-hrivnak/Pakku) | Open source |
-| **Modpacks in the game and the launcher that you already have** | **Elo** | **Open source** |
 
 With Elo, you can:
 
@@ -86,6 +75,22 @@ With Elo, you can:
 - Read the code: it is all here. Elo has no ads, no account, and no telemetry.
 - English and Brazilian Portuguese.
 - Update or uninstall Elo without `sudo`.
+
+<details>
+<summary>When is another program the better choice?</summary>
+
+| You want | Go with | Code |
+| --- | --- | --- |
+| One program for everything: the game, Java, and mods | [Prism Launcher](https://prismlauncher.org/) | Open source |
+| The app from Modrinth itself, where the ads pay who makes the mods | [Modrinth App](https://modrinth.com/app) | Open source |
+| A modpack that only CurseForge has | [CurseForge](https://www.curseforge.com/download/app) | Closed source |
+| A button that backs up the whole modpack, worlds too | [ATLauncher](https://atlauncher.com/) | Open source |
+| Only to update mods, with one command | [ferium](https://github.com/gorilla-devs/ferium) | Open source |
+| To make a modpack with other people, using git | [packwiz](https://packwiz.infra.link/), [Pakku](https://github.com/juraj-hrivnak/Pakku) | Open source |
+
+Already use Prism? Use both: Elo opens it too, and takes care of the profile that you choose.
+
+</details>
 
 ## Supported systems and requirements
 

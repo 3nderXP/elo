@@ -1247,6 +1247,9 @@ Clique duas vezes para abrir um item.`,
 		TitleBar:          "Barra de título do terminal",
 		TitleBarPurpose:   "Vale na próxima vez que o atalho abrir o Elo",
 		TitleBarStays:     func(terminal string) string { return "O atalho não consegue esconder no " + terminal },
+		OpenAgainQuestion: "A barra de título só muda quando uma janela abre. Abrir o Elo de novo agora, em uma nova janela?",
+		OpenAgain:         "Abrir de novo",
+		Later:             "Depois",
 		On:                "Ligado",
 		Off:               "Desligado",
 		Channel:           "Versões dos addons",
@@ -1442,6 +1445,9 @@ Clique duas vezes para abrir um item.`,
 		},
 		TerminalNotFound: func(command string) string {
 			return "Terminal não encontrado: " + command + ". Confira o comando ou veja os que o Elo encontrou com: elo shortcut list"
+		},
+		WindowNotOpened: func(terminal string) string {
+			return "A nova janela do " + terminal + " não abriu, então esta continua aqui. Sua escolha está salva, para a próxima vez que o atalho abrir o Elo."
 		},
 		LauncherNotFound: func(text string) string {
 			return "Launcher não encontrado: " + text + ". Use o arquivo que abre ele, ou o comando."

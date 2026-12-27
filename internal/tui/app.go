@@ -153,7 +153,12 @@ func (a *App) furnish() {
 
 // prefer applies choices at once and then saves them.
 func (a *App) prefer(chosen settings.Preferences) tea.Cmd {
-	return tea.Batch(a.run.savePreferences(chosen), a.load(), a.preview(chosen))
+	save := a.run.savePreferences(chosen)
+	// The options have what this window opened with.
+	if chosen.TitleBar != a.preferences.TitleBar && chosen.TitleBar != a.options.Preferences.TitleBar {
+		save = a.run.offerToOpenAgain(save, chosen)
+	}
+	return tea.Batch(save, a.load(), a.preview(chosen))
 }
 
 func (a *App) preview(chosen settings.Preferences) tea.Cmd {
@@ -485,7 +490,7 @@ func (a *App) receive(message tea.Msg) tea.Cmd {
 		return a.preview(message.chosen)
 	case asked:
 		a.stopWorking()
-		a.open(newQuestion(message, text.Cancel))
+		a.open(newQuestion(message, cmp.Or(message.decline, text.Cancel)))
 		// What comes before a question may have changed something.
 		return a.load()
 	case newerFound:
@@ -503,6 +508,8 @@ func (a *App) receive(message tea.Msg) tea.Cmd {
 		a.notify(&widget.Toast{Heading: words.Title, Message: words.Lost(message.terminal.Name()) + " " + words.WhereToChoose})
 	case updated:
 		a.leave = a.options.Core.Program.Restart
+		return tea.Quit
+	case openedAgain:
 		return tea.Quit
 	case removed:
 		a.leave = func() error {

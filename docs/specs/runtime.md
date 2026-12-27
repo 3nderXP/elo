@@ -81,6 +81,9 @@ that can do it: Kitty, Alacritty, Ghostty, WezTerm, foot, Xfce Terminal, Termina
 
 - The arguments are for one window. Elo never changes the settings of a terminal.
 - The others have no such option, so their title bar stays, and the interface says so.
+- An open window cannot change it. After the choice, the interface offers to open Elo again in a new
+  window of the shortcut, and closes the old one. When the new one does not open, the old one stays.
+  Nothing is asked when the window already is as the user wants, or the terminal cannot hide it.
 - It also stays in a command that the user wrote, which runs as it is, and in `by-hand`, where the
   terminal goes on after Elo.
 - Without it, the window moves and changes its size with the keys of the system, such as Super and

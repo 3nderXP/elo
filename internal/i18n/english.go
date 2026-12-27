@@ -1247,6 +1247,9 @@ Double click opens an item.`,
 		TitleBar:          "Terminal title bar",
 		TitleBarPurpose:   "From the next time that the shortcut opens Elo",
 		TitleBarStays:     func(terminal string) string { return "The shortcut cannot hide it in " + terminal },
+		OpenAgainQuestion: "The title bar only changes when a window opens. Open Elo again now, in a new window?",
+		OpenAgain:         "Open again",
+		Later:             "Later",
 		On:                "On",
 		Off:               "Off",
 		Channel:           "Addon versions",
@@ -1442,6 +1445,9 @@ Double click opens an item.`,
 		},
 		TerminalNotFound: func(command string) string {
 			return "Terminal not found: " + command + ". Check the command, or see the ones that Elo found with: elo shortcut list"
+		},
+		WindowNotOpened: func(terminal string) string {
+			return "The new window of " + terminal + " did not open, so this one stays. Your choice is saved, for the next time that the shortcut opens Elo."
 		},
 		LauncherNotFound: func(text string) string {
 			return "Launcher not found: " + text + ". Use the file that opens it, or its command."

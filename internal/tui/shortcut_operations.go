@@ -77,6 +77,33 @@ func (o operations) fixedTitleBar() string {
 	return shortcut.Terminal.Name()
 }
 
+// offerToOpenAgain is for a choice about the title bar, which an open window cannot follow. It
+// asks nothing where the choice changes nothing.
+func (o operations) offerToOpenAgain(save tea.Cmd, chosen settings.Preferences) tea.Cmd {
+	return func() tea.Msg {
+		if problem := save(); problem != nil {
+			return problem
+		}
+		program, text := o.core.Program, o.text.Settings
+		if !program.IsInstalled {
+			return nil
+		}
+		shortcut, err := program.Installation.Shortcut()
+		if err != nil || !shortcut.IsEnabled || !program.Desktop.CanHideTitleBar(shortcut.Terminal) {
+			return nil
+		}
+		return asked{
+			title: text.TitleBar, question: text.OpenAgainQuestion, accept: text.OpenAgain, decline: text.Later,
+			apply: func() tea.Msg {
+				if err := program.Installation.OpenAgain(program.Desktop, !chosen.TitleBar); err != nil {
+					return failed{problem: err}
+				}
+				return openedAgain{}
+			},
+		}
+	}
+}
+
 // terminalItems shows where each one is, because two may have the same name.
 func terminalItems(terminals []update.Terminal) []widget.Item {
 	items := make([]widget.Item, len(terminals))

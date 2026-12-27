@@ -22,6 +22,17 @@ type TerminalNotFoundError struct{ Command string }
 
 func (e TerminalNotFoundError) Error() string { return "terminal not found: " + e.Command }
 
+// WindowNotOpenedError means that a terminal said that it could not open.
+type WindowNotOpenedError struct {
+	Terminal string
+	Cause    error
+}
+
+func (e WindowNotOpenedError) Error() string {
+	return e.Terminal + " did not open: " + e.Cause.Error()
+}
+func (e WindowNotOpenedError) Unwrap() error { return e.Cause }
+
 type InvalidVersionError struct{ Text string }
 
 func (e InvalidVersionError) Error() string { return "invalid version: " + e.Text }

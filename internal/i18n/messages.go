@@ -691,6 +691,10 @@ type SettingsMessages struct {
 	TitleBar          string
 	TitleBarPurpose   string
 	TitleBarStays     func(terminal string) string
+	// OpenAgainQuestion comes after a choice that this window cannot follow.
+	OpenAgainQuestion string
+	OpenAgain         string
+	Later             string
 	On                string
 	Off               string
 	Channel           string
@@ -1012,6 +1016,7 @@ type ErrorMessages struct {
 	SystemUnsupported     string
 	OccupiedPath          func(path string) string
 	TerminalNotFound      func(command string) string
+	WindowNotOpened       func(terminal string) string
 	LauncherNotFound      func(text string) string
 	MinecraftOrNone       string
 	LauncherNotProgram    func(path string) string

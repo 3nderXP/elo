@@ -364,7 +364,8 @@ it, or choose another terminal in **Settings > About > Shortcut**.
 
 The shortcut hides it in the terminals that can do it, because Elo already has a button to leave. The
 window moves with the keys of your system, such as Super and dragging. To have the title bar back, turn
-on **Settings > Appearance > Terminal title bar**, and open Elo again.
+on **Settings > Appearance > Terminal title bar**. Elo offers to open again at once, because only a new
+window can have it.
 
 ### The shortcut does not open Elo
 

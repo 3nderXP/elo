@@ -99,6 +99,7 @@ type (
 		destructive bool
 		apply       tea.Cmd
 		dismiss     tea.Cmd // runs when the user does not accept
+		decline     string  // "Cancel" when empty
 		another     alternative
 	}
 	// alternative is another way to accept, or something to see before. It has no label when

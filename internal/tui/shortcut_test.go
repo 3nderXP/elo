@@ -3,6 +3,7 @@
 package tui
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -150,6 +151,66 @@ func TestAppearanceHasTheTitleBarOfTheTerminal(t *testing.T) {
 	}
 	use(update.Terminal{Command: "/opt/mine", Mode: update.AfterE})
 	u.requireSees("The shortcut cannot hide it in mine")
+}
+
+// windows remembers what was opened, and answers as a terminal that ended.
+type windows struct {
+	fakeDesktop
+	answer error
+	opened *[]update.Terminal
+}
+
+func (w windows) Open(terminal update.Terminal, _ string) (<-chan error, error) {
+	*w.opened = append(*w.opened, terminal)
+	ended := make(chan error, 1)
+	ended <- w.answer
+	return ended, nil
+}
+
+func newTitleBarUser(t *testing.T, answer error) (u *user, opened *[]update.Terminal) {
+	t.Helper()
+	u, _ = newShortcutUser(t)
+	opened = new([]update.Terminal)
+	u.app.options.Core.Program.Desktop = windows{answer: answer, opened: opened}
+	u.app.run.core = u.app.options.Core
+	program := u.app.run.core.Program
+	kitty := update.Terminal{ID: "kitty", Command: "/usr/bin/kitty", Mode: update.Direct}
+	if err := program.Installation.ChangeTerminal(program.Desktop, kitty); err != nil {
+		t.Fatal(err)
+	}
+	u.reopen()
+	u.openSettings()
+	u.press("down", "down", "down", "down")
+	return u, opened
+}
+
+func TestTitleBarOffersToOpenEloAgain(t *testing.T) {
+	u, opened := newTitleBarUser(t, nil)
+	u.press("enter")
+	u.requireReads("The title bar only changes when a window opens.")
+	u.clickOn("Later")
+	if u.left || len(*opened) > 0 || !settings.PreferencesIn(u.core.Home).TitleBar {
+		t.Fatalf("left: %t, opened: %v", u.left, *opened)
+	}
+	u.press("enter")
+	if u.app.overlay != nil {
+		t.Error("this window already is as the user wants")
+	}
+	u.press("enter")
+	u.clickOn("Open again")
+	if !u.left || len(*opened) != 1 || (*opened)[0].HidesTitleBar {
+		t.Errorf("left: %t, opened: %+v", u.left, *opened)
+	}
+}
+
+func TestEloStaysWhenTheNewWindowDoesNotOpen(t *testing.T) {
+	u, _ := newTitleBarUser(t, errors.New("no display"))
+	u.press("enter")
+	u.clickOn("Open again")
+	u.requireReads("did not open, so this one stays.")
+	if u.left {
+		t.Error("Elo closed, and there is no other window")
+	}
 }
 
 func TestShortcutFitsInASmallTerminal(t *testing.T) {

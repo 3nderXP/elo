@@ -25,6 +25,8 @@ type (
 	newerFound struct{ version update.Version }
 	updated    struct{}
 	removed    struct{ farewell string }
+	// openedAgain means that another window has Elo, so this one closes.
+	openedAgain struct{}
 )
 
 // lookForNewer says nothing when it fails, because nobody asked for it.

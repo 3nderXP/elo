@@ -95,7 +95,7 @@ git diff --check
 
 ### Prohibited claims (see site/README.md)
 - ❌ "Atomic switching" / "transactional" — activation links one path at a time, no journal
-- ❌ Content-addressed storage / dedup / hardlinks — don't exist
+- ❌ Content-addressed storage / dedup / hardlinks — don't exist; sharing addons (#192) only as "in the plans"
 - ❌ Java/Minecraft/loader installation — metadata only
 - ❌ Rollback of an activation — only changes of addons and modpacks can be undone, the last five
 - ❌ JSON output — human-only
@@ -105,7 +105,10 @@ git diff --check
 - Most don't manage modpacks: vanilla, Legacy Launcher, Shiginima, etc.
 - Prism/PolyMC/MultiMC use profiles; Elo = content layer
 - "Switch modpacks, not launchers"
-- Say what the player gets before how it works; no "content layer", "relink", or "lock-in". Rules in `site/README.md`, "Voice"
+- Main benefit: all the modpacks in the Minecraft and launcher that the player already has, without a second copy of the game
+- Prism and similar also keep the game once for all of their instances: never say that an instance of Elo is smaller than theirs
+- Say "catalogs such as Modrinth", not a closed list
+- Say what the player gets before how it works; no "content layer", "relink", or "lock-in". Rules in `site/README.md`, "Brief" and "Voice"
 
 ### Data structure
 ```

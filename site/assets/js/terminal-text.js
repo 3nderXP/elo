@@ -6,7 +6,7 @@ window.ELO_TERMINAL_TEXT = {
     isActive: (name) => `● ${name} is active`,
     noneActive: "○ No active instance",
     instances: "Instances", addons: "Addons", settings: "Settings", help: "Help", quit: "Quit",
-    purposes: ["Separate games, each with mods and worlds", "Find mods, shaders, and modpacks", "Theme, language, and the game folder", "How Elo works, keys, and mouse", "Closes Elo. The game stays as it is."],
+    purposes: ["Each one has its own mods and worlds", "Find mods, shaders, and modpacks", "Theme, language, and the game folder", "How Elo works, keys, and mouse", "Closes Elo. The game stays as it is."],
     hints: {
       home: "↑↓ choose · enter open · q quit",
       instances: "enter open · p play",
@@ -86,7 +86,7 @@ window.ELO_TERMINAL_TEXT = {
     isActive: (name) => `● ${name} está ativa`,
     noneActive: "○ Nenhuma instância ativa",
     instances: "Instâncias", addons: "Addons", settings: "Configurações", help: "Ajuda", quit: "Sair",
-    purposes: ["Jogos separados, cada um com seus mods", "Busque mods, shaders e modpacks", "Tema, idioma e a pasta do jogo", "Como o Elo funciona, teclas e mouse", "Fecha o Elo. O jogo fica como está."],
+    purposes: ["Cada uma tem seus mods e mundos", "Busque mods, shaders e modpacks", "Tema, idioma e a pasta do jogo", "Como o Elo funciona, teclas e mouse", "Fecha o Elo. O jogo fica como está."],
     hints: {
       home: "↑↓ escolhe · enter abre · q sai",
       instances: "enter abre · p joga",

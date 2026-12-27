@@ -1036,7 +1036,7 @@ Mouse
 Drag the title bar, the edges, and the scroll bars.
 Double click opens an item.`,
 
-		InstancesPurpose: "Separate games, each with mods and worlds",
+		InstancesPurpose: "Each one has its own mods and worlds",
 		AddonsPurpose:    "Find mods, shaders, and modpacks",
 		SettingsPurpose:  "Theme, language, and the game folder",
 		HelpPurpose:      "How Elo works, keys, and mouse",

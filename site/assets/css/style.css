@@ -1558,6 +1558,17 @@ dd code {
   color: var(--grass-lit);
 }
 
+.reasons b::before {
+  content: none;
+}
+
+.reasons span a,
+.qa p a {
+  color: var(--sky);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 .figure__label {
   font-family: var(--pixel);
   font-size: 13px;

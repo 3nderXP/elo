@@ -269,22 +269,55 @@ up while writing the copy, and each one is a trap:
   an existing `.minecraft`. The pitch is "keep your launcher", not "abandon
   your launcher".
 
+## Brief
+
+Every text of the page serves this. A change in the proposition starts here, and then goes to the
+page, the social banner, and the README of the repository.
+
+| | |
+| --- | --- |
+| Who | Plays Minecraft Java, already has the game and a launcher, and wants more than one modpack |
+| Problem | Mods of one modpack break the other, and separating them by hand is work. The other launchers ask to start over: another program, and another download of the game |
+| Promise | All of the modpacks in the Minecraft and the launcher that the player already has |
+| Proof | One game on the disk, a warning before an update breaks something, one button to undo, and the original files kept |
+| Doubts | Is it another launcher? Is it another game? Can I lose my worlds? Do I have to understand the terminal? |
+| Action | Paste one command |
+
+Each section has one job, and hands over to the next:
+
+| Section | What the reader thinks at the end |
+| --- | --- |
+| Hero | "I can have many modpacks without changing what I use" |
+| 01 why | "That solves what annoys me" |
+| 02 compare | "I know when it is for me, and when it is not" |
+| 03 instances | "It is simple" |
+| 04 safety | "My worlds are safe" |
+| 05 requirements | "I already have what it needs" |
+| 06 faq | "No doubt is left" |
+| 07 install | "I will try it" |
+
 ## Voice
 
 Who arrives knows Minecraft, but may never have heard of an instance, a symlink, or Elo. People
 have read the page and still asked what makes it better, so:
 
-- **Say what the player gets, and then how.** "Know what an update breaks" before "reads what each
-  mod needs". A sentence that is only about how Elo is made stays out of the hero and of section 01.
+- **Say what the player gets, and then how.** The title is the result, and the text has the
+  situation: "You changed the mods, and the game does not open anymore? Undo the last change." A
+  sentence that is only about how Elo is made stays out of the hero and of section 01.
+- **Lead with one game.** Using the Minecraft that is already there, without space for a second one,
+  comes before warnings and undo, also when the text is about Prism.
 - **Answer the question of who compares.** Section 02 says why not to just use another launcher,
   and also when another launcher is the better choice.
 - **Answer the row, and only the row.** A cell of section 02 that says "Yes" goes on about the same
   question. Pressing Play means starting the game, so it does not explain how to switch modpacks:
   say "choose", and then "play".
-- **Name the catalogs.** "Modrinth and Feed The Beast" says more than "and others". Mods come only
-  from Modrinth, so a sentence with both also talks about modpacks.
+- **Catalogs are an open list.** Say "catalogs such as Modrinth": one known name is enough, and the
+  page does not read as if they were the only ones. The complete list is in the README of the
+  repository. Today mods come only from Modrinth, so the sentence is about mods and modpacks.
+- **A plan is called a plan.** Sharing addons between instances (#192) may appear as "in the plans",
+  with the link, and never as something that Elo does. If the plan is given up, it leaves the page.
 - **Explain a word the first time.** An instance has the mods, worlds and settings of one modpack.
-  Never "a separate Minecraft": the game is only one, and is not in the instance.
+  Never "a separate Minecraft" or "a separate game": the game is only one, and is not in the instance.
 - **Never** "content layer", "lock-in", "relink", "setup", or "handler". A link appears only from
   section 03 on, where the drawing shows it. Commands are in the FAQ, for who writes scripts.
 - **One test:** read each title alone. If a friend who plays would ask "and what does that mean?",

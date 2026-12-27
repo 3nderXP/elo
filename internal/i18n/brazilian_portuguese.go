@@ -1036,7 +1036,7 @@ Mouse
 Arraste a barra de título, as bordas e a rolagem.
 Clique duas vezes para abrir um item.`,
 
-		InstancesPurpose: "Jogos separados, cada um com seus mods",
+		InstancesPurpose: "Cada uma tem seus mods e mundos",
 		AddonsPurpose:    "Busque mods, shaders e modpacks",
 		SettingsPurpose:  "Tema, idioma e a pasta do jogo",
 		HelpPurpose:      "Como o Elo funciona, teclas e mouse",

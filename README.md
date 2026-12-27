@@ -16,9 +16,9 @@
   </p>
 
   <p>
-    Elo keeps each modpack separate, with its own mods, worlds, and settings.
-    Choose one and press Play: Elo puts everything in its place and opens the
-    launcher you already use.
+    Play many modpacks without messing up your Minecraft, and without downloading
+    another one. Each has its own mods, worlds, and settings: choose one, press
+    Play, and Elo opens the launcher you already use.
   </p>
 
   <p>
@@ -47,19 +47,19 @@ elo addons install fabric sodium  # Install a compatible addon
 
 ## Why use Elo?
 
-Mix two modpacks in the same folder, and the game may not even open. In Elo, each one has its own
-instance, with its mods, worlds, and settings. The game is still only one: Elo does not bring or copy
-Minecraft, and uses the one that you choose.
+Mods of one modpack fight with the mods of another, and the game may not even open. In Elo, each
+modpack has its own instance, with its mods, worlds, and settings, and all of them use the Minecraft
+that you already have.
 
-Elo is not a launcher. Launchers such as Prism also keep modpacks separate, but you have to move to
-them, and they download their own copy of the game. Elo does it for the launcher that you already use,
-and does not install the game, Java, or the mod loader. If you are starting from zero and want one program that installs everything, a launcher
-such as Prism is the better choice.
+Launchers such as Prism also keep modpacks separate, but you have to move to them, and they download
+a game of their own. Elo keeps your launcher and your game, so no space goes to a second copy.
+
+Elo is not a launcher: it does not install the game, Java, or the mod loader. If you are starting
+from zero and want one program that installs everything, a launcher such as Prism is the better choice.
 
 - Choose an instance and play: its mods, resource packs, shaders, configuration, and worlds take
   their places together.
-- Search and install compatible projects and modpacks from Modrinth, and the modpacks of
-  Feed The Beast.
+- Search and install mods, modpacks, resource packs, and shaders from catalogs such as Modrinth.
 - Install the addons that another one needs, and remove them when nothing uses them.
 - Update addons and modpacks without losing settings, controls, and worlds, and see first
   what would stop working.

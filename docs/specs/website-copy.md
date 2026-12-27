@@ -63,8 +63,8 @@ have read the page and still asked what makes it better, so:
 
 ## Positioning
 
-The reference competitors are Prism Launcher, PolyMC and MultiMC. The honest
-framing, and the one the code supports:
+The reference competitors are Prism Launcher, PolyMC and MultiMC, and section 02 also names the ones
+in [other programs](#other-programs). The honest framing, and the one the code supports:
 
 - a launcher manages the game — Java, versions, accounts, launching;
 - Elo manages content inside the folder — mods, resource packs, shaders, config
@@ -78,6 +78,31 @@ the mods say that they need, undoing the last changes, and recognition of extern
 addons without moving them (`internal/addon`, `internal/history`); modpack updates that keep
 what the user changed (`internal/modpack`); validated `.mrpack` import with SHA-512
 (`internal/modpack`); and `elo status` diagnostics of every link (`internal/link`).
+
+### Other programs
+
+Section 02 and the README tell what each one is the better choice for. A program enters the list with a
+merit that Elo does not have, and that was found in its own code or documentation. One without
+versions for years does not enter: nobody is helped by it. Checked on 2026-12-27, and again before
+a text about them changes:
+
+| Program | Merit | License |
+| --- | --- | --- |
+| [Prism Launcher](https://github.com/PrismLauncher/PrismLauncher) | game, Java, loaders, and mods in one program | GPL-3.0 |
+| [Modrinth App](https://github.com/modrinth/code/tree/main/apps/app) | from the catalog itself, and its ads pay the creators | GPL-3.0 |
+| [CurseForge](https://support.curseforge.com/) | modpacks that are only there | closed, and the [terms](https://www.overwolf.com/legal/terms/) forbid to look for the code |
+| [ATLauncher](https://github.com/ATLauncher/ATLauncher) | `BackupMode.FULL` copies the whole instance | GPL-3.0 |
+| [ferium](https://github.com/gorilla-devs/ferium) | `ferium upgrade`, from Modrinth, CurseForge, and GitHub | MPL-2.0 |
+| [packwiz](https://github.com/packwiz/packwiz), [Pakku](https://github.com/juraj-hrivnak/Pakku) | the modpack is text that git compares | MIT, EUPL-1.2 |
+
+- **Updating everything at once is not only of Elo.** Prism, Modrinth App, CurseForge, GDLauncher, and
+  ferium do it too. What Elo adds is to leave out what the mods say that would break, and to undo.
+- **Open source depends on which one.** CurseForge is closed, and GDLauncher shows its code under the
+  Business Source License, which is not an open source license.
+- **Undo and warnings depend on which one.** Modrinth App goes back by itself only when an installation
+  fails, Prism undoes the deletion of an instance and warns of a missing dependency, and in both an
+  older version of a mod is chosen by hand.
+- **Elo has no version control.** The history of a modpack in git is of packwiz and Pakku.
 
 ## Accuracy rules
 

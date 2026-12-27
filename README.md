@@ -58,18 +58,32 @@ one.
 
 Elo is not a launcher: it does not install the game, Java, or the mod loader. If you are starting
 from zero and want one program that installs everything, a launcher such as Prism is the better choice.
+Others are better for other things:
+
+| You want | Go with | Code |
+| --- | --- | --- |
+| One program for everything: the game, Java, and mods | [Prism Launcher](https://prismlauncher.org/) | Open source |
+| The app from Modrinth itself, where the ads pay who makes the mods | [Modrinth App](https://modrinth.com/app) | Open source |
+| A modpack that only CurseForge has | [CurseForge](https://www.curseforge.com/download/app) | Closed source |
+| A button that backs up the whole modpack, worlds too | [ATLauncher](https://atlauncher.com/) | Open source |
+| Only to update mods, with one command | [ferium](https://github.com/gorilla-devs/ferium) | Open source |
+| To make a modpack with other people, using git | [packwiz](https://packwiz.infra.link/), [Pakku](https://github.com/juraj-hrivnak/Pakku) | Open source |
+| **Modpacks in the game and the launcher that you already have** | **Elo** | **Open source** |
+
+With Elo, you can:
 
 - Choose an instance and play: its mods, resource packs, shaders, configuration, and worlds take
   their places together.
 - Search and install mods, modpacks, resource packs, and shaders from catalogs such as Modrinth.
 - Install the addons that another one needs, and remove them when nothing uses them.
-- Update addons and modpacks without losing settings, controls, and worlds, and see first
-  what would stop working.
+- Update all of the addons at once: Elo shows first what would stop working, and leaves it out.
+- Update modpacks without losing settings, controls, and worlds.
 - Find what may keep the game from opening, and undo the last changes.
 - Recognize the mods that you added by hand.
 - Preserve the original `.minecraft` directories before managing them.
 - Use it without a graphical interface, even over SSH: windows with the keyboard or the mouse, or
   script-friendly commands.
+- Read the code: it is all here. Elo has no ads, no account, and no telemetry.
 - English and Brazilian Portuguese.
 - Update or uninstall Elo without `sudo`.
 

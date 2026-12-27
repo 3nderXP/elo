@@ -99,7 +99,7 @@ sky and grass through dirt and stone to deepslate.
   lighter versions for small text on wood. A test in `internal/tui/theme` compares both
   stylesheets with the themes of the program.
 - **Sections:** each one has its own composition: a sideways tunnel (01), a table
-  that compares (02), the relink stage (03), a bento grid (04), a crafting
+  that compares, and a list of what each program is the better choice for (02), the relink stage (03), a bento grid (04), a crafting
   recipe (05), a sticky title with answers (06), a full-height ending (07), and the wall of
   portraits (08). Do not go back to equal panels.
 - **Relink stage:** a circuit made of `.wire` elements, with no SVG, so the pixels never

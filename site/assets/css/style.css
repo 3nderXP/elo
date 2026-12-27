@@ -2147,6 +2147,80 @@ dd code {
   color: var(--grass-lit);
 }
 
+.picks {
+  margin-top: 2rem;
+}
+
+.picks__title {
+  margin-bottom: 1rem;
+  font-size: 18px;
+}
+
+.picks table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.picks th,
+.picks td {
+  padding: 0.65rem 0.9rem;
+  border-bottom: 2px solid var(--line);
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.45;
+  text-align: left;
+  vertical-align: middle;
+}
+
+.picks thead th {
+  font-family: var(--pixel);
+  font-size: 13px;
+  color: var(--dim);
+}
+
+.picks tbody th {
+  width: 58%;
+  color: var(--text);
+}
+
+.picks tbody td {
+  color: var(--muted);
+}
+
+.picks .picks__who {
+  font-family: var(--pixel);
+}
+
+.picks__who a {
+  color: var(--sky);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.picks td .ico {
+  --size: 24px;
+  display: inline-block;
+  margin-right: 0.6rem;
+  vertical-align: middle;
+}
+
+.picks__elo > * {
+  background: var(--well);
+}
+
+.picks .picks__elo > * {
+  border-block: 4px solid var(--grass);
+}
+
+.picks__elo .picks__who a {
+  color: var(--grass-lit);
+}
+
+.picks + .reasons {
+  grid-template-columns: repeat(auto-fit, minmax(min(400px, 100%), 1fr));
+  margin-top: 2rem;
+}
+
 /* 06: the title on one side, the answers on the other */
 
 .split {
@@ -2971,6 +3045,35 @@ html.has-motion {
     display: block;
     max-width: none;
     margin-top: 0.3rem;
+  }
+
+  .picks thead {
+    display: none;
+  }
+
+  .picks tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding: 0.7rem 0.2rem;
+    border-bottom: 2px solid var(--line);
+  }
+
+  .picks th,
+  .picks td,
+  .picks .picks__elo > * {
+    width: auto;
+    padding: 0.15rem 0.45rem;
+    border: 0;
+  }
+
+  .picks tbody th {
+    grid-column: 1 / -1;
+    width: auto;
+  }
+
+  .picks .picks__elo {
+    background: var(--well);
+    border-block: 4px solid var(--grass);
   }
 
   .faq__sign {

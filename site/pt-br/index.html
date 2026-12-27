@@ -407,6 +407,12 @@
               <td class="versus__elo"><span class="ico ico--yes" aria-hidden="true"></span><span data-i18n="cp.r4.c">Sim, em catálogos como o Modrinth</span></td>
             </tr>
             <tr>
+              <th scope="row" data-i18n="cp.r9">Atualiza todos os mods de uma vez</th>
+              <td><span class="ico ico--no" aria-hidden="true"></span><span data-i18n="cp.r9.a">Não</span></td>
+              <td><span class="ico ico--yes" aria-hidden="true"></span><span data-i18n="cp.r9.b">Sim</span></td>
+              <td class="versus__elo"><span class="ico ico--yes" aria-hidden="true"></span><span data-i18n="cp.r9.c">Sim, e deixa de fora o que quebraria</span></td>
+            </tr>
+            <tr>
               <th scope="row" data-i18n="cp.r5">Avisa o que a atualização quebra</th>
               <td><span class="ico ico--no" aria-hidden="true"></span><span data-i18n="cp.r5.a">Não</span></td>
               <td><span class="ico ico--part" aria-hidden="true"></span><span data-i18n="cp.r5.b">Depende de qual</span></td>
@@ -425,6 +431,12 @@
               <td class="versus__elo"><span class="ico ico--yes" aria-hidden="true"></span><span data-i18n="cp.r8.c">Sim, com menus ou comandos</span></td>
             </tr>
             <tr>
+              <th scope="row" data-i18n="cp.r10">Código aberto: qualquer um pode ler</th>
+              <td><span class="ico ico--no" aria-hidden="true"></span><span data-i18n="cp.r10.a">Não</span></td>
+              <td><span class="ico ico--part" aria-hidden="true"></span><span data-i18n="cp.r10.b">Depende de qual</span></td>
+              <td class="versus__elo"><span class="ico ico--yes" aria-hidden="true"></span><span data-i18n="cp.r10.c">O Elo é, inteiro</span></td>
+            </tr>
+            <tr>
               <th scope="row" data-i18n="cp.r7">Instala o jogo, o Java e o Fabric ou Forge</th>
               <td><span class="ico ico--part" aria-hidden="true"></span><span data-i18n="cp.r7.a">Só o jogo e o Java</span></td>
               <td><span class="ico ico--yes" aria-hidden="true"></span><span data-i18n="cp.r7.b">Sim, tudo</span></td>
@@ -433,8 +445,58 @@
           </tbody>
         </table>
       </div>
+      <div class="picks">
+        <h3 class="picks__title" data-i18n="cp.p.title">Os outros também são bons. O que você quer?</h3>
+        <table>
+          <thead>
+            <tr>
+              <th scope="col" data-i18n="cp.p.want">Você quer</th>
+              <th scope="col" data-i18n="cp.p.who">Vá de</th>
+              <th scope="col" data-i18n="cp.p.open">Código</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row" data-i18n="cp.w1">Um programa só pra tudo: o jogo, o Java e os mods</th>
+              <td class="picks__who"><a href="https://prismlauncher.org/" target="_blank" rel="noopener">Prism Launcher</a></td>
+              <td><span class="ico ico--yes" aria-hidden="true"></span><span data-i18n="cp.opened">Código aberto</span></td>
+            </tr>
+            <tr>
+              <th scope="row" data-i18n="cp.w2">O app do próprio Modrinth, em que os anúncios pagam quem faz os mods</th>
+              <td class="picks__who"><a href="https://modrinth.com/app" target="_blank" rel="noopener">Modrinth App</a></td>
+              <td><span class="ico ico--yes" aria-hidden="true"></span><span data-i18n="cp.opened">Código aberto</span></td>
+            </tr>
+            <tr>
+              <th scope="row" data-i18n="cp.w3">Um modpack que só tem no CurseForge</th>
+              <td class="picks__who"><a href="https://www.curseforge.com/download/app" target="_blank" rel="noopener">CurseForge</a></td>
+              <td><span class="ico ico--no" aria-hidden="true"></span><span data-i18n="cp.closed">Código fechado</span></td>
+            </tr>
+            <tr>
+              <th scope="row" data-i18n="cp.w4">Um botão que faz backup do modpack inteiro, com os mundos</th>
+              <td class="picks__who"><a href="https://atlauncher.com/" target="_blank" rel="noopener">ATLauncher</a></td>
+              <td><span class="ico ico--yes" aria-hidden="true"></span><span data-i18n="cp.opened">Código aberto</span></td>
+            </tr>
+            <tr>
+              <th scope="row" data-i18n="cp.w5">Só atualizar mods, com um comando</th>
+              <td class="picks__who"><a href="https://github.com/gorilla-devs/ferium" target="_blank" rel="noopener">ferium</a></td>
+              <td><span class="ico ico--yes" aria-hidden="true"></span><span data-i18n="cp.opened">Código aberto</span></td>
+            </tr>
+            <tr>
+              <th scope="row" data-i18n="cp.w6">Criar um modpack com outras pessoas, usando git</th>
+              <td class="picks__who"><a href="https://packwiz.infra.link/" target="_blank" rel="noopener">packwiz</a>, <a href="https://github.com/juraj-hrivnak/Pakku" target="_blank" rel="noopener">Pakku</a></td>
+              <td><span class="ico ico--yes" aria-hidden="true"></span><span data-i18n="cp.opened">Código aberto</span></td>
+            </tr>
+            <tr class="picks__elo">
+              <th scope="row" data-i18n="cp.w7">Modpacks no jogo e no launcher que você já tem</th>
+              <td class="picks__who"><a href="#install">Elo</a></td>
+              <td><span class="ico ico--yes" aria-hidden="true"></span><span data-i18n="cp.opened">Código aberto</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
       <ul class="steps reasons">
         <li><b data-i18n="cp.n1.t">Já tem o Minecraft? Não precisa de outro</b><span data-i18n="cp.n1.d">O Prism e os parecidos guardam um jogo só pra todas as instâncias deles, e isso é bom. Mas cada launcher baixa o seu: testou três, são três jogos no disco, fora o que você já tinha. O Elo usa o que você já tinha.</span></li>
+        <li><b data-i18n="cp.n4.t">Código aberto, sem nada escondido</b><span data-i18n="cp.n4.d">Qualquer um pode <a href="https://github.com/3nderXP/elo" target="_blank" rel="noopener">ler o código</a> e ver como o Elo mexe nos seus arquivos. Sem anúncios, sem conta e sem rastrear o que você faz.</span></li>
         <li><b data-i18n="cp.n2.t">Nos planos: ocupar menos ainda</b><span data-i18n="cp.n2.d">Queremos guardar uma vez só o mod que se repete em vários modpacks. Ainda não está pronto: <a href="https://github.com/3nderXP/elo/issues/192" target="_blank" rel="noopener">acompanhe a ideia</a>.</span></li>
         <li><b data-i18n="cp.n3.t">Já usa o Prism? Use os dois</b><span data-i18n="cp.n3.d">O Elo também abre ele e cuida do perfil que você escolher. Avisa o que uma atualização quebra antes de você fazer e desfaz mudanças nos seus mods.</span></li>
       </ul>

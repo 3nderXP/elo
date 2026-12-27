@@ -1234,6 +1234,11 @@ dd code {
   .app__toolname {
     display: none;
   }
+
+  /* As in the program, only the open tab keeps its name where the names do not fit. */
+  .app__tabs.is-long .app__tab:not(.is-open) .app__tabname {
+    display: none;
+  }
 }
 
 @container (max-width: 430px) {

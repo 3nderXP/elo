@@ -9,6 +9,7 @@
   const LOADERS = ["vanilla", "fabric", "forge", "neoforge", "quilt"];
   const LOADER_NAMES = { fabric: "Fabric", forge: "Forge", neoforge: "NeoForge", quilt: "Quilt" };
   const LAUNCHER = "Minecraft Launcher";
+  const TERMINAL = "Kitty";
   const FOLDERS = ["mods", "resourcepacks", "shaderpacks", "config", "saves", "options.txt"];
   const NEW_FOLDERS = ["mods", "resourcepacks", "shaderpacks"];
   const POPULAR = ["Fabric API", "Sodium", "Iris Shaders", "Entity Culling", "Cloth Config API", "FerriteCore", "Mod Menu", "Lithium"];
@@ -94,7 +95,7 @@
       toast = "";
       library = [...INSTANCES];
       active = "cool-mine";
-      options = { animations: true, icons: true, channel: 0, common: { screenshots: true } };
+      options = { animations: true, icons: true, closes: false, channel: 0, common: { screenshots: true } };
       isMinimized = false;
       isSmall = false;
     }
@@ -198,11 +199,14 @@
 
     function tabsOf(labels, chosen, open) {
       const add = area(true);
-      return make("div", "app__tabs", ...labels.map((label, i) => {
-        const node = make("span", "app__tab", label);
+      const tabs = make("div", "app__tabs", ...labels.map((label, i) => {
+        const [symbol, ...name] = label.split(" ");
+        const node = make("span", "app__tab", symbol, make("span", "app__tabname", ` ${name.join(" ")}`));
         node.classList.toggle("is-open", i === chosen);
         return add(node, { ...open(i), label });
       }));
+      tabs.classList.toggle("is-long", labels.length > 4);
+      return tabs;
     }
 
     // ── pages ───────────────────────────────────────────────────────
@@ -311,7 +315,7 @@
         const open = () => { page.tab = i; };
         return { run: open, onFocus: open };
       });
-      const draws = [drawAppearance, drawChannel, drawFiles, drawStatus, drawAbout];
+      const draws = [drawAppearance, drawChannel, drawFiles, drawStatus, drawSystem, drawAbout];
       return { title: text().settings, hint: text().hints.page, section: 2, body: [tabs, ...draws[page.tab]()] };
     }
 
@@ -364,6 +368,18 @@
       paragraph(`${text().activeInstance}: ${active || "-"}`),
       table("app__table", statusRows())
     ];
+
+    function drawSystem() {
+      const [add, addAct] = [area(), area(true)];
+      const changeAfterPlay = () => { options.closes = !options.closes; };
+      const acts = [["↻", text().lookForUpdate], ["→", text().guide], ["✕", text().uninstall]];
+      return [
+        choice(add, text().afterPlay, options.closes ? text().closes : text().staysOpen, changeAfterPlay),
+        choice(add, text().shortcut, TERMINAL, onlyInProgram),
+        choice(add, text().titleBar, text().off, onlyInProgram),
+        make("div", "app__tools", ...acts.map(([symbol, label]) => addAct(button(`${symbol} ${label}`), { run: onlyInProgram, label })))
+      ];
+    }
 
     const drawAbout = () => [
       paragraph(text().about),
@@ -459,6 +475,7 @@
       question(name, body, () => text().play, () => {
         overlays = [];
         active = name;
+        if (options.closes) pages = [];
       });
     }
 

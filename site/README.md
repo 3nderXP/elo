@@ -250,9 +250,20 @@ up while writing the copy, and each one is a trap:
 - **Do not say that another launcher lacks something** without checking it in its documentation
   or code. They change often, so section 02 says "depends on which one" when they are not all the
   same. Its marks mean the same in every column, and each column has what it is good for.
-- **Do not say that an instance of Elo is smaller than one of Prism or of the Modrinth App.** They
-  also keep the files of the game only once for all instances. What is true: Elo uses the
-  Minecraft that is already there, and they download their own.
+- **Do not say that another launcher makes one Minecraft for each instance.** They keep the game
+  only once for all of their instances, so an instance of Elo is not smaller than theirs. What is
+  true: each launcher downloads a game of its own, and Elo uses the one that is already there.
+  Checked in December 2026, in the code or documentation of
+  [Prism](https://github.com/PrismLauncher/PrismLauncher/blob/develop/launcher/Application.cpp),
+  [Modrinth App](https://github.com/modrinth/code/blob/main/packages/app-lib/src/state/dirs.rs),
+  [ATLauncher](https://github.com/ATLauncher/ATLauncher/blob/master/src/main/java/com/atlauncher/FileSystem.java),
+  and [GDLauncher](https://gdlauncher.com/docs/runtime-path-vs-app-data). None was found that repeats
+  the whole game.
+- **Do not present the community launchers as official, or as a way to play without buying the
+  game.** Section 05 suggests them by the rules of `specs/launchers.md`, with the address of their own
+  site. Check the addresses before each publication.
+- **Do not say that Elo manages the mods of a Minecraft server.** It runs on a server, over SSH, but
+  takes care of the folder of who plays.
 - **Do not imply content-addressed storage, dedup, or hardlinks.** They do not
   exist. Each instance holds real copies; `~/.elo/cache/addons/` stores
   integrity results, not blobs.
@@ -276,10 +287,10 @@ page, the social banner, and the README of the repository.
 
 | | |
 | --- | --- |
-| Who | Plays Minecraft Java, already has the game and a launcher, and wants more than one modpack |
+| Who | Plays Minecraft Java with a launcher that uses only one `.minecraft`, such as the official one or Legacy Launcher, and wants more than one modpack. Also who lives in the terminal |
 | Problem | Mods of one modpack break the other, and separating them by hand is work. The other launchers ask to start over: another program, and another download of the game |
 | Promise | All of the modpacks in the Minecraft and the launcher that the player already has |
-| Proof | One game on the disk, a warning before an update breaks something, one button to undo, and the original files kept |
+| Proof | One game on the disk, a warning before an update breaks something, one button to undo, the original files kept, and everything in the terminal, even over SSH |
 | Doubts | Is it another launcher? Is it another game? Can I lose my worlds? Do I have to understand the terminal? |
 | Action | Paste one command |
 
@@ -320,6 +331,8 @@ have read the page and still asked what makes it better, so:
   Never "a separate Minecraft" or "a separate game": the game is only one, and is not in the instance.
 - **Never** "content layer", "lock-in", "relink", "setup", or "handler". A link appears only from
   section 03 on, where the drawing shows it. Commands are in the FAQ, for who writes scripts.
+- **Humor is welcome, and never explains.** A joke may close a text, as in the card of the hardcore
+  mode, but who does not get it still understands the feature.
 - **One test:** read each title alone. If a friend who plays would ask "and what does that mean?",
   write it again.
 

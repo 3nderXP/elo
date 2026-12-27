@@ -52,7 +52,9 @@ modpack has its own instance, with its mods, worlds, and settings, and all of th
 that you already have.
 
 Launchers such as Prism also keep modpacks separate, but you have to move to them, and they download
-a game of their own. Elo keeps your launcher and your game, so no space goes to a second copy.
+one more game, shared by all of their instances. Elo keeps your launcher and your game, so no space
+goes to another copy. It fits best with launchers that use only one `.minecraft`, such as the official
+one.
 
 Elo is not a launcher: it does not install the game, Java, or the mod loader. If you are starting
 from zero and want one program that installs everything, a launcher such as Prism is the better choice.
@@ -66,7 +68,8 @@ from zero and want one program that installs everything, a launcher such as Pris
 - Find what may keep the game from opening, and undo the last changes.
 - Recognize the mods that you added by hand.
 - Preserve the original `.minecraft` directories before managing them.
-- Use windows with the keyboard or the mouse, or script-friendly commands.
+- Use it without a graphical interface, even over SSH: windows with the keyboard or the mouse, or
+  script-friendly commands.
 - English and Brazilian Portuguese.
 - Update or uninstall Elo without `sudo`.
 

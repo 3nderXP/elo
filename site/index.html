@@ -322,6 +322,11 @@
             <dd data-i18n="why.d5.d">Export the instance and send only one file. Your friends import it in Elo, and have the same mods and settings as you. Your worlds do not go along.</dd>
           </div>
           <div class="def">
+            <dt data-i18n="why.d8.t">Hardcore mode: only the terminal</dt>
+            <dd class="def__icon" aria-hidden="true"><span class="slot"><span class="ico ico--terminal"></span></span></dd>
+            <dd data-i18n="why.d8.d">For those who think that a mouse is easy mode: all of Elo runs in the terminal, even over SSH, on a server without a screen. Use its menus, or solve it with one command. We do not judge.</dd>
+          </div>
+          <div class="def">
             <dt data-i18n="why.d6.t">Try it without fear</dt>
             <dd class="def__icon" aria-hidden="true"><span class="slot"><span class="ico ico--ender"></span></span></dd>
             <dd data-i18n="why.d6.d">The first time, the mods, worlds and settings that you have today are put aside. Did not like it? Deactivate the instance, and they come back.</dd>
@@ -384,7 +389,7 @@
             <tr>
               <th scope="row" data-i18n="cp.r2">It uses the Minecraft you already have</th>
               <td><span class="ico ico--yes" aria-hidden="true"></span><span data-i18n="cp.r2.a">Yes</span></td>
-              <td><span class="ico ico--no" aria-hidden="true"></span><span data-i18n="cp.r2.b">No, it downloads its own</span></td>
+              <td><span class="ico ico--no" aria-hidden="true"></span><span data-i18n="cp.r2.b">No, it downloads one more</span></td>
               <td class="versus__elo"><span class="ico ico--yes" aria-hidden="true"></span><span data-i18n="cp.r2.c">Yes, no space for a second one</span></td>
             </tr>
             <tr>
@@ -412,6 +417,12 @@
               <td class="versus__elo"><span class="ico ico--yes" aria-hidden="true"></span><span data-i18n="cp.r6.c">Yes, the last five</span></td>
             </tr>
             <tr>
+              <th scope="row" data-i18n="cp.r8">Works in only a terminal, even over SSH</th>
+              <td><span class="ico ico--no" aria-hidden="true"></span><span data-i18n="cp.r8.a">No</span></td>
+              <td><span class="ico ico--no" aria-hidden="true"></span><span data-i18n="cp.r8.b">No, it needs a window</span></td>
+              <td class="versus__elo"><span class="ico ico--yes" aria-hidden="true"></span><span data-i18n="cp.r8.c">Yes, with menus or commands</span></td>
+            </tr>
+            <tr>
               <th scope="row" data-i18n="cp.r7">Installs the game, Java, and Fabric or Forge</th>
               <td><span class="ico ico--part" aria-hidden="true"></span><span data-i18n="cp.r7.a">Only the game and Java</span></td>
               <td><span class="ico ico--yes" aria-hidden="true"></span><span data-i18n="cp.r7.b">Yes, everything</span></td>
@@ -421,7 +432,7 @@
         </table>
       </div>
       <ul class="steps reasons">
-        <li><b data-i18n="cp.n1.t">Already have Minecraft? You do not need another one</b><span data-i18n="cp.n1.d">Prism and similar launchers download a game of their own, even when you already have one. Elo uses yours, and the space stays for your mods and worlds.</span></li>
+        <li><b data-i18n="cp.n1.t">Already have Minecraft? You do not need another one</b><span data-i18n="cp.n1.d">Prism and similar launchers keep only one game for all of their instances, and that is good. But each launcher downloads its own: try three, and there are three games on the disk, besides the one you had. Elo uses the one you had.</span></li>
         <li><b data-i18n="cp.n2.t">In the plans: even less space</b><span data-i18n="cp.n2.d">We want to keep only once a mod that repeats in many modpacks. It is not ready yet: <a href="https://github.com/3nderXP/elo/issues/192" target="_blank" rel="noopener">follow the idea</a>.</span></li>
         <li><b data-i18n="cp.n3.t">Already use Prism? Use both</b><span data-i18n="cp.n3.d">Elo opens it too, and takes care of the profile that you choose. It tells what an update breaks before you do it, and undoes changes to your mods.</span></li>
       </ul>
@@ -575,6 +586,15 @@ options.txt      cool-mine            kept safe      ok</pre>
           </div>
         </dl>
       </div>
+      <div class="launchers" id="launchers">
+        <h3 class="launchers__title" data-i18n="rq.l.title">Launchers that fit Elo like a glove</h3>
+        <ul class="steps reasons">
+          <li><b data-i18n="rq.l1.t">Minecraft Launcher, the official one</b><span data-i18n="rq.l1.d">The first choice. It takes care of the account and the game, and Elo takes care of the modpacks. <a href="https://www.minecraft.net/download" target="_blank" rel="noopener">Official site</a></span></li>
+          <li><b data-i18n="rq.l2.t">Honorable mention: Legacy Launcher</b><span data-i18n="rq.l2.d">Simple, fast, and installs Fabric and Forge by itself. It is what the creator of Elo uses. <a href="https://llaun.ch/" target="_blank" rel="noopener">Its site</a></span></li>
+          <li><b data-i18n="rq.l3.t">Honorable mention: SKlauncher</b><span data-i18n="rq.l3.d">Light, and installs Fabric, Forge, NeoForge and Quilt. <a href="https://skmedix.pl/" target="_blank" rel="noopener">Its site</a></span></li>
+        </ul>
+        <p class="note" data-i18n="rq.l.note">They use only one <code>.minecraft</code>, and that is where Elo helps the most. The mentions are made by the community, and are not linked to Mojang or to Elo: download them only from their own sites, because there are fake copies. Prism and similar work too, one profile at a time.</p>
+      </div>
       <p class="note" data-i18n="rq.note">If <code>~/.local/bin</code> is not in your <code>PATH</code>, add <code>export PATH="$HOME/.local/bin:$PATH"</code> to your shell configuration, then run <code>elo --help</code> to confirm.</p>
     </div>
   </section>
@@ -598,7 +618,7 @@ options.txt      cool-mine            kept safe      ok</pre>
           </details>
           <details class="qa">
             <summary data-i18n="fq.q14">I already use Prism, the Modrinth App or CurseForge. Is it worth it?</summary>
-            <p data-i18n="fq.a14">If you are happy with them, you can stay: they already keep each modpack separate. Elo is worth it if you want to use the Minecraft that you already have, without a second game taking space, or to take your instances along when you change launcher. It also works with them, one profile at a time, and tells what an update breaks before you do it.</p>
+            <p data-i18n="fq.a14">If you are happy with them, you can stay: they keep each modpack separate, and one game for all of the instances. Elo is worth it if you want to use the Minecraft that you already have, without one more game taking space, or to take your instances along when you change launcher. It also works with them, one profile at a time, and tells what an update breaks before you do it.</p>
           </details>
           <details class="qa">
             <summary data-i18n="fq.q15">Do I need to understand the terminal?</summary>
@@ -614,7 +634,7 @@ options.txt      cool-mine            kept safe      ok</pre>
           </details>
           <details class="qa">
             <summary data-i18n="fq.q13">Can I use Elo before I have Minecraft?</summary>
-            <p data-i18n="fq.a13">Yes. In the setup guide, choose <b>I do not have Minecraft yet</b>. You can create, import and prepare instances. To play, install the game and tell Elo where its folder is.</p>
+            <p data-i18n="fq.a13">Yes. In the setup guide, choose <b>I do not have Minecraft yet</b>. You can create, import and prepare instances. To play, install the game with <a href="#launchers">one of these launchers</a>, and tell Elo where its folder is.</p>
           </details>
           <details class="qa">
             <summary data-i18n="fq.q2">What happens to the mods folder I already have?</summary>
@@ -647,6 +667,10 @@ options.txt      cool-mine            kept safe      ok</pre>
           <details class="qa">
             <summary data-i18n="fq.q4">Something looks wrong. Where do I start?</summary>
             <p data-i18n="fq.a4">Run <code>elo status</code>. It tells which folders are missing, broken, or not from Elo. Use <code>elo instances reset</code> only after reading that diagnosis. If the game doesn't open, <code>elo addons check &lt;instance&gt;</code> finds mods that are missing something or don't work together.</p>
+          </details>
+          <details class="qa">
+            <summary data-i18n="fq.q17">Can I use it without a graphical interface, over SSH?</summary>
+            <p data-i18n="fq.a17">Yes. All of Elo runs in the terminal, with the same menus, or with only commands. You can create instances, install and update mods, and export everything, even on a computer that does not have Minecraft. Only <b>Play</b> needs a screen, because it opens your launcher. Elo takes care of the Minecraft of who plays, not of the mods of a Minecraft server.</p>
           </details>
           <details class="qa">
             <summary data-i18n="fq.q5">Can I use it in scripts?</summary>

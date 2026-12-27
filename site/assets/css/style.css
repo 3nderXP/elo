@@ -1562,6 +1562,15 @@ dd code {
   content: none;
 }
 
+.launchers {
+  margin-top: 2rem;
+  scroll-margin-top: 5rem;
+}
+
+.launchers__title {
+  font-size: 18px;
+}
+
 .reasons span a,
 .qa p a {
   color: var(--sky);

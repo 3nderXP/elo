@@ -48,6 +48,33 @@ anywhere. So the folders of the chosen launcher come first in the guide, and cho
 launcher in the settings also asks for the folder. The launcher is only saved with it: Play must not
 open a launcher that does not see the instance.
 
+## Suggested launchers
+
+The site suggests launchers to who has none. Recognizing a launcher is not suggesting it, and being
+in the list of the program is not a recommendation.
+
+A suggested launcher:
+
+1. uses only one `.minecraft` unless the user changes it, because that is where Elo helps the most;
+2. had a version in the last year;
+3. has an official site that can be named without doubt.
+
+The official one always comes first. The others are honorable mentions, with a notice that they are
+made by the community, that they are not linked to Mojang or to Elo, and that fake copies exist. The
+addresses live only in the site, where they can be corrected without a version of the program, and
+are checked before each publication. Checked on 2026-12-27:
+
+| Launcher | Suggested | Reason |
+| --- | --- | --- |
+| Minecraft Launcher | yes | the official one |
+| Legacy Launcher | mention | one folder, code available, [verified in Flathub](https://flathub.org/apps/ch.tlaun.TL) |
+| SKlauncher | mention | [one folder unless each installation gets its own](https://docs.skmedix.pl/faq/launcher-related); its code is closed |
+| HMCL | no | [separates every version with a loader](https://github.com/HMCL-dev/HMCL/blob/main/HMCL/src/main/java/org/jackhuang/hmcl/setting/GameSettings.java) unless the user changes it, so it does not see the mods of the instance |
+| TLauncher | no | detected as [potentially unwanted](https://www.malwarebytes.com/blog/detections/pup-optional-tlauncher) |
+| Prism Launcher and others with profiles | no | they already keep modpacks separate |
+
+The version of Legacy Launcher from Flatpak may not read `~/.elo`, so the address is of its own site.
+
 ## Without Minecraft
 
 Who does not have the game can use Elo anyway. `MINECRAFT_PATH` stays empty, and what needs the

@@ -2998,16 +2998,6 @@ dd code {
   bottom: 50%;
 }
 
-.bento .orbs--chips {
-  bottom: 0;
-}
-
-.bento .orbs--chips i {
-  background: var(--stone);
-  border-color: var(--ink);
-  box-shadow: inset 2px 2px 0 var(--stone-lit), inset -2px -2px 0 var(--stone-low);
-}
-
 .bento .orbs--shards i {
   background: var(--bad);
   border-color: var(--ink);

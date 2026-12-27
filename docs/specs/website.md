@@ -109,10 +109,12 @@ sky and grass through dirt and stone to deepslate.
   becomes a tangle. While pinned, each step takes its `STEP_SCROLL` pixels, and the
   animations follow the scroll instead of the clock. Never make the scroll wait for one: the
   scrollbar, the keyboard, and touch pass through, and steps are lost.
-- **Safety acts:** `acts.js` places the blocks of section 04 one by one, and each one acts out what its
-  text says, when it lands and under the pointer. An act has only the icon and the small squares beside
-  it (`.bit`), and ends as the static page is. Gold is a file of the user, as in the relink stage, and red
-  is what Elo does not let in. A new block needs an act in `ACTS`, under the name in `data-act`.
+- **Safety acts:** `acts.js` places the blocks of section 04, and each one acts out what its text says.
+  The scroll moves all of it, forward and back, and nothing plays by the clock or under the pointer. An
+  act has only the icon and the small squares beside it (`.bit`), lasts from 0 to 1, starts from what
+  `gsap.set` gives, only uses `to`, so that it goes back the same way, and ends as the static page is.
+  Gold is a file of the user, as in the relink stage, and red is what Elo does not let in. A new block
+  needs an act in `ACTS`, under the name in `data-act`.
 - **Motion:** `assets/js/motion.js`, on self-hosted GSAP, ScrollTrigger and
   Lenis in `assets/vendor/`. It only enhances: the page must stay complete with
   the script blocked, with JavaScript off and under `prefers-reduced-motion`. A
@@ -242,6 +244,7 @@ what the program answers. `MOMENTS` has each situation, what was typed before it
 leads. Elo repairs the link that is gone, and refuses to touch the one that it did not make, so the demo
 proves two of the blocks around it. Each heart is one folder.
 
-It works without `acts.js`, which only listens to `elo:check` to move things. Without JavaScript, the page
-has the output with everything in place, and no buttons. The terminal and the notes are as tall as their
-longest content, so nothing below moves.
+It works without `acts.js`, which only listens to `elo:check` to move things. What answers a click moves
+only the terminal, its line, and its heart, never the other blocks, and a new answer ends the one before.
+Without JavaScript, the page has the output with everything in place, and no buttons. The terminal and the
+notes are as tall as their longest content, so nothing below moves.

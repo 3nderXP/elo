@@ -155,8 +155,8 @@ end. Nothing is saved before the last step.
    Feed The Beast, or **Import file** for a `.mrpack` of yours.
 2. Press Enter on the instance and choose **Add addons**. The search shows only what works
    in it, and the list of what will be installed appears before anything is downloaded.
-3. Choose **Play**. Elo activates the instance, opens your launcher, and says which version to
-   choose there. Your own files are kept, and come back when you deactivate it.
+3. Choose **Play**. Elo says which version to choose in the launcher, activates the instance, and opens
+   your launcher. Your own files are kept, and come back when you deactivate it.
    **Activate instance** does the same without opening the launcher.
 4. Later, **Update addons** or **Update modpack** shows what is new and what each version
    changes. **Undo last change** goes back.
@@ -354,6 +354,15 @@ There is a file with the same name and different content. Look at it with
 
 `elo addons check <instance>` tells what is wrong and how to solve it, and
 `elo addons undo <instance>` goes back.
+
+### The launcher does not find the mods, or the game stops with `FileAlreadyExistsException`
+
+A launcher from Flatpak only sees the folders that it has permission for. **Play** notices it and offers
+the permission. To give it by hand, close the launcher and run this, with the name of yours:
+
+```bash
+flatpak override --user --filesystem=~/.elo/instances org.prismlauncher.PrismLauncher
+```
 
 ### Links or backups look wrong
 

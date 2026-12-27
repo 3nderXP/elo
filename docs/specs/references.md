@@ -56,6 +56,12 @@ How each one opens a program, and hides its title bar where it can. The entries 
 | Xfce Terminal | [options](https://docs.xfce.org/apps/xfce4-terminal/command-line) |
 | Any, on Linux | [`xdg-terminal-exec`](https://github.com/Vladimir-csp/xdg-terminal-exec) and the [desktop entry](https://specifications.freedesktop.org/desktop-entry/latest/) |
 
+## Launchers
+
+| Tool | Documentation |
+| --- | --- |
+| Flatpak | [permissions of a sandbox](https://docs.flatpak.org/en/latest/sandbox-permissions.html), and `flatpak override` and `flatpak run` in the [commands](https://docs.flatpak.org/en/latest/flatpak-command-reference.html) |
+
 ## Command line
 
 - Cobra: [README](https://raw.githubusercontent.com/spf13/cobra/main/README.md),

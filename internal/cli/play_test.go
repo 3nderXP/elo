@@ -13,10 +13,12 @@ import (
 type computer struct {
 	installed []launcher.Launcher
 	opened    *[]string
+	// hides is true while the sandbox of the launchers does not show the instances to them.
+	hides *bool
 }
 
 func newComputer(names ...string) computer {
-	created := computer{opened: new([]string)}
+	created := computer{opened: new([]string), hides: new(bool)}
 	for _, name := range names {
 		created.installed = append(created.installed, launcher.Launcher{Name: name, Path: "/bin/" + name})
 	}
@@ -37,6 +39,18 @@ func (c computer) Find(text string) (launcher.Launcher, error) {
 
 func (c computer) Open(chosen launcher.Launcher) error {
 	*c.opened = append(*c.opened, chosen.Name)
+	return nil
+}
+
+func (c computer) MissingPermission(chosen launcher.Launcher, folder string) launcher.Permission {
+	if !*c.hides {
+		return launcher.Permission{}
+	}
+	return launcher.Permission{Launcher: chosen, Folder: folder, Command: "flatpak override " + chosen.Name}
+}
+
+func (c computer) Grant(launcher.Permission) error {
+	*c.hides = false
 	return nil
 }
 
@@ -91,5 +105,34 @@ func TestAMistakeInPlayChangesNothing(t *testing.T) {
 	}
 	if status := s.mustRun(t, "status"); strings.Contains(status, "Active instance: alpha") || len(*s.computer.opened) > 0 {
 		t.Errorf("something changed: %s, %v", status, *s.computer.opened)
+	}
+}
+
+func TestPlayNeverChangesAPermissionWithoutAnAnswer(t *testing.T) {
+	for name, test := range map[string]struct {
+		answer string
+		flags  []string
+		opens  bool
+	}{
+		"yes is not enough": {answer: "y\ny\n", flags: []string{"--yes"}},
+		"nobody to ask":     {},
+		"refused":           {answer: "n\n"},
+		"accepted":          {answer: "y\ny\n", opens: true},
+	} {
+		t.Run(name, func(t *testing.T) {
+			s := newSessionWithInstances(t)
+			s.computer, s.answer = newComputer("legacy"), test.answer
+			*s.computer.hides = true
+			got := s.run(append([]string{"instances", "play", "alpha"}, test.flags...)...)
+			if opened := len(*s.computer.opened) == 1; opened != test.opens || *s.computer.hides == test.opens {
+				t.Errorf("opened: %v, hidden: %v, got %+v", *s.computer.opened, *s.computer.hides, got)
+			}
+			if !strings.Contains(got.stderr, "flatpak override legacy") {
+				t.Errorf("the command is not in %q", got.stderr)
+			}
+			if !test.opens && strings.Contains(s.mustRun(t, "status"), "Active instance: alpha") {
+				t.Error("the instance was activated without a launcher that sees it")
+			}
+		})
 	}
 }

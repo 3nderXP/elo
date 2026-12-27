@@ -116,8 +116,10 @@ type (
 		installed []addon.Key
 	}
 	// told has something to read before going on, such as what to do in another program.
-	told   struct{ heading, advice string }
-	failed struct {
+	told struct{ heading, advice string }
+	// handedOver says nothing, because the launcher is in front of Elo now.
+	handedOver struct{}
+	failed     struct {
 		problem error
 		advice  string
 	}
@@ -274,7 +276,7 @@ func (o operations) activate(name instance.Name) tea.Cmd {
 	})
 }
 
-// askToActivate asks nothing when there is nothing to decide.
+// askToActivate asks nothing when there is nothing to decide or to explain.
 func (o operations) askToActivate(name instance.Name, wanted activating) tea.Cmd {
 	return func() tea.Msg {
 		activation, err := o.core.Links.PlanActivation(name, link.Backup)
@@ -291,10 +293,10 @@ func (o operations) askToActivate(name instance.Name, wanted activating) tea.Cmd
 			question = strings.TrimSpace("▲ " + problems + "\n\n" + question)
 			another = another.or(alternative{label: o.text.Workshop.SeeProblems, ask: o.check(name)})
 		}
+		question = strings.TrimSpace(question + "\n\n" + wanted.explanation)
 		if question == "" {
 			return apply()
 		}
-		question = strings.TrimSpace(question + "\n\n" + wanted.explanation)
 		return asked{title: string(name), question: question, accept: wanted.accept, apply: apply, another: another}
 	}
 }

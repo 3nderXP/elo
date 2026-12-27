@@ -191,7 +191,9 @@ which version to choose there. It never starts the game. `--launcher` takes the 
 program, the name of a command, or a name in the menu of the system, and is remembered.
 Without it, Elo opens the remembered one, or the only one that it finds. With more than one
 it asks, and fails when nobody can answer. The launcher is known before anything changes. When
-it does not open, the instance stays active and the exit code is `1`.
+it does not open, the instance stays active and the exit code is `1`. A launcher that needs
+[a permission](launchers.md#launchers-from-flatpak) asks for it before anything changes. `--yes` does not
+give it: without an answer, the command fails and shows how to give it by hand.
 
 `elo addons provider` shows the preferred provider, `list` lists available
 provider modules, and `set` persists a validated preference after confirmation. A provider

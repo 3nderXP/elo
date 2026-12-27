@@ -48,6 +48,26 @@ anywhere. So the folders of the chosen launcher come first in the guide, and cho
 launcher in the settings also asks for the folder. The launcher is only saved with it: Play must not
 open a launcher that does not see the instance.
 
+## Launchers from Flatpak
+
+Flatpak shows to a program only the folders that it has permission for. The links of an instance lead to
+`~/.elo/instances`, so without it they lead nowhere: the game does not find the mods and the worlds, and
+Fabric stops with `FileAlreadyExistsException`, because it tries to create the folder of mods where the
+link is.
+
+- An entry of the menu with `X-Flatpak` is a launcher from there, and Play checks it before anything else.
+- Elo asks the sandbox, with `flatpak run --command=test`, instead of reading the permissions: they come
+  from the program, the system, the user, and rules for every program, and tools such as Flatseal
+  change them too. It looks for something inside of the folder, because a sandbox may have an empty one
+  with the same path.
+- What does not answer counts as nothing missing. Elo never asks for a permission without being sure.
+- The permission is only for the folder of the instances, only for that launcher, and only for this user.
+  The backups and the settings of Elo stay out of its reach.
+- The user sees the command, and Elo runs it only after a yes. `--yes` is not one.
+- A launcher that is already open only has the permission after it opens again, which the question says.
+
+`flatpak override --user --nofilesystem=~/.elo/instances <program>` takes it back.
+
 ## Suggested launchers
 
 The site suggests launchers to who has none. Recognizing a launcher is not suggesting it, and being

@@ -30,7 +30,9 @@
   program has to be chosen by hand, and so does a folder of the game that was moved
 - Only one profile at a time in Prism, MultiMC, and others with one folder for each
 - The launcher from the Microsoft Store is not found on Windows
-- A launcher from Flatpak only sees the instances when it may read `~/.elo`
+- A launcher from Flatpak only sees the instances with a permission. **Play** offers it, and who only
+  activates and opens the launcher by hand gives it by hand; see
+  [launchers.md](launchers.md#launchers-from-flatpak)
 - A terminal that opens a program in a way that Elo does not know needs the complete command of the user.
   Without it, the shortcut opens only the terminal
 - The shortcut was not tried with Kitty and Warp on macOS

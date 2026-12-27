@@ -1428,14 +1428,24 @@ Double click opens an item.`,
 		NotChosen: "you choose it the first time you play",
 		Chosen:    func(name string) string { return "Play now opens " + name + "." },
 
-		OpensAfter: func(name string) string { return "Then " + name + " opens, and you start the game there." },
-		Opened:     func(name string) string { return name + " is open" },
+		Opens:  func(name string) string { return "Play opens " + name + "." },
+		Opened: func(name string) string { return name + " is open" },
 		WhatToChoose: func(version string) string {
 			return "There, choose " + version + " and start the game.\n\nIf it is not in the list, install it in the launcher: Elo takes care of the mods, not of the game itself."
+		},
+		InProfile: func(profile, version string) string {
+			return "There, start the profile " + profile + ". It has to use " + version + ".\n\nIf it uses another one, change it in the launcher: Elo takes care of the mods, not of the game itself."
 		},
 		WithLoader:  func(version, loader string) string { return version + " with " + loader },
 		AnyVersion:  "the version of this instance",
 		StillActive: "The instance is active, so you can open the launcher yourself. To use another one, go to Settings, Minecraft.",
+
+		Permission: "Permission",
+		CannotSee: func(name, command string) string {
+			return name + " came from Flatpak, which does not let it see your instances. Without them, the game does not find the mods and the worlds, and may not even open.\n\nThe permission is only for the folder of the instances: your backups and the settings of Elo stay out of its reach. If the launcher is open, close it first.\n\nIt is the same as running:\n" + command + "\n\nAllow it?"
+		},
+		Allow:      "Allow",
+		NotAllowed: "Nothing changed.",
 	},
 	Errors: ErrorMessages{
 		NotInstalled:      "This Elo did not come from the installer, so it cannot update or uninstall itself.",
@@ -1461,6 +1471,9 @@ Double click opens an item.`,
 		},
 		LauncherNotOpened: func(name, cause string) string {
 			return name + " did not open: " + cause
+		},
+		HiddenInstances: func(name, command string) string {
+			return "Flatpak does not let " + name + " see your instances. Allow it with this command, and open the launcher again:\n" + command
 		},
 		LauncherNeeded: "Elo does not know which launcher to open. Say it with --launcher, such as --launcher minecraft-launcher.",
 		JavaMissing:    "This launcher is a .jar file and needs Java, which was not found. Install Java, or choose another launcher.",

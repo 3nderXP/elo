@@ -446,20 +446,20 @@
       return { fields, read: () => ({ name: name.value, version: chosenVersion.value, loader: LOADERS[chosenLoader.value] }) };
     }
 
-    // The launcher of the program opens in front of it. Here, only its answer is shown.
+    // The launcher of the program opens in front of it, so nothing is said after the answer.
     function playInstance({ name, version, loader }) {
-      const game = `Minecraft ${version}`;
-      const wanted = LOADER_NAMES[loader] ? text().withLoader(game, LOADER_NAMES[loader]) : game;
-      const open = () => {
+      const wanted = () => {
+        const game = `Minecraft ${version}`;
+        return LOADER_NAMES[loader] ? text().withLoader(game, LOADER_NAMES[loader]) : game;
+      };
+      const body = () => {
+        const inLauncher = paragraph(`${text().opens(LAUNCHER)} ${text().whatToChoose(wanted())}`);
+        return name === active ? [inLauncher] : [paragraph(text().confirmActivation(name)), inLauncher];
+      };
+      question(name, body, () => text().play, () => {
         overlays = [];
         active = name;
-        notice(text().opened(LAUNCHER), text().whatToChoose(wanted));
-      };
-      if (name === active) {
-        open();
-        return;
-      }
-      question(name, () => [paragraph(text().confirmActivation(name)), paragraph(text().opensAfter(LAUNCHER))], () => text().play, open);
+      });
     }
 
     function askToCreate() {

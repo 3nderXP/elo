@@ -89,6 +89,7 @@ func explanations(text i18n.ErrorMessages) []Explanation {
 		When(func(e launcher.NotExecutableError) string { return text.LauncherNotExecutable(e.Path) }),
 		// Before the next one, because it may be its cause.
 		When(func(launcher.JavaMissingError) string { return text.JavaMissing }),
+		When(func(e launcher.HiddenInstancesError) string { return text.HiddenInstances(e.Name, e.Command) }),
 		When(func(e launcher.NotOpenedError) string { return text.LauncherNotOpened(e.Name, e.Cause.Error()) }),
 		When(func(settings.MinecraftPathMissingError) string { return text.NoMinecraftPath }),
 

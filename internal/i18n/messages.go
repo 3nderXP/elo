@@ -856,15 +856,23 @@ type LauncherMessages struct {
 	NotChosen     string
 	Chosen        func(name string) string
 
-	// OpensAfter follows the question of an activation.
-	OpensAfter func(name string) string
-	Opened     func(name string) string
+	// Opens says what Play does, and what to do in the launcher follows it.
+	Opens  func(name string) string
+	Opened func(name string) string
 	// WhatToChoose has the version, such as "Minecraft 1.21.1 with Fabric".
 	WhatToChoose func(version string) string
-	WithLoader   func(version, loader string) string
-	AnyVersion   string
+	// InProfile is for the launchers with one folder for each profile.
+	InProfile  func(profile, version string) string
+	WithLoader func(version, loader string) string
+	AnyVersion string
 	// StillActive follows the reason why a launcher did not open.
 	StillActive string
+
+	Permission string
+	// CannotSee ends with the question of whether to run a command that gives the permission.
+	CannotSee  func(name, command string) string
+	Allow      string
+	NotAllowed string
 }
 
 // BySystem has a text for each system, because files and folders look different in them.
@@ -1022,6 +1030,7 @@ type ErrorMessages struct {
 	LauncherNotProgram    func(path string) string
 	LauncherNotExecutable func(path string) string
 	LauncherNotOpened     func(name, cause string) string
+	HiddenInstances       func(name, command string) string
 	LauncherNeeded        string
 	JavaMissing           string
 	InvalidVersion        func(text string) string

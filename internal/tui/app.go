@@ -477,6 +477,10 @@ func (a *App) receive(message tea.Msg) tea.Cmd {
 		a.stopWorking()
 		a.open(newNotice(message.heading, message.advice, text.Accept))
 		return a.load()
+	case handedOver:
+		a.stopWorking()
+		a.overlay = nil
+		return a.load()
 	case minecraftFound:
 		a.stopWorking()
 		a.open(newCaptureForm(a.options.Messages, a.run, message.found))

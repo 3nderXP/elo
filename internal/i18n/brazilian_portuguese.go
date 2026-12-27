@@ -1428,14 +1428,24 @@ Clique duas vezes para abrir um item.`,
 		NotChosen: "você escolhe na primeira vez que jogar",
 		Chosen:    func(name string) string { return "Agora Jogar abre: " + name + "." },
 
-		OpensAfter: func(name string) string { return "Depois abre: " + name + ". É lá que você inicia o jogo." },
-		Opened:     func(name string) string { return "Launcher aberto: " + name },
+		Opens:  func(name string) string { return "Jogar abre: " + name + "." },
+		Opened: func(name string) string { return "Launcher aberto: " + name },
 		WhatToChoose: func(version string) string {
 			return "Lá, escolha " + version + " e inicie o jogo.\n\nSe não estiver na lista, instale pelo launcher: o Elo cuida dos mods, não do jogo em si."
+		},
+		InProfile: func(profile, version string) string {
+			return "Lá, inicie o perfil " + profile + ". Ele precisa usar " + version + ".\n\nSe usar outra versão, troque pelo launcher: o Elo cuida dos mods, não do jogo em si."
 		},
 		WithLoader:  func(version, loader string) string { return version + " com " + loader },
 		AnyVersion:  "a versão desta instância",
 		StillActive: "A instância está ativa, então você pode abrir o launcher por conta própria. Para usar outro, vá em Configurações, Minecraft.",
+
+		Permission: "Permissão",
+		CannotSee: func(name, command string) string {
+			return "O Flatpak não deixa este launcher ver suas instâncias: " + name + ". Sem elas, o jogo não encontra os mods nem os mundos, e pode nem abrir.\n\nA permissão vale só para a pasta das instâncias: seus backups e as configurações do Elo continuam fora do alcance dele. Se o launcher estiver aberto, feche antes.\n\nÉ o mesmo que rodar:\n" + command + "\n\nPermitir?"
+		},
+		Allow:      "Permitir",
+		NotAllowed: "Nada mudou.",
 	},
 	Errors: ErrorMessages{
 		NotInstalled:      "Este Elo não veio do instalador, então não consegue se atualizar nem se desinstalar.",
@@ -1461,6 +1471,9 @@ Clique duas vezes para abrir um item.`,
 		},
 		LauncherNotOpened: func(name, cause string) string {
 			return "O launcher não abriu (" + name + "): " + cause
+		},
+		HiddenInstances: func(name, command string) string {
+			return "O Flatpak não deixa este launcher ver suas instâncias: " + name + ". Permita com este comando e abra o launcher de novo:\n" + command
 		},
 		LauncherNeeded: "O Elo não sabe qual launcher abrir. Diga com --launcher, como em --launcher minecraft-launcher.",
 		JavaMissing:    "Este launcher é um arquivo .jar e precisa do Java, que não foi encontrado. Instale o Java ou escolha outro launcher.",

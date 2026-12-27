@@ -44,6 +44,7 @@ planned tasks. Steps and commands: `specs/project-tracking.md`.
 # Syntax
 bash -n install.sh tests/*.sh
 node --check site/assets/js/*.js site/assets/i18n/*.js
+python3 scripts/gen-translations.py --check
 
 # Go
 gofmt -l cmd internal && go fix -diff ./... && go mod tidy -diff   # must print nothing
@@ -62,6 +63,8 @@ git diff --check
 ### Landing page publishing
 - `site/` folder is the Netlify publish directory (production: `https://elomc.netlify.app/`)
 - Relative assets only (`assets/...`, no leading `/`)
+- `site/pt-br/index.html` is written by `scripts/gen-translations.py`: run it after any change in `site/index.html` or in the catalog, never edit it
+- Visits are counted with PostHog, without cookies; events and rules in `site/README.md`, "Telemetry". The program sends nothing
 - `.nojekyll` already present
 - `scripts/inject-ascii.py` injects ASCII wordmark from `assets/branding/elo.asc` into `data-ascii-logo` slots
 - `scripts/inject-version.py` writes the highest version tag into every `data-repo-version` slot; run on release, never hand-edit the version
@@ -92,7 +95,7 @@ git diff --check
 
 ### Prohibited claims (see site/README.md)
 - ❌ "Atomic switching" / "transactional" — activation links one path at a time, no journal
-- ❌ Content-addressed storage / dedup / hardlinks — don't exist
+- ❌ Content-addressed storage / dedup / hardlinks — don't exist; sharing addons (#192) only as "in the plans"
 - ❌ Java/Minecraft/loader installation — metadata only
 - ❌ Rollback of an activation — only changes of addons and modpacks can be undone, the last five
 - ❌ JSON output — human-only
@@ -101,7 +104,11 @@ git diff --check
 - Elo is **not a launcher**, doesn't replace one
 - Most don't manage modpacks: vanilla, Legacy Launcher, Shiginima, etc.
 - Prism/PolyMC/MultiMC use profiles; Elo = content layer
-- "Keep your launcher, fix your mod folder"
+- "All your modpacks. One Minecraft.", and the launcher stays
+- Main benefit: all the modpacks in the Minecraft and launcher that the player already has, without a second copy of the game
+- Prism and similar also keep the game once for all of their instances: never say that an instance of Elo is smaller than theirs
+- Say "catalogs such as Modrinth", not a closed list
+- Say what the player gets before how it works; no "content layer", "relink", or "lock-in". Rules in `site/README.md`, "Brief" and "Voice"
 
 ### Data structure
 ```
@@ -132,6 +139,7 @@ git diff --check
 ### Helper scripts
 - `scripts/inject-ascii.py` — injects ASCII wordmark
 - `scripts/inject-version.py` — injects the version into every `data-repo-version` slot
+- `scripts/gen-translations.py` — writes the page of each translation
 - `scripts/og-banner.sh` — renders the og/twitter card from `scripts/og-banner.html`; never edit the image
 - `scripts/gen-pixel-art.py` — generates the site pixel art (needs Pillow)
 - `scripts/gen-contributors.py` — writes the wall of contributors into the site (needs Pillow)

@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://elomc.netlify.app/sitemap.xml

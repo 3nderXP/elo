@@ -5,7 +5,8 @@
 English is the language of the repository: code, comments, tests, specs, skills,
 README, release notes, commits, and pull requests. Portuguese is allowed only in
 translation catalogs: `internal/i18n/brazilian_portuguese.go`,
-`site/assets/i18n/`, and `site/assets/js/terminal-text.js`.
+`site/assets/i18n/`, and `site/assets/js/terminal-text.js`; and in `site/pt-br/`, which
+`scripts/gen-translations.py` writes from them.
 
 ## Program languages
 

@@ -12,13 +12,18 @@
   </p>
 
   <p>
-    A terminal application for organizing Minecraft mods, resource packs,
-    shaders, and configuration into separate instances.
+    <b>All your modpacks. One Minecraft.</b>
   </p>
 
   <p>
-    Launcher-independent · Interactive when you want guidance · Scriptable
-    when you want speed
+    Play many modpacks without messing up your Minecraft, and without downloading
+    another one. Each has its own mods, worlds, and settings: choose one, press
+    Play, and Elo opens the launcher you already use.
+  </p>
+
+  <p>
+    <a href="https://elomc.netlify.app/">Website</a> ·
+    <a href="https://elomc.netlify.app/pt-br/">Site em português</a>
   </p>
 </div>
 
@@ -42,21 +47,29 @@ elo addons install fabric sodium  # Install a compatible addon
 
 ## Why use Elo?
 
-A single Minecraft installation often accumulates incompatible mods and
-configuration. Elo keeps each setup in its own directory, so a Fabric profile,
-a modpack, and a clean vanilla setup do not need to share the same files.
+Mods of one modpack fight with the mods of another, and the game may not even open. In Elo, each
+modpack has its own instance, with its mods, worlds, and settings, and all of them use the Minecraft
+that you already have.
 
-- Create isolated Minecraft instances without depending on a launcher.
-- Switch mods, resource packs, shaders, configuration, and worlds together.
-- Search and install compatible projects and modpacks from Modrinth, and the modpacks of
-  Feed The Beast.
+Launchers such as Prism also keep modpacks separate, but you have to move to them, and they download
+one more game, shared by all of their instances. Elo keeps your launcher and your game, so no space
+goes to another copy. It fits best with launchers that use only one `.minecraft`, such as the official
+one.
+
+Elo is not a launcher: it does not install the game, Java, or the mod loader. If you are starting
+from zero and want one program that installs everything, a launcher such as Prism is the better choice.
+
+- Choose an instance and play: its mods, resource packs, shaders, configuration, and worlds take
+  their places together.
+- Search and install mods, modpacks, resource packs, and shaders from catalogs such as Modrinth.
 - Install the addons that another one needs, and remove them when nothing uses them.
 - Update addons and modpacks without losing settings, controls, and worlds, and see first
   what would stop working.
 - Find what may keep the game from opening, and undo the last changes.
 - Recognize the mods that you added by hand.
 - Preserve the original `.minecraft` directories before managing them.
-- Use windows with the keyboard or the mouse, or script-friendly commands.
+- Use it without a graphical interface, even over SSH: windows with the keyboard or the mouse, or
+  script-friendly commands.
 - English and Brazilian Portuguese.
 - Update or uninstall Elo without `sudo`.
 
@@ -354,6 +367,9 @@ TEST_DIR="$(mktemp -d)"
 ./install.sh --source . --no-shortcut --install-dir "$TEST_DIR/elo" --bin-dir "$TEST_DIR/bin"
 ELO_HOME="$TEST_DIR/data" "$TEST_DIR/bin/elo"
 ```
+
+Code, a reported problem, or an idea: who helps gets a portrait on the
+[wall of the site](https://elomc.netlify.app/#people).
 
 Before contributing, see the [roadmap](https://github.com/3nderXP/elo/issues/65),
 [code style](specs/code-style.md), and [testing](specs/testing.md). All

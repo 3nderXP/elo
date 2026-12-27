@@ -1,8 +1,8 @@
 # Elo landing page
 
 Static project website for [Elo](https://github.com/3nderXP/elo). Plain HTML,
-CSS, and vanilla JavaScript — no build step, no bundler, no external runtime
-dependency, no analytics.
+CSS, and vanilla JavaScript — no build step, no bundler, no cookies. The only script
+of somebody else is the one that counts visits, described in [Telemetry](#telemetry).
 
 ## Publish with Netlify
 
@@ -17,9 +17,9 @@ tag, as described in `specs/release-management.md`. A pull request may get its
 own Deploy Preview URL, which is not the canonical one.
 
 `canonical`, `og:url` and the social image URLs are absolute and pinned to the
-production host. A custom domain means changing the host in six places in
-`index.html` (canonical, `og:image`, `og:image:secure_url`, `og:url`,
-`twitter:image` and the JSON-LD `image`).
+production host, and so are `hreflang`, the JSON-LD, `robots.txt`, `sitemap.xml`, and
+`PRODUCTION` in `analytics.js`. A custom domain means changing the host in all of them, which
+`grep -rn elomc.netlify.app site` lists, and writing the translations again.
 
 ## Local preview
 
@@ -40,12 +40,14 @@ REST API, fails silently offline, and never blocks rendering.
 ```text
 site/
 ├── index.html
+├── pt-br/index.html   # written by a script, never by hand
+├── robots.txt, sitemap.xml
 ├── .nojekyll
 └── assets/
     ├── css/{style,end}.css
     ├── fonts/{monocraft.woff2,OFL.txt}
     ├── i18n/pt-BR.js
-    ├── js/{theme,main,i18n,terminal-text,terminal,sound,board,motion}.js
+    ├── js/{theme,main,i18n,terminal-text,terminal,sound,board,motion,analytics}.js
     ├── vendor/{gsap,ScrollTrigger,lenis}.min.js
     └── img/   # brand icons, social card and generated pixel art
 ```
@@ -112,6 +114,10 @@ too. Bots and language models are left out, and so are issues with the label `in
 workflow runs it each week and opens a pull request when something changed. `main.js` only
 changes the order at each visit, so the wall also works without it.
 
+The wall is the last section, after the installation, because it asks for something else: who came
+to install must not have to choose between two invitations. It is where who got to the end of the
+page finds how to help.
+
 A person who does not want to be there goes to `LEFT_OUT` in the script.
 
 Two frames are special, on the same wall. `CREATOR` has a synthwave one, after the portfolio of
@@ -132,6 +138,8 @@ of typing a version into the HTML:
 python3 scripts/inject-version.py            # from the tags
 python3 scripts/inject-version.py v1.2.3     # explicit
 ```
+
+Then write the translations again, as in [Languages](#languages).
 
 At runtime `initVersion` asks GitHub for the latest release and rewrites every
 `[data-repo-version]` slot from that single response, so the navbar and the hero
@@ -191,8 +199,8 @@ sky and grass through dirt and stone to deepslate.
   `--wood`, `--sky`, `--text`, `--alert`. The `-lit` variants and `--oak` are
   lighter versions for small text on wood. A test in `internal/tui/theme` compares both
   stylesheets with the themes of the program.
-- **Sections:** each one has its own composition: a sideways tunnel (01), copy
-  beside a terminal (02), the relink stage (03), a bento grid (04), a crafting
+- **Sections:** each one has its own composition: a sideways tunnel (01), a table
+  that compares (02), the relink stage (03), a bento grid (04), a crafting
   recipe (05), a sticky title with answers (06) and a full-height ending (07).
   Do not go back to seven equal panels.
 - **Relink stage:** a circuit made of `.wire` elements, with no SVG, so the pixels never
@@ -214,7 +222,7 @@ sky and grass through dirt and stone to deepslate.
   under `elo.level`. It gains one, at most once per page load, when the bar
   fills. The orbs and the chime play only for that gain. It never leaves the
   browser.
-- **Hotbar:** the section navigation. Keys 1 to 7 jump to a section, except
+- **Hotbar:** the section navigation. Keys 1 to 8 jump to a section, except
   while the live terminal has focus.
 
 ## Accuracy rules
@@ -242,7 +250,24 @@ up while writing the copy, and each one is a trap:
 
 - **Do not say "atomic switching" or "transactional".** Activation links one
   folder at a time, and `specs/limitations.md` states there is no transaction journal.
-  The site says "switching is a relink", which is what actually happens.
+  The site says that only the links change, which is what actually happens.
+- **Do not say that another launcher lacks something** without checking it in its documentation
+  or code. They change often, so section 02 says "depends on which one" when they are not all the
+  same. Its marks mean the same in every column, and each column has what it is good for.
+- **Do not say that another launcher makes one Minecraft for each instance.** They keep the game
+  only once for all of their instances, so an instance of Elo is not smaller than theirs. What is
+  true: each launcher downloads a game of its own, and Elo uses the one that is already there.
+  Checked in December 2026, in the code or documentation of
+  [Prism](https://github.com/PrismLauncher/PrismLauncher/blob/develop/launcher/Application.cpp),
+  [Modrinth App](https://github.com/modrinth/code/blob/main/packages/app-lib/src/state/dirs.rs),
+  [ATLauncher](https://github.com/ATLauncher/ATLauncher/blob/master/src/main/java/com/atlauncher/FileSystem.java),
+  and [GDLauncher](https://gdlauncher.com/docs/runtime-path-vs-app-data). None was found that repeats
+  the whole game.
+- **Do not present the community launchers as official, or as a way to play without buying the
+  game.** Section 05 suggests them by the rules of `specs/launchers.md`, with the address of their own
+  site. Check the addresses before each publication.
+- **Do not say that Elo manages the mods of a Minecraft server.** It runs on a server, over SSH, but
+  takes care of the folder of who plays.
 - **Do not imply content-addressed storage, dedup, or hardlinks.** They do not
   exist. Each instance holds real copies; `~/.elo/cache/addons/` stores
   integrity results, not blobs.
@@ -258,6 +283,63 @@ up while writing the copy, and each one is a trap:
   and a few settings files inside
   an existing `.minecraft`. The pitch is "keep your launcher", not "abandon
   your launcher".
+
+## Brief
+
+Every text of the page serves this. A change in the proposition starts here, and then goes to the
+page, the social banner, and the README of the repository.
+
+| | |
+| --- | --- |
+| Who | Plays Minecraft Java with a launcher that uses only one `.minecraft`, such as the official one or Legacy Launcher, and wants more than one modpack. Also who lives in the terminal |
+| Problem | Mods of one modpack break the other, and separating them by hand is work. The other launchers ask to start over: another program, and another download of the game |
+| Promise | All of the modpacks in the Minecraft and the launcher that the player already has |
+| Proof | One game on the disk, a warning before an update breaks something, one button to undo, the original files kept, and everything in the terminal, even over SSH |
+| Doubts | Is it another launcher? Is it another game? Can I lose my worlds? Do I have to understand the terminal? |
+| Action | Paste one command |
+
+Each section has one job, and hands over to the next:
+
+| Section | What the reader thinks at the end |
+| --- | --- |
+| Hero | "I can have many modpacks without changing what I use" |
+| 01 why | "That solves what annoys me" |
+| 02 compare | "I know when it is for me, and when it is not" |
+| 03 instances | "It is simple" |
+| 04 safety | "My worlds are safe" |
+| 05 requirements | "I already have what it needs" |
+| 06 faq | "No doubt is left" |
+| 07 install | "I will try it" |
+| 08 community | "There are people here, and I can help too" |
+
+## Voice
+
+Who arrives knows Minecraft, but may never have heard of an instance, a symlink, or Elo. People
+have read the page and still asked what makes it better, so:
+
+- **Say what the player gets, and then how.** The title is the result, and the text has the
+  situation: "You changed the mods, and the game does not open anymore? Undo the last change." A
+  sentence that is only about how Elo is made stays out of the hero and of section 01.
+- **Lead with one game.** Using the Minecraft that is already there, without space for a second one,
+  comes before warnings and undo, also when the text is about Prism.
+- **Answer the question of who compares.** Section 02 says why not to just use another launcher,
+  and also when another launcher is the better choice.
+- **Answer the row, and only the row.** A cell of section 02 that says "Yes" goes on about the same
+  question. Pressing Play means starting the game, so it does not explain how to switch modpacks:
+  say "choose", and then "play".
+- **Catalogs are an open list.** Say "catalogs such as Modrinth": one known name is enough, and the
+  page does not read as if they were the only ones. The complete list is in the README of the
+  repository. Today mods come only from Modrinth, so the sentence is about mods and modpacks.
+- **A plan is called a plan.** Sharing addons between instances (#192) may appear as "in the plans",
+  with the link, and never as something that Elo does. If the plan is given up, it leaves the page.
+- **Explain a word the first time.** An instance has the mods, worlds and settings of one modpack.
+  Never "a separate Minecraft" or "a separate game": the game is only one, and is not in the instance.
+- **Never** "content layer", "lock-in", "relink", "setup", or "handler". A link appears only from
+  section 03 on, where the drawing shows it. Commands are in the FAQ, for who writes scripts.
+- **Humor is welcome, and never explains.** A joke may close a text, as in the card of the hardcore
+  mode, but who does not get it still understands the feature.
+- **One test:** read each title alone. If a friend who plays would ask "and what does that mean?",
+  write it again.
 
 ## Positioning
 
@@ -289,10 +371,21 @@ complete with JavaScript disabled. Translations are catalogs under
 | `data-i18n-aria-label` | `aria-label` of the element |
 | `data-i18n-content` | `content` attribute, for `<meta name="description">` |
 
+Each translation also has an address of its own, such as `/pt-br/`, because a search engine
+reads one language at each address and never sees the words that JavaScript puts in place.
+That page is a copy of `index.html` with the words of the catalog. After a change in the page or
+in a catalog, write it again; CI fails when it is out of date:
+
+```bash
+python3 scripts/gen-translations.py
+```
+
 - The switcher is a `[data-lang]` element; `assets/js/i18n.js` sets
   `document.documentElement.lang` and persists the choice in `localStorage`
   under `elo.lang`.
-- First visit follows `navigator.languages`, then falls back to `en`.
+- At `/`, the first visit follows `navigator.languages`, then falls back to `en`, and the
+  language changes in place. A translated page always keeps the language of its address, and
+  its switcher is a link to the other page.
 - A missing key keeps the English text. Never rename a key without updating
   both `index.html` and every catalog.
 - Catalogs are `.js`, not `.json`, so the page also works from `file://`, where
@@ -300,8 +393,48 @@ complete with JavaScript disabled. Translations are catalogs under
 - The words of the program inside `tui.*`, `sa.fig.out`, and `terminal-text.js` are what it
   shows in that language. Copy them from it, never translate them here.
 
-Adding a language means adding `assets/i18n/<tag>.js` and the `[data-lang]`
-link. Nothing else needs to change.
+Adding a language means adding `assets/i18n/<tag>.js`, the `[data-lang]` link, its folder in
+`FOLDERS` of `gen-translations.py`, and its address in `hreflang` and `sitemap.xml`.
+
+## Search engines
+
+- The title and the description use the words that people search for: mod manager, modpack,
+  Minecraft, Linux, macOS. The name alone finds nothing, because "Elo" means many other things.
+- `canonical`, `hreflang`, and `sitemap.xml` tell the same addresses. Change them together.
+- The JSON-LD describes the program with facts only. Never add a rating or a review that does not
+  exist.
+- The site is in Google Search Console, which shows the searches that bring people. Look there
+  before changing the title or writing a new page. The `google-site-verification` tag proves who
+  owns the site and must stay.
+
+## Telemetry
+
+`analytics.js` counts visits with [PostHog](https://posthog.com/tutorials/cookieless-tracking), to
+know where people come from, what they read, and if they copy the install command. The program
+itself sends nothing.
+
+- Without cookies and without anything saved in the browser. PostHog counts people with a hash
+  that changes every day, so nobody is followed from one day to another. There are no profiles and
+  no recordings of the screen.
+- Only at the production address, and never when the browser asks for privacy with
+  [Global Privacy Control](https://globalprivacycontrol.org/).
+- It loads after the page, which works the same without it.
+- To not count your own visits, open the site once with `?eu=1` in each browser. `?eu=0` counts
+  them again. This choice is the only thing that it saves.
+
+Beside the automatic events (visits, clicks, heatmap, and loading times):
+
+| Event | When | Properties |
+| --- | --- | --- |
+| `install_copy` | the install command was copied, which is the goal of the site | `place`, `way` |
+| `command_copy` | another command was copied | `command`, `way` |
+| `section_view` | a section stayed on the screen for one second | `section` |
+| `question_open` | an answer of the FAQ was opened | `question`, `text` |
+| `terminal_use` | somebody took over the terminal of the hero | |
+| `github_click` | a link to GitHub was opened | `page`, `place` |
+| `language_change` | another language was chosen | `to` |
+
+All of them have `language`, the one on the screen. A new event needs a line here.
 
 ## Interactive terminal
 
@@ -339,9 +472,8 @@ terminal cells.
 - The version strings are written by `scripts/inject-version.py` and refreshed
   at runtime from the GitHub API; see "Version" above.
 - Social image URLs are absolute and pinned to the production host. See "Publish
-  with Netlify" above for the six places a custom domain would change.
+  with Netlify" above for the places that a custom domain would change.
 - All tracked text is English, per `specs/development-rules.md`. The one
-  documented exception is `assets/i18n/pt-BR.js`: it is a locale catalog, not
-  product copy, and it exists so the site and a future multilingual CLI share
-  the same key names. `index.html` itself stays English.
+  documented exceptions are the catalog `assets/i18n/pt-BR.js` and the page written from it,
+  `pt-br/index.html`. `index.html` itself stays English.
 

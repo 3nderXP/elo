@@ -55,11 +55,11 @@ func TestMenuTellsWhatIsInside(t *testing.T) {
 	for _, size := range []tea.WindowSizeMsg{{Width: 120, Height: 40}, {Width: 80, Height: 24}} {
 		u := newUserWith(t)
 		u.send(size)
-		u.requireSees("Separate games, each with mods and worlds")
+		u.requireSees("Each one has its own mods and worlds")
 		u.press("down")
 		u.requireSees("Find mods, shaders, and modpacks")
 		u.press("up", "up")
-		u.requireSees("Separate games")
+		u.requireSees("Each one has its own")
 	}
 }
 

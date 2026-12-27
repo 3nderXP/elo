@@ -73,6 +73,10 @@ Also: [NO_COLOR](https://no-color.org/).
 - GSAP: [README](https://raw.githubusercontent.com/greensock/GSAP/master/README.md)
 - Lenis: [README](https://raw.githubusercontent.com/darkroomengineering/lenis/main/README.md)
 - [Netlify](https://docs.netlify.com/)
+- PostHog: [without cookies](https://posthog.com/tutorials/cookieless-tracking),
+  [configuration](https://posthog.com/docs/libraries/js/config.md)
+- Google Search: [pages in more than one language](https://developers.google.com/search/docs/specialty/international/localized-versions),
+  [structured data of a program](https://developers.google.com/search/docs/appearance/structured-data/software-app)
 
 ## Repository and releases
 

@@ -334,7 +334,8 @@
         choice(add, text().theme, window.ELO_THEME.current() === "end" ? "End" : "Overworld", window.ELO_THEME.toggle),
         choice(add, text().language, isPortuguese ? "Português (Brasil)" : "English", changeLanguage),
         choice(add, text().animations, nameOf(options.animations), toggle("animations")),
-        choice(add, text().icons, nameOf(options.icons), toggle("icons"))
+        choice(add, text().icons, nameOf(options.icons), toggle("icons")),
+        choice(add, text().titleBar, text().off, onlyInProgram)
       ];
     }
 
@@ -376,7 +377,6 @@
       return [
         choice(add, text().afterPlay, options.closes ? text().closes : text().staysOpen, changeAfterPlay),
         choice(add, text().shortcut, TERMINAL, onlyInProgram),
-        choice(add, text().titleBar, text().off, onlyInProgram),
         make("div", "app__tools", ...acts.map(([symbol, label]) => addAct(button(`${symbol} ${label}`), { run: onlyInProgram, label })))
       ];
     }

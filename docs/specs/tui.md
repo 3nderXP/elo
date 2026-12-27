@@ -70,14 +70,15 @@ The goal is to feel like a native program, and to guide the future GUI.
   [title bar of the terminal](runtime.md#the-title-bar) only when the chosen terminal can hide it.
 - **Settings** has everything that applies to all of Elo: appearance, which versions of addons
   are offered, what each instance has for itself, the Minecraft directory with the state of its links,
-  how Elo works on this computer, and what Elo is. A choice applies at once.
-- **System**, in the settings, has what Elo does after Play, the terminal of the shortcut, and its title
-  bar, and the buttons that update Elo, open the setup guide, and uninstall. Who has no installation to
-  change sees only the first choice and the guide. The choice about the title bar, which only a new window
-  can follow, comes with [an offer to open Elo again](runtime.md#the-title-bar). A terminal that Elo does
-  not know, there or in the guide, is [tested](runtime.md#terminals-that-elo-does-not-know): a progress
-  window while it opens, and a question about what the user saw. When the terminal is no longer installed,
-  a notice says it every time that Elo opens. **About** only tells what Elo is, and changes nothing.
+  how Elo works on this computer, and what Elo is. A choice applies at once. The one about the title bar
+  of the terminal is in the appearance, for who has a shortcut to change. Only a new window can follow it,
+  so it comes with [an offer to open Elo again](runtime.md#the-title-bar).
+- **System**, in the settings, has what Elo does after Play and the terminal of the shortcut, and the
+  buttons that update Elo, open the setup guide, and uninstall. Who has no installation to change sees
+  only the first choice and the guide. A terminal that Elo does not know, there or in the guide, is
+  [tested](runtime.md#terminals-that-elo-does-not-know): a progress window while it opens, and a question
+  about what the user saw. When the terminal is no longer installed, a notice says it every time that Elo
+  opens. **About** only tells what Elo is, and changes nothing.
 - **Secret code** is the small button with a `✦` at the end of the menu, like the ones with only an
   icon in the title screen of the game. It has no label, because few people have a code: the
   symbol has the color of the selection and twinkles now and then, and the line below the menu says

@@ -138,7 +138,7 @@ func TestLostTerminalIsTold(t *testing.T) {
 	}
 }
 
-func TestSystemHasTheTitleBarOfTheTerminal(t *testing.T) {
+func TestAppearanceHasTheTitleBarOfTheTerminal(t *testing.T) {
 	u, _ := newShortcutUser(t)
 	program := u.app.run.core.Program
 	use := func(terminal update.Terminal) {
@@ -148,16 +148,17 @@ func TestSystemHasTheTitleBarOfTheTerminal(t *testing.T) {
 		u.reopen()
 	}
 	use(update.Terminal{ID: "kitty", Command: "/usr/bin/kitty", Mode: update.Direct})
-	u.openSystem()
+	u.openSettings()
 	u.requireSees("Terminal title bar", "From the next time that the shortcut opens Elo")
-	u.press("tab", "down", "down", "enter")
+	u.press("down", "down", "down", "down", "enter")
 	if !settings.PreferencesIn(u.core.Home).TitleBar {
 		t.Error("the choice was not saved")
 	}
 	u.press("esc")
 	use(update.Terminal{Command: "/opt/mine", Mode: update.AfterE})
+	u.requireSees("The shortcut cannot hide it in mine")
 	u.clickOn("◫ System")
-	u.requireSees("◂ mine ▸", "The shortcut cannot hide it in mine")
+	u.requireSees("◂ mine ▸")
 }
 
 // windows remembers what was opened, and answers as a terminal that ended.
@@ -186,8 +187,8 @@ func newTitleBarUser(t *testing.T, answer error) (u *user, opened *[]update.Term
 		t.Fatal(err)
 	}
 	u.reopen()
-	u.openSystem()
-	u.press("tab", "down", "down")
+	u.openSettings()
+	u.press("down", "down", "down", "down")
 	return u, opened
 }
 

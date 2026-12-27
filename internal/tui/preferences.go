@@ -64,13 +64,17 @@ type preferencesPage struct {
 	data        loaded
 }
 
-func newAppearancePage(labels i18n.SettingsMessages, themes theme.Catalog, current func() settings.Preferences) *preferencesPage {
-	return &preferencesPage{current: current, preferences: []preference{
+func newAppearancePage(labels i18n.SettingsMessages, themes theme.Catalog, hasShortcuts bool, current func() settings.Preferences) *preferencesPage {
+	created := &preferencesPage{current: current, preferences: []preference{
 		themePreference(labels, themes),
 		languagePreference(labels),
 		switchPreference(labels, labels.Animations, labels.AnimationsPurpose, func(p *settings.Preferences) *bool { return &p.Animated }),
 		switchPreference(labels, labels.Icons, labels.IconsPurpose, func(p *settings.Preferences) *bool { return &p.Icons }),
 	}}
+	if hasShortcuts {
+		created.preferences = append(created.preferences, titleBarPreference(labels))
+	}
+	return created
 }
 
 func newAddonsPage(text i18n.Messages, current func() settings.Preferences) *preferencesPage {

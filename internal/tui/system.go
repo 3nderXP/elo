@@ -35,7 +35,7 @@ type systemPage struct {
 func newSystemPage(text i18n.Messages, run operations, version string, newer func() update.Version, current func() settings.Preferences) *systemPage {
 	choices := []preference{afterPlayPreference(text.Settings)}
 	if run.core.Program.IsInstalled {
-		choices = append(choices, shortcutPreference(text, run), titleBarPreference(text.Settings))
+		choices = append(choices, shortcutPreference(text, run))
 	}
 	return &systemPage{
 		text: text, run: run, version: version, newer: newer,

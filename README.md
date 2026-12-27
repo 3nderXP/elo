@@ -56,7 +56,8 @@ them, and they download their own copy of the game. Elo does it for the launcher
 and does not install the game, Java, or the mod loader. If you are starting from zero and want one program that installs everything, a launcher
 such as Prism is the better choice.
 
-- Switch mods, resource packs, shaders, configuration, and worlds together, by pressing Play.
+- Choose an instance and play: its mods, resource packs, shaders, configuration, and worlds take
+  their places together.
 - Search and install compatible projects and modpacks from Modrinth, and the modpacks of
   Feed The Beast.
 - Install the addons that another one needs, and remove them when nothing uses them.

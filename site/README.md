@@ -278,6 +278,11 @@ have read the page and still asked what makes it better, so:
   mod needs". A sentence that is only about how Elo is made stays out of the hero and of section 01.
 - **Answer the question of who compares.** Section 02 says why not to just use another launcher,
   and also when another launcher is the better choice.
+- **Answer the row, and only the row.** A cell of section 02 that says "Yes" goes on about the same
+  question. Pressing Play means starting the game, so it does not explain how to switch modpacks:
+  say "choose", and then "play".
+- **Name the catalogs.** "Modrinth and Feed The Beast" says more than "and others". Mods come only
+  from Modrinth, so a sentence with both also talks about modpacks.
 - **Explain a word the first time.** An instance has the mods, worlds and settings of one modpack.
   Never "a separate Minecraft": the game is only one, and is not in the instance.
 - **Never** "content layer", "lock-in", "relink", "setup", or "handler". A link appears only from

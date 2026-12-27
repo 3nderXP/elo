@@ -39,6 +39,21 @@ separate; Elo works with them, and helps less.
 The words of the screen, in both languages, are in
 [localization](localization.md#words-of-the-interface).
 
+## What is decided
+
+Do not propose the opposite without a new reason, and never write it as if it existed.
+
+| Decision | Where |
+| --- | --- |
+| One `.minecraft`, the one of the user. Elo never downloads the game, Java, or a loader | [limitations](limitations.md) |
+| Only links change on a switch. The mods, settings, and worlds of an instance stay in it | [linking](linking.md) |
+| The official launcher is the first suggestion, and the ones of the community are mentions | [launchers](launchers.md#suggested-launchers) |
+| A provider needs terms that allow Elo and a SHA-512 for each file. CurseForge is postponed | [providers](providers.md#rejected) |
+| The output is for people. A format for programs comes with the GUI | [#61](https://github.com/3nderXP/elo/issues/61) |
+| Windows will use symbolic links, as the other systems do | [#39](https://github.com/3nderXP/elo/issues/39) |
+| Sharing addons between instances is being studied, and does not exist | [#192](https://github.com/3nderXP/elo/issues/192) |
+| The art is original, and nothing comes from the files of the game | [website](website.md#design-system), [interface](tui.md#themes) |
+
 ## Limits
 
 What it does not do is in [limitations](limitations.md). A text that presents Elo follows

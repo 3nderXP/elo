@@ -79,7 +79,7 @@ The goal is to feel like a native program, and to guide the future GUI.
   While one waits, the menu has its name in the alert color above the button that installs it,
   and in the title. It stays until the update, at every size and also without internet. A notice
   shows only over an open window, which hides the menu. A search that fails says nothing.
-  The GUI of v0.14.0 follows this rule.
+  The future GUI ([#62](https://github.com/3nderXP/elo/issues/62)) follows this rule.
 - **The window** is one, and everything opens inside it. The sidebar goes to a section,
   and has only symbols below 100 columns. The title tells the way, such as
   `Instances › fabric`. `esc` returns one page, and closes the window at the first one.

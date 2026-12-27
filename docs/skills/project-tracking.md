@@ -1,5 +1,7 @@
 # Project tracking
 
+Read before, during, and after each task.
+
 GitHub holds the plan. Nothing is planned in repository files or only in a
 conversation.
 
@@ -16,6 +18,23 @@ Only collaborators can set labels. For everybody else, the forms in
 `.github/ISSUE_TEMPLATE` ask for the area and the system, and `labels.yml` turns the
 answers into labels. It also gives a pull request the labels of the files that it changes, from
 `.github/labeler.yml`. An option of a form and its line in `labels.yml` change together.
+
+### Moving an issue on the board
+
+```bash
+gh project item-add 2 --owner 3nderXP --url https://github.com/3nderXP/elo/issues/<number>
+gh project item-list 2 --owner 3nderXP --limit 200 --format json   # the id of each item
+gh project item-edit --id <item> --project-id PVT_kwHOA2TgR84Bw6gn \
+  --field-id PVTSSF_lAHOA2TgR84Bw6gnzhu05S0 --single-select-option-id <state>
+```
+
+| State | Id |
+| --- | --- |
+| Backlog | `d62fe1fb` |
+| Ready | `2a3b0db3` |
+| In progress | `a4b25607` |
+| In review | `b57dcc9f` |
+| Done | `87b8be37` |
 
 ## Before starting
 

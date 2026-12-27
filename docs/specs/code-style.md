@@ -12,11 +12,13 @@ the code cannot: a reason, a constraint, a workaround, or a danger.
 
 ```go
 // Bad: repeats the name.
-// saveState saves the state.
-func saveState(state State) error
+// SetPreferences sets the preferences.
 
-// Good: explains a decision that looks wrong without it.
-// The backup is recorded before the move, so an interrupted run can be undone.
+// Good: says what the name cannot, as in internal/settings.
+// SetPreferences writes all of them at once. The caller must have the lock.
+
+// Good: explains a decision that looks wrong without it, as in internal/cli/unlock.go.
+// Whoever types spaces between the groups sends more than one argument.
 ```
 
 - Do not comment to describe parameters, steps, or sections of a function. Rename
@@ -29,17 +31,19 @@ func saveState(state State) error
 
 - **Single responsibility:** a package, type, or function has one reason to
   change. If describing it needs "and", split it.
-- **Open/closed:** new providers, terminals, and link methods are new types or
-  data entries. They do not add another `switch` across the program.
+- **Open/closed:** a new provider is a new type (`internal/ftb`), and a new launcher, terminal, or
+  theme is a new entry (`platform/products.go`, `platform/terminals.go`, `theme.All`). They do not add
+  another `switch` across the program.
 - **Liskov substitution:** every implementation of an interface passes the same
   tests.
 - **Interface segregation:** interfaces are small and declared by the package that
-  uses them, not by the one that implements them.
+  uses them, not by the one that implements them. `internal/link` says what it needs in its own
+  `Files`, and `internal/platform` implements it.
 - **Dependency inversion:** the core receives its network, clock, and system
   access from `cmd/elo`. It does not create them or read global state.
 
-Create an interface when there are two implementations or a test needs to replace
-a real system. Do not create one for a possible future.
+Create an interface when there are two implementations, as `addon.Provider` has, or a test needs to
+replace a real system, as `update.Releases` does. Do not create one for a possible future.
 
 ## Object calisthenics
 
@@ -47,7 +51,8 @@ Follow these directly:
 
 1. One level of indentation inside a function. Two is the limit; then extract.
 2. No `else`. Return early.
-3. Give domain values their own type: `InstanceName`, not `string`.
+3. Give domain values their own type, such as `instance.Name`, `addon.Key`, `gift.Code`, and
+   `update.Version`, not `string`.
 4. A collection with rules is its own type with its own methods.
 5. Talk to direct collaborators only: avoid `a.B().C().D()`.
 6. Do not abbreviate names. Common Go short names (`err`, `ctx`, `i`) are fine.

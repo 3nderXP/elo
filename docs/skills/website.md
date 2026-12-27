@@ -48,25 +48,29 @@ Opening `site/index.html` directly from disk also works, since every asset path
 is relative. The GitHub release lookup in `assets/js/main.js` uses the public
 REST API, fails silently offline, and never blocks rendering.
 
-## Publish with Netlify
+## Publishing
 
-This folder is the published root. The production site is
-`https://elomc.netlify.app/`, with `site/` configured as the publish
-directory in the Netlify UI; the repository holds no deploy config, so there is
-no `netlify.toml` to keep in sync.
+A merge into `develop` changes nothing for who visits the site. Netlify publishes `site/` from `main`,
+so a publication is a merge of `develop` into `main`, without a tag when the program has no new version
+([what counts as a release](release.md#what-counts-as-a-release)). It needs a yes from the user each
+time.
 
-Netlify publishes production from `main`. A merge into `develop` does not change
-the live site: open a site-only pull request from `develop` to `main`, with no
-tag, as described in [releases](release.md#what-counts-as-a-release). A pull request may get its
-own Deploy Preview URL, which is not the canonical one.
+1. Open the address of each suggested launcher, as
+   [launchers](../specs/launchers.md#suggested-launchers) asks.
+2. Open a pull request from `develop` into `main`, named `Release Site: <what changes>`.
+3. Look at the preview, `deploy-preview-<number>--elomc.netlify.app`: both languages, `robots.txt`,
+   `sitemap.xml`, and the banner. The telemetry is off there.
+4. When the checks pass, merge with `gh pr merge <number> --merge`.
+5. Open the production address in both languages. On 2026-12-27, Netlify answered `500` to two files in
+   the first minute, while it changed the version, and never again. Repeat before saying that something
+   is broken.
+
+### Addresses that are written in the site
 
 `canonical`, `og:url` and the social image URLs are absolute and pinned to the
 production host, and so are `hreflang`, the JSON-LD, `robots.txt`, `sitemap.xml`, and
 `PRODUCTION` in `analytics.js`. A custom domain means changing the host in all of them, which
 `grep -rn elomc.netlify.app site` lists, and writing the translations again.
-
-Before publishing, open the address of each suggested launcher, as [launchers](../specs/launchers.md#suggested-launchers)
-asks. After it, open the production address in both languages.
 
 ## Images of the brand
 
@@ -117,7 +121,8 @@ Image URLs in the social tags are **absolute** and hardcoded to
 `https://elomc.netlify.app/`, matching `<link rel="canonical">` and
 `og:url`. Crawlers resolve relative paths inconsistently, so a relative
 `og:image` is the most common reason a preview renders without an image. See
-[Publish with Netlify](#publish-with-netlify) for the full list of places the host appears.
+[addresses that are written in the site](#addresses-that-are-written-in-the-site) for the full list of
+places the host appears.
 
 `twitter:site` and `twitter:creator` both carry `@3nderXP`, the account that
 maintains the project. They are the only Twitter-specific tags besides the card
@@ -153,7 +158,8 @@ can never show two different numbers. When the request fails, the version in the
 - The version strings are written by `scripts/inject-version.py` and refreshed
   at runtime from the GitHub API; see [Version](#version).
 - Social image URLs are absolute and pinned to the production host. See
-  [Publish with Netlify](#publish-with-netlify) for the places that a custom domain would change.
+  [addresses that are written in the site](#addresses-that-are-written-in-the-site) for the places that a
+  custom domain would change.
 - All tracked text is English, per [localization](../specs/localization.md). The only
   exceptions are the catalog `assets/i18n/pt-BR.js` and the page written from it,
   `pt-br/index.html`. `index.html` itself stays English.

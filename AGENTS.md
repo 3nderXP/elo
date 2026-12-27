@@ -32,6 +32,7 @@ A rule of this repository wins over the default of a tool.
 | A library or an external tool | [`specs/references.md`](docs/specs/references.md) |
 | A new provider | [`skills/add-provider.md`](docs/skills/add-provider.md), [`specs/providers.md`](docs/specs/providers.md) |
 | A version, a tag, a milestone, or a merge into `main` | [`skills/release.md`](docs/skills/release.md) |
+| Workflows, Netlify, PostHog, Search Console, or the protection of branches | [`specs/infrastructure.md`](docs/specs/infrastructure.md) |
 
 ### Areas of the program
 
@@ -62,6 +63,10 @@ A rule of this repository wins over the default of a tool.
 6. **GitHub has the plan.** Check issues, pull requests, and the board before, during, and after a task.
    No plans or notes in files.
 7. **Nothing goes to `main` and no version goes out** without the user agreeing to it.
+8. **An LLM is never the author or co-author of a commit.** No `Co-Authored-By` and nothing similar,
+   even when the tool asks for it.
+9. **Answer in the language of who asks**, in few words. In a table or list of before and after, the
+   current value comes first, and the old one is marked as old.
 
 ## Checks before a commit
 

@@ -8,12 +8,26 @@
   `update-desktop-database` when it exists
 - `install.sh` needs `curl`, `tar`, `awk`, and `sha256sum` or `shasum`; with
   `--source`, only Go
-- `ELO_GITHUB` replaces `https://github.com` in `elo update` and `elo unlock`, for tests
 - The build sets the version with `-ldflags "-X main.version=<tag>"`; other
   builds report `development`
 - No authentication required for public Modrinth API access
 
-Windows builds and tests run in CI, but Windows is not supported until v0.13.0.
+Windows builds and tests run in CI, but Windows is not supported yet. The decision and what is missing
+are in [#39](https://github.com/3nderXP/elo/issues/39).
+
+## Variables
+
+| Variable | Use |
+| --- | --- |
+| `ELO_HOME` | where the data is, instead of `~/.elo` |
+| `ELO_LANG` | the language of one run, such as `en` or `pt-BR`; see [localization](localization.md) |
+| `ELO_MOTION=off`, `ELO_ICONS=off` | the interface without animations, or without icons, for one run |
+| `NO_COLOR` | the interface without colors |
+| `ELO_REF`, `ELO_TERMINAL`, `ELO_INSTALL_DIR`, `ELO_BIN_DIR`, `ELO_REPOSITORY` | the same as the options of `install.sh` |
+| `ELO_MODRINTH_API`, `ELO_FTB_API` | another address for the catalogs, for tests |
+| `ELO_GITHUB` | another address instead of `https://github.com`, in `elo update` and `elo unlock`, for tests |
+| `ELO_APPLICATIONS_DIR` | where the shortcut goes, for tests |
+| `ELO_TEST_EXECUTABLE` | the program that the shell suites test, instead of building one |
 
 ## Terminals of the shortcut
 

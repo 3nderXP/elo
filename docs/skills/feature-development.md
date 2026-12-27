@@ -29,20 +29,24 @@ Read before any change in `cmd/`, `internal/`, `install.sh`, or `tests/`.
 - [ ] A new dependency needs a decision in [architecture](../specs/architecture.md#dependencies), and
   its documentation in [references](../specs/references.md).
 
+## Where each change goes
+
+| To add | Change |
+| --- | --- |
+| A command | `internal/cli/<name>.go`, with a `new<Name>Command` that `root.go` or its group adds; its help in `CommandMessages`; a test with `newSession`; its line in the [CLI contract](../specs/cli-contract.md) and in the README. `unlock.go` and `unlock_test.go` are a small example |
+| A message | a field in `internal/i18n/messages.go`, and its text in `english.go` and `brazilian_portuguese.go`. `TestEveryCatalogIsComplete` fails while one is missing |
+| An action in the interface | an operation in a file of `internal/tui` that ends with `operations.go`, and what shows its answer; a test with `newUser`, which presses keys and reads the screen |
+| A choice that is saved | its key and its default in `internal/settings/preferences.go`, its page in `internal/tui/preferences.go`, and its line in [storage](../specs/storage.md) |
+| Something of the system | an interface in the package that needs it, its implementation in `internal/platform`, and the connection in `cmd/elo/main.go` |
+| A launcher | an entry in `internal/platform/products.go`, its folder in `game_folders.go` when it has another one, and the tables of [launchers](../specs/launchers.md) |
+| A theme | one file in `internal/tui/theme`, and its name in `All`; the rules are in [themes](../specs/tui.md#themes) |
+| A catalog | [adding a provider](add-provider.md) |
+| A key in a `.conf` file | a default for who does not have it, because older files stay. When the format changes, the older file is kept, as `addons.conf.before-v0.9.0` is |
+
 ## Checking
 
-- [ ] A changed behavior has a test, as [testing](testing.md) says. No test reads the real `~/.elo` or
-  `~/.minecraft`, and neither does a trial by hand:
-
-  ```bash
-  TEST_DIR="$(mktemp -d)"
-  mkdir "$TEST_DIR/.minecraft"
-  ELO_HOME="$TEST_DIR/elo" go run ./cmd/elo
-  ```
-
-- [ ] The checks and the suites of [testing](testing.md) pass.
-- [ ] The interface was seen with `go run ./cmd/elo-gallery` or in the program, in both languages, when
-  a screen changed.
+- [ ] A changed behavior has a test, and the checks and the suites of [testing](testing.md) pass.
+- [ ] The change was used [by hand](testing.md#by-hand), in both languages when a screen changed.
 
 ## Done
 

@@ -10,6 +10,7 @@ import (
 	"github.com/3nderXP/elo/internal/addon"
 	"github.com/3nderXP/elo/internal/gift"
 	"github.com/3nderXP/elo/internal/i18n"
+	"github.com/3nderXP/elo/internal/loader"
 	"github.com/3nderXP/elo/internal/platform"
 	"github.com/3nderXP/elo/internal/storage"
 )
@@ -35,6 +36,7 @@ type session struct {
 	provider fakeProvider
 	gifts    gift.Shelf
 	computer computer
+	loaders  loader.Publisher
 }
 
 func newSession(t *testing.T) session {
@@ -55,6 +57,7 @@ func (s session) run(args ...string) result {
 		Providers: addon.Providers{"modrinth": s.provider, "packs": packProvider{}},
 		Publisher: fakePublisher{},
 		Launchers: s.launchers(),
+		Loaders:   loader.NewManager(s.home, s.publishers(), platform.Files{}, time.Now),
 		Gifts:     gift.NewManager(s.home, s.gifts, func([]byte) (string, error) { return "Desert", nil }),
 		Console: Console{
 			Input:  fakeInput{Reader: strings.NewReader(s.answer), terminal: s.answer != ""},

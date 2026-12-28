@@ -83,7 +83,9 @@ func named(path string) launcher.Launcher {
 	}
 	name = cmp.Or(entry["Name"], name)
 	known, _ := recognize(name)
-	return launcher.Launcher{Name: name, Path: path, Product: known.name, HasProfiles: known.hasProfiles, Flatpak: entry["X-Flatpak"]}
+	found := known.at(path, name)
+	found.Flatpak = entry["X-Flatpak"]
+	return found
 }
 
 const entryExtension = ".desktop"

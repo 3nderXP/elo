@@ -10,6 +10,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/3nderXP/elo/internal/addon"
+	"github.com/3nderXP/elo/internal/explain"
 	"github.com/3nderXP/elo/internal/instance"
 	"github.com/3nderXP/elo/internal/modpack"
 	"github.com/3nderXP/elo/internal/parcel"
@@ -177,6 +178,6 @@ func (a App) explainPack(installation modpack.Installation) {
 		a.warn(text.ActivateAgain(string(installation.Name)))
 	}
 	if pack.Target.Loader != instance.Vanilla {
-		a.warn(text.LoaderNotInstalled(string(pack.Target.Loader), string(pack.Target.Version)))
+		a.warn(explain.LoaderOfModpack(pack.Target, "", text))
 	}
 }

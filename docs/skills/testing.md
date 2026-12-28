@@ -39,7 +39,7 @@ go run ./cmd/elo-gallery        # every widget and theme, without data
 - The search in the catalogs uses the internet here. For a test that repeats, use the local servers
   below.
 - The files where launchers keep accounts, such as `launcher_profiles.json`, are never opened or
-  printed.
+  printed. A test of the loaders makes its own.
 - To ask the user for a test, say exactly what to open, what to press, and what should happen.
 
 ## Shell suites

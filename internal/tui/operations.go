@@ -17,6 +17,7 @@ import (
 	"github.com/3nderXP/elo/internal/instance"
 	"github.com/3nderXP/elo/internal/launcher"
 	"github.com/3nderXP/elo/internal/link"
+	"github.com/3nderXP/elo/internal/loader"
 	"github.com/3nderXP/elo/internal/modpack"
 	"github.com/3nderXP/elo/internal/parcel"
 	"github.com/3nderXP/elo/internal/replica"
@@ -40,6 +41,7 @@ type Core struct {
 	Program   Program
 	Files     FilePicker
 	Launchers launcher.Manager
+	Loaders   loader.Manager
 	Gifts     gift.Manager
 }
 
@@ -256,11 +258,16 @@ type activating struct {
 	accept string
 	// explanation follows the question, if there is one.
 	explanation string
-	after       tea.Cmd
+	// before runs after the answer, and a problem in it leaves the instance as it was.
+	before func() error
+	after  tea.Cmd
 }
 
 func (a activating) apply(activation link.Activation) tea.Cmd {
 	return func() tea.Msg {
+		if err := a.before(); err != nil {
+			return failed{problem: err}
+		}
 		if err := activation.Apply(); err != nil {
 			return failed{problem: err}
 		}
@@ -271,6 +278,7 @@ func (a activating) apply(activation link.Activation) tea.Cmd {
 func (o operations) activate(name instance.Name) tea.Cmd {
 	return o.askToActivate(name, activating{
 		accept: o.text.Interface.Activate,
+		before: func() error { return nil },
 		after:  func() tea.Msg { return finished{notice: o.text.Interface.Activated(string(name))} },
 	})
 }

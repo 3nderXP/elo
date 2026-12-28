@@ -25,14 +25,14 @@ func neededVersion(target instance.Target, loaderVersion string, text i18n.Launc
 	if target.Loader == "" || target.Loader == instance.Vanilla || target.Loader == instance.UnknownLoader {
 		return version
 	}
-	loader := loaderName(target.Loader)
+	loader := LoaderName(target.Loader)
 	if loaderVersion != "" {
 		loader += " " + loaderVersion
 	}
 	return text.WithLoader(version, loader)
 }
 
-func loaderName(loader instance.Loader) string {
+func LoaderName(loader instance.Loader) string {
 	return cmp.Or(map[instance.Loader]string{
 		"fabric": "Fabric", "forge": "Forge", "neoforge": "NeoForge", "quilt": "Quilt",
 	}[loader], string(loader))

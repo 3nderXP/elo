@@ -1,8 +1,9 @@
 # Launchers and folders of the game
 
 Elo never starts the game. It opens the launcher that the user chose, and it has to know the
-folder where that launcher keeps the game. `internal/launcher` has the rules, and
-`internal/platform` looks for both in each system.
+folder where that launcher keeps the game. `internal/launcher` has the rules,
+`internal/platform` looks for both in each system, and `internal/loader` installs the loader that the
+launcher does not have.
 
 ## Launchers
 
@@ -38,7 +39,7 @@ AppImage without permission, says how to allow it.
 
 - Only folders that exist are offered, each one once, with the launcher and the name of the profile.
 - The files of the launchers may have accounts. Elo reads one key of them, and never opens
-  `launcher_profiles.json` for this.
+  `launcher_profiles.json` for this. Only [a loader](#loaders) changes that file.
 - A folder that the user moved is not found, and is chosen by hand.
 
 ## One follows the other
@@ -67,6 +68,39 @@ link is.
 - A launcher that is already open only has the permission after it opens again, which the question says.
 
 `flatpak override --user --nofilesystem=~/.elo/instances <program>` takes it back.
+
+## Loaders
+
+Without the loader, the game opens without the mods of the instance, and says nothing. Play installs it
+when the launcher does not have it, and says so in the question that it already asks.
+
+| Launchers | Where a loader goes | Who installs it |
+| --- | --- | --- |
+| Official, [SKlauncher](https://docs.skmedix.pl/modding/mod-loaders/fabric) | `versions/<id>/<id>.json` in the folder of the game, and an installation in `launcher_profiles.json` | Elo |
+| [Legacy Launcher](https://legacylauncher-docs.pages.dev/en/mods/fabric), TLauncher, HMCL, and any other program | `versions/<id>/<id>.json`, which appears in the list of versions | Elo |
+| Prism Launcher, PolyMC, MultiMC, Modrinth App, GDLauncher, ATLauncher, CurseForge | a format of its own, inside of each profile | the launcher |
+
+- **Fabric and Quilt** publish that file ready to use, at `meta.fabricmc.net` and `meta.quiltmc.org`, and
+  the launcher downloads the rest when the game starts. Elo does the same as
+  [their installers](https://github.com/FabricMC/fabric-installer), with the same names, so both change the
+  same installation instead of making two.
+- **Forge and NeoForge** need their installer, a program in Java that changes files of the game. Elo does
+  not run it, and says what to choose in the launcher
+  ([#211](https://github.com/3nderXP/elo/issues/211)).
+- What another launcher installed counts, whatever its name is: Elo reads the version of the game and the
+  release of the loader in the file. Legacy Launcher and TLauncher write `jar` instead of `inheritsFrom`.
+- The release is the one that the modpack asks for, and a newer one serves too. Without it, it is the
+  newest stable one. What cannot be read counts as installed, so Elo never installs without being sure.
+- Elo only adds. A file that exists in `versions` is never replaced. In the list of the launcher, only one
+  installation is added or has its version changed, and everything else stays as it was. The list may have
+  accounts, so it is never copied, printed, or put in an error.
+- The official launcher and SKlauncher read the list only when they open, and write over it. So the
+  question asks to close the launcher first. An installation that was lost this way is added again by the
+  next Play.
+- It happens before the activation, and a failure stops there: a world with mods that opens without them
+  loses what the mods put in it.
+- HMCL separates each version with a loader, so it does not see the mods of the instance; see
+  [below](#suggested-launchers).
 
 ## Suggested launchers
 

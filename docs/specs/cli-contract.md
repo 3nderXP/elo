@@ -195,6 +195,11 @@ it does not open, the instance stays active and the exit code is `1`. A launcher
 [a permission](launchers.md#launchers-from-flatpak) asks for it before anything changes. `--yes` does not
 give it: without an answer, the command fails and shows how to give it by hand.
 
+When the launcher does not have the Fabric or the Quilt of the instance, `play` asks and
+[installs it](launchers.md#loaders) before the activation. `--yes` accepts it. A refusal goes on without
+it, and so does a command without `--yes` and without a terminal. When the installation fails, the
+instance is not activated, the launcher does not open, and the exit code is `1`.
+
 `elo addons provider` shows the preferred provider, `list` lists available
 provider modules, and `set` persists a validated preference after confirmation. A provider
 that only has modpacks says so in the list, and is refused by `set`.
@@ -247,7 +252,7 @@ declared sizes and SHA-512 hashes, skips client-unsupported files and server
 overrides, and applies `overrides` followed by `client-overrides`. Paths outside
 the instance are refused. Optional client files are
 included. Existing instances and files are never overwritten. Loader metadata
-is recorded, but the loader itself is not installed.
+is recorded, and `instances play` [installs the loader](launchers.md#loaders) when it can.
 
 `addons install` accepts modpack project IDs and slugs. It resolves a
 compatible version through the provider API, downloads and verifies its
@@ -269,7 +274,8 @@ and the regular one are separate. Installing also brings back missing dependenci
 file that the user adopted or asked for never becomes an orphan. Orphans that were
 modified are kept with everything they need, and missing ones only leave the registry.
 If the addon or its dependents change after the question, nothing is removed.
-`ELO_MODRINTH_API` and `ELO_FTB_API` select another address for these APIs, for tests.
+`ELO_MODRINTH_API` and `ELO_FTB_API` select another address for these APIs, for tests, and
+`ELO_FABRIC_API` and `ELO_QUILT_API` do the same for the loaders.
 
 `instances import` also accepts a project, which it downloads, and
 `--provider`, which is refused with a local file. A path is recognized by the `.mrpack`

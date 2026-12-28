@@ -141,7 +141,8 @@ The goal is to feel like a native program, and to guide the future GUI.
   the terminal, and most of them ignore the request. When the launcher is not
   known yet, Elo asks which one before, and with none it asks for the program. **Settings, Minecraft**
   changes the answer. A launcher that does not see the instances needs
-  [a permission](launchers.md#launchers-from-flatpak) first.
+  [a permission](launchers.md#launchers-from-flatpak) first. One that lacks the loader of the instance
+  [receives it](launchers.md#loaders) with the same answer, and the window says it and the name to choose.
 - Only what is not clear by its name has a tip: the `i` key, the `i` in the title bar, or
   the `i` in a row. The `i` and its hint in the taskbar appear only while the focus is on
   something with a tip. Explain a consequence or a term that the name does not tell, such

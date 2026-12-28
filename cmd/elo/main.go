@@ -12,6 +12,7 @@ import (
 	"github.com/3nderXP/elo/assets/branding"
 	"github.com/3nderXP/elo/internal/addon"
 	"github.com/3nderXP/elo/internal/cli"
+	"github.com/3nderXP/elo/internal/fabric"
 	"github.com/3nderXP/elo/internal/ftb"
 	"github.com/3nderXP/elo/internal/gift"
 	"github.com/3nderXP/elo/internal/github"
@@ -20,6 +21,7 @@ import (
 	"github.com/3nderXP/elo/internal/instance"
 	"github.com/3nderXP/elo/internal/launcher"
 	"github.com/3nderXP/elo/internal/link"
+	"github.com/3nderXP/elo/internal/loader"
 	"github.com/3nderXP/elo/internal/modpack"
 	"github.com/3nderXP/elo/internal/modrinth"
 	"github.com/3nderXP/elo/internal/parcel"
@@ -52,6 +54,10 @@ func main() {
 	links := link.NewManager(home, library, platform.Files{})
 	replicas := replica.NewManager(home, library, links, platform.Files{})
 	launchers := launcher.NewManager(home, platform.NewLaunchers(), platform.Files{})
+	loaders := loader.NewManager(home, loader.Publishers{
+		"fabric": fabric.NewClient(version, cmp.Or(os.Getenv("ELO_FABRIC_API"), fabric.Address)),
+		"quilt":  fabric.NewQuiltClient(version, cmp.Or(os.Getenv("ELO_QUILT_API"), fabric.QuiltAddress)),
+	}, platform.Files{}, time.Now)
 	gifts := gift.NewManager(home, github.NewGifts(version, githubAddress()), nameOfTheme)
 	core := tui.Core{
 		Home:      home,
@@ -67,6 +73,7 @@ func main() {
 		Program:   newInstalledProgram(newProgram()),
 		Files:     platform.NewFilePicker(),
 		Launchers: launchers,
+		Loaders:   loaders,
 		Gifts:     gifts,
 	}
 	interactive := newInterface(core, messages, preferences)
@@ -80,6 +87,7 @@ func main() {
 		ModpackHosts: hosts,
 		Publisher:    client,
 		Launchers:    launchers,
+		Loaders:      loaders,
 		Gifts:        gifts,
 		Console: cli.Console{
 			Input:        cli.FileInput{File: os.Stdin},

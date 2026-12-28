@@ -358,6 +358,8 @@ type ModpackMessages struct {
 	ActivateAgain      func(instance string) string
 	Installed          func(instance string) string
 	LoaderNotInstalled func(loader, minecraft string) string
+	// LoaderWithPlay is about the loaders that Elo installs.
+	LoaderWithPlay func(loader string) string
 }
 
 type MigrationMessages struct {
@@ -872,6 +874,12 @@ type LauncherMessages struct {
 	InProfile  func(profile, version string) string
 	WithLoader func(version, loader string) string
 	AnyVersion string
+	// InstallsLoader is about what Play does before it opens a launcher that lacks the loader.
+	InstallsLoader  func(loader, minecraft string) string
+	ConfirmLoader   func(loader, minecraft string) string
+	LoaderInstalled func(loader, minecraft string) string
+	// WhatToStart has the name in the launcher of what Elo installed.
+	WhatToStart func(name string) string
 	// StillActive follows the reason why a launcher did not open.
 	StillActive string
 
@@ -1038,6 +1046,9 @@ type ErrorMessages struct {
 	LauncherNotExecutable func(path string) string
 	LauncherNotOpened     func(name, cause string) string
 	HiddenInstances       func(name, command string) string
+	LoaderNotInstalled    func(loader, cause string) string
+	NoLoaderRelease       func(loader, minecraft string) string
+	InvalidLoaderFile     func(loader string) string
 	LauncherNeeded        string
 	JavaMissing           string
 	InvalidVersion        func(text string) string

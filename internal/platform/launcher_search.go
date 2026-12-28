@@ -33,7 +33,7 @@ func (l Launchers) commands() []launcher.Launcher {
 	for _, known := range products {
 		path, exists := l.desktop.locate(known.command)
 		if known.command != "" && exists {
-			found = append(found, launcher.Launcher{Name: known.name, Path: path, Product: known.name, HasProfiles: known.hasProfiles})
+			found = append(found, known.at(path, known.name))
 		}
 	}
 	return found

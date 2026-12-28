@@ -22,6 +22,7 @@ import (
 	"github.com/3nderXP/elo/internal/instance"
 	"github.com/3nderXP/elo/internal/launcher"
 	"github.com/3nderXP/elo/internal/link"
+	"github.com/3nderXP/elo/internal/loader"
 	"github.com/3nderXP/elo/internal/modpack"
 	"github.com/3nderXP/elo/internal/parcel"
 	"github.com/3nderXP/elo/internal/platform"
@@ -38,6 +39,7 @@ type user struct {
 	core      Core
 	shop      *shop
 	computer  *computer
+	fabric    *fabricService
 	minecraft string
 	// whileWorking runs at each progress of an operation.
 	whileWorking func()
@@ -48,7 +50,7 @@ func newUser(t *testing.T) *user {
 	t.Helper()
 	home := storage.Home(filepath.Join(t.TempDir(), "elo"))
 	library := instance.NewLibrary(home, time.Now)
-	shop, computer := newShop(), &computer{}
+	shop, computer, service := newShop(), &computer{}, &fabricService{}
 	addons := addon.NewManager(home, library, addon.Providers{"modrinth": shop}, platform.Files{}, time.Now)
 	links := link.NewManager(home, library, platform.Files{})
 	replicas := replica.NewManager(home, library, links, platform.Files{})
@@ -62,8 +64,9 @@ func newUser(t *testing.T) *user {
 		Portraits: icon.NewPortraits(home, library, platform.Files{}),
 		Files:     &files{FilePicker: platform.NewFilePicker()},
 		Launchers: launcher.NewManager(home, computer, platform.Files{}),
+		Loaders:   loader.NewManager(home, loader.Publishers{"fabric": service}, platform.Files{}, time.Now),
 	}
-	u := &user{T: t, core: core, shop: shop, computer: computer, minecraft: realFolder(t)}
+	u := &user{T: t, core: core, shop: shop, computer: computer, fabric: service, minecraft: realFolder(t)}
 	computer.folders = []launcher.Folder{{Path: u.minecraft}}
 	u.app = New(Options{Version: "v1", Messages: i18n.MessagesIn(i18n.English), MessagesIn: messagesIn, Core: core})
 	u.app.Update(tea.WindowSizeMsg{Width: 120, Height: 32})

@@ -127,7 +127,7 @@ func (a App) applyPackUpdate(ctx context.Context, planned modpack.Update, option
 		a.warn(a.Messages.Modpacks.ActivateAgain(name))
 	}
 	if planned.Pack.LoaderVersion != planned.Installed.LoaderVersion {
-		a.warn(a.Messages.Modpacks.LoaderNotInstalled(planned.Pack.Loader(), string(planned.Pack.Target.Version)))
+		a.warn(explain.LoaderOfModpack(planned.Pack.Target, planned.Pack.LoaderVersion, a.Messages.Modpacks))
 	}
 	a.warnProblems(planned.Instance)
 	return nil

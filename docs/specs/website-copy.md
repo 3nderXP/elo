@@ -153,9 +153,9 @@ up while writing the copy, and each one is a trap:
 - **Do not imply content-addressed storage, dedup, or hardlinks.** They do not
   exist. Each instance holds real copies; `~/.elo/cache/addons/` stores
   integrity results, not blobs.
-- **Do not promise Java or Minecraft installs, nor every loader.** Play installs Fabric and Quilt in
-  launchers with only one `.minecraft`. Forge, NeoForge, and launchers with profiles are left to the
-  launcher ([launchers](launchers.md#loaders)).
+- **Do not promise Java or Minecraft installs, nor the loader in every launcher.** Play installs Fabric,
+  Quilt, Forge, and NeoForge in launchers with only one `.minecraft`. The ones with profiles do it
+  themselves ([launchers](launchers.md#loaders)).
 - **Do not promise to undo everything.** Only changes of addons and modpacks can be undone,
   the last five of each instance. An activation and a world cannot
   ([limitations](limitations.md)).

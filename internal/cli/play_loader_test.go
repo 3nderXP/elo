@@ -18,9 +18,10 @@ func (f fabricService) Releases(context.Context, instance.MinecraftVersion) ([]l
 	return []loader.Release{{Version: "0.20.1", IsStable: true}}, f.failure
 }
 
-func (f fabricService) Description(_ context.Context, game instance.MinecraftVersion, release string) ([]byte, error) {
-	return []byte(`{"id":"fabric-loader-` + release + `-` + string(game) + `","inheritsFrom":"` + string(game) + `","mainClass":"Knot",
-		"libraries":[{"name":"net.fabricmc:fabric-loader:` + release + `"}]}`), f.failure
+func (f fabricService) Prepare(_ context.Context, wanted loader.Wanted, folder string, _ func(loader.Stage)) error {
+	game := string(wanted.Target.Version)
+	return errors.Join(f.failure, loader.WriteVersion(folder, "fabric", []byte(`{"id":"fabric-loader-`+wanted.Release+`-`+game+`",
+		"inheritsFrom":"`+game+`","mainClass":"Knot","libraries":[{"name":"net.fabricmc:fabric-loader:`+wanted.Release+`"}]}`)))
 }
 
 func (s session) publishers() loader.Publishers {
@@ -90,5 +91,17 @@ func TestPlayAsksNothingAboutTheLoaderWithoutATerminal(t *testing.T) {
 	s.mustRun(t, "instances", "play", "alpha")
 	if !slices.Equal(*s.computer.opened, []string{"legacy"}) {
 		t.Errorf("opened: %v", *s.computer.opened)
+	}
+}
+
+func TestPlayWarnsWhenTheLoaderDoesNotExist(t *testing.T) {
+	missing := loader.NoReleaseError{Wanted: loader.Wanted{Target: instance.Target{Version: "1.21.1", Loader: "fabric"}, Release: "9.9"}}
+	s := newSessionWithFabric(t, fabricService{failure: missing})
+	got := s.run("instances", "play", "alpha", "--yes")
+	if got.code != exitFailure || !strings.Contains(got.stderr, "There is no Fabric 9.9 for Minecraft 1.21.1.") || strings.Contains(got.stderr, "To play anyway") {
+		t.Errorf("got %+v", got)
+	}
+	if status := s.mustRun(t, "status"); strings.Contains(status, "Active instance: alpha") || len(*s.computer.opened) > 0 {
+		t.Errorf("something changed: %s, %v", status, *s.computer.opened)
 	}
 }

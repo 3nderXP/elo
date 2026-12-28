@@ -71,23 +71,27 @@ func (c Client) Releases(ctx context.Context, game instance.MinecraftVersion) ([
 	return releases, nil
 }
 
-// isUnknownGame knows that Fabric answers 400, and Quilt 404.
+// isUnknownGame is also about a release that does not exist. It knows that Fabric answers 400, and Quilt 404.
 func isUnknownGame(err error) bool {
 	status, isStatus := errors.AsType[web.StatusError](err)
 	return isStatus && (status.Code == http.StatusBadRequest || status.Code == http.StatusNotFound)
 }
 
-func (c Client) Description(ctx context.Context, game instance.MinecraftVersion, release string) ([]byte, error) {
-	body, err := c.web.Open(ctx, c.addressOf(string(game), release, "profile", "json"))
+// Prepare writes only the description of the version. The launcher downloads the libraries in it.
+func (c Client) Prepare(ctx context.Context, wanted loader.Wanted, folder string, _ func(loader.Stage)) error {
+	body, err := c.web.Open(ctx, c.addressOf(string(wanted.Target.Version), wanted.Release, "profile", "json"))
+	if isUnknownGame(err) {
+		return loader.NoReleaseError{Wanted: wanted}
+	}
 	if err != nil {
-		return nil, c.failure(err)
+		return c.failure(err)
 	}
 	defer body.Close()
 	content, err := io.ReadAll(io.LimitReader(body, largestAnswer))
 	if err != nil {
-		return nil, c.failure(err)
+		return c.failure(err)
 	}
-	return content, nil
+	return loader.WriteVersion(folder, wanted.Target.Loader, content)
 }
 
 func (c Client) addressOf(parts ...string) string {

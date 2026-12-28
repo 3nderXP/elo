@@ -13,6 +13,7 @@ import (
 	"github.com/3nderXP/elo/internal/addon"
 	"github.com/3nderXP/elo/internal/cli"
 	"github.com/3nderXP/elo/internal/fabric"
+	"github.com/3nderXP/elo/internal/forge"
 	"github.com/3nderXP/elo/internal/ftb"
 	"github.com/3nderXP/elo/internal/gift"
 	"github.com/3nderXP/elo/internal/github"
@@ -57,6 +58,9 @@ func main() {
 	loaders := loader.NewManager(home, loader.Publishers{
 		"fabric": fabric.NewClient(version, cmp.Or(os.Getenv("ELO_FABRIC_API"), fabric.Address)),
 		"quilt":  fabric.NewQuiltClient(version, cmp.Or(os.Getenv("ELO_QUILT_API"), fabric.QuiltAddress)),
+		"forge": forge.NewClient(version, cmp.Or(os.Getenv("ELO_FORGE_API"), forge.Address),
+			cmp.Or(os.Getenv("ELO_FORGE_API"), forge.RecommendationsAddress), platform.NewJava()),
+		"neoforge": forge.NewNeoForgeClient(version, cmp.Or(os.Getenv("ELO_NEOFORGE_API"), forge.NeoForgeAddress), platform.NewJava()),
 	}, platform.Files{}, time.Now)
 	gifts := gift.NewManager(home, github.NewGifts(version, githubAddress()), nameOfTheme)
 	core := tui.Core{

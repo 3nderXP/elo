@@ -1,7 +1,8 @@
 # Architecture
 
 One executable contains the command line, the interactive interface, and every
-asset it needs. It requires no other program at run time.
+asset it needs. It requires no other program at run time, except for the Java that runs the installers of
+Forge and NeoForge.
 
 ```text
 cmd/elo            creates the real dependencies and starts the program
@@ -32,8 +33,9 @@ internal/i18n      every text shown to the user, in each language
 internal/modrinth  Modrinth API
 internal/ftb       Feed The Beast API, described in providers.md
 internal/fabric    services where Fabric and Quilt publish their loaders
+internal/forge     repositories and installers of Forge and NeoForge
 internal/github    published versions of Elo, and gifts
-internal/web       downloads, shared by the four above
+internal/web       downloads, shared by the five above
 internal/storage   Elo's files on disk: paths, parsing, atomic writes
 internal/platform  differences between Linux, macOS, and Windows
 ```
@@ -44,7 +46,7 @@ A package is created together with its first real code, never empty.
 
 ```text
 cmd/elo ──> interfaces (cli, tui) ──> core ──> storage
-   └──────> adapters (modrinth, ftb, fabric, github, platform) ──> core interfaces
+   └──────> adapters (modrinth, ftb, fabric, forge, github, platform) ──> core interfaces
 ```
 
 - The core (`settings`, `instance`, `link`, `launcher`, `loader`, `addon`, `manifest`, `lineup`, `history`, `modpack`, `replica`,

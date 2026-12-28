@@ -21,7 +21,10 @@ func (a App) installLoader(ctx context.Context, missing loader.Installation, ass
 			return false, err
 		}
 	}
-	if err := a.Loaders.Install(ctx, missing); err != nil {
+	if missing.RunsInstaller() {
+		a.inform(text.RunsInstaller(name))
+	}
+	if err := a.Loaders.Install(ctx, missing, func(loader.Stage) {}); err != nil {
 		return false, err
 	}
 	a.inform(text.LoaderInstalled(name, minecraft))

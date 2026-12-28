@@ -101,9 +101,12 @@ You need an existing Minecraft directory. Elo is a single program and needs noth
 else. The installer uses `curl`, `tar`, `awk`, and `sha256sum` or `shasum`, which these
 systems usually have.
 
-Elo does not install Minecraft or Java. When your launcher does not have the Fabric or the Quilt of an
-instance, **Play** installs it. Forge and NeoForge are installed in the launcher, and so is any loader
-in launchers with profiles, such as Prism.
+Elo does not install Minecraft or Java. When your launcher does not have the loader of an instance,
+**Play** installs it: Fabric, Quilt, Forge, or NeoForge. Launchers with profiles, such as Prism, install
+it themselves. The installers of Forge and NeoForge run with the Java that your launcher downloads.
+
+Forge lives from the ads of its download page, which Elo does not open. If you use it, consider
+[supporting its authors](https://www.patreon.com/LexManos/).
 
 ## Install Elo
 
@@ -156,8 +159,9 @@ end. Nothing is saved before the last step.
 2. Press Enter on the instance and choose **Add addons**. The search shows only what works
    in it, and the list of what will be installed appears before anything is downloaded.
 3. Choose **Play**, with the launcher closed. Elo says which version to choose there, installs the
-   Fabric or the Quilt that is missing, activates the instance, and opens your launcher. Your own files
-   are kept, and come back when you deactivate it. To close Elo at this moment, choose it in **Settings > System > When you play**.
+   loader that is missing, activates the instance, and opens your launcher. Your own files are kept, and
+   come back when you deactivate it. To close Elo at this moment, choose it in
+   **Settings > System > When you play**.
    **Activate instance** does the same without opening the launcher.
 4. Later, **Update addons** or **Update modpack** shows what is new and what each version
    changes. **Undo last change** goes back.
@@ -255,7 +259,7 @@ links, and deactivating removes them and restores the originals.
 | `elo instances import <name> <file.mrpack\|file.elo\|id-or-slug>` | Create an instance from a modpack or a .elo file |
 | `elo instances update <name> [file.mrpack]` | Update the modpack, and keep what you changed |
 | `elo instances version <name> <version>` | Change the Minecraft version, and migrate the addons with `--migrate` |
-| `elo instances play <name>` | Activate an instance, install the Fabric or Quilt that is missing, and open your launcher |
+| `elo instances play <name>` | Activate an instance, install the loader that is missing, and open your launcher |
 | `elo instances activate <name>` | Activate an instance or switch to it |
 | `elo instances list` | List instances, versions, loaders, and the active one |
 | `elo instances icon <name> <image>` | Choose the icon of an instance |
@@ -396,8 +400,8 @@ saves the one that works. For a terminal that needs something else, write its co
 
 - One `.minecraft` directory at a time.
 - Addons come only from Modrinth, and modpacks from Modrinth and Feed The Beast.
-- Minecraft and Java are not installed. Of the loaders, Play installs only Fabric and Quilt, and not in
-  launchers with profiles, such as Prism.
+- Minecraft and Java are not installed. Play does not install the loader in launchers with profiles, such
+  as Prism, nor a Forge for Minecraft older than 1.7.10.
 - Native Windows is not supported.
 - There is no JSON output.
 

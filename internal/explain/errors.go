@@ -49,7 +49,7 @@ func Error(err error, messages i18n.Messages, own ...Explanation) string {
 	if incomplete, ok := errors.AsType[link.IncompleteError](err); ok {
 		return messages.Errors.Incomplete(Error(incomplete.Cause, messages, own...))
 	}
-	if missing, ok := errors.AsType[loader.NotInstalledError](err); ok && !errors.Is(err, context.Canceled) {
+	if missing, ok := errors.AsType[loader.NotInstalledError](err); ok && canInstallByHand(missing) {
 		return messages.Errors.LoaderNotInstalled(LoaderName(missing.Loader), Error(missing.Cause, messages, own...))
 	}
 	for _, explain := range append(own, explanations(messages.Errors)...) {
@@ -98,8 +98,15 @@ func explanations(text i18n.ErrorMessages) []Explanation {
 		When(func(settings.MinecraftPathMissingError) string { return text.NoMinecraftPath }),
 
 		When(func(e loader.NoReleaseError) string {
-			return text.NoLoaderRelease(LoaderName(e.Target.Loader), string(e.Target.Version))
+			return text.NoLoaderRelease(releaseOf(e.Wanted), string(e.Target.Version))
 		}),
+		When(func(e loader.TooOldError) string {
+			return text.LoaderTooOld(LoaderName(e.Target.Loader), string(e.Target.Version))
+		}),
+		When(func(e loader.NoJavaError) string {
+			return text.LoaderNeedsJava(LoaderName(e.Target.Loader), string(e.Target.Version))
+		}),
+		When(func(e loader.InstallerError) string { return text.InstallerFailed(e.Cause.Error()) }),
 		When(func(e loader.InvalidDescriptionError) string { return text.InvalidLoaderFile(LoaderName(e.Loader)) }),
 		When(func(e loader.OccupiedError) string { return text.OccupiedPath(e.Path) }),
 

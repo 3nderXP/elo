@@ -1,8 +1,12 @@
 package tui
 
 import (
+	"context"
+	"errors"
+
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/3nderXP/elo/internal/addon"
 	"github.com/3nderXP/elo/internal/explain"
 	"github.com/3nderXP/elo/internal/instance"
 	"github.com/3nderXP/elo/internal/launcher"
@@ -29,14 +33,16 @@ func (o operations) playIn(chosen launcher.Launcher, name instance.Name) tea.Cmd
 		described, _ := o.core.Library.Find(name)
 		release := o.core.Library.LoaderVersion(name)
 		installation := o.core.Loaders.Plan(described.Target(), release, chosen)
+		var before func(tea.Cmd) tea.Cmd
 		explanation := explain.WhatToChoose(described.Target(), release, o.core.Launchers.ProfileOf(chosen), o.text.Launchers)
 		if installation.IsNeeded() {
 			explanation = explain.LoaderToInstall(installation, o.text.Launchers)
+			before = o.installFirst(installation)
 		}
 		play := o.askToActivate(name, activating{
 			accept:      o.text.Interface.Play,
 			explanation: o.text.Launchers.Opens(chosen.Name) + " " + explanation,
-			before:      func() error { return o.installLoader(installation) },
+			before:      before,
 			after:       func() tea.Msg { return o.openLauncher(chosen) },
 		})
 		missing := o.core.Launchers.MissingPermission(chosen)
@@ -62,11 +68,20 @@ func (o operations) askPermission(missing launcher.Permission, after tea.Cmd) te
 	}
 }
 
-func (o operations) installLoader(missing loader.Installation) error {
-	if !missing.IsNeeded() {
-		return nil
+// installFirst activates only after the loader is there, and not after a cancellation.
+func (o operations) installFirst(missing loader.Installation) func(tea.Cmd) tea.Cmd {
+	text := o.text.Launchers
+	return func(activate tea.Cmd) tea.Cmd {
+		return o.work.watchAs(text.InstallingLoader(explain.LoaderName(missing.Target.Loader)), func(ctx context.Context, report func(addon.Progress)) tea.Msg {
+			err := o.core.Loaders.Install(ctx, missing, func(stage loader.Stage) {
+				report(addon.Progress{Name: explain.StageOfLoader(stage, text), Done: int(stage), Total: loader.Stages})
+			})
+			if err := errors.Join(err, ctx.Err()); err != nil {
+				return failed{problem: err}
+			}
+			return activate()
+		})
 	}
-	return o.core.Loaders.Install(o.work.context, missing)
 }
 
 func (o operations) openLauncher(chosen launcher.Launcher) tea.Msg {

@@ -12,8 +12,8 @@ folders into the `.minecraft` that already exists, and the launcher opens the ga
 - **The game is only one.** An instance does not contain Minecraft, and is never "a separate
   Minecraft".
 - **Elo is not a launcher, and does not replace one.** Versions of the game, Java, and accounts
-  belong to the launcher. **Play** activates the instance, gives the launcher the Fabric or the Quilt that
-  it lacks, and opens it.
+  belong to the launcher. **Play** activates the instance, gives the launcher the loader that it
+  lacks, and opens it.
 - **Everything is in the terminal**, in an interface and in commands, on a computer or over SSH. Only
   Play needs a screen.
 - **The files that the user had stay safe.** They are kept once, never overwritten, and come back with a
@@ -47,7 +47,7 @@ Do not propose the opposite without a new reason, and never write it as if it ex
 | Decision | Where |
 | --- | --- |
 | One `.minecraft`, the one of the user. Elo never downloads the game or Java | [limitations](limitations.md) |
-| Play installs Fabric and Quilt where the launcher looks for them, since 2026-12-28. Before, no loader was installed, and the game opened without mods | [launchers](launchers.md#loaders) |
+| Play installs Fabric, Quilt, Forge, and NeoForge where the launcher looks for them, since 2026-12-28. Before, no loader was installed, and the game opened without mods | [launchers](launchers.md#loaders) |
 | Only links change on a switch. The mods, settings, and worlds of an instance stay in it | [linking](linking.md) |
 | The official launcher is the first suggestion, and the ones of the community are mentions | [launchers](launchers.md#suggested-launchers) |
 | A provider needs terms that allow Elo and a SHA-512 for each file. CurseForge is postponed | [providers](providers.md#rejected) |

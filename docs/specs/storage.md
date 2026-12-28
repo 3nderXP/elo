@@ -9,6 +9,7 @@
 ├── instances/<instance-name>/.elo-modpack.json
 ├── cache/addons/<instance-name>/integrity.conf
 ├── cache/icons/<addon-key-hash>
+├── cache/loader-*                     a loader while it is being installed
 ├── gifts/<name>.toml
 └── backups/original/<folder>.bak
 ```

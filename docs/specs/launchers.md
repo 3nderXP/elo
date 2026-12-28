@@ -84,16 +84,28 @@ when the launcher does not have it, and says so in the question that it already 
   the launcher downloads the rest when the game starts. Elo does the same as
   [their installers](https://github.com/FabricMC/fabric-installer), with the same names, so both change the
   same installation instead of making two.
-- **Forge and NeoForge** need their installer, a program in Java that changes files of the game. Elo does
-  not run it, and says what to choose in the launcher
-  ([#211](https://github.com/3nderXP/elo/issues/211)).
+- **Forge and NeoForge** publish an installer, a program in Java that downloads the game and makes a
+  changed copy of it. Elo checks its SHA-512 and runs it with `--installClient`, in an empty folder in
+  `~/.elo/cache`. Only what is complete goes to the folder of the game, and the version goes last.
+- Elo runs it with the newest Java of the computer: the one of the system, or the ones that the launchers
+  download into `runtime` and `mojang_jre`. Without any, it asks to start the game once in the launcher.
+  Elo never downloads Java.
+- The installers of Forge for Minecraft 1.12.2 and older cannot run without a window. From 1.7.10 on, they
+  only have two files to put in place, so Elo does it without Java. Before that, they also change the file
+  of the game, and Elo leaves them to the launcher. The last release for 1.12.2 is already of the new kind.
+- Inside of the installer, the authors of Forge ask not to automate it, because the ads of their page pay
+  for the project, and ask who does it to consider [supporting them](https://www.patreon.com/LexManos/).
+  The README has this link, and must keep it.
+- The release that a loader recommends is the one that Forge marks as recommended, and the newest one of
+  NeoForge that is not a beta.
+- A loader that does not exist for the version of the game is an alert, and nothing is activated.
 - What another launcher installed counts, whatever its name is: Elo reads the version of the game and the
   release of the loader in the file. Legacy Launcher and TLauncher write `jar` instead of `inheritsFrom`.
 - The release is the one that the modpack asks for, and a newer one serves too. Without it, it is the
   newest stable one. What cannot be read counts as installed, so Elo never installs without being sure.
-- Elo only adds. A file that exists in `versions` is never replaced. In the list of the launcher, only one
-  installation is added or has its version changed, and everything else stays as it was. The list may have
-  accounts, so it is never copied, printed, or put in an error.
+- Elo only adds. A file that exists in `versions` or in `libraries` is never replaced. In the list of the
+  launcher, only one installation is added or has its version changed, and everything else stays as it was.
+  The list may have accounts, so it is never copied, printed, or put in an error.
 - The official launcher and SKlauncher read the list only when they open, and write over it. So the
   question asks to close the launcher first. An installation that was lost this way is added again by the
   next Play.

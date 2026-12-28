@@ -13,15 +13,22 @@ import (
 )
 
 // fabricService has one release for every version of the game.
-type fabricService struct{ failure error }
+type fabricService struct {
+	failure        error
+	whilePreparing func()
+}
 
 func (f *fabricService) Releases(context.Context, instance.MinecraftVersion) ([]loader.Release, error) {
 	return []loader.Release{{Version: "0.20.1", IsStable: true}}, f.failure
 }
 
-func (f *fabricService) Description(_ context.Context, game instance.MinecraftVersion, release string) ([]byte, error) {
-	return []byte(`{"id":"fabric-loader-` + release + `-` + string(game) + `","inheritsFrom":"` + string(game) + `","mainClass":"Knot",
-		"libraries":[{"name":"net.fabricmc:fabric-loader:` + release + `"}]}`), f.failure
+func (f *fabricService) Prepare(_ context.Context, wanted loader.Wanted, folder string, _ func(loader.Stage)) error {
+	if f.whilePreparing != nil {
+		f.whilePreparing()
+	}
+	game := string(wanted.Target.Version)
+	return errors.Join(f.failure, loader.WriteVersion(folder, "fabric", []byte(`{"id":"fabric-loader-`+wanted.Release+`-`+game+`",
+		"inheritsFrom":"`+game+`","mainClass":"Knot","libraries":[{"name":"net.fabricmc:fabric-loader:`+wanted.Release+`"}]}`)))
 }
 
 func TestPlayInstallsTheLoaderInTheSameAnswer(t *testing.T) {
@@ -50,6 +57,16 @@ func TestALoaderThatCannotBeInstalledChangesNothing(t *testing.T) {
 	u.computer.installed, u.fabric.failure = []launcher.Launcher{legacy}, errors.New("no internet")
 	u.press("enter", "p", "enter")
 	u.mustShow("Fabric was not installed. no internet", "To play anyway, activate the instance")
+	if u.active() != "" || len(u.computer.opened) > 0 {
+		t.Errorf("active: %q, opened: %v", u.active(), u.computer.opened)
+	}
+}
+
+func TestCancellingTheLoaderActivatesNothing(t *testing.T) {
+	u := newUserWith(t, "first")
+	u.computer.installed = []launcher.Launcher{legacy}
+	u.fabric.whilePreparing = func() { u.app.run.work.cancel() }
+	u.press("enter", "p", "enter")
 	if u.active() != "" || len(u.computer.opened) > 0 {
 		t.Errorf("active: %q, opened: %v", u.active(), u.computer.opened)
 	}

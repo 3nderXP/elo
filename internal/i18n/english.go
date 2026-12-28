@@ -38,7 +38,8 @@ Later, --minecraft-path tells where the game is.`,
 			Details: `Create an empty instance. Names accept letters, numbers, "_", and "-".
 Version defaults to "unknown" and loader defaults to "vanilla".
 
-Elo records the version and the loader, but does not install them.`,
+Elo records the version and the loader. Play installs Fabric and Quilt when the launcher does not
+have them. The game and the other loaders are installed in the launcher.`,
 		},
 		ListInstances: CommandHelp{
 			Summary: "List existing instances",
@@ -145,7 +146,10 @@ If Elo is interrupted, run the same command again to continue.`,
 			Summary: "Activate an instance and open your launcher",
 			Details: `Activate an instance, or switch to it, and open the launcher where you start the
 game. Elo asks which launcher to use when it finds more than one, and remembers the
-answer.`,
+answer.
+
+When the launcher does not have the Fabric or the Quilt of the instance, Elo asks and installs it.
+Launchers with a folder for each profile, such as Prism Launcher, install it themselves.`,
 		},
 		ResetInstances: CommandHelp{
 			Summary: "Deactivate the instance and bring your files back",
@@ -294,7 +298,8 @@ chooses another one for a single command.`,
 downloads, or from a .elo file that Elo exported. Everything is checked before the instance
 appears. The projects come from Modrinth, or from Feed The Beast with --provider ftb.
 
-Elo records the loader of the modpack, but does not install it.`,
+Elo records the loader of the modpack. Play installs Fabric and Quilt when the launcher does not
+have them. The others are installed in the launcher.`,
 		},
 		ChangeVersion: CommandHelp{
 			Summary: "Change the Minecraft version of an instance",
@@ -686,7 +691,10 @@ touched.`,
 			return fmt.Sprintf("The list of files of the modpack changed. Activate '%s' again so the game finds them.", instance)
 		},
 		LoaderNotInstalled: func(loader, minecraft string) string {
-			return fmt.Sprintf("Elo does not install the loader. In your launcher, choose %s for Minecraft %s.", loader, minecraft)
+			return fmt.Sprintf("Elo does not install this loader. In your launcher, choose %s for Minecraft %s.", loader, minecraft)
+		},
+		LoaderWithPlay: func(loader string) string {
+			return "If your launcher does not have " + loader + ", Play installs it or says what to do there."
 		},
 	},
 	Migration: MigrationMessages{
@@ -1198,7 +1206,7 @@ Double click opens an item.`,
 		SharedSettings: "Keys, video, language, and the order of the resource packs. With them, the game opens ready to play.\n\nThe address of the last server that you joined only goes with your servers.",
 		Name:           "Letters, numbers, _ and -.",
 		Version:        "The same one that you choose in your launcher, such as 1.21.1.",
-		Loader:         "What makes mods work. Elo does not install it: do that in your launcher. For a game without mods, use vanilla.",
+		Loader:         "What makes mods work. Play installs Fabric and Quilt if your launcher does not have them. The others, install there. For a game without mods, use vanilla.",
 		PackFile:       "You can drag the file to the terminal.",
 		Platform:       "The mod that shows shaders. Iris works with Fabric, Quilt, and NeoForge. OptiFine is an older option.",
 		Policy:         "Addons made for one version almost never work in another.",
@@ -1443,8 +1451,18 @@ Double click opens an item.`,
 		InProfile: func(profile, version string) string {
 			return "There, start the profile " + profile + ". It has to use " + version + ".\n\nIf it uses another one, change it in the launcher: Elo takes care of the mods, not of the game itself."
 		},
-		WithLoader:  func(version, loader string) string { return version + " with " + loader },
-		AnyVersion:  "the version of this instance",
+		WithLoader: func(version, loader string) string { return version + " with " + loader },
+		AnyVersion: "the version of this instance",
+		InstallsLoader: func(loader, minecraft string) string {
+			return "Your launcher does not have " + loader + " for Minecraft " + minecraft + ", so Elo installs it too. If the launcher is open, close it first, or it will not see what changed."
+		},
+		ConfirmLoader: func(loader, minecraft string) string {
+			return "Your launcher does not have " + loader + " for Minecraft " + minecraft + ". If it is open, close it first. Install " + loader + "?"
+		},
+		LoaderInstalled: func(loader, minecraft string) string {
+			return loader + " for Minecraft " + minecraft + " is installed. If the launcher was already open, close it and open it again."
+		},
+		WhatToStart: func(name string) string { return "There, choose " + name + " and start the game." },
 		StillActive: "The instance is active, so you can open the launcher yourself. To use another one, go to Settings, Minecraft.",
 
 		Permission: "Permission",
@@ -1481,6 +1499,15 @@ Double click opens an item.`,
 		},
 		HiddenInstances: func(name, command string) string {
 			return "Flatpak does not let " + name + " see your instances. Allow it with this command, and open the launcher again:\n" + command
+		},
+		LoaderNotInstalled: func(loader, cause string) string {
+			return loader + " was not installed. " + cause + "\n\nTo play anyway, activate the instance, and install " + loader + " in your launcher."
+		},
+		NoLoaderRelease: func(loader, minecraft string) string {
+			return loader + " does not have Minecraft " + minecraft + "."
+		},
+		InvalidLoaderFile: func(loader string) string {
+			return "What " + loader + " sent is not what Elo asked for. Try again later."
 		},
 		LauncherNeeded: "Elo does not know which launcher to open. Say it with --launcher, such as --launcher minecraft-launcher.",
 		JavaMissing:    "This launcher is a .jar file and needs Java, which was not found. Install Java, or choose another launcher.",

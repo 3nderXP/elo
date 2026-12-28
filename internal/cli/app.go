@@ -15,6 +15,7 @@ import (
 	"github.com/3nderXP/elo/internal/instance"
 	"github.com/3nderXP/elo/internal/launcher"
 	"github.com/3nderXP/elo/internal/link"
+	"github.com/3nderXP/elo/internal/loader"
 	"github.com/3nderXP/elo/internal/modpack"
 	"github.com/3nderXP/elo/internal/storage"
 )
@@ -44,6 +45,7 @@ type App struct {
 	// Publisher finds addons that modpacks can link to.
 	Publisher modpack.Publisher
 	Launchers launcher.Manager
+	Loaders   loader.Manager
 	Gifts     gift.Manager
 	Console   Console
 	Program   Program

@@ -125,7 +125,7 @@ func (o operations) describePack(planned modpack.Installation) string {
 func (o operations) packNotice(planned modpack.Installation) string {
 	notice, target := o.text.Modpacks.Installed(string(planned.Name)), planned.Pack.Target
 	if target.Loader != instance.Vanilla {
-		notice += "\n" + o.text.Modpacks.LoaderNotInstalled(string(target.Loader), string(target.Version))
+		notice += "\n" + explain.LoaderOfModpack(target, "", o.text.Modpacks)
 	}
 	found, err := o.core.Library.Find(planned.Name)
 	if err == nil && found.Active && len(planned.Pack.Extras()) > 0 {

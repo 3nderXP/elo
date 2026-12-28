@@ -21,6 +21,9 @@ type Launcher struct {
 	// HasProfiles is true when it keeps the game in one folder for each profile, and does
 	// not use the folder of the official launcher.
 	HasProfiles bool
+	// ListsInstallations is true when it only shows the versions of the game that are in its list
+	// of installations.
+	ListsInstallations bool
 	// IsInMenu tells that the menu of the system has it, so its name is enough to know it.
 	IsInMenu bool
 	// Flatpak is its name there. It is empty for a program that did not come from it.

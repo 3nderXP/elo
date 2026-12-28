@@ -140,5 +140,6 @@ installed version is downloaded again.
   a pack that is on follows its new file.
 - Without what the installed version brought, every different file counts as changed by the
   user.
-- Another version of the loader is shown, because it is installed in the launcher.
+- Another version of the loader is shown, because the launcher needs it. The next Play
+  [installs it](launchers.md#loaders) when it can.
 - An update stays on the same Minecraft version. A release for another one must be asked for.

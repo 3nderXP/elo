@@ -1,6 +1,8 @@
 package cli
 
 import (
+	"context"
+
 	"github.com/spf13/cobra"
 
 	"github.com/3nderXP/elo/internal/explain"
@@ -77,8 +79,8 @@ func (a App) newPlayInstanceCommand() *cobra.Command {
 		Long:    a.Messages.Commands.PlayInstance.Details,
 		Example: playExamples,
 		Args:    requireAll("<name>"),
-		RunE: func(_ *cobra.Command, args []string) error {
-			return a.playInstance(args[0], mode, wanted, assumeYes)
+		RunE: func(command *cobra.Command, args []string) error {
+			return a.playInstance(command.Context(), args[0], mode, wanted, assumeYes)
 		},
 	}
 	command.Flags().StringVar(&wanted, "launcher", "", a.Messages.Flags.Launcher)
@@ -88,7 +90,7 @@ func (a App) newPlayInstanceCommand() *cobra.Command {
 }
 
 // playInstance finds the launcher first, so that a mistake about it changes nothing.
-func (a App) playInstance(nameText, modeText, wanted string, assumeYes bool) error {
+func (a App) playInstance(ctx context.Context, nameText, modeText, wanted string, assumeYes bool) error {
 	played, err := a.library().Find(instance.Name(nameText))
 	if err != nil {
 		return err
@@ -100,6 +102,12 @@ func (a App) playInstance(nameText, modeText, wanted string, assumeYes bool) err
 	if err := a.letSeeInstances(chosen, assumeYes); err != nil {
 		return err
 	}
+	release := a.library().LoaderVersion(played.Name)
+	missing := a.Loaders.Plan(played.Target(), release, chosen)
+	isInstalled, err := a.installLoader(ctx, missing, assumeYes)
+	if err != nil {
+		return err
+	}
 	if err := a.activateInstance(nameText, modeText, assumeYes); err != nil {
 		return err
 	}
@@ -108,7 +116,11 @@ func (a App) playInstance(nameText, modeText, wanted string, assumeYes bool) err
 	}
 	text := a.Messages.Launchers
 	a.inform(text.Opened(chosen.Name))
-	a.inform(explain.WhatToChoose(played.Target(), a.library().LoaderVersion(played.Name), a.Launchers.ProfileOf(chosen), text))
+	if isInstalled {
+		a.inform(explain.WhatToStart(missing, text))
+		return nil
+	}
+	a.inform(explain.WhatToChoose(played.Target(), release, a.Launchers.ProfileOf(chosen), text))
 	return nil
 }
 

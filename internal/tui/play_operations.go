@@ -6,6 +6,7 @@ import (
 	"github.com/3nderXP/elo/internal/explain"
 	"github.com/3nderXP/elo/internal/instance"
 	"github.com/3nderXP/elo/internal/launcher"
+	"github.com/3nderXP/elo/internal/loader"
 	"github.com/3nderXP/elo/internal/tui/widget"
 )
 
@@ -23,12 +24,21 @@ func (o operations) play(name instance.Name) tea.Cmd {
 // playIn says everything before the launcher opens, because it opens in front of Elo and takes the
 // focus. What comes after would only be seen when the game ends.
 func (o operations) playIn(chosen launcher.Launcher, name instance.Name) tea.Cmd {
-	play := o.askToActivate(name, activating{
-		accept:      o.text.Interface.Play,
-		explanation: o.whatToDoIn(chosen, name),
-		after:       func() tea.Msg { return o.openLauncher(chosen) },
-	})
 	return func() tea.Msg {
+		// Without a description, there is no version to tell, nor a loader to install.
+		described, _ := o.core.Library.Find(name)
+		release := o.core.Library.LoaderVersion(name)
+		installation := o.core.Loaders.Plan(described.Target(), release, chosen)
+		explanation := explain.WhatToChoose(described.Target(), release, o.core.Launchers.ProfileOf(chosen), o.text.Launchers)
+		if installation.IsNeeded() {
+			explanation = explain.LoaderToInstall(installation, o.text.Launchers)
+		}
+		play := o.askToActivate(name, activating{
+			accept:      o.text.Interface.Play,
+			explanation: o.text.Launchers.Opens(chosen.Name) + " " + explanation,
+			before:      func() error { return o.installLoader(installation) },
+			after:       func() tea.Msg { return o.openLauncher(chosen) },
+		})
 		missing := o.core.Launchers.MissingPermission(chosen)
 		if !missing.IsMissing() {
 			return play()
@@ -52,12 +62,11 @@ func (o operations) askPermission(missing launcher.Permission, after tea.Cmd) te
 	}
 }
 
-func (o operations) whatToDoIn(chosen launcher.Launcher, name instance.Name) string {
-	text, library := o.text.Launchers, o.core.Library
-	// Without a description, the advice does not have the version.
-	described, _ := library.Find(name)
-	profile := o.core.Launchers.ProfileOf(chosen)
-	return text.Opens(chosen.Name) + " " + explain.WhatToChoose(described.Target(), library.LoaderVersion(name), profile, text)
+func (o operations) installLoader(missing loader.Installation) error {
+	if !missing.IsNeeded() {
+		return nil
+	}
+	return o.core.Loaders.Install(o.work.context, missing)
 }
 
 func (o operations) openLauncher(chosen launcher.Launcher) tea.Msg {

@@ -69,7 +69,7 @@ window.ELO_TERMINAL_TEXT = {
     tips: {
       name: "Letters, numbers, _ and -.",
       version: "The same one that you choose in your launcher, such as 1.21.1.",
-      loader: "What makes mods work. Elo does not install it: do that in your launcher. For a game without mods, use vanilla.",
+      loader: "What makes mods work. Play installs Fabric and Quilt if your launcher does not have them. The others, install there. For a game without mods, use vanilla.",
       path: "The folder must exist, and no file is overwritten.",
       worlds: "Other people would receive your worlds.",
       personal: "Your list of servers, with their addresses, and the maps of the worlds that you explored.",
@@ -154,7 +154,7 @@ window.ELO_TERMINAL_TEXT = {
     tips: {
       name: "Letras sem acento, números, _ e -.",
       version: "A mesma que você escolhe no launcher, como 1.21.1.",
-      loader: "É o que faz os mods funcionarem. O Elo não instala: faça isso no seu launcher. Para jogar sem mods, use vanilla.",
+      loader: "É o que faz os mods funcionarem. O Jogar instala o Fabric e o Quilt se seu launcher não tiver. Os outros, instale por lá. Para jogar sem mods, use vanilla.",
       path: "A pasta precisa existir, e nenhum arquivo é sobrescrito.",
       worlds: "Outras pessoas receberiam os seus mundos.",
       personal: "Sua lista de servidores, com os endereços, e os mapas dos mundos que você explorou.",

@@ -395,7 +395,7 @@ func TestImportModpackFromTheSearch(t *testing.T) {
 	u.press("enter", "enter", "enter")
 	u.requireSees("Adventure (2.0)", "Minecraft 1.20.1 (forge)", "Files to download: 2")
 	u.press("enter")
-	u.requireSees("Modpack installed into instance:", "launcher, choose forge")
+	u.requireSees("Modpack installed into instance:", "launcher, choose Forge")
 	u.requireFile("adventure", "mods/a.jar", true)
 	u.requireNoLeftovers()
 }

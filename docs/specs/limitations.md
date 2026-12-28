@@ -10,7 +10,10 @@
   reports and screenshots remain unmanaged
 - Addons come only from Modrinth, and modpacks from Modrinth and Feed The Beast; no CurseForge
   provider or provider authentication; see [providers.md](providers.md)
-- No automatic loader installation
+- Play installs only Fabric and Quilt, and only for launchers that share one folder of the game. Forge,
+  NeoForge, and the launchers with profiles need it to be done in the launcher; see
+  [launchers.md](launchers.md#loaders)
+- Elo does not notice that the launcher is open while it installs a loader, and only asks to close it
 - `.mrpack` files that belong to the launcher are skipped
 - Shader ZIP installation does not install or configure Iris or OptiFine; Elo
   only uses that platform choice to resolve compatible provider versions

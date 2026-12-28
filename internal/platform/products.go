@@ -16,13 +16,16 @@ type product struct {
 	command string
 	// hasProfiles is true for the ones with one folder of the game for each profile.
 	hasProfiles bool
+	// listsInstallations is true for the ones that read launcher_profiles.json. See
+	// https://docs.skmedix.pl/modding/mod-loaders/fabric
+	listsInstallations bool
 }
 
 var products = []product{
-	{name: "Minecraft Launcher", aliases: []string{"Minecraft"}, command: "minecraft-launcher"},
+	{name: "Minecraft Launcher", aliases: []string{"Minecraft"}, command: "minecraft-launcher", listsInstallations: true},
 	{name: "Legacy Launcher", command: "legacylauncher"},
 	{name: "TLauncher", command: "tlauncher"},
-	{name: "SKlauncher", command: "sklauncher"},
+	{name: "SKlauncher", command: "sklauncher", listsInstallations: true},
 	{name: "Shiginima Launcher"},
 	{name: "HMCL", aliases: []string{"Hello Minecraft! Launcher"}, command: "hmcl"},
 	{name: "Prism Launcher", command: "prismlauncher", hasProfiles: true},
@@ -32,6 +35,12 @@ var products = []product{
 	{name: "GDLauncher", command: "gdlauncher", hasProfiles: true},
 	{name: "Modrinth App", command: "modrinth-app", hasProfiles: true},
 	{name: "CurseForge", command: "curseforge", hasProfiles: true},
+}
+
+func (p product) at(path, name string) launcher.Launcher {
+	return launcher.Launcher{
+		Name: name, Path: path, Product: p.name, HasProfiles: p.hasProfiles, ListsInstallations: p.listsInstallations,
+	}
 }
 
 func (p product) isCalled(name string) bool {

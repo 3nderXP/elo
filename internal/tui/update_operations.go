@@ -198,7 +198,7 @@ func (o operations) packUpdated(planned modpack.Update) string {
 		notice += "\n" + text.ActivateAgain(string(planned.Instance))
 	}
 	if pack.LoaderVersion != planned.Installed.LoaderVersion {
-		notice += "\n" + text.LoaderNotInstalled(pack.Loader(), string(pack.Target.Version))
+		notice += "\n" + explain.LoaderOfModpack(pack.Target, pack.LoaderVersion, text)
 	}
 	return notice + o.warningAfter(planned.Instance)
 }

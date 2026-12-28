@@ -28,8 +28,11 @@
 - Cached list status relies on portable file metadata fingerprints; destructive
   addon operations always bypass it and recalculate SHA-512
 - No native Windows support yet ([#39](https://github.com/3nderXP/elo/issues/39))
-- **Play** opens the launcher, and the user starts the game there: no launcher has a common way
-  to start a version from outside. Elo does not check whether the launcher has that version
+- **Play** starts the game only in Legacy Launcher, Prism Launcher, PolyMC, MultiMC, and ATLauncher, and
+  only when they already have the version of the instance; see
+  [launchers.md](launchers.md#starting-the-game). In the others the user starts it, and Elo does not check
+  whether the launcher has that version
+- Starting the game was only tried with Legacy Launcher on Linux. The others follow their source code
 - Elo recognizes the launchers of a list, by their name; see [launchers.md](launchers.md). Any other
   program has to be chosen by hand, and so does a folder of the game that was moved
 - Only one profile at a time in Prism, MultiMC, and others with one folder for each

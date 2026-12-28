@@ -184,7 +184,7 @@ window.ELO_I18N["pt-BR"] = {
 
   "fq.title": "Ainda na dúvida?",
   "fq.q1": "O Elo é um launcher? Preciso trocar o meu?",
-  "fq.a1": "Não, e não. O launcher entra na sua conta, instala o Minecraft e abre o jogo. O Elo cuida do que vai dentro dele, os mods, mundos e configurações, e depois abre o launcher que você já usa: o oficial, o Legacy Launcher, o Prism ou outro.",
+  "fq.a1": "Não, e não. O launcher entra na sua conta, instala o Minecraft e abre o jogo. O Elo cuida do que vai dentro dele, os mods, mundos e configurações, e depois abre o launcher que você já usa: o oficial, o Legacy Launcher, o Prism ou outro. Alguns até iniciam o jogo sozinhos, quando já têm a versão: Legacy Launcher, Prism, PolyMC, MultiMC e ATLauncher.",
   "fq.q14": "Já uso Prism, Modrinth App ou CurseForge. Vale a pena?",
   "fq.a14": "Se você está feliz neles, pode ficar: eles separam cada modpack e guardam um jogo só pra todas as instâncias. O Elo vale a pena se você quer usar o Minecraft que já tem, sem mais um jogo ocupando espaço, ou levar suas instâncias junto quando trocar de launcher. Ele também funciona com eles, um perfil por vez, e avisa o que uma atualização quebra antes de você fazer.",
   "fq.q15": "Preciso entender de terminal?",

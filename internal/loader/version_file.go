@@ -3,6 +3,7 @@ package loader
 import (
 	"encoding/json"
 	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 
@@ -11,6 +12,7 @@ import (
 
 type versionFile struct {
 	ID        string `json:"id"`
+	Type      string `json:"type"`
 	MainClass string `json:"mainClass"`
 	Extends   string `json:"inheritsFrom"`
 	// Jar replaces inheritsFrom in launchers that join the two files, such as TLauncher.
@@ -93,6 +95,14 @@ func (f versionFile) argument(name string) string {
 	}
 	value, _ := f.Arguments.Game[position+1].(string)
 	return value
+}
+
+func read(minecraft, id string) versionFile {
+	var file versionFile
+	if filepath.IsLocal(id) {
+		readJSON(pathOf(minecraft, id), &file)
+	}
+	return file
 }
 
 // readJSON leaves the value empty when the file does not help.

@@ -850,7 +850,7 @@ type BrowserMessages struct {
 	InPlace          func(kind, name, version, instance string) string
 }
 
-// LauncherMessages are about the program where the user starts the game.
+// LauncherMessages are about the program that starts the game.
 type LauncherMessages struct {
 	Which     string
 	Another   string
@@ -865,9 +865,12 @@ type LauncherMessages struct {
 	NotChosen     string
 	Chosen        func(name string) string
 
-	// Opens says what Play does, and what to do in the launcher follows it.
-	Opens  func(name string) string
-	Opened func(name string) string
+	// Starts is about a launcher that starts the game by itself. The version is as in WhatToChoose.
+	Starts func(name, version string) string
+	// Opens is about the user who starts the game, and what to do in the launcher follows it.
+	Opens func(name string) string
+	// StartsLater ends the text of a launcher that could start the game, but does not have the version.
+	StartsLater string
 	// WhatToChoose has the version, such as "Minecraft 1.21.1 with Fabric".
 	WhatToChoose func(version string) string
 	// InProfile is for the launchers with one folder for each profile.

@@ -156,6 +156,9 @@ up while writing the copy, and each one is a trap:
 - **Do not promise Java or Minecraft installs, nor the loader in every launcher.** Play installs Fabric,
   Quilt, Forge, and NeoForge in launchers with only one `.minecraft`. The ones with profiles do it
   themselves ([launchers](launchers.md#loaders)).
+- **Do not say that Play always starts the game.** It opens the launcher, and only five of them start the game
+  by themselves, when they already have the version ([launchers](launchers.md#starting-the-game)). The
+  official one does not.
 - **Do not promise to undo everything.** Only changes of addons and modpacks can be undone,
   the last five of each instance. An activation and a world cannot
   ([limitations](limitations.md)).

@@ -23,11 +23,11 @@ func NewLaunchers() Launchers { return Launchers{desktop: NewDesktop(), optional
 
 func (l Launchers) Find(text string) (launcher.Launcher, error) {
 	if path, exists := l.desktop.locate(text); exists {
-		return named(path), nil
+		return l.named(path), nil
 	}
 	if _, err := os.Stat(text); err == nil {
 		path, _ := filepath.Abs(text)
-		return named(path), l.checkProgram(path)
+		return l.named(path), l.checkProgram(path)
 	}
 	applications := l.applications()
 	index := slices.IndexFunc(applications, func(found launcher.Launcher) bool {
@@ -70,7 +70,7 @@ func (l Launchers) checkProgram(path string) error {
 }
 
 // named uses the name of the file when it does not say another one.
-func named(path string) launcher.Launcher {
+func (l Launchers) named(path string) launcher.Launcher {
 	extension := filepath.Ext(path)
 	name := filepath.Base(path)
 	if slices.Contains([]string{".app", ".appimage", ".desktop", ".exe", ".jar", ".lnk"}, strings.ToLower(extension)) {
@@ -83,18 +83,21 @@ func named(path string) launcher.Launcher {
 	}
 	name = cmp.Or(entry["Name"], name)
 	known, _ := recognize(name)
-	found := known.at(path, name)
+	found := l.at(path, name, known)
 	found.Flatpak = entry["X-Flatpak"]
 	return found
 }
 
 const entryExtension = ".desktop"
 
-func (l Launchers) Open(chosen launcher.Launcher) error {
-	command, err := l.commandFor(chosen.Path)
+func (l Launchers) Open(chosen launcher.Launcher) error { return l.open(chosen.Path) }
+
+func (l Launchers) open(path string, arguments ...string) error {
+	command, err := l.commandFor(path)
 	if err != nil {
 		return err
 	}
+	command.Args = append(command.Args, arguments...)
 	return startAlone(command)
 }
 

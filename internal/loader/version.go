@@ -28,10 +28,7 @@ type Version struct {
 // Read returns a version without a target when the file does not help. One of a mod loader tells
 // the version of the game that it extends.
 func Read(minecraft, id string) Version {
-	var file versionFile
-	if filepath.IsLocal(id) {
-		readJSON(pathOf(minecraft, id), &file)
-	}
+	file := read(minecraft, id)
 	game := cmp.Or(file.Extends, file.Jar)
 	for _, loader := range []instance.Loader{"neoforge", "fabric", "quilt", "forge"} {
 		if game != "" && strings.Contains(strings.ToLower(id), string(loader)) {

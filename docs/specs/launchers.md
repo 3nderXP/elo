@@ -1,9 +1,9 @@
 # Launchers and folders of the game
 
-Elo never starts the game. It opens the launcher that the user chose, and it has to know the
-folder where that launcher keeps the game. `internal/launcher` has the rules,
-`internal/platform` looks for both in each system, and `internal/loader` installs the loader that the
-launcher does not have.
+Elo opens the launcher that the user chose, and asks it to [start the game](#starting-the-game) when it
+has a way. It never starts the game without a launcher, and it has to know the folder where that launcher
+keeps the game. `internal/launcher` has the rules, `internal/platform` looks for both in each system, and
+`internal/loader` installs the loader that the launcher does not have.
 
 ## Launchers
 
@@ -48,6 +48,36 @@ A launcher with profiles only starts the game from its own folders, and any othe
 anywhere. So the folders of the chosen launcher come first in the guide, and choosing such a
 launcher in the settings also asks for the folder. The launcher is only saved with it: Play must not
 open a launcher that does not see the instance.
+
+## Starting the game
+
+Read in the source code and in the documentation of each one on 2026-12-28.
+
+| Launcher | Arguments | What it needs |
+| --- | --- | --- |
+| [Legacy Launcher](https://docs.llaun.ch/launcher/arguments) | `--version <version> --launch` | the file of the version, and of the one that it extends, in `versions` |
+| Prism Launcher, PolyMC, MultiMC | `--launch <folder of the profile>` | the profile |
+| ATLauncher | `--launch <folder of the profile>` | the profile |
+| Modrinth App | a link with an identifier that is only in its database | not used, because Elo cannot check the version |
+| Official, TLauncher, SKlauncher, HMCL, GDLauncher, CurseForge, and any other program | none found | |
+
+- **Only with certainty.** A world that opens in another version, or without its mods, can be damaged. So
+  Elo asks for the game only when it read, in the files of the launcher, that the version and the loader
+  are the ones of the instance. In any other case it opens the launcher, and the user starts the game.
+- **The user knows before.** The question of Play, and the command, say which of the two happens, before the
+  launcher opens. When a launcher could do it and does not have the version yet, they say that too.
+- They all download what is missing, such as libraries, before the game starts. None of them makes a profile
+  or a version that does not exist.
+- Legacy Launcher starts **the first version of its list** when it does not find the one that was asked for.
+  So the version must be in the list: with its base on the disk, not hidden in its settings, and in the
+  folder of the game that it uses. After an installation of [a loader](#loaders) the base may not be there,
+  so the user starts the game once, and the launcher completes the file.
+- Legacy Launcher takes the version of the arguments out of its settings, and forgets the last one that was
+  chosen by hand.
+- In the launchers with profiles, the name is the one of the folder, not the one on the screen. Elo reads
+  the version in `mmc-pack.json`, or in `instance.json` of ATLauncher. A profile of Prism Launcher that
+  goes to the newest version of the game by itself is not certain.
+- On Windows, what opens a program of the menu takes no arguments, so Elo only opens the launcher.
 
 ## Launchers from Flatpak
 

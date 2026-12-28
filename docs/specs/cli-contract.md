@@ -186,14 +186,15 @@ How changes are planned, checked, and undone is in [addons.md](addons.md). In th
 - `channel` saves the preferred channel, and `--channel` replaces it once.
 - `instances activate` warns when the instance has problems, and activates it anyway.
 
-`instances play` activates as `instances activate` does, and then opens the launcher and says
-which version to choose there. It never starts the game. `--launcher` takes the path of a
-program, the name of a command, or a name in the menu of the system, and is remembered.
-Without it, Elo opens the remembered one, or the only one that it finds. With more than one
-it asks, and fails when nobody can answer. The launcher is known before anything changes. When
-it does not open, the instance stays active and the exit code is `1`. A launcher that needs
-[a permission](launchers.md#launchers-from-flatpak) asks for it before anything changes. `--yes` does not
-give it: without an answer, the command fails and shows how to give it by hand.
+`instances play` activates as `instances activate` does, says what happens next, and opens the launcher.
+The ones that have a way to be asked [start the game](launchers.md#starting-the-game) by themselves. In the
+others, the output says which version to choose there. `--launcher` takes the path of a program, the name
+of a command, or a name in the menu of the system, and is remembered. Without it, Elo opens the remembered
+one, or the only one that it finds. With more than one it asks, and fails when nobody can answer. The
+launcher is known before anything changes. When it does not open, the instance stays active and the exit
+code is `1`. A launcher that needs [a permission](launchers.md#launchers-from-flatpak) asks for it before
+anything changes. `--yes` does not give it: without an answer, the command fails and shows how to give it
+by hand.
 
 When the launcher does not have the loader of the instance, `play` asks and
 [installs it](launchers.md#loaders) before the activation. `--yes` accepts it. A refusal goes on without

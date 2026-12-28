@@ -158,9 +158,11 @@ end. Nothing is saved before the last step.
    Feed The Beast, or **Import file** for a `.mrpack` of yours.
 2. Press Enter on the instance and choose **Add addons**. The search shows only what works
    in it, and the list of what will be installed appears before anything is downloaded.
-3. Choose **Play**, with the launcher closed. Elo says which version to choose there, installs the
-   loader that is missing, activates the instance, and opens your launcher. Your own files are kept, and
-   come back when you deactivate it. To close Elo at this moment, choose it in
+3. Choose **Play**, with the launcher closed. Elo installs the loader that is missing, activates the
+   instance, and opens your launcher. Legacy Launcher, Prism, PolyMC, MultiMC, and ATLauncher start the game
+   by themselves, when they already have the version. In the others, you start it, and Elo says which version
+   to choose. Your own files are kept, and come back when you deactivate it. To close Elo at this moment,
+   choose it in
    **Settings > System > When you play**.
    **Activate instance** does the same without opening the launcher.
 4. Later, **Update addons** or **Update modpack** shows what is new and what each version
@@ -400,6 +402,8 @@ saves the one that works. For a terminal that needs something else, write its co
 
 - One `.minecraft` directory at a time.
 - Addons come only from Modrinth, and modpacks from Modrinth and Feed The Beast.
+- Play does not start the game by itself in every launcher. The official one, TLauncher, and others have no
+  known way to be asked, so Elo opens them and you start the game there.
 - Minecraft and Java are not installed. Play does not install the loader in launchers with profiles, such
   as Prism, nor a Forge for Minecraft older than 1.7.10.
 - Native Windows is not supported.

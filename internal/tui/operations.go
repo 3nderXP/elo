@@ -258,27 +258,28 @@ type activating struct {
 	accept string
 	// explanation follows the question, if there is one.
 	explanation string
-	// before runs after the answer, and a problem in it leaves the instance as it was.
-	before func() error
+	// before turns the activation into one that does something else first, and that a problem in it
+	// stops. It is nil when there is nothing to do.
+	before func(activate tea.Cmd) tea.Cmd
 	after  tea.Cmd
 }
 
 func (a activating) apply(activation link.Activation) tea.Cmd {
-	return func() tea.Msg {
-		if err := a.before(); err != nil {
-			return failed{problem: err}
-		}
+	activate := func() tea.Msg {
 		if err := activation.Apply(); err != nil {
 			return failed{problem: err}
 		}
 		return a.after()
 	}
+	if a.before == nil {
+		return activate
+	}
+	return a.before(activate)
 }
 
 func (o operations) activate(name instance.Name) tea.Cmd {
 	return o.askToActivate(name, activating{
 		accept: o.text.Interface.Activate,
-		before: func() error { return nil },
 		after:  func() tea.Msg { return finished{notice: o.text.Interface.Activated(string(name))} },
 	})
 }

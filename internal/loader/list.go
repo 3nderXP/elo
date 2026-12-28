@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/3nderXP/elo/internal/instance"
+	"github.com/3nderXP/elo/internal/storage"
 )
 
 // listFiles are the lists of installations of the official launcher. The second one is of the
@@ -16,8 +17,12 @@ import (
 var listFiles = []string{"launcher_profiles.json", "launcher_profiles_microsoft_store.json"}
 
 // nameInList is the name that the installers of Fabric and Quilt give, so that they and Elo change
-// the same installation instead of making two.
+// the same installation instead of making two. The ones of Forge and NeoForge use one name for every
+// version of the game, and each would take the place of the other.
 func nameInList(target instance.Target) string {
+	if marks[target.Loader].hasInstaller {
+		return string(target.Loader) + "-" + string(target.Version)
+	}
 	return string(target.Loader) + "-loader-" + string(target.Version)
 }
 
@@ -123,4 +128,12 @@ func (f fields) join() json.RawMessage {
 func text(value string) json.RawMessage {
 	content, _ := json.Marshal(value)
 	return content
+}
+
+// writeWithMode exists because storage makes files that only the user can read.
+func writeWithMode(path string, content []byte, mode os.FileMode) error {
+	if err := storage.WriteFile(path, content); err != nil {
+		return err
+	}
+	return os.Chmod(path, mode)
 }

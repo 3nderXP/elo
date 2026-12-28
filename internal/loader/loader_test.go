@@ -31,18 +31,27 @@ const newest = "versions/fabric-loader-0.20.1-26.1.2/fabric-loader-0.20.1-26.1.2
 type published struct {
 	releases []loader.Release
 	answer   string
-	failure  error
+	// library is a file that it prepares beside the version.
+	library string
+	failure error
 }
 
 func (p *published) Releases(context.Context, instance.MinecraftVersion) ([]loader.Release, error) {
 	return p.releases, p.failure
 }
 
-func (p *published) Description(_ context.Context, game instance.MinecraftVersion, release string) ([]byte, error) {
-	if p.answer != "" {
-		return []byte(p.answer), p.failure
+func (p *published) Prepare(_ context.Context, wanted loader.Wanted, folder string, _ func(loader.Stage)) error {
+	answer := p.answer
+	if answer == "" {
+		answer = describe(string(wanted.Target.Version), wanted.Release)
 	}
-	return []byte(describe(string(game), release)), p.failure
+	if p.library != "" {
+		path := filepath.Join(folder, p.library)
+		if err := errors.Join(os.MkdirAll(filepath.Dir(path), 0o755), os.WriteFile(path, []byte("new"), 0o644)); err != nil {
+			return err
+		}
+	}
+	return errors.Join(p.failure, loader.WriteVersion(folder, wanted.Target.Loader, []byte(answer)))
 }
 
 func describe(game, release string) string {
@@ -52,6 +61,7 @@ func describe(game, release string) string {
 
 type place struct {
 	*testing.T
+	home      storage.Home
 	minecraft string
 	publisher *published
 	manager   loader.Manager
@@ -67,7 +77,7 @@ func newPlace(t *testing.T, files map[string]string) place {
 		{Version: "0.9.3", IsStable: true}, {Version: "0.21.0-beta.1"}, {Version: "0.20.1", IsStable: true}, {Version: "0.1.0.50", IsStable: true},
 	}}
 	now := func() time.Time { return time.Date(2026, 12, 28, 7, 0, 0, 0, time.UTC) }
-	p := place{T: t, minecraft: minecraft, publisher: publisher}
+	p := place{T: t, home: home, minecraft: minecraft, publisher: publisher}
 	p.manager = loader.NewManager(home, loader.Publishers{"fabric": publisher}, platform.Files{}, now)
 	for path, content := range files {
 		p.put(path, content)
@@ -107,7 +117,7 @@ func (p place) mustInstall(release string, chosen launcher.Launcher) {
 	if !planned.IsNeeded() {
 		p.Fatal("nothing to install")
 	}
-	if err := p.manager.Install(p.Context(), planned); err != nil {
+	if err := p.manager.Install(p.Context(), planned, func(loader.Stage) {}); err != nil {
 		p.Fatal(err)
 	}
 	if p.manager.Plan(target, release, chosen).IsNeeded() {
@@ -138,7 +148,7 @@ func TestPlanKnowsWhatEachLauncherHas(t *testing.T) {
 		"a list of another launcher":    {files: map[string]string{id: joined, "launcher_profiles.json": listed("26.1.2")}, target: target, chosen: legacy},
 		"launcher with profiles":        {target: target, chosen: prism},
 		"without mods":                  {target: instance.Target{Version: "26.1.2", Loader: instance.Vanilla}, chosen: legacy},
-		"loader with an installer":      {target: instance.Target{Version: "26.1.2", Loader: "neoforge"}, chosen: legacy},
+		"loader that nobody publishes":  {target: instance.Target{Version: "26.1.2", Loader: "rift"}, chosen: legacy},
 		"unknown version":               {target: instance.Target{Version: instance.UnknownVersion, Loader: "fabric"}, chosen: legacy},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -158,6 +168,9 @@ func TestInstallsTheNewestStableRelease(t *testing.T) {
 	}
 	if entries, _ := os.ReadDir(p.minecraft); len(entries) != 1 {
 		t.Errorf("something else was created: %v", entries)
+	}
+	if left, _ := os.ReadDir(p.home.CacheDirectory()); len(left) > 0 {
+		t.Errorf("something was left behind: %v", left)
 	}
 }
 
@@ -240,7 +253,7 @@ func TestAFailureLeavesTheFilesAsTheyWere(t *testing.T) {
 				test.publish.releases = p.publisher.releases
 			}
 			*p.publisher = test.publish
-			err := p.manager.Install(t.Context(), p.manager.Plan(target, "", official))
+			err := p.manager.Install(t.Context(), p.manager.Plan(target, "", official), func(loader.Stage) {})
 			if _, isExplained := errors.AsType[loader.NotInstalledError](err); !isExplained {
 				t.Fatalf("got %v, want NotInstalledError", err)
 			}
@@ -249,6 +262,9 @@ func TestAFailureLeavesTheFilesAsTheyWere(t *testing.T) {
 			}
 			if got := p.read(list); got != "{}" {
 				t.Errorf("the list changed: %s", got)
+			}
+			if left, _ := os.ReadDir(p.home.CacheDirectory()); len(left) > 0 {
+				t.Errorf("something was left behind: %v", left)
 			}
 			if test.files != nil && p.read(newest) != "damaged" {
 				t.Error("a file of somebody else was replaced")
@@ -260,11 +276,72 @@ func TestAFailureLeavesTheFilesAsTheyWere(t *testing.T) {
 func TestADamagedListIsNotReplaced(t *testing.T) {
 	const list = "launcher_profiles.json"
 	p := newPlace(t, map[string]string{list: `{"accessToken": "secret", `})
-	err := p.manager.Install(t.Context(), p.manager.Plan(target, "", official))
+	err := p.manager.Install(t.Context(), p.manager.Plan(target, "", official), func(loader.Stage) {})
 	if err == nil || strings.Contains(err.Error(), "secret") {
 		t.Errorf("got %v", err)
 	}
 	if got := p.read(list); got != `{"accessToken": "secret", ` {
 		t.Errorf("the list changed: %s", got)
+	}
+}
+
+func TestLibrariesArriveWithoutReplacingTheOnesThatExist(t *testing.T) {
+	const missing, existing = "libraries/org/new/1/new-1.jar", "libraries/org/old/1/old-1.jar"
+	for path, want := range map[string]string{missing: "new", existing: "old"} {
+		p := newPlace(t, map[string]string{existing: "old"})
+		p.publisher.library = path
+		p.mustInstall("", legacy)
+		if got := p.read(path); got != want {
+			t.Errorf("%s has %q, want %q", path, got, want)
+		}
+		p.read(newest)
+	}
+}
+
+func TestReadsTheReleaseThatEachLoaderWrites(t *testing.T) {
+	library := func(name string) string {
+		return `"libraries":[{"name":"org.ow2.asm:asm:9.8"},{"name":"` + name + `"}]`
+	}
+	arguments := func(text string) string { return `"arguments":{"game":["--launchTarget",{"rules":[]},` + text + `]}` }
+	for id, test := range map[string]struct {
+		content string
+		want    loader.Version
+	}{
+		"1.7.10-Forge10.13.4.1614-1.7.10": {
+			`"inheritsFrom":"1.7.10",` + library("net.minecraftforge:forge:1.7.10-10.13.4.1614-1.7.10"),
+			loader.Version{Target: instance.Target{Version: "1.7.10", Loader: "forge"}, Release: "10.13.4.1614"},
+		},
+		"1.20.1-forge-47.4.32": {
+			`"inheritsFrom":"1.20.1",` + arguments(`"--fml.forgeVersion","47.4.32"`),
+			loader.Version{Target: instance.Target{Version: "1.20.1", Loader: "forge"}, Release: "47.4.32"},
+		},
+		"26.1.2-forge-64.1.8": {
+			`"inheritsFrom":"26.1.2",` + library("net.minecraftforge:forge:26.1.2-64.1.8:universal"),
+			loader.Version{Target: instance.Target{Version: "26.1.2", Loader: "forge"}, Release: "64.1.8"},
+		},
+		"Forge 1.18.2": {
+			`"jar":"1.18.2",` + library("net.minecraftforge:fmlloader:1.18.2-40.3.0"),
+			loader.Version{Target: instance.Target{Version: "1.18.2", Loader: "forge"}, Release: "40.3.0"},
+		},
+		"neoforge-21.1.269": {
+			`"inheritsFrom":"1.21.1",` + arguments(`"--fml.neoForgeVersion","21.1.269"`),
+			loader.Version{Target: instance.Target{Version: "1.21.1", Loader: "neoforge"}, Release: "21.1.269"},
+		},
+		"1.20.1-forge-47.1.106": {
+			`"inheritsFrom":"1.20.1",` + library("net.neoforged.fancymodloader:loader:47.2.2") + "," + arguments(`"--fml.forgeVersion","47.1.106"`),
+			loader.Version{Target: instance.Target{Version: "1.20.1", Loader: "neoforge"}, Release: "47.1.106"},
+		},
+		"Forge without a release": {
+			`"inheritsFrom":"1.20.1",` + arguments(`"--fml.forgeVersion"`),
+			loader.Version{Target: instance.Target{Version: "1.20.1", Loader: "forge"}},
+		},
+	} {
+		t.Run(id, func(t *testing.T) {
+			p := newPlace(t, map[string]string{"versions/" + id + "/" + id + ".json": `{"id":"` + id + `",` + test.content + "}"})
+			test.want.ID = id
+			if got := loader.Read(p.minecraft, id); got != test.want {
+				t.Errorf("got %+v, want %+v", got, test.want)
+			}
+		})
 	}
 }

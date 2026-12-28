@@ -102,7 +102,7 @@ window.ELO_I18N["pt-BR"] = {
   "cp.r7": "Instala o jogo, o Java e o Fabric ou Forge",
   "cp.r7.a": "Só o jogo e o Java",
   "cp.r7.b": "Sim, tudo",
-  "cp.r7.c": "Não, isso é com seu launcher",
+  "cp.r7.c": "Só o Fabric ou Forge",
   "cp.opened": "Código aberto",
   "cp.closed": "Código fechado",
   "cp.p.title": "Quando outro programa é a melhor escolha?",
@@ -162,7 +162,7 @@ window.ELO_I18N["pt-BR"] = {
   "sa.say.cleared": "Você tirou o outro link, e o Elo pôs o dele de volta.",
 
   "rq.title": "Se o seu Minecraft abre, falta pouco",
-  "rq.lede": "Você precisa do Minecraft Java e do launcher que já usa. Pra jogar com mods, o Elo instala o Fabric e o Quilt quando faltam. O jogo, o Forge e o NeoForge você instala pelo launcher. Em launchers com perfis, como o Prism, todo loader é instalado por lá.",
+  "rq.lede": "Você precisa do Minecraft Java e do launcher que já usa. Pra jogar com mods, o Elo instala o Fabric, Quilt, Forge ou NeoForge que faltar. O jogo em si você instala pelo launcher e, em launchers com perfis, como o Prism, o loader também.",
   "rq.craft": "Bancada",
   "rq.s1.t": "sistemas",
   "rq.s1.d": "Linux e macOS. Windows nativo não é suportado.",

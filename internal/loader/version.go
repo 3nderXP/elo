@@ -4,15 +4,13 @@ package loader
 
 import (
 	"cmp"
-	"encoding/json"
 	"os"
 	"path/filepath"
 	"regexp"
 	"strings"
 
-	"golang.org/x/mod/semver"
-
 	"github.com/3nderXP/elo/internal/instance"
+	"github.com/3nderXP/elo/internal/manifest"
 )
 
 const versionsFolder = "versions"
@@ -37,8 +35,9 @@ func Read(minecraft, id string) Version {
 	game := cmp.Or(file.Extends, file.Jar)
 	for _, loader := range []instance.Loader{"neoforge", "fabric", "quilt", "forge"} {
 		if game != "" && strings.Contains(strings.ToLower(id), string(loader)) {
+			loader = file.renamed(loader)
 			target := instance.Target{Version: instance.MinecraftVersion(game), Loader: loader}
-			return Version{ID: id, Target: target, Release: file.releaseOf(loader)}
+			return Version{ID: id, Target: target, Release: file.releaseOf(target)}
 		}
 	}
 	version := cmp.Or(game, id)
@@ -69,51 +68,12 @@ func (v Version) serves(target instance.Target, release string) bool {
 	return release == "" || v.Release == "" || compareReleases(v.Release, release) >= 0
 }
 
-func compareReleases(first, second string) int { return semver.Compare("v"+first, "v"+second) }
+// compareReleases takes what it cannot read as equal.
+func compareReleases(first, second string) int {
+	result, _ := manifest.Compare(first, second)
+	return result
+}
 
 func pathOf(minecraft, id string) string {
 	return filepath.Join(minecraft, versionsFolder, id, id+".json")
-}
-
-type versionFile struct {
-	ID        string `json:"id"`
-	MainClass string `json:"mainClass"`
-	Extends   string `json:"inheritsFrom"`
-	// Jar replaces inheritsFrom in launchers that join the two files, such as TLauncher.
-	Jar       string `json:"jar"`
-	Libraries []struct {
-		Name string `json:"name"`
-	} `json:"libraries"`
-}
-
-var libraries = map[instance.Loader]string{
-	"fabric": "net.fabricmc:fabric-loader:",
-	"quilt":  "org.quiltmc:quilt-loader:",
-}
-
-// CanInstall is false for the loaders that need a program of their own to be installed.
-func CanInstall(loader instance.Loader) bool {
-	_, isKnown := libraries[loader]
-	return isKnown
-}
-
-func (f versionFile) releaseOf(loader instance.Loader) string {
-	name, isKnown := libraries[loader]
-	if !isKnown {
-		return ""
-	}
-	for _, library := range f.Libraries {
-		if release, isLoader := strings.CutPrefix(library.Name, name); isLoader {
-			return release
-		}
-	}
-	return ""
-}
-
-// readJSON leaves the value empty when the file does not help.
-func readJSON(path string, value any) {
-	content, err := os.ReadFile(path)
-	if err == nil {
-		_ = json.Unmarshal(content, value)
-	}
 }

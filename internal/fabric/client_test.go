@@ -4,11 +4,14 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"reflect"
 	"testing"
 
 	"github.com/3nderXP/elo/internal/addon"
 	"github.com/3nderXP/elo/internal/fabric"
+	"github.com/3nderXP/elo/internal/instance"
 	"github.com/3nderXP/elo/internal/loader"
 )
 
@@ -49,14 +52,33 @@ func TestAnUnknownVersionOfTheGameHasNoReleases(t *testing.T) {
 	}
 }
 
-func TestReadsTheDescriptionAsItIs(t *testing.T) {
+func TestWritesTheDescriptionAsItIs(t *testing.T) {
+	const description = `{ "id":"fabric-loader-0.20.1-1.21.1",  "mainClass":"Knot" }` + "\n"
 	client := fabric.NewClient("v1", newService(t, map[string]string{
-		"/versions/loader/1.21%2F..%2F1/0.20.1/profile/json": "{ }\n",
+		"/versions/loader/1.21%2F..%2F1/0.20.1/profile/json": description,
+		"/versions/loader/1.21.1/0.1.0/profile/json":         `{"id":"../../outside","mainClass":"Knot"}`,
 	}, http.StatusNotFound))
-	if got, err := client.Description(t.Context(), "1.21/../1", "0.20.1"); err != nil || string(got) != "{ }\n" {
+	prepare := func(game instance.MinecraftVersion, release string) (string, error) {
+		folder := t.TempDir()
+		wanted := loader.Wanted{Target: instance.Target{Version: game, Loader: "fabric"}, Release: release}
+		return folder, client.Prepare(t.Context(), wanted, folder, func(loader.Stage) {})
+	}
+	folder, err := prepare("1.21/../1", "0.20.1")
+	got, _ := os.ReadFile(filepath.Join(folder, "versions/fabric-loader-0.20.1-1.21.1/fabric-loader-0.20.1-1.21.1.json"))
+	if err != nil || string(got) != description {
 		t.Errorf("got %q, %v", got, err)
 	}
-	_, err := client.Description(t.Context(), "1.21.1", "0.0.0")
+	if _, err := prepare("1.21.1", "0.0.0"); !errors.As(err, new(loader.NoReleaseError)) {
+		t.Errorf("got %v, want NoReleaseError", err)
+	}
+	if _, err := prepare("1.21.1", "0.1.0"); !errors.As(err, new(loader.InvalidDescriptionError)) {
+		t.Errorf("got %v, want InvalidDescriptionError", err)
+	}
+}
+
+func TestAServiceThatFailsIsNamed(t *testing.T) {
+	client := fabric.NewClient("v1", newService(t, nil, http.StatusInternalServerError))
+	_, err := client.Releases(t.Context(), "1.21.1")
 	if failed, isExplained := errors.AsType[addon.ProviderError](err); !isExplained || failed.Provider != "Fabric" {
 		t.Errorf("got %v, want a ProviderError", err)
 	}

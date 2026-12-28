@@ -195,10 +195,11 @@ it does not open, the instance stays active and the exit code is `1`. A launcher
 [a permission](launchers.md#launchers-from-flatpak) asks for it before anything changes. `--yes` does not
 give it: without an answer, the command fails and shows how to give it by hand.
 
-When the launcher does not have the Fabric or the Quilt of the instance, `play` asks and
+When the launcher does not have the loader of the instance, `play` asks and
 [installs it](launchers.md#loaders) before the activation. `--yes` accepts it. A refusal goes on without
 it, and so does a command without `--yes` and without a terminal. When the installation fails, the
-instance is not activated, the launcher does not open, and the exit code is `1`.
+instance is not activated, the launcher does not open, and the exit code is `1`. The same happens, with
+an alert, when the loader does not exist for the version of the game.
 
 `elo addons provider` shows the preferred provider, `list` lists available
 provider modules, and `set` persists a validated preference after confirmation. A provider
@@ -275,7 +276,7 @@ file that the user adopted or asked for never becomes an orphan. Orphans that we
 modified are kept with everything they need, and missing ones only leave the registry.
 If the addon or its dependents change after the question, nothing is removed.
 `ELO_MODRINTH_API` and `ELO_FTB_API` select another address for these APIs, for tests, and
-`ELO_FABRIC_API` and `ELO_QUILT_API` do the same for the loaders.
+`ELO_FABRIC_API`, `ELO_QUILT_API`, `ELO_FORGE_API`, and `ELO_NEOFORGE_API` do the same for the loaders.
 
 `instances import` also accepts a project, which it downloads, and
 `--provider`, which is refused with a local file. A path is recognized by the `.mrpack`

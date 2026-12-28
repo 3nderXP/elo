@@ -878,6 +878,12 @@ type LauncherMessages struct {
 	InstallsLoader  func(loader, minecraft string) string
 	ConfirmLoader   func(loader, minecraft string) string
 	LoaderInstalled func(loader, minecraft string) string
+	// RunsInstaller follows the two above, for the loaders that come with a program of their own.
+	RunsInstaller     func(loader string) string
+	InstallingLoader  func(loader string) string
+	DownloadingLoader string
+	RunningInstaller  string
+	SavingLoader      string
 	// WhatToStart has the name in the launcher of what Elo installed.
 	WhatToStart func(name string) string
 	// StillActive follows the reason why a launcher did not open.
@@ -1047,23 +1053,27 @@ type ErrorMessages struct {
 	LauncherNotOpened     func(name, cause string) string
 	HiddenInstances       func(name, command string) string
 	LoaderNotInstalled    func(loader, cause string) string
-	NoLoaderRelease       func(loader, minecraft string) string
-	InvalidLoaderFile     func(loader string) string
-	LauncherNeeded        string
-	JavaMissing           string
-	InvalidVersion        func(text string) string
-	InvalidRepository     func(text string) string
-	ReleaseNotFound       func(version string) string
-	CorruptRelease        func(file string) string
-	ReleasesFailed        func(cause string) string
-	InvalidCode           string
-	UnknownCode           string
-	DamagedGift           string
-	NewerGift             string
-	GiftsFailed           func(cause string) string
-	UpdateFailed          func(cause string) string
-	UnsafeHome            func(path string) string
-	DataInside            func(path string) string
+	// NoLoaderRelease has the release in the loader when the instance asks for one.
+	NoLoaderRelease   func(loader, minecraft string) string
+	LoaderTooOld      func(loader, minecraft string) string
+	LoaderNeedsJava   func(loader, minecraft string) string
+	InstallerFailed   func(cause string) string
+	InvalidLoaderFile func(loader string) string
+	LauncherNeeded    string
+	JavaMissing       string
+	InvalidVersion    func(text string) string
+	InvalidRepository func(text string) string
+	ReleaseNotFound   func(version string) string
+	CorruptRelease    func(file string) string
+	ReleasesFailed    func(cause string) string
+	InvalidCode       string
+	UnknownCode       string
+	DamagedGift       string
+	NewerGift         string
+	GiftsFailed       func(cause string) string
+	UpdateFailed      func(cause string) string
+	UnsafeHome        func(path string) string
+	DataInside        func(path string) string
 
 	UnknownCommand          func(name string) string
 	UnexpectedArgument      func(argument string) string

@@ -355,7 +355,7 @@ test_play_opens_the_launcher() {
   assert_absent "$MINECRAFT_PATH/mods"
 
   output="$("$ELO" instances play alpha --yes --launcher "$launcher")"
-  assert_contains "$output" 'my launcher is open'
+  assert_contains "$output" 'Play opens my launcher, and you start the game there'
   assert_contains "$output" 'Minecraft 1.21.1 with Fabric'
   assert_link_target "$MINECRAFT_PATH/mods" "$ELO_HOME/instances/alpha/mods"
   "$ELO" instances play alpha --yes >/dev/null

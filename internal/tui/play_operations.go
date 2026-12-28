@@ -14,7 +14,7 @@ import (
 	"github.com/3nderXP/elo/internal/tui/widget"
 )
 
-// play activates an instance and opens the launcher, where the user starts the game.
+// play activates an instance and opens the launcher, which starts the game when it can.
 func (o operations) play(name instance.Name) tea.Cmd {
 	return func() tea.Msg {
 		playIn := func(chosen launcher.Launcher) tea.Msg { return o.playIn(chosen, name)() }
@@ -33,17 +33,22 @@ func (o operations) playIn(chosen launcher.Launcher, name instance.Name) tea.Cmd
 		described, _ := o.core.Library.Find(name)
 		release := o.core.Library.LoaderVersion(name)
 		installation := o.core.Loaders.Plan(described.Target(), release, chosen)
+		game := o.core.Loaders.Game(described.Target(), release, chosen)
 		var before func(tea.Cmd) tea.Cmd
-		explanation := explain.WhatToChoose(described.Target(), release, o.core.Launchers.ProfileOf(chosen), o.text.Launchers)
+		whatToDo := explain.WhatToChoose(described.Target(), release, o.core.Launchers.ProfileOf(chosen), o.text.Launchers)
 		if installation.IsNeeded() {
-			explanation = explain.LoaderToInstall(installation, o.text.Launchers)
+			whatToDo = explain.LoaderToInstall(installation, o.text.Launchers)
 			before = o.installFirst(installation)
+		}
+		explanation := explain.UserStarts(chosen, described.Target(), whatToDo, o.text.Launchers)
+		if o.core.Launchers.CanStart(chosen, game) {
+			explanation = explain.GameStarts(chosen, described.Target(), o.text.Launchers)
 		}
 		play := o.askToActivate(name, activating{
 			accept:      o.text.Interface.Play,
-			explanation: o.text.Launchers.Opens(chosen.Name) + " " + explanation,
+			explanation: explanation,
 			before:      before,
-			after:       func() tea.Msg { return o.openLauncher(chosen) },
+			after:       func() tea.Msg { return o.openLauncher(chosen, game) },
 		})
 		missing := o.core.Launchers.MissingPermission(chosen)
 		if !missing.IsMissing() {
@@ -84,8 +89,8 @@ func (o operations) installFirst(missing loader.Installation) func(tea.Cmd) tea.
 	}
 }
 
-func (o operations) openLauncher(chosen launcher.Launcher) tea.Msg {
-	if err := o.core.Launchers.Open(chosen); err != nil {
+func (o operations) openLauncher(chosen launcher.Launcher, game launcher.Game) tea.Msg {
+	if err := o.core.Launchers.Play(chosen, game); err != nil {
 		return failed{problem: err, advice: o.text.Launchers.StillActive}
 	}
 	return handedOver{}

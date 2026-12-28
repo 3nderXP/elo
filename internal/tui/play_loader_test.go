@@ -40,7 +40,7 @@ func TestPlayInstallsTheLoaderInTheSameAnswer(t *testing.T) {
 		t.Fatal(err)
 	}
 	u.press("enter", "p")
-	u.mustShow("Activate 'first'?", "not have Fabric for Minecraft 1.21.1", "If the launcher is open, close it", "choose fabric-loader-1.21.1")
+	u.mustShow("Activate 'first'?", "Your launcher does not have Fabric", "so Elo installs it too", "Choose fabric-loader-1.21.1")
 	if len(loader.Installed(u.minecraft)) > 0 {
 		t.Fatal("it was installed before the answer")
 	}
@@ -49,7 +49,7 @@ func TestPlayInstallsTheLoaderInTheSameAnswer(t *testing.T) {
 		t.Fatalf("installed: %v, active: %q, opened: %v", installed, u.active(), u.computer.opened)
 	}
 	u.press("p")
-	u.mustShow("Minecraft 1.21.1 with Fabric and start the game", "If it is not in the list")
+	u.mustShow("Minecraft 1.21.1 with Fabric", "If it is not in the list")
 }
 
 func TestALoaderThatCannotBeInstalledChangesNothing(t *testing.T) {

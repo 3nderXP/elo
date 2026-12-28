@@ -134,7 +134,8 @@ The goal is to feel like a native program, and to guide the future GUI.
 - A window shows a list and what the selected item has. Its buttons are only the
   actions that make sense for that item, such as Activate or Deactivate.
 - **Play** is the first action of an instance. One window says what an activation asks, which launcher
-  opens, and which version, loader, and profile to choose there. An instance that is already active
+  opens, and who starts the game: the launcher [by itself](launchers.md#starting-the-game), or the user, with
+  the version, loader, and profile to choose there. An instance that is already active
   shows the same, without the activation. After the answer nothing else opens, not even a notice: the
   launcher is in front of Elo by then, and only a problem has something to say. Elo stays open behind it,
   or closes, as the user chose in **Settings, System**. It never minimizes, because the window belongs to

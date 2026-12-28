@@ -104,6 +104,8 @@ func (a App) playInstance(ctx context.Context, nameText, modeText, wanted string
 	}
 	release := a.library().LoaderVersion(played.Name)
 	missing := a.Loaders.Plan(played.Target(), release, chosen)
+	// Before the installation, because the launcher may still need the game that a new loader extends.
+	game := a.Loaders.Game(played.Target(), release, chosen)
 	isInstalled, err := a.installLoader(ctx, missing, assumeYes)
 	if err != nil {
 		return err
@@ -111,17 +113,17 @@ func (a App) playInstance(ctx context.Context, nameText, modeText, wanted string
 	if err := a.activateInstance(nameText, modeText, assumeYes); err != nil {
 		return err
 	}
-	if err := a.Launchers.Open(chosen); err != nil {
-		return err
-	}
 	text := a.Messages.Launchers
-	a.inform(text.Opened(chosen.Name))
+	whatToDo := explain.WhatToChoose(played.Target(), release, a.Launchers.ProfileOf(chosen), text)
 	if isInstalled {
-		a.inform(explain.WhatToStart(missing, text))
-		return nil
+		whatToDo = explain.WhatToStart(missing, text)
 	}
-	a.inform(explain.WhatToChoose(played.Target(), release, a.Launchers.ProfileOf(chosen), text))
-	return nil
+	explanation := explain.UserStarts(chosen, played.Target(), whatToDo, text)
+	if a.Launchers.CanStart(chosen, game) {
+		explanation = explain.GameStarts(chosen, played.Target(), text)
+	}
+	a.inform(explanation)
+	return a.Launchers.Play(chosen, game)
 }
 
 // letSeeInstances never takes --yes as an answer, because it changes the permissions of another

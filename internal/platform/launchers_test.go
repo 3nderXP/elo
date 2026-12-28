@@ -106,8 +106,8 @@ func TestFindsALauncherByWhatPeopleType(t *testing.T) {
 	launchers := Launchers{desktop: desktop}
 	for text, want := range map[string]launcher.Launcher{
 		"minecraft-launcher": {Name: "minecraft-launcher", Path: "/usr/bin/minecraft-launcher", Product: "Minecraft Launcher", ListsInstallations: true},
-		"legacy launcher":    {Name: "Legacy Launcher", Path: entry, Product: "Legacy Launcher", IsInMenu: true},
-		entry:                {Name: "Legacy Launcher", Path: entry, Product: "Legacy Launcher"},
+		"legacy launcher":    {Name: "Legacy Launcher", Path: entry, Product: "Legacy Launcher", StartsGame: true, IsInMenu: true},
+		entry:                {Name: "Legacy Launcher", Path: entry, Product: "Legacy Launcher", StartsGame: true},
 		jar:                  {Name: "TLauncher", Path: jar, Product: "TLauncher"},
 	} {
 		if got, err := launchers.Find(text); err != nil || got != want {

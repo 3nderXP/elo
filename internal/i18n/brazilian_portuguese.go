@@ -143,10 +143,13 @@ encontrar, depois de confirmar.
 Se o Elo for interrompido, execute o mesmo comando de novo para continuar.`,
 		},
 		PlayInstance: CommandHelp{
-			Summary: "Ativa uma instância e abre seu launcher",
-			Details: `Ativa uma instância, ou troca para ela, e abre o launcher onde você inicia o jogo.
-O Elo pergunta qual launcher usar quando encontra mais de um, e lembra da
-resposta.
+			Summary: "Ativa uma instância e inicia o jogo pelo seu launcher",
+			Details: `Ativa uma instância, ou troca para ela, e inicia o jogo pelo seu launcher. O Elo
+pergunta qual launcher usar quando encontra mais de um, e lembra da resposta.
+
+Legacy Launcher, Prism Launcher, PolyMC, MultiMC e ATLauncher iniciam o jogo sozinhos
+quando já têm a versão da instância. Nos outros casos, o Elo abre o launcher, diz o que
+escolher, e quem inicia o jogo é você.
 
 Quando o launcher não tem o loader da instância, o Elo pergunta e instala.
 Launchers com uma pasta para cada perfil, como o Prism Launcher, instalam por conta própria.`,
@@ -1092,7 +1095,7 @@ atrás. Sem ele, só a versão registrada muda. Um arquivo modificado nunca é t
 
 1. Crie uma, ou copie o que você já tem no Minecraft.
 2. Adicione mods, resource packs e shaders a ela.
-3. Escolha Jogar. O Elo ativa ela e abre seu launcher, onde você inicia o jogo.
+3. Escolha Jogar. O Elo ativa ela e abre seu launcher. Alguns já iniciam o jogo sozinhos.
 4. Desative para ter seus arquivos de volta.
 
 Teclado
@@ -1173,7 +1176,7 @@ Clique duas vezes para abrir um item.`,
 	},
 	Tips: TipMessages{
 		SecretCode:     "É parecido com K7QX-9M2D-TR4H. Maiúsculas e hífens não fazem diferença.",
-		Play:           "Ativa esta instância e abre seu launcher. Lá, você escolhe a versão e inicia o jogo como sempre.\n\nO Elo não inicia o jogo sozinho. Para trocar de launcher, use Configurações, Minecraft.",
+		Play:           "Ativa esta instância e abre seu launcher.\n\nLegacy Launcher, Prism Launcher, PolyMC, MultiMC e ATLauncher iniciam o jogo sozinhos quando já têm a versão. Nos outros, quem inicia é você. O Elo diz qual é o caso antes de abrir.\n\nPara trocar de launcher, use Configurações, Minecraft.",
 		Activate:       "O Minecraft passa a usar os mods, mundos e configurações desta instância. Os seus ficam guardados e voltam quando você desativar.\n\nNenhum programa abre: você abre o jogo quando quiser.",
 		Deactivate:     "Seus arquivos voltam para o Minecraft. A instância continua com tudo o que tem.",
 		Import:         "Usa um arquivo do seu computador: um modpack .mrpack ou uma instância que o Elo exportou como .elo.",
@@ -1442,13 +1445,16 @@ Clique duas vezes para abrir um item.`,
 		NotChosen: "você escolhe na primeira vez que jogar",
 		Chosen:    func(name string) string { return "Agora Jogar abre: " + name + "." },
 
-		Opens:  func(name string) string { return "Jogar abre: " + name + "." },
-		Opened: func(name string) string { return "Launcher aberto: " + name },
+		Starts: func(name, version string) string {
+			return "Jogar abre: " + name + ". Ele inicia o " + version + " sozinho, sem você escolher nada lá.\n\nAntes, ele baixa o que faltar. Se perguntar algo, como a sua conta, responda lá."
+		},
+		Opens:       func(name string) string { return "Jogar abre: " + name + ". Quem inicia o jogo é você, lá." },
+		StartsLater: "Na próxima vez, se este launcher já tiver essa versão, o jogo inicia sozinho.",
 		WhatToChoose: func(version string) string {
-			return "Lá, escolha " + version + " e inicie o jogo.\n\nSe não estiver na lista, instale pelo launcher: o Elo cuida dos mods, não do jogo em si."
+			return "Escolha " + version + ".\n\nSe não estiver na lista, instale pelo launcher: o Elo cuida dos mods, não do jogo em si."
 		},
 		InProfile: func(profile, version string) string {
-			return "Lá, inicie o perfil " + profile + ". Ele precisa usar " + version + ".\n\nSe usar outra versão, troque pelo launcher: o Elo cuida dos mods, não do jogo em si."
+			return "Inicie o perfil " + profile + ". Ele precisa usar " + version + ".\n\nSe usar outra versão, troque pelo launcher: o Elo cuida dos mods, não do jogo em si."
 		},
 		WithLoader: func(version, loader string) string { return version + " com " + loader },
 		AnyVersion: "a versão desta instância",
@@ -1468,7 +1474,7 @@ Clique duas vezes para abrir um item.`,
 		DownloadingLoader: "Baixando",
 		RunningInstaller:  "Rodando o instalador",
 		SavingLoader:      "Salvando no Minecraft",
-		WhatToStart:       func(name string) string { return "Lá, escolha " + name + " e inicie o jogo." },
+		WhatToStart:       func(name string) string { return "Escolha " + name + "." },
 		StillActive:       "A instância está ativa, então você pode abrir o launcher por conta própria. Para usar outro, vá em Configurações, Minecraft.",
 
 		Permission: "Permissão",

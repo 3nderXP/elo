@@ -16,7 +16,9 @@ type computer struct {
 	installed []launcher.Launcher
 	folders   []launcher.Folder
 	opened    []string
-	failure   error
+	// started has the games that Elo asked for.
+	started []string
+	failure error
 	// isHidden is true while the sandbox of a launcher does not show the instances to it.
 	isHidden bool
 }
@@ -35,6 +37,13 @@ func (c *computer) Find(text string) (launcher.Launcher, error) {
 
 func (c *computer) Open(chosen launcher.Launcher) error {
 	c.opened = append(c.opened, chosen.Name)
+	return c.failure
+}
+
+func (c *computer) Shows(launcher.Launcher, launcher.Game, string) bool { return true }
+
+func (c *computer) Start(_ launcher.Launcher, game launcher.Game) error {
+	c.started = append(c.started, game.Name)
 	return c.failure
 }
 
@@ -228,5 +237,35 @@ func TestALauncherWithProfilesAsksForTheFolder(t *testing.T) {
 		t.Errorf("got %q, %v, want %q", status.Minecraft, err, folder)
 	}
 	u.do(u.app.run.play("first"))
-	u.mustShow("There, start the profile", "mine. It has to use Minecraft 1.21.1 with Fabric")
+	u.mustShow("Start the profile mine. It has to use", "Minecraft 1.21.1 with Fabric")
+}
+
+func TestPlayTellsWhoStartsTheGame(t *testing.T) {
+	const byUser, later = "Play opens Legacy Launcher, and you start", "Next time, if this launcher"
+	direct := legacy
+	direct.StartsGame = true
+	u := newUserWith(t, "first")
+	u.computer.installed = []launcher.Launcher{legacy}
+	u.press("enter", "p")
+	u.mustShow(byUser)
+	if strings.Contains(u.screen(), later) {
+		t.Errorf("it promises what this launcher cannot do:\n%s", u.screen())
+	}
+	u.computer.installed = []launcher.Launcher{direct}
+	u.press("esc", "p")
+	u.mustShow(byUser, later)
+	version := filepath.Join(u.minecraft, "versions", "Fabric 1.21.1", "Fabric 1.21.1.json")
+	content := []byte(`{"id":"Fabric 1.21.1","jar":"1.21.1","libraries":[{"name":"net.fabricmc:fabric-loader:0.20.1"}]}`)
+	if err := errors.Join(os.MkdirAll(filepath.Dir(version), 0o755), os.WriteFile(version, content, 0o600)); err != nil {
+		t.Fatal(err)
+	}
+	u.press("esc", "p")
+	u.mustShow("Play opens Legacy Launcher, which starts", "by itself. You do not have to", "such as your account")
+	if len(u.computer.started) > 0 {
+		t.Fatal("the game started before the answer")
+	}
+	u.press("enter")
+	if u.active() != "first" || len(u.computer.opened) > 0 || !slices.Equal(u.computer.started, []string{"Fabric 1.21.1"}) {
+		t.Errorf("active: %q, opened: %v, started: %v", u.active(), u.computer.opened, u.computer.started)
+	}
 }

@@ -143,10 +143,13 @@ real directories it finds, after confirmation.
 If Elo is interrupted, run the same command again to continue.`,
 		},
 		PlayInstance: CommandHelp{
-			Summary: "Activate an instance and open your launcher",
-			Details: `Activate an instance, or switch to it, and open the launcher where you start the
-game. Elo asks which launcher to use when it finds more than one, and remembers the
-answer.
+			Summary: "Activate an instance and start the game with your launcher",
+			Details: `Activate an instance, or switch to it, and start the game with your launcher. Elo asks
+which launcher to use when it finds more than one, and remembers the answer.
+
+Legacy Launcher, Prism Launcher, PolyMC, MultiMC, and ATLauncher start the game by
+themselves, when they already have the version of the instance. In any other case, Elo
+opens the launcher and says what to choose, and you start the game there.
 
 When the launcher does not have the loader of the instance, Elo asks and installs it.
 Launchers with a folder for each profile, such as Prism Launcher, install it themselves.`,
@@ -1092,7 +1095,7 @@ touched.`,
 
 1. Create one, or copy what you already have in Minecraft.
 2. Add mods, resource packs, and shaders to it.
-3. Choose Play. Elo activates it and opens your launcher, where you start the game.
+3. Choose Play. Elo activates it and opens your launcher. Some start the game by themselves.
 4. Deactivate it to get your own files back.
 
 Keyboard
@@ -1173,7 +1176,7 @@ Double click opens an item.`,
 	},
 	Tips: TipMessages{
 		SecretCode:     "It looks like K7QX-9M2D-TR4H. Capital letters and hyphens do not matter.",
-		Play:           "Activates this instance and opens your launcher. There, you choose the version and start the game as always.\n\nElo does not start the game itself. To change the launcher, use Settings, Minecraft.",
+		Play:           "Activates this instance and opens your launcher.\n\nLegacy Launcher, Prism Launcher, PolyMC, MultiMC, and ATLauncher start the game by themselves, when they already have the version. In the others, you start it. Elo says which one it is before it opens.\n\nTo change the launcher, use Settings, Minecraft.",
 		Activate:       "Minecraft starts to use the mods, worlds, and settings of this instance. Yours are kept safe and come back when you deactivate it.\n\nNo program opens: you open the game when you want.",
 		Deactivate:     "Your own files come back to Minecraft. The instance keeps everything it has.",
 		Import:         "Uses a file from your computer: a .mrpack modpack, or an instance that Elo exported as .elo.",
@@ -1442,13 +1445,16 @@ Double click opens an item.`,
 		NotChosen: "you choose it the first time you play",
 		Chosen:    func(name string) string { return "Play now opens " + name + "." },
 
-		Opens:  func(name string) string { return "Play opens " + name + "." },
-		Opened: func(name string) string { return name + " is open" },
+		Starts: func(name, version string) string {
+			return "Play opens " + name + ", which starts " + version + " by itself. You do not have to choose anything there.\n\nIt downloads what is missing first. If it asks something, such as your account, answer there."
+		},
+		Opens:       func(name string) string { return "Play opens " + name + ", and you start the game there." },
+		StartsLater: "Next time, if this launcher already has that version, the game starts by itself.",
 		WhatToChoose: func(version string) string {
-			return "There, choose " + version + " and start the game.\n\nIf it is not in the list, install it in the launcher: Elo takes care of the mods, not of the game itself."
+			return "Choose " + version + ".\n\nIf it is not in the list, install it in the launcher: Elo takes care of the mods, not of the game itself."
 		},
 		InProfile: func(profile, version string) string {
-			return "There, start the profile " + profile + ". It has to use " + version + ".\n\nIf it uses another one, change it in the launcher: Elo takes care of the mods, not of the game itself."
+			return "Start the profile " + profile + ". It has to use " + version + ".\n\nIf it uses another one, change it in the launcher: Elo takes care of the mods, not of the game itself."
 		},
 		WithLoader: func(version, loader string) string { return version + " with " + loader },
 		AnyVersion: "the version of this instance",
@@ -1468,7 +1474,7 @@ Double click opens an item.`,
 		DownloadingLoader: "Downloading",
 		RunningInstaller:  "Running the installer",
 		SavingLoader:      "Saving in Minecraft",
-		WhatToStart:       func(name string) string { return "There, choose " + name + " and start the game." },
+		WhatToStart:       func(name string) string { return "Choose " + name + "." },
 		StillActive:       "The instance is active, so you can open the launcher yourself. To use another one, go to Settings, Minecraft.",
 
 		Permission: "Permission",

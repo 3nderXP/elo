@@ -95,7 +95,8 @@ The goal is to feel like a native program, and to guide the future GUI.
   and has only symbols below 100 columns. The title tells the way, such as
   `Instances › fabric`. `esc` returns one page, and closes the window at the first one.
   It has minimize, maximize, and close, moves by the title bar, resizes by any edge, and
-  maximizes with a double click.
+  maximizes with a double click. When the terminal changes, a window that the user moved or resized
+  follows it, and has its own size again when the terminal does.
 - **Dialogs** open over the window only for what interrupts: a question, a form, progress,
   or a problem. They have only close. Never open another window for a page. A short message is
   centered, and one with paragraphs or a list is aligned to the left.

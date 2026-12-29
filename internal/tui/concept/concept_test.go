@@ -63,6 +63,7 @@ var kitty = tea.ImageSupportMsg{Protocol: tea.ImageProtocolKitty, CellWidth: 10,
 var screens = map[string][]string{
 	"home": nil, "play": {"p"}, "instances": {"2"}, "order": {"2", "s"}, "instance": {"2", "enter"}, "instance play": {"2", "enter", "p"},
 	"addon": {"2", "enter", "@addon", "enter"}, "more": {"2", "enter", "@more", "enter"}, "remove": {"2", "enter", "@addon", "enter", "@remove", "enter"},
+	"album": {"3", "@result", "@album", "enter"}, "album of an addon": {"2", "enter", "@addon", "down", "@album", "enter"},
 	"form": {"2", "@create", "enter"}, "addons": {"3", "@result"}, "modpacks": {"3", "@kind", "right", "right", "right"}, "help": {"5"},
 	"appearance": {"4"}, "files": {"4", "right", "right"}, "minecraft": {"4", "right", "right", "right"},
 	"system": {"4", "right", "right", "right", "right"}, "about": {"4", "right", "right", "right", "right", "right"},
@@ -294,7 +295,7 @@ func BenchmarkDraw(b *testing.B) {
 func TestButtonsAreEasyToClick(t *testing.T) {
 	buttons := []string{
 		playButton, openButton, switchButton, secretButton, activateButton, moreButton, createButton, packButton, importButton, captureButton,
-		addButton, pinButton, updateButton, restoreButton, adoptButton, removeButton, installButton, addHereButton, seeButton, folderButton,
+		addButton, pinButton, updateButton, restoreButton, adoptButton, removeButton, installButton, addHereButton, seeButton, albumButton, folderButton,
 		launcherButton, giveBackButton, lookButton, guideButton, uninstallButton, codeButton, problemButton, siteButton, newsButton, acceptButton, cancelButton,
 	}
 	for _, size := range terminals {
@@ -650,12 +651,15 @@ func TestMenuFollowsTheMouse(t *testing.T) {
 	at := slices.IndexFunc(sketch.reachable(), func(target widget.Target) bool { return target.Index == 2 })
 	point := sketch.reachable()[at].Area.Min.Add(image.Pt(3, 1))
 	sketch.Update(tea.MouseMotionMsg{X: point.X, Y: point.Y, Button: tea.MouseNone})
-	if sketch.focus != (spot{menuRow, 2}) || sketch.theme() != 2 {
-		t.Errorf("the mouse is at the third theme, and the focus at %v with the theme %d", sketch.focus, sketch.theme())
+	if sketch.focus != (spot{menuRow, 2}) || sketch.previewed().Name != sketch.themes[2].Name {
+		t.Errorf("the mouse is at the third theme, and the focus at %v with a preview of %s", sketch.focus, sketch.previewed().Name)
+	}
+	if sketch.theme() != 0 {
+		t.Error("the mouse over a theme changed all of Elo")
 	}
 	sketch.Update(tea.MouseClickMsg{X: 1, Y: 1, Button: tea.MouseLeft})
-	if sketch.menu != nil || sketch.theme() != 0 {
-		t.Error("a click out of the menu did not close it, or kept the theme that was only tried")
+	if sketch.menu != nil || sketch.previewed().Name != sketch.themes[0].Name {
+		t.Error("a click out of the menu did not close it, or left the preview of another theme")
 	}
 	sketch.use("enter")
 	sketch.draw()
@@ -696,5 +700,173 @@ func TestDialogKeepsTheMouseFromThePage(t *testing.T) {
 	}
 	if sketch.overlay != formOverlay || sketch.focus != at || sketch.section != instancesSection {
 		t.Error("a click beside the dialog used the page behind it")
+	}
+}
+
+func TestThemeMenuOnlyChangesThePreview(t *testing.T) {
+	sketch := open(t, i18n.English, 136, 38)
+	sketch.show("appearance")
+	sketch.focus = spot{optionRow, 0}
+	sketch.use("enter")
+	before, landscape, _ := strings.Cut(sketch.draw(), "\n")
+	sketch.use("down")
+	after, other, _ := strings.Cut(sketch.draw(), "\n")
+	if before != after {
+		t.Error("the colors around the page changed")
+	}
+	if landscape == other {
+		t.Error("the preview did not change")
+	}
+	sketch.use("enter")
+	if sketch.theme() != 1 {
+		t.Errorf("chose the theme %d", sketch.theme())
+	}
+}
+
+func TestHotbarNamesAreASettingWithAKey(t *testing.T) {
+	const position = 4
+	sketch := open(t, i18n.English, 136, 38)
+	sketch.show("appearance")
+	if option, _ := sketch.optionAt(position); option.id != nameSetting {
+		t.Fatalf("the option is %q", option.id)
+	}
+	sketch.focus = spot{optionRow, position}
+	sketch.use("left")
+	if sketch.hotbarStyle() != iconsOnly || strings.Contains(sketch.hotbar().draw(sketch.brush()).Text, "Instances") {
+		t.Error("the switch did not hide the names")
+	}
+	sketch.use("h")
+	if sketch.hotbarStyle() != named || sketch.values[nameSetting] != isOn {
+		t.Error("the key did not turn the same switch")
+	}
+}
+
+func (c *Concept) clickAt(t *testing.T, id string, index int) {
+	t.Helper()
+	c.draw()
+	for _, layer := range c.answering() {
+		for _, target := range layer.Block.Targets {
+			if target.ID == id && target.Index == index {
+				at := target.Area.Add(layer.Area.Min).Min
+				c.Update(tea.MouseClickMsg{X: at.X + 1, Y: at.Y, Button: tea.MouseLeft})
+				c.finish()
+				return
+			}
+		}
+	}
+	t.Fatalf("%s %d is not on the screen", id, index)
+}
+
+func TestAlbumGoesAround(t *testing.T) {
+	sketch := open(t, i18n.English, 136, 38)
+	sketch.show("album")
+	total := len(samplePictures[sketch.album.of.name])
+	if sketch.overlay != albumOverlay || total < 3 {
+		t.Fatalf("there are %d pictures, and the overlay is %d", total, sketch.overlay)
+	}
+	at := func(want int, how string) {
+		t.Helper()
+		if got := sketch.list(pictureRow).chosen(); got != want || sketch.focus != (spot{pictureRow, want}) {
+			t.Errorf("%s shows the picture %d, want %d", how, got, want)
+		}
+	}
+	sketch.use("left")
+	at(total-1, "left at the first one")
+	sketch.use("right")
+	at(0, "right at the last one")
+	sketch.clickAt(t, pictureArrow, 1)
+	at(1, "the arrow on the right")
+	sketch.clickAt(t, pictureArrow, 0)
+	at(0, "the arrow on the left")
+	sketch.clickAt(t, pictureRow, 2)
+	at(2, "a click on the third one")
+	sketch.use("esc")
+	if sketch.overlay != noOverlay || sketch.focus.id != albumButton {
+		t.Errorf("esc went to %v", sketch.focus)
+	}
+}
+
+func TestAlbumSlides(t *testing.T) {
+	sketch := open(t, i18n.English, 136, 38)
+	sketch.show("album")
+	sketch.values[animationSetting] = isOn
+	before := sketch.draw()
+	sketch.Update(tea.KeyPressMsg{Code: tea.KeyRight})
+	steps := 0
+	for ; sketch.album.slide.IsMoving() && steps < 1000; steps++ {
+		requireFits(t, sketch.draw(), tea.WindowSizeMsg{Width: 136, Height: 38})
+		sketch.step(1)
+	}
+	if spent := time.Duration(steps) * motion.Frame; steps < 2 || spent > 500*time.Millisecond {
+		t.Errorf("the pictures moved for %v", spent)
+	}
+	if sketch.draw() == before {
+		t.Error("the picture is the same")
+	}
+}
+
+// Installing from the album closes it, and the page shows the download.
+func TestAlbumInstalls(t *testing.T) {
+	sketch := open(t, i18n.English, 136, 38)
+	sketch.show("album")
+	name := sketch.album.of.name
+	sketch.focus = spot{id: installButton}
+	sketch.Update(tea.KeyPressMsg{Code: tea.KeyEnter})
+	if sketch.overlay != noOverlay || sketch.fetching.name != name {
+		t.Errorf("installs %q, with the overlay %d", sketch.fetching.name, sketch.overlay)
+	}
+}
+
+func TestAlbumComesBackToTheAddonInANarrowTerminal(t *testing.T) {
+	sketch := open(t, i18n.English, 60, 24)
+	sketch.show("addons")
+	sketch.use("enter")
+	if sketch.overlay != addonOverlay {
+		t.Fatal("the addon has no dialog of its own")
+	}
+	sketch.focus = spot{id: albumButton}
+	sketch.use("enter")
+	if sketch.overlay != albumOverlay {
+		t.Fatal("the album did not open")
+	}
+	sketch.use("esc")
+	if sketch.overlay != addonOverlay || sketch.focus.id != albumButton {
+		t.Errorf("went to the overlay %d, at %v", sketch.overlay, sketch.focus)
+	}
+	sketch.use("esc")
+	if sketch.overlay != noOverlay {
+		t.Error("the addon did not close")
+	}
+}
+
+func TestAlbumIsOnlyWhereThereArePictures(t *testing.T) {
+	sketch := open(t, i18n.English, 136, 38)
+	hasButton := func() bool { return slices.Contains(sketch.spots(), spot{id: albumButton}) }
+	sketch.show("addons")
+	if shown, _ := sketch.selectedResult(); !hasButton() {
+		t.Errorf("%s has pictures, and no button", shown.name)
+	}
+	sketch.Update(tea.ColorProfileMsg{Profile: colorprofile.ANSI})
+	if hasButton() {
+		t.Error("there is a button where the pictures cannot be recognized")
+	}
+	sketch.Update(tea.ColorProfileMsg{Profile: colorprofile.TrueColor})
+	sketch.query = "fabric api"
+	if hasButton() {
+		t.Error("there is a button for an addon without pictures")
+	}
+}
+
+func TestSamplePicturesAreReal(t *testing.T) {
+	lands := theme.All().Names()
+	for name, shots := range samplePictures {
+		if !slices.ContainsFunc(sampleResults, func(one sampleAddon) bool { return one.name == name }) {
+			t.Errorf("nobody finds the pictures of %s", name)
+		}
+		for _, one := range shots {
+			if !slices.Contains(lands, one.land) || one.title() == "" {
+				t.Errorf("%s has a picture of %q", name, one.land)
+			}
+		}
 	}
 }

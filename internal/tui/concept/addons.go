@@ -100,14 +100,23 @@ func (c *Concept) addonActions(b brush, shown sampleAddon, space image.Point) wi
 	}
 	remove := button{id: removeButton, symbol: "✕", label: c.text.Interface.Remove, weight: danger}
 	if shown.newer == "" || shown.isPinned {
-		return b.row(space.X, pin, remove)
+		return c.rowWithPictures(b, shown, space, pin, remove)
 	}
 	update := button{id: updateButton, symbol: "↻", label: c.text.Concept.UpdateTo(shown.newer), takesSpare: true}
 	if !hasRowsFor(space.Y) {
 		update.label = text.Update
-		return b.row(space.X, update, pin, remove)
+		return b.row(space.X, c.withPictures(shown, update, pin, remove)...)
 	}
-	return widget.Stack(b.row(space.X, update), b.row(space.X, pin, remove))
+	return widget.Stack(b.row(space.X, update), c.rowWithPictures(b, shown, space, pin, remove))
+}
+
+// rowWithPictures gives the album a row of its own where the names would not fit in one.
+func (c *Concept) rowWithPictures(b brush, shown sampleAddon, space image.Point, buttons ...button) widget.Block {
+	all := c.withPictures(shown, buttons...)
+	if len(all) == len(buttons) || hasAllNames(all, space.X) || !hasRowsFor(space.Y) {
+		return b.row(space.X, all...)
+	}
+	return widget.Stack(b.row(space.X, all[1]), b.row(space.X, buttons...))
 }
 
 // relationsOf has what an addon needs, and then what needs it, as the tree of the program.

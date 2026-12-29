@@ -46,7 +46,7 @@ func (c *Concept) showsLand() bool {
 func (c *Concept) land(size image.Point) *lipgloss.Canvas {
 	canvas := lipgloss.NewCanvas(size.X, size.Y)
 	if c.showsLand() {
-		scene.Draw(c.themes[c.theme()].Scene, size, c.wind).Draw(canvas, canvas.Bounds())
+		scene.Draw(c.previewed().Scene, size, c.wind).Draw(canvas, canvas.Bounds())
 	}
 	return canvas
 }
@@ -110,7 +110,7 @@ func (c *Concept) promises(b brush, width int) widget.Block {
 	for _, promise := range c.text.Concept.About.Promises {
 		said := ink(b.Accent).Bold(true).Render("✓ ") + promise
 		last := len(lines) - 1
-		if last >= 0 && lipgloss.Width(lines[last]+said)+gutter <= inner {
+		if last >= 0 && widget.WidthOf(lines[last]+said)+gutter <= inner {
 			lines[last] += strings.Repeat(" ", gutter) + said
 			continue
 		}

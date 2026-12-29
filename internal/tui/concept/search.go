@@ -6,8 +6,6 @@ import (
 	"slices"
 	"strings"
 
-	"charm.land/lipgloss/v2"
-
 	"github.com/3nderXP/elo/internal/addon"
 	"github.com/3nderXP/elo/internal/tui/widget"
 )
@@ -99,7 +97,7 @@ func (c *Concept) drawField(b brush, width int) widget.Block {
 	}
 	const around = 2 * padding
 	typed, found := "⌕ "+typed, b.quiet(c.text.Concept.Found(len(c.results())))
-	if lipgloss.Width(typed)+lipgloss.Width(found)+around > width {
+	if widget.WidthOf(typed)+widget.WidthOf(found)+around > width {
 		found = ""
 	}
 	return b.field(searchField, typed, found, width)
@@ -175,25 +173,33 @@ func (c *Concept) drawResult(b brush, size image.Point) widget.Block {
 	return b.wellOf(c.drawSubject(b, c.foundSubject(b, shown, space), space), size)
 }
 
+// installAction is the main one of a result, for who does not have it yet.
+func (c *Concept) installAction(shown sampleAddon) (install button, canInstall bool) {
+	install = button{id: installButton, symbol: "↓", label: c.text.Browser.Install, weight: primary}
+	if shown.kind == addon.Modpack {
+		install.symbol, install.label = "+", c.text.Browser.NewInstance
+	}
+	return install, !c.has(shown)
+}
+
 func (c *Concept) foundSubject(b brush, shown sampleAddon, space image.Point) subject {
 	text := c.text.Browser
 	lines := []string{b.quiet(shown.version + " · " + c.kindName(shown.kind)), b.quiet(text.Downloads(downloadsOf(shown.downloads)))}
 	if c.has(shown) {
 		lines = append(lines, ink(b.Accent).Render("✓ "+text.AlreadyInstalled))
 	}
-	install := button{id: installButton, symbol: "↓", label: text.Install, weight: primary}
-	actions := b.row(space.X, install)
+	install, canInstall := c.installAction(shown)
+	actions := b.row(space.X, c.withPictures(shown, install)...)
 	switch {
 	case shown.kind == addon.Modpack:
-		install.symbol, install.label = "+", text.NewInstance
 		add := button{id: addHereButton, symbol: "↓", label: text.AddHere}
-		actions = widget.Stack(b.row(space.X, install), b.row(space.X, add))
+		actions = widget.Stack(b.row(space.X, install), b.row(space.X, c.withPictures(shown, add)...))
 		const enough = 11
 		if space.Y < enough {
-			actions = b.row(space.X, install, add)
+			actions = b.row(space.X, c.withPictures(shown, install, add)...)
 		}
-	case c.has(shown):
-		actions = b.row(space.X, button{id: seeButton, symbol: "→", label: c.text.Concept.SeeInstance})
+	case !canInstall:
+		actions = b.row(space.X, c.withPictures(shown, button{id: seeButton, symbol: "→", label: c.text.Concept.SeeInstance})...)
 	}
 	return subject{
 		addon: shown, about: shown.about, lines: lines, actions: actions,

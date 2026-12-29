@@ -6,9 +6,8 @@ import (
 	"slices"
 	"strings"
 
-	"charm.land/lipgloss/v2"
-
 	"github.com/3nderXP/elo/internal/i18n"
+	"github.com/3nderXP/elo/internal/tui/theme"
 	"github.com/3nderXP/elo/internal/tui/widget"
 )
 
@@ -25,8 +24,9 @@ type menu struct {
 	labels []string
 	before int // the value while the menu opened
 	choose func(index int)
-	// isTried is a value that the user has to see to choose, such as a theme. Leaving undoes it.
-	isTried bool
+	// hasThemes shows the theme with the cursor in the landscape of the page. Elo only changes when
+	// the user chooses it.
+	hasThemes bool
 }
 
 func (c *Concept) menuOf(field spot) *menu {
@@ -57,7 +57,7 @@ func (c *Concept) menuOf(field spot) *menu {
 			return nil
 		}
 		return &menu{
-			field: field, labels: option.values, before: c.values[option.id], isTried: option.id == themeSetting,
+			field: field, labels: option.values, before: c.values[option.id], hasThemes: option.id == themeSetting,
 			choose: func(index int) { c.set(option.id, index) },
 		}
 	}
@@ -86,20 +86,20 @@ func (c *Concept) openMenu(field spot) {
 	c.unfold.LeaveTo(area)
 }
 
+// previewed is the theme that the page of the settings shows.
+func (c *Concept) previewed() theme.Theme {
+	if c.menu != nil && c.menu.hasThemes {
+		return c.themes[c.list(menuRow).chosen()]
+	}
+	return c.themes[c.theme()]
+}
+
 func (c *Concept) leaveMenu() { c.focus, c.menu = c.menu.field, nil }
 
 func (c *Concept) chooseInMenu(index int) {
 	used := c.menu
 	c.leaveMenu()
 	used.choose(index)
-}
-
-func (c *Concept) cancelMenu() {
-	used := c.menu
-	c.leaveMenu()
-	if used.isTried {
-		used.choose(used.before)
-	}
 }
 
 // focused is what the page shows with the focus. A field keeps it while its menu is open.
@@ -157,7 +157,7 @@ func (c *Concept) menuFor(height, least int) widget.Block {
 		if i == c.menu.before {
 			items[i].symbol = "✓"
 		}
-		width = max(width, lipgloss.Width(label)+around)
+		width = max(width, widget.WidthOf(label)+around)
 	}
 	width = min(width, c.size.X-2*padding)
 	isAiry := 2*len(items)+1 <= height
@@ -221,6 +221,8 @@ func (c *Concept) set(id string, value int) {
 		c.speak(i18n.Languages()[value])
 	case animationSetting:
 		c.desktop.Animate(value == isOn)
+	case nameSetting:
+		c.placeDock()
 	}
 }
 
@@ -239,7 +241,7 @@ func (b brush) control(id spot, behind color.Color, parts ...surface) widget.Blo
 	}
 	var rows [3]string
 	for _, part := range parts {
-		width := lipgloss.Width(part.text)
+		width := widget.WidthOf(part.text)
 		rows[0] += b.edge("▀", width, behind, part.face)
 		rows[1] += ink(part.tone).Background(part.face).Bold(true).Render(part.text)
 		rows[2] += b.edge("▀", width, part.face, line)

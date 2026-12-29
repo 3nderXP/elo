@@ -4,8 +4,6 @@ import (
 	"image"
 	"strings"
 
-	"charm.land/lipgloss/v2"
-
 	"github.com/3nderXP/elo/internal/tui/widget"
 )
 
@@ -19,6 +17,7 @@ const (
 	formOverlay
 	addonOverlay // the column of an addon, where there is no space for it
 	tipOverlay
+	albumOverlay
 )
 
 // question is asked before what cannot be undone.
@@ -129,6 +128,8 @@ func (c *Concept) drawOverlay() widget.Placed {
 		title, content = c.text.Workshop.Selected, c.drawAddonAlone(b)
 	case tipOverlay:
 		title, content = c.shown.title, c.drawTip(b)
+	case albumOverlay:
+		title, content = c.album.of.name+" · "+c.text.Concept.Gallery, c.drawAlbum(b)
 	}
 	window := widget.Window{
 		Title: title, Focused: true, Controls: widget.OnlyClose, Material: widget.Wood, Footer: c.drawDialogFooter, IsTall: c.hasTallBars(),
@@ -146,7 +147,10 @@ func (c *Concept) drawOverlay() widget.Placed {
 func (c *Concept) drawDialogFooter(width int) string {
 	text := c.text.Concept.Hints
 	hints := text.Move + " · " + text.Choose + " · " + text.Back
-	if lipgloss.Width(hints) > width {
+	if c.overlay == albumOverlay {
+		return fit(text.Change+" · "+text.Back, width)
+	}
+	if widget.WidthOf(hints) > width {
 		hints = text.Choose + " · " + text.Back
 	}
 	return fit(hints, width)
@@ -330,7 +334,7 @@ func (c *Concept) drawForm(b brush) widget.Block {
 	labels := map[string]string{nameField: text.NameField, versionField: text.VersionField, loaderField: text.LoaderField, gameField: text.GameSettingsField}
 	labelWidth := 0
 	for _, label := range labels {
-		labelWidth = max(labelWidth, lipgloss.Width(label)+gutter)
+		labelWidth = max(labelWidth, widget.WidthOf(label)+gutter)
 	}
 	isRoomy := c.dialogHeight() >= (1+edges)*fields+explanation+edges+sizeOf(answers).Y
 	field := func(id, value, end string) widget.Block {

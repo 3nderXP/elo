@@ -136,6 +136,8 @@ type button struct {
 	width  int
 	// takesSpare is the button that fills what the others of its row leave, as a primary one does.
 	takesSpare bool
+	// isExtra loses its name before the others.
+	isExtra bool
 	// isTight has one column at each side, for where the names would not fit.
 	isTight bool
 }
@@ -149,7 +151,7 @@ func (b button) ends() int {
 
 func (b button) name() string { return strings.TrimSpace(b.symbol + " " + b.label) }
 
-func (b button) natural() int { return lipgloss.Width(b.name()) + 2*b.ends() }
+func (b button) natural() int { return widget.WidthOf(b.name()) + 2*b.ends() }
 
 const buttonHeight = 3
 
@@ -190,10 +192,20 @@ func fitting(buttons []button, width int) []button {
 	for i := range buttons {
 		buttons[i].isTight = true
 	}
+	for i, one := range buttons {
+		if one.isExtra && naturalWidth(buttons) > width {
+			buttons[i].label = ""
+		}
+	}
 	for i := len(buttons) - 1; i > 0 && naturalWidth(buttons) > width; i-- {
 		buttons[i].label = ""
 	}
 	return buttons
+}
+
+// hasAllNames tells whether a row has space for the names of its buttons.
+func hasAllNames(buttons []button, width int) bool {
+	return !slices.ContainsFunc(fitting(slices.Clone(buttons), width), func(one button) bool { return one.label == "" })
 }
 
 func naturalWidth(buttons []button) int {
@@ -312,17 +324,17 @@ func visible(targets []widget.Target, size image.Point) []widget.Target {
 
 // between puts one text at each end of a line.
 func between(left, right string, width int) string {
-	space := width - lipgloss.Width(right) - 1
+	space := width - widget.WidthOf(right) - 1
 	return fit(left, space) + " " + right
 }
 
 func fit(line string, width int) string {
-	missing := width - lipgloss.Width(line)
+	missing := width - widget.WidthOf(line)
 	if missing >= 0 {
 		return line + strings.Repeat(" ", missing)
 	}
 	line = ansi.Truncate(line, max(0, width), "…")
-	return line + strings.Repeat(" ", max(0, width-lipgloss.Width(line)))
+	return line + strings.Repeat(" ", max(0, width-widget.WidthOf(line)))
 }
 
 func centered(line string, width int) string {
@@ -358,7 +370,7 @@ func paint(text string, size image.Point, foreground, background color.Color) st
 }
 
 func sizeOf(block widget.Block) image.Point {
-	return image.Pt(lipgloss.Width(block.Text), lipgloss.Height(block.Text))
+	return image.Pt(widget.WidthOf(block.Text), lipgloss.Height(block.Text))
 }
 
 func placeAt(block widget.Block, corner image.Point) widget.Placed {

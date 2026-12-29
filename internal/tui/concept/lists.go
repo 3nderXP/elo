@@ -123,18 +123,18 @@ func (c *Concept) item(b brush, id string, index, width, height int, isChosen bo
 func (b brush) headed(title, order string, sorting spot, width int) widget.Block {
 	const least = 14
 	title = b.heading(title)
-	space := width - lipgloss.Width(title) - 1
+	space := width - widget.WidthOf(title) - 1
 	if order == "" || space < least {
 		return widget.Text(fit(title, width))
 	}
 	order = b.orderFor(order, space)
-	return widget.Row(1, widget.Text(fit(title, space-min(space, lipgloss.Width(order)+4)+lipgloss.Width(title))), b.sorter(order, sorting, space))
+	return widget.Row(1, widget.Text(fit(title, space-min(space, widget.WidthOf(order)+4)+widget.WidthOf(title))), b.sorter(order, sorting, space))
 }
 
 // orderFor leaves out the direction where it does not fit.
 func (b brush) orderFor(order string, space int) string {
 	const around = 4
-	if name, _, hasDetail := strings.Cut(order, ":"); hasDetail && lipgloss.Width(order)+around > space {
+	if name, _, hasDetail := strings.Cut(order, ":"); hasDetail && widget.WidthOf(order)+around > space {
 		return name
 	}
 	return order
@@ -143,7 +143,7 @@ func (b brush) orderFor(order string, space int) string {
 // titled only tells how the well is sorted, where a button changes it.
 func (b brush) titled(title, order string, width int) widget.Block {
 	title = b.heading(title)
-	return widget.Text(between(title, b.quiet(b.orderFor(order, width-lipgloss.Width(title))), width))
+	return widget.Text(between(title, b.quiet(b.orderFor(order, width-widget.WidthOf(title))), width))
 }
 
 // sortButtonFor is beside the other actions of what it sorts.
@@ -157,7 +157,7 @@ func (b brush) sorter(order string, sorting spot, space int) widget.Block {
 	if b.focus == sorting {
 		style, label = ink(b.Ink).Background(b.Selection).Bold(true), "▸↕ "+order+" "
 	}
-	width := min(space, lipgloss.Width(label))
+	width := min(space, widget.WidthOf(label))
 	return widget.Block{
 		Text:    style.Render(fit(label, width)),
 		Targets: []widget.Target{{ID: sorting.id, Index: sorting.index, Area: image.Rect(0, 0, width, 1)}},

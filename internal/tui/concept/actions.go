@@ -43,6 +43,7 @@ const (
 	installButton = "install"
 	addHereButton = "add-here"
 	seeButton     = "see"
+	albumButton   = "album"
 
 	groupTab        = "group"
 	optionRow       = "option"
@@ -187,7 +188,7 @@ func (c *Concept) focusHome() {
 func (c *Concept) back() {
 	switch {
 	case c.menu != nil:
-		c.cancelMenu()
+		c.leaveMenu()
 	case c.overlay != noOverlay:
 		c.leaveOverlay()
 	case c.isInOne:
@@ -199,7 +200,13 @@ func (c *Concept) back() {
 	}
 }
 
-func (c *Concept) leaveOverlay() { c.overlay, c.focus = noOverlay, c.behind }
+func (c *Concept) leaveOverlay() {
+	if c.overlay == albumOverlay && c.album.over != noOverlay {
+		c.overlay, c.focus = c.album.over, spot{id: albumButton}
+		return
+	}
+	c.overlay, c.focus = noOverlay, c.behind
+}
 
 // ask shows an overlay, which grows from its middle.
 func (c *Concept) ask(overlay overlay, focus spot) {
@@ -278,6 +285,8 @@ func (c *Concept) activate(at spot) {
 		installButton: c.install,
 		addHereButton: c.install,
 		seeButton:     c.seeInstalled,
+		albumButton:   c.openAlbum,
+		pictureRow:    func() { c.turnPicture(1) },
 
 		optionRow:   func() { c.useOption(at.index) },
 		loaderField: func() { c.openMenu(at) },
@@ -486,9 +495,7 @@ func (c *Concept) install() {
 	if !found || c.isFetching() {
 		return
 	}
-	if c.overlay == addonOverlay {
-		c.leaveOverlay()
-	}
+	c.overlay = noOverlay
 	c.fetching, c.download = shown, 0
 	c.focusResults()
 }

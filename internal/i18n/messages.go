@@ -999,13 +999,21 @@ type ConceptMessages struct {
 	ComesWith    string
 	NeedsNothing string
 	SeeInstance  string
-	NewVersion   func(version string) string
-	UpdateTo     func(version string) string
-	Unpinned     func(name string) string
-	Pinned       func(name string) string
-	Updated      func(name, version string) string
-	Removed      func(name string) string
-	ConfirmGone  func(name string) string
+	// Gallery has the pictures of the page of an addon.
+	Gallery     string
+	PictureOf   func(position, total int) string
+	NewVersion  func(version string) string
+	UpdateTo    func(version string) string
+	Unpinned    func(name string) string
+	Pinned      func(name string) string
+	Updated     func(name, version string) string
+	Removed     func(name string) string
+	ConfirmGone func(name string) string
+
+	// HotbarNames is the setting that shows or hides the names below the icons.
+	HotbarNames        string
+	HotbarNamesPurpose string
+	HotbarNamesTip     string
 
 	HowItWorks string
 	Steps      []string

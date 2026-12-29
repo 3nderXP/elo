@@ -41,7 +41,7 @@ func (c *Concept) drawTabs(palette theme.Palette, width int) widget.Block {
 	pieces, left := [][]string{b.bar(tabGap, height)}, tabGap
 	var block widget.Block
 	for i, label := range tabNames(parts, l.chosen(), width-2*tabGap) {
-		end := left + lipgloss.Width(label)
+		end := left + widget.WidthOf(label)
 		block.Targets = append(block.Targets, widget.Target{ID: id, Index: i, Area: image.Rect(left, 0, end, height)})
 		pieces = append(pieces, b.tab(spot{id, i}, label, i == l.chosen(), height), b.bar(tabGap, height))
 		left = end + tabGap
@@ -83,7 +83,7 @@ func tabNames(parts []slot, chosen, width int) []string {
 	}
 	for _, margin := range []string{"  ", " "} {
 		labels := named(margin)
-		if lipgloss.Width(strings.Join(labels, strings.Repeat(" ", tabGap))) <= width {
+		if widget.WidthOf(strings.Join(labels, strings.Repeat(" ", tabGap))) <= width {
 			return labels
 		}
 	}
@@ -125,7 +125,7 @@ func (b brush) bar(width, height int) []string {
 }
 
 func (b brush) tabRows(label string, height int, look tabLook) []string {
-	width := lipgloss.Width(label)
+	width := widget.WidthOf(label)
 	name := look.style.Background(look.face).Render(label)
 	above := b.edge("▄", width, look.face, b.Stone)
 	if look.light != nil {

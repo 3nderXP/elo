@@ -76,7 +76,7 @@ func (h hotbar) height() int {
 func (h hotbar) slotWidth(position int) int {
 	if !h.canRise() {
 		const margins = 2
-		return lipgloss.Width(h.name(position)) + margins
+		return widget.WidthOf(h.name(position)) + margins
 	}
 	return h.slotSize().X
 }
@@ -127,7 +127,7 @@ func (h hotbar) strip(b brush) string {
 	var line strings.Builder
 	filled, column := h.width()*h.percent/100, 0
 	write := func(text string, style lipgloss.Style) {
-		width := lipgloss.Width(text)
+		width := widget.WidthOf(text)
 		done := max(0, min(filled-column, width))
 		line.WriteString(ink(b.Ink).Background(b.Accent).Bold(true).Render(ansi.Cut(text, 0, done)))
 		line.WriteString(style.Render(ansi.Cut(text, done, width)))
@@ -137,10 +137,13 @@ func (h hotbar) strip(b brush) string {
 	for i, item := range h.slots {
 		width := h.slotWidth(i)
 		label := strconv.Itoa(i+1) + " " + item.label
-		if lipgloss.Width(label) > width {
+		if widget.WidthOf(label) > width {
 			label = item.label
 		}
-		if i == h.waiting && lipgloss.Width(label)+2 <= width {
+		if h.style == iconsOnly {
+			label = strconv.Itoa(i+1) + " " + item.symbol
+		}
+		if i == h.waiting && widget.WidthOf(label)+2 <= width {
 			label += " •"
 		}
 		write(" ", edge)

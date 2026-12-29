@@ -35,8 +35,6 @@ const pageWindow = "page"
 
 // Options are the parts of the design that are still to be decided.
 type Options struct {
-	// OnlyIcons is the hotbar of the game, without names.
-	OnlyIcons bool
 	// IsNew is who opens Elo for the first time.
 	IsNew bool
 }
@@ -73,6 +71,7 @@ type Concept struct {
 	reveal  motion.Area
 	menu    *menu // the one that is open, over everything else
 	unfold  motion.Area
+	album   album
 	behind  spot // the focus from before the overlay
 	focus   spot
 	lists   map[string]*list
@@ -240,7 +239,7 @@ func (c *Concept) tellNews() tea.Cmd {
 }
 
 func (c *Concept) isMoving() bool {
-	return c.desktop.IsMoving() || c.reveal.IsMoving() || c.unfold.IsMoving() || c.dock.motion.IsMoving() || c.isFetching() || len(c.orbs) > 0
+	return c.desktop.IsMoving() || c.reveal.IsMoving() || c.unfold.IsMoving() || c.album.slide.IsMoving() || c.dock.motion.IsMoving() || c.isFetching() || len(c.orbs) > 0
 }
 
 // animate asks for frames only while something moves.
@@ -258,6 +257,7 @@ func (c *Concept) step(frames int) {
 		c.desktop.Step()
 		c.reveal.Step()
 		c.unfold.Step()
+		c.album.slide.Step()
 		c.dock.motion.Step()
 		c.orbs = c.orbs.step(c.size.Y)
 		c.fetch()
@@ -293,6 +293,7 @@ func (c *Concept) arrange() {
 	c.desktop.Place(pageWindow, c.windowArea())
 	c.reveal.JumpTo(image.Rectangle{})
 	c.unfold.JumpTo(image.Rectangle{})
+	c.album.slide.JumpTo(image.Rectangle{})
 	c.placeDock()
 	c.drawLandscape()
 	c.keepFocus()
@@ -316,7 +317,7 @@ func (c *Concept) hotbarStyle() hotbarStyle {
 	switch {
 	case c.size.Y < enoughHeight || c.size.X < enoughWidth || c.profile < colorprofile.ANSI:
 		return inALine
-	case c.options.OnlyIcons:
+	case c.values[nameSetting] == isOff:
 		return iconsOnly
 	}
 	return named
@@ -491,13 +492,13 @@ func (c *Concept) drawFooter(width int) string {
 	if c.isFetching() {
 		progress = "↓ " + c.fetching.name + " " + fmt.Sprintf("%d%%", c.percent())
 	}
-	hints, space := "", width-lipgloss.Width(progress)-1
+	hints, space := "", width-widget.WidthOf(progress)-1
 	if c.overlay != noOverlay {
 		space = 0
 	}
 	for _, hint := range c.hints() {
 		next := strings.TrimPrefix(hints+" · "+hint, " · ")
-		if lipgloss.Width(next) > space {
+		if widget.WidthOf(next) > space {
 			break
 		}
 		hints = next

@@ -2,6 +2,7 @@ package concept
 
 import (
 	"image"
+	"image/color"
 	"slices"
 	"strings"
 	"unicode/utf8"
@@ -10,6 +11,8 @@ import (
 	"charm.land/lipgloss/v2"
 	uv "github.com/charmbracelet/ultraviolet"
 	"golang.org/x/image/draw"
+
+	"github.com/3nderXP/elo/internal/tui/picture"
 )
 
 // Marks are private characters, as the placeholders of Kitty. The first one is where the user
@@ -22,7 +25,8 @@ const (
 
 // gallery shows pictures with all of their pixels, in the terminals that can. The text has marks
 // where a picture goes, which move and get covered as any other text. What is left of them on the
-// screen is what is visible, so no widget has to know that there are pictures.
+// screen is what is visible, so no widget has to know that there are pictures. A large picture in
+// blocks uses marks too, because its colors would make the text slow.
 type gallery struct {
 	// cell is the size of a cell in pixels, or zero where the terminal shows no pictures.
 	cell     image.Point
@@ -40,7 +44,9 @@ type exhibit struct {
 	first rune
 	cells image.Point
 	art   image.Image
-	text  string
+	// blocks has what replaces the marks where there are no pictures.
+	blocks *lipgloss.Canvas
+	text   string
 }
 
 // painter draws a picture for a box of pixels.
@@ -63,15 +69,30 @@ func (g *gallery) tidy() {
 
 // hang returns the text that keeps the place of a picture.
 func (g *gallery) hang(name string, cells image.Point, paint painter) string {
-	key := exhibitKey{name, cells}
+	return g.place(exhibitKey{name, cells}, func(shown *exhibit) {
+		shown.art = paint(image.Pt(cells.X*g.cell.X, cells.Y*g.cell.Y))
+	})
+}
+
+// hangBlocks is for who shows no pictures.
+func (g *gallery) hangBlocks(name string, cells image.Point, source func() image.Image) string {
+	return g.place(exhibitKey{name, cells}, func(shown *exhibit) {
+		shown.blocks = lipgloss.NewCanvas(cells.X, cells.Y)
+		uv.NewStyledString(picture.Draw(source(), cells, color.Black)).Draw(shown.blocks, shown.blocks.Bounds())
+	})
+}
+
+// place draws what is not there yet, and keeps some marks for it.
+func (g *gallery) place(key exhibitKey, draw func(shown *exhibit)) string {
 	if place, isThere := g.places[key]; isThere {
 		return g.exhibits[place].text
 	}
-	marks := rune(cells.X * cells.Y)
-	if g.next+marks > lastMark {
+	cells := key.cells
+	if g.next+rune(cells.X*cells.Y) > lastMark {
 		return ""
 	}
-	shown := exhibit{first: g.next, cells: cells, art: paint(image.Pt(cells.X*g.cell.X, cells.Y*g.cell.Y))}
+	shown := exhibit{first: g.next, cells: cells}
+	draw(&shown)
 	lines := make([]string, cells.Y)
 	for y := range lines {
 		var line strings.Builder
@@ -111,6 +132,11 @@ func (g *gallery) take(canvas *lipgloss.Canvas) (pictures []tea.Image, cursor *i
 				continue
 			}
 			place := g.placeOf(mark, at)
+			if blocks := g.exhibits[place.exhibit].blocks; blocks != nil {
+				inside := at.Sub(place.corner)
+				canvas.SetCell(x, y, blocks.CellAt(inside.X, inside.Y))
+				continue
+			}
 			if len(visible[place]) == 0 {
 				order = append(order, place)
 			}

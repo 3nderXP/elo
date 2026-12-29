@@ -76,8 +76,8 @@ func (c *Concept) pressOnPage(key string) {
 		"+": c.desktop.Maximize,
 		"-": func() { c.minimize() },
 		"x": c.closePage,
+		"h": func() { c.set(nameSetting, isOff-c.values[nameSetting]) },
 
-		"h": func() { c.options.OnlyIcons = !c.options.OnlyIcons; c.arrange() },
 		"n": func() { c.options.IsNew = !c.options.IsNew; c.closePage(); c.focusHome() },
 		"b": func() { c.fetching, c.download = addonNamed("Create Fabric"), 0 },
 		"t": c.nextTheme,
@@ -121,7 +121,7 @@ func (c *Concept) write(message tea.KeyPressMsg) (written bool) {
 }
 
 func (c *Concept) arrow(key string) {
-	if !c.flip(key) {
+	if !c.flip(key) && !c.turnWith(key) {
 		c.move(key)
 	}
 }
@@ -129,7 +129,7 @@ func (c *Concept) arrow(key string) {
 // onlyMouse are the targets that never take the focus.
 var onlyMouse = []string{
 	"", widget.TitleBar, widget.MinimizeButton, widget.MaximizeButton, widget.CloseButton, widget.TipButton,
-	widget.ScrollArea, widget.ScrollBar, valueBox,
+	widget.ScrollArea, widget.ScrollBar, valueBox, pictureArrow,
 }
 
 // oneClick are the rows that a click uses at once. In the other lists, the first one only chooses.
@@ -140,13 +140,16 @@ var followsMouse = []string{menuRow, moreRow}
 
 // reachable is everything that can have the focus, where it is on the screen.
 func (c *Concept) reachable() []widget.Target {
-	c.arrangeLayers()
-	layers := c.layers
+	var layers []widget.Placed
 	switch {
 	case c.menu != nil:
+		c.arrangeLayers()
 		layers = []widget.Placed{c.menuAtRest()}
-	case c.overlay != noOverlay:
+	case c.overlay != noOverlay && !c.isTooSmall():
 		layers = []widget.Placed{c.drawOverlay()}
+	default:
+		c.arrangeLayers()
+		layers = c.layers
 	}
 	var targets []widget.Target
 	for _, layer := range layers {
@@ -267,9 +270,6 @@ func (c *Concept) focusOn(next spot) {
 	c.list(next.id).choose(next.index)
 	if isOther {
 		c.startAgain(next.id)
-	}
-	if next.id == menuRow && c.menu.isTried {
-		c.menu.choose(next.index)
 	}
 }
 
@@ -406,7 +406,7 @@ func (c *Concept) click(point image.Point) tea.Cmd {
 	c.arrangeLayers()
 	target, found := c.targetAt(point)
 	if !found && c.menu != nil && !point.In(c.answering()[0].Area) {
-		c.cancelMenu()
+		c.leaveMenu()
 	}
 	if !found {
 		return nil
@@ -435,6 +435,10 @@ func (c *Concept) clickOn(target widget.Target, point image.Point) {
 	switch {
 	case target.ID == widget.TipButton:
 		c.explain()
+	case target.ID == pictureArrow:
+		c.turnPicture(2*target.Index - 1)
+	case target.ID == pictureRow:
+		c.showPicture(target.Index, target.Index-c.list(pictureRow).chosen())
 	case slices.Contains(oneClick, target.ID):
 		c.focusOn(at)
 		c.activate(at)

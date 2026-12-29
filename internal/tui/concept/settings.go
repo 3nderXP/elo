@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"charm.land/lipgloss/v2"
+	uv "github.com/charmbracelet/ultraviolet"
 	"github.com/charmbracelet/x/ansi"
 
 	"github.com/3nderXP/elo/internal/addon"
@@ -20,6 +21,7 @@ const (
 	languageSetting  = "language"
 	animationSetting = "animations"
 	iconSetting      = "icons"
+	nameSetting      = "hotbar-names"
 )
 
 // Groups of the settings, the same ones of the program.
@@ -69,6 +71,10 @@ func (c *Concept) settings() []setting {
 			{id: languageSetting, label: text.Language, purpose: text.LanguagePurpose, values: languages},
 			{id: animationSetting, label: text.Animations, purpose: text.AnimationsPurpose, values: onOff, isSwitch: true},
 			{id: iconSetting, label: text.Icons, purpose: text.IconsPurpose, values: onOff, isSwitch: true},
+			{
+				id: nameSetting, label: c.text.Concept.HotbarNames, purpose: c.text.Concept.HotbarNamesPurpose, tip: c.text.Concept.HotbarNamesTip,
+				values: onOff, isSwitch: true,
+			},
 		}
 	case addonsGroup:
 		var channels []string
@@ -146,7 +152,7 @@ func (c *Concept) drawOptions(b brush, size image.Point) widget.Block {
 	widest := 0
 	for _, option := range options {
 		for _, value := range option.values {
-			widest = max(widest, lipgloss.Width(value)+aroundValue)
+			widest = max(widest, widget.WidthOf(value)+aroundValue)
 		}
 	}
 	var cards []widget.Block
@@ -203,11 +209,29 @@ func (c *Concept) drawExplanation(b brush, size image.Point) widget.Block {
 	}
 	const around = 3
 	words := b.slab(widget.Text("\n"+b.subject(title)+"\n"+wrap(text, space.X-2*padding, space.Y-around)), space.X, b.card)
-	view := image.Pt(space.X, min(space.X/4, space.Y-sizeOf(words).Y))
+	view := image.Pt(space.X, min(space.X/3, space.Y-sizeOf(words).Y))
 	if !c.showsLand() || view.Y < 1 {
 		return b.wellOf(words, size)
 	}
-	return b.wellOf(widget.Stack(widget.Text(c.land(view).Render()), words), size)
+	return b.wellOf(widget.Stack(c.drawPreview(view), words), size)
+}
+
+// drawPreview has a small window in the landscape, because a theme also changes the colors of Elo.
+func (c *Concept) drawPreview(size image.Point) widget.Block {
+	const contentWidth, margin = 22, 2
+	canvas, palette := c.land(size), c.previewed().PaletteFor(c.profile)
+	b := newBrush(palette, spot{}, c.profile)
+	content := widget.Stack(
+		widget.Text(b.subject("▸ "+c.text.Concept.Continue)+"\n"+b.quiet("Cozy Valley")),
+		b.button(button{id: playButton, symbol: "▷", label: c.text.Interface.Play, weight: primary, width: contentWidth}),
+	)
+	content.Text = paint(content.Text, image.Pt(contentWidth, sizeOf(content).Y), palette.Text, palette.Panel)
+	sample := widget.Window{Title: "Elo", Focused: true}.Around(sizeOf(content)).Draw(palette, content)
+	if drawn := sizeOf(sample); drawn.X+margin <= size.X && drawn.Y+margin <= size.Y {
+		corner := size.Sub(drawn).Div(2)
+		uv.NewStyledString(sample.Text).Draw(canvas, image.Rectangle{Min: corner, Max: corner.Add(drawn)})
+	}
+	return widget.Text(canvas.Render())
 }
 
 func (c *Concept) drawMinecraft(b brush, size image.Point) widget.Block {

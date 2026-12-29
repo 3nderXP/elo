@@ -38,7 +38,8 @@ Later, --minecraft-path tells where the game is.`,
 			Details: `Create an empty instance. Names accept letters, numbers, "_", and "-".
 Version defaults to "unknown" and loader defaults to "vanilla".
 
-Elo records the version and the loader, but does not install them.`,
+Elo records the version and the loader. Play installs Fabric, Quilt, Forge, and NeoForge when the
+launcher does not have them. The game is installed in the launcher.`,
 		},
 		ListInstances: CommandHelp{
 			Summary: "List existing instances",
@@ -142,10 +143,16 @@ real directories it finds, after confirmation.
 If Elo is interrupted, run the same command again to continue.`,
 		},
 		PlayInstance: CommandHelp{
-			Summary: "Activate an instance and open your launcher",
-			Details: `Activate an instance, or switch to it, and open the launcher where you start the
-game. Elo asks which launcher to use when it finds more than one, and remembers the
-answer.`,
+			Summary: "Activate an instance and start the game with your launcher",
+			Details: `Activate an instance, or switch to it, and start the game with your launcher. Elo asks
+which launcher to use when it finds more than one, and remembers the answer.
+
+Legacy Launcher, Prism Launcher, PolyMC, MultiMC, and ATLauncher start the game by
+themselves, when they already have the version of the instance. In any other case, Elo
+opens the launcher and says what to choose, and you start the game there.
+
+When the launcher does not have the loader of the instance, Elo asks and installs it.
+Launchers with a folder for each profile, such as Prism Launcher, install it themselves.`,
 		},
 		ResetInstances: CommandHelp{
 			Summary: "Deactivate the instance and bring your files back",
@@ -294,7 +301,7 @@ chooses another one for a single command.`,
 downloads, or from a .elo file that Elo exported. Everything is checked before the instance
 appears. The projects come from Modrinth, or from Feed The Beast with --provider ftb.
 
-Elo records the loader of the modpack, but does not install it.`,
+Elo records the loader of the modpack. Play installs it when the launcher does not have it.`,
 		},
 		ChangeVersion: CommandHelp{
 			Summary: "Change the Minecraft version of an instance",
@@ -627,9 +634,6 @@ touched.`,
 		},
 		NoOrphans: "Everything is in use. There is nothing to remove.",
 		Orphans:   "Addons that nothing uses anymore:",
-		ConfirmOrphans: func(count int) string {
-			return fmt.Sprintf("Remove the addons that nothing uses anymore? Total: %d.", count)
-		},
 		OrphansRemoved: func(count int) string {
 			return fmt.Sprintf("Unused addons removed: %d", count)
 		},
@@ -672,6 +676,9 @@ touched.`,
 		NotEmpty: func(instance string) string {
 			return fmt.Sprintf("Instance '%s' is not empty. A modpack may conflict with what it has; using an empty instance is recommended.", instance)
 		},
+		Kept: func(names string) string {
+			return "You already have these, and they stay as they are: " + names + "."
+		},
 		Extras: func(paths []string) string {
 			return "It also brings: " + strings.Join(paths, ", ") + ".\nYours are kept safe and return when you leave the instance."
 		},
@@ -686,7 +693,10 @@ touched.`,
 			return fmt.Sprintf("The list of files of the modpack changed. Activate '%s' again so the game finds them.", instance)
 		},
 		LoaderNotInstalled: func(loader, minecraft string) string {
-			return fmt.Sprintf("Elo does not install the loader. In your launcher, choose %s for Minecraft %s.", loader, minecraft)
+			return fmt.Sprintf("Elo does not install this loader. In your launcher, choose %s for Minecraft %s.", loader, minecraft)
+		},
+		LoaderWithPlay: func(loader string) string {
+			return "If your launcher does not have " + loader + ", Play installs it or says what to do there."
 		},
 	},
 	Migration: MigrationMessages{
@@ -815,7 +825,6 @@ touched.`,
 		PackAdded:    "Added",
 		PackReplaced: "Changed",
 		PackRemoved:  "Removed",
-		PackKept:     "Yours stay",
 		PackStaysOut: "You removed, and stay out",
 		PackSettings: func(count int) string {
 			return fmt.Sprintf("settings and other files: %d", count)
@@ -1050,19 +1059,8 @@ touched.`,
 	Interface: InterfaceMessages{
 		Instances: "Instances",
 		Addons:    "Addons",
-		Settings:  "Settings",
 		Help:      "Help",
-		Quit:      "Quit",
 
-		HomeHints:      "↑↓ choose · enter open · q quit",
-		InstancesHints: "enter open · p play · s sort",
-		WindowHints:    "enter confirm · esc back",
-		AreaHints:      "tab next area · enter confirm · esc back",
-		ListHints:      "tab next area · s sort · esc back",
-		DialogHints:    "tab next · enter confirm · esc cancel",
-		TipHint:        " · i explain",
-
-		Idle:       "No active instance",
 		DeleteMine: "Delete mine",
 		ConfirmReplacement: func(name string, paths []string) string {
 			return fmt.Sprintf("These files of yours will be deleted forever, and deactivating will not bring them back:\n\n%s\n\nActivate '%s' anyway?", strings.Join(paths, "\n"), name)
@@ -1071,9 +1069,6 @@ touched.`,
 		TooSmall: func(neededWidth, neededHeight, width, height int) string {
 			return fmt.Sprintf("Make the terminal larger.\nElo needs %d×%d, and this one has %d×%d.", neededWidth, neededHeight, width, height)
 		},
-		Playing: func(name string) string {
-			return "● " + name + " is active"
-		},
 		Attention: func(name string) string {
 			return "▲ Problem in " + name + ": see Settings"
 		},
@@ -1081,31 +1076,8 @@ touched.`,
 		Working:     "Working… do not close Elo.",
 		Downloading: "Downloading",
 		Cancelled:   "Cancelled",
-		HelpText: `Each instance has its own mods, settings, and worlds. They all use the same Minecraft: yours.
 
-1. Create one, or copy what you already have in Minecraft.
-2. Add mods, resource packs, and shaders to it.
-3. Choose Play. Elo activates it and opens your launcher, where you start the game.
-4. Deactivate it to get your own files back.
-
-Keyboard
-tab and shift+tab change the area
-esc goes back · x closes · t theme
-i explains what is selected, when the title bar has an "i"
-- minimizes · + maximizes
-shift+arrows move · ctrl+arrows resize
-
-Mouse
-Drag the title bar, the edges, and the scroll bars.
-Double click opens an item.`,
-
-		InstancesPurpose: "Each one has its own mods and worlds",
-		AddonsPurpose:    "Find mods, shaders, and modpacks",
-		SettingsPurpose:  "Theme, language, and the game folder",
-		HelpPurpose:      "How Elo works, keys, and mouse",
-		QuitPurpose:      "Closes Elo. The game stays as it is.",
-		ActivePurpose:    "Opens the instance that Minecraft uses",
-		UpdatePurpose:    "Installs it and opens Elo again",
+		UpdatePurpose: "Installs it and opens Elo again",
 
 		Done:    "Done!",
 		Problem: "It did not work",
@@ -1129,9 +1101,6 @@ Double click opens an item.`,
 
 		Active:             "Active",
 		Inactive:           "Inactive",
-		SituationLabel:     "Status",
-		VersionLabel:       "Minecraft",
-		LoaderLabel:        "Mod loader",
 		ModsLabel:          "Mods",
 		ResourcePacksLabel: "Resource packs",
 		ShadersLabel:       "Shaders",
@@ -1146,9 +1115,8 @@ Double click opens an item.`,
 		CurrentSettings:   "The ones I use now",
 		DefaultSettings:   "The defaults of the game",
 
-		Library:      func(count int) string { return fmt.Sprintf("Your instances (%d)", count) },
-		FindModpack:  "Find a modpack",
-		EmptyLibrary: "Each instance has its own mods, worlds, and settings, and they all use the same Minecraft: yours. You have no instances yet.\n\nCopy what you already have in Minecraft, create an empty one, or find a ready modpack.",
+		Library:     func(count int) string { return fmt.Sprintf("Your instances (%d)", count) },
+		FindModpack: "Find a modpack",
 		ConfirmRemoval: func(name string) string {
 			return fmt.Sprintf("Delete instance '%s' forever?\n\nIts mods, settings, and worlds go with it.", name)
 		},
@@ -1166,7 +1134,7 @@ Double click opens an item.`,
 	},
 	Tips: TipMessages{
 		SecretCode:     "It looks like K7QX-9M2D-TR4H. Capital letters and hyphens do not matter.",
-		Play:           "Activates this instance and opens your launcher. There, you choose the version and start the game as always.\n\nElo does not start the game itself. To change the launcher, use Settings, Minecraft.",
+		Play:           "Activates this instance and opens your launcher.\n\nLegacy Launcher, Prism Launcher, PolyMC, MultiMC, and ATLauncher start the game by themselves, when they already have the version. In the others, you start it. Elo says which one it is before it opens.\n\nTo change the launcher, use Settings, Minecraft.",
 		Activate:       "Minecraft starts to use the mods, worlds, and settings of this instance. Yours are kept safe and come back when you deactivate it.\n\nNo program opens: you open the game when you want.",
 		Deactivate:     "Your own files come back to Minecraft. The instance keeps everything it has.",
 		Import:         "Uses a file from your computer: a .mrpack modpack, or an instance that Elo exported as .elo.",
@@ -1182,6 +1150,7 @@ Double click opens an item.`,
 		ImageFile:      "PNG, JPEG, or WebP. You can drag the file to the terminal.",
 		Relations:      "Needs: without these, the addon does not work. Below each one is what it needs too.\n\nUsed by: these stop working without the addon.\n\nEnter or a click goes to one of them in the list.",
 		AddonStates:    "Installed: Elo knows the version and what it needs.\n\nBy hand: you put the file there. Elo does not update it until you let it take care of the file.\n\nChanged: the file is not the one that Elo installed.\n\nMissing: the file is gone, but can be downloaded again.\n\nLocked: it stays at this version when you update the others.",
+		Companions:     "Needs: these come along when you install this addon. Below each one is what it needs too.\n\nComes with: what is inside the modpack.\n\nEnter or a click searches for it.",
 		NewInstance:    "Creates an instance just for this modpack, with the right version and loader.",
 		AddHere:        "Adds the modpack to the instance that you chose, together with what it already has.",
 		StatusTable:    "Comes from: the instance that Minecraft takes the folder from.\n\nYour files: what happened to the ones that you had. They come back when you deactivate the instance, unless you chose to delete them.\n\nState: whether the folder is as Elo left it.",
@@ -1198,7 +1167,7 @@ Double click opens an item.`,
 		SharedSettings: "Keys, video, language, and the order of the resource packs. With them, the game opens ready to play.\n\nThe address of the last server that you joined only goes with your servers.",
 		Name:           "Letters, numbers, _ and -.",
 		Version:        "The same one that you choose in your launcher, such as 1.21.1.",
-		Loader:         "What makes mods work. Elo does not install it: do that in your launcher. For a game without mods, use vanilla.",
+		Loader:         "What makes mods work. Play installs it if your launcher does not have it. For a game without mods, use vanilla.",
 		PackFile:       "You can drag the file to the terminal.",
 		Platform:       "The mod that shows shaders. Iris works with Fabric, Quilt, and NeoForge. OptiFine is an older option.",
 		Policy:         "Addons made for one version almost never work in another.",
@@ -1273,14 +1242,9 @@ Double click opens an item.`,
 		NotChosen:        "Not chosen",
 		NotChosenPurpose: "Elo does not know it. For now, every instance uses the same one",
 
-		VersionLabel: "Version",
-		DataLabel:    "Your data",
-		ProjectLabel: "Project",
-		AboutText:    "Elo is not a launcher. It takes care of mods, worlds, and settings, and you play in the launcher that you already use.",
+		AboutText: "Elo is not a launcher. It takes care of mods, worlds, and settings, and you play in the launcher that you already use.",
 	},
 	Workshop: WorkshopMessages{
-		About:    "Instance",
-		Actions:  "Actions",
 		Selected: "Details",
 		Addons:   func(count int) string { return fmt.Sprintf("Addons (%d)", count) },
 		NoAddons: "Nothing here yet. Choose Add addons to start.",
@@ -1302,7 +1266,6 @@ Double click opens an item.`,
 		DownloadAgain:  "Download again",
 		Continue:       "Continue",
 
-		FileLabel:   "File",
 		AddedByHand: "You put this file here. Elo does not take care of it yet, so it does not update it.",
 		ChosenByYou: "You installed it.",
 		FromModpack: "It came with the modpack.",
@@ -1332,7 +1295,6 @@ Double click opens an item.`,
 		CanUndo:         "Undo last change goes back.",
 		OnlyThis:        "Only this one",
 		SeeProblems:     "See problems",
-		ProblemColumn:   "PROBLEM",
 
 		PathField:        "Path of the .mrpack file",
 		ImportField:      "Path of the .mrpack or .elo file",
@@ -1344,7 +1306,6 @@ Double click opens an item.`,
 	},
 	Browser: BrowserMessages{
 		Search:        "Search",
-		Kind:          "Type",
 		Provider:      "Provider",
 		Target:        "Install in",
 		PlatformField: "Shader mod",
@@ -1358,7 +1319,6 @@ Double click opens an item.`,
 		Shader:        "Shader",
 		AnyVersion:    "Choose…",
 
-		Results:      func(shown, total int) string { return fmt.Sprintf("Results (%d of %d)", shown, total) },
 		Searching:    "Searching…",
 		Downloads:    func(count string) string { return count + " downloads" },
 		ChooseTarget: "To install it, choose an instance in \"Install in\", above.",
@@ -1372,9 +1332,16 @@ Double click opens an item.`,
 		InPlace: func(kind, name, version, instance string) string {
 			return fmt.Sprintf("The %s %s is already in %s, with version %s. Nothing was downloaded.", strings.ToLower(kind), name, instance, version)
 		},
+		Includes: func(count int) string {
+			if count == 1 {
+				return "Comes with 1 addon"
+			}
+			return fmt.Sprintf("Comes with %d addons", count)
+		},
+		IncludesUnknown: "The provider does not show what is inside.",
+		Foreseeing:      "Looking for what comes with it…",
 	},
 	Sorting: SortingMessages{
-		Title: "Sort by",
 
 		Name:    BothWays{"Name: A to Z", "Name: Z to A"},
 		Used:    BothWays{"Use: latest first", "Use: oldest first"},
@@ -1414,8 +1381,7 @@ Double click opens an item.`,
 			return launcher + " keeps the game in folders of its own. Which one do you want to use?"
 		},
 		Choose:         "Minecraft folder",
-		EmptyLibrary:   "Each instance has its own mods, worlds, and settings. You have no instances yet.\n\nCreate an empty one, or find a ready modpack. When you have Minecraft, choose its folder here to play.",
-		Waiting:        "Without Minecraft for now",
+		Waiting:        "No Minecraft yet",
 		WaitingPurpose: "You can create, import, and prepare instances. To play, activate an instance, or copy your Minecraft, choose the folder of the game.",
 	},
 	Launchers: LauncherMessages{
@@ -1435,17 +1401,37 @@ Double click opens an item.`,
 		NotChosen: "you choose it the first time you play",
 		Chosen:    func(name string) string { return "Play now opens " + name + "." },
 
-		Opens:  func(name string) string { return "Play opens " + name + "." },
-		Opened: func(name string) string { return name + " is open" },
+		Starts: func(name, version string) string {
+			return "Play opens " + name + ", which starts " + version + " by itself. You do not have to choose anything there.\n\nIt downloads what is missing first. If it asks something, such as your account, answer there."
+		},
+		Opens:       func(name string) string { return "Play opens " + name + ", and you start the game there." },
+		StartsLater: "Next time, if this launcher already has that version, the game starts by itself.",
 		WhatToChoose: func(version string) string {
-			return "There, choose " + version + " and start the game.\n\nIf it is not in the list, install it in the launcher: Elo takes care of the mods, not of the game itself."
+			return "Choose " + version + ".\n\nIf it is not in the list, install it in the launcher: Elo takes care of the mods, not of the game itself."
 		},
 		InProfile: func(profile, version string) string {
-			return "There, start the profile " + profile + ". It has to use " + version + ".\n\nIf it uses another one, change it in the launcher: Elo takes care of the mods, not of the game itself."
+			return "Start the profile " + profile + ". It has to use " + version + ".\n\nIf it uses another one, change it in the launcher: Elo takes care of the mods, not of the game itself."
 		},
-		WithLoader:  func(version, loader string) string { return version + " with " + loader },
-		AnyVersion:  "the version of this instance",
-		StillActive: "The instance is active, so you can open the launcher yourself. To use another one, go to Settings, Minecraft.",
+		WithLoader: func(version, loader string) string { return version + " with " + loader },
+		AnyVersion: "the version of this instance",
+		InstallsLoader: func(loader, minecraft string) string {
+			return "Your launcher does not have " + loader + " for Minecraft " + minecraft + ", so Elo installs it too. If the launcher is open, close it first, or it will not see what changed."
+		},
+		ConfirmLoader: func(loader, minecraft string) string {
+			return "Your launcher does not have " + loader + " for Minecraft " + minecraft + ". If it is open, close it first. Install " + loader + "?"
+		},
+		LoaderInstalled: func(loader, minecraft string) string {
+			return loader + " for Minecraft " + minecraft + " is installed. If the launcher was already open, close it and open it again."
+		},
+		RunsInstaller: func(loader string) string {
+			return "The installer of " + loader + " runs too, and may take a minute."
+		},
+		InstallingLoader:  func(loader string) string { return "Installing " + loader },
+		DownloadingLoader: "Downloading",
+		RunningInstaller:  "Running the installer",
+		SavingLoader:      "Saving in Minecraft",
+		WhatToStart:       func(name string) string { return "Choose " + name + "." },
+		StillActive:       "The instance is active, so you can open the launcher yourself. To use another one, go to Settings, Minecraft.",
 
 		Permission: "Permission",
 		CannotSee: func(name, command string) string {
@@ -1481,6 +1467,24 @@ Double click opens an item.`,
 		},
 		HiddenInstances: func(name, command string) string {
 			return "Flatpak does not let " + name + " see your instances. Allow it with this command, and open the launcher again:\n" + command
+		},
+		LoaderNotInstalled: func(loader, cause string) string {
+			return loader + " was not installed. " + cause + "\n\nTo play anyway, activate the instance, and install " + loader + " in your launcher."
+		},
+		NoLoaderRelease: func(loader, minecraft string) string {
+			return "There is no " + loader + " for Minecraft " + minecraft + ". Without it, the mods do not load, so nothing was activated.\n\nCheck the version and the loader of the instance."
+		},
+		LoaderTooOld: func(loader, minecraft string) string {
+			return "Elo cannot install a " + loader + " as old as the one of Minecraft " + minecraft + "."
+		},
+		LoaderNeedsJava: func(loader, minecraft string) string {
+			return "The installer of " + loader + " needs Java, which was not found. Start Minecraft " + minecraft + " once in your launcher, which downloads it, and try again."
+		},
+		InstallerFailed: func(cause string) string {
+			return "Its installer stopped: " + cause + " Check your connection, and try again."
+		},
+		InvalidLoaderFile: func(loader string) string {
+			return "What " + loader + " sent is not what Elo asked for. Try again later."
 		},
 		LauncherNeeded: "Elo does not know which launcher to open. Say it with --launcher, such as --launcher minecraft-launcher.",
 		JavaMissing:    "This launcher is a .jar file and needs Java, which was not found. Install Java, or choose another launcher.",
@@ -1749,6 +1753,90 @@ Double click opens an item.`,
 		},
 		ModpackFilesChange: func(instance string) string {
 			return "The files of '" + instance + "' changed meanwhile. Try again."
+		},
+	},
+	Pages: PageMessages{
+		Home:        "Home",
+		Settings:    "Settings",
+		Continue:    "Continue playing",
+		PlayedToday: "Played today",
+		NeverPlayed: "Not played yet",
+		Played: func(days int) string {
+			if days == 1 {
+				return "Played yesterday"
+			}
+			return fmt.Sprintf("Played %d days ago", days)
+		},
+		Switch: "Switch",
+
+		Start:          "Start here",
+		StartPurpose:   "Each instance has its own mods, worlds, and settings. All of them use your Minecraft.",
+		PackPurpose:    "A ready pack, with mods that go together",
+		CapturePurpose: "The mods, worlds, and settings that you use now",
+		CreatePurpose:  "An empty one, to choose each mod yourself",
+
+		ShortCreate:   "New",
+		ShortPack:     "Modpack",
+		ShortCapture:  "Copy",
+		ShortImport:   "Import",
+		ShortGiveBack: "Give files back",
+		Activate:      "Activate",
+		Deactivate:    "Deactivate",
+
+		More:        "More",
+		MoreOptions: "More options",
+		Repair:      "Repair",
+		Organize:    "Organize",
+
+		Addons:         func(count int) string { return fmt.Sprintf("%d %s", count, plural(count, "addon", "addons")) },
+		SearchHere:     "Search by name…",
+		Found:          func(count int) string { return fmt.Sprintf("%d %s", count, plural(count, "result", "results")) },
+		NeedsNothing:   "Does not need others.",
+		SeeInstance:    "See in the instance",
+		Gallery:        "Gallery",
+		PictureOf:      func(position, total int) string { return fmt.Sprintf("%d of %d", position, total) },
+		PictureComing:  "The picture is on its way…",
+		PictureMissing: "This picture could not be shown.",
+
+		HotbarNames:        "Names in the bar",
+		HotbarNamesPurpose: "What each icon below opens",
+		HotbarNamesTip:     "Shows the name of each page below its icon. Without them, the bar is smaller, and the name appears only over the chosen icon. The key h does the same on any page.",
+
+		HowItWorks: "How it works",
+		Steps: []string{
+			"Create an instance, or copy what you already have in Minecraft.",
+			"Add mods, resource packs, and shaders to it.",
+			"Choose Play. Elo gets everything ready and opens your launcher.",
+			"To have your own files back, deactivate the instance.",
+		},
+		Keyboard: "Keyboard",
+		KeyUses: [][2]string{
+			{"arrows", "go everywhere"}, {"enter", "chooses"}, {"esc", "goes back"}, {"1 to 5", "open the pages"},
+			{"p", "plays"}, {"s", "sorts the list"}, {"i", "explains it"}, {"+", "maximizes"},
+			{"shift+arrows", "move the window"}, {"ctrl+arrows", "resize it"},
+		},
+		Mouse: "Mouse",
+		MouseUses: [][2]string{
+			{"click", "chooses"}, {"double click", "opens"}, {"wheel", "scrolls the list"}, {"drag", "moves the window"},
+		},
+
+		About: AboutMessages{
+			Code:      "Code",
+			Site:      "Website",
+			News:      "What's new",
+			Problem:   "Report a problem",
+			Opens:     func(address string) string { return "Opened in your browser: " + address },
+			Address:   "Open this address in your browser",
+			People:    "Who makes it",
+			Creator:   "created Elo",
+			Highlight: "contributor",
+			MadeWith:  "Made with",
+			Promises:  []string{"No account", "No ads", "No telemetry in the program", "Free to use, study, change, and share"},
+			Notice:    "Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.",
+		},
+		Hints: HintMessages{
+			Move: "arrows move", Choose: "enter chooses", Open: "enter opens", Play: "p plays", Change: "◂ ▸ change", Type: "type to search",
+			Sort: "s sorts", Explain: "i explains", Back: "esc goes back",
 		},
 	},
 }

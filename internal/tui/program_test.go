@@ -79,8 +79,8 @@ func (u *user) reopen() {
 
 func TestNewVersionIsAnnounced(t *testing.T) {
 	u, _ := newInstalledUser(t)
-	u.requireSees("elo v1 → v2.0.0", "Elo v2.0.0 is out")
-	u.openSystem()
+	u.requireSees("Update to v2.0.0")
+	u.openGroup(systemGroup)
 	u.requireSees("Update to v2.0.0", "Uninstall")
 }
 
@@ -92,7 +92,7 @@ func TestNewVersionIsFoundEveryTimeEloOpens(t *testing.T) {
 		t.Fatal(err)
 	}
 	u.reopen()
-	u.requireSees("Elo v2.0.0 is out", "Update to v2.0.0")
+	u.requireSees("Update to v2.0.0")
 }
 
 func TestNewVersionStaysInTheMenuWithoutInternet(t *testing.T) {
@@ -101,7 +101,9 @@ func TestNewVersionStaysInTheMenuWithoutInternet(t *testing.T) {
 	u.reopen()
 	for _, size := range []tea.WindowSizeMsg{{Width: 120, Height: 40}, {Width: smallest.X, Height: smallest.Y}} {
 		u.send(size)
-		u.requireSees("Elo v2.0.0 is out", "Update to v2.0.0", "Quit")
+		if !u.offers(updateButton) {
+			t.Errorf("the news left the first screen:\n%s", u.screen())
+		}
 	}
 	if u.app.toast != nil || strings.Contains(u.screen(), "offline") {
 		t.Error("nobody asked for it, so it must not complain")
@@ -110,7 +112,7 @@ func TestNewVersionStaysInTheMenuWithoutInternet(t *testing.T) {
 
 func TestNewVersionIsAnnouncedOverAnOpenWindow(t *testing.T) {
 	u, _ := newInstalledUser(t)
-	u.openSystem()
+	u.openGroup(systemGroup)
 	u.send(newerFound{version: "v2.1.0"})
 	u.requireSees("Elo v2.1.0 is out", "To install it")
 }
@@ -118,39 +120,49 @@ func TestNewVersionIsAnnouncedOverAnOpenWindow(t *testing.T) {
 func TestNewerVersionTakesThePlaceOfTheNews(t *testing.T) {
 	u, _ := newInstalledUser(t)
 	u.send(newerFound{version: "v2.1.0"})
-	u.requireSees("elo v1 → v2.1.0", "Elo v2.1.0 is out", "Update to v2.1.0")
+	u.requireSees("Update to v2.1.0")
 	if strings.Contains(u.screen(), "v2.0.0") {
 		t.Error("the older news is still there")
 	}
 }
 
-func TestUpdateStartsInTheMenu(t *testing.T) {
+func TestUpdateStartsInTheFirstScreen(t *testing.T) {
 	u, _ := newInstalledUser(t)
 	for _, size := range []tea.WindowSizeMsg{{Width: 120, Height: 40}, {Width: smallest.X, Height: smallest.Y}} {
 		u.send(size)
-		u.requireSees("Update to v2.0.0", "Instances", "Settings", "Quit")
-		u.clickOn("Update to v2.0.0")
-		u.requireSees("Update Elo from v1 to v2.0.0?")
+		u.use(updateButton)
+		u.requireReads("Update Elo from v1 to v2.0.0?")
 		u.press("esc")
 	}
+}
+
+// Who has no instances yet also sees the news.
+func TestUpdateStartsWithoutInstances(t *testing.T) {
+	u, _ := newInstalledUser(t)
+	if err := u.core.Library.Remove("first"); err != nil {
+		t.Fatal(err)
+	}
+	u.send(tea.FocusMsg{})
+	u.requireSees("Start here")
+	u.use(updateButton)
+	u.requireReads("Update Elo from v1 to v2.0.0?")
 }
 
 // A key that was on its way must not choose the button that just appeared.
 func TestUpdateButtonDoesNotTakeTheFocus(t *testing.T) {
 	u, _ := newInstalledUser(t)
-	u.press("enter")
-	if got := u.app.trail.current(); got != instancesPage {
-		t.Errorf("opened %q, want the instances", got)
+	if u.app.focus.id != playButton {
+		t.Errorf("%v has the focus, want Play", u.app.focus)
 	}
 }
 
 func TestFailedUpdateIsExplained(t *testing.T) {
 	u, _ := newInstalledUser(t)
-	u.openSystem()
-	u.clickOn("Update to v2.0.0")
-	u.requireSees("Update Elo from v1 to v2.0.0?", "opens again")
+	u.openGroup(systemGroup)
+	u.use(lookForNewerButton)
+	u.requireReads("Update Elo from v1 to v2.0.0?", "opens again")
 	u.press("enter")
-	u.requireSees("offline")
+	u.requireReads("offline")
 	if u.left {
 		t.Error("the interface closed")
 	}
@@ -158,33 +170,35 @@ func TestFailedUpdateIsExplained(t *testing.T) {
 
 func TestSystemIsUsedWithoutTheMouse(t *testing.T) {
 	u, _ := newInstalledUser(t)
-	u.openSystem()
-	u.press("tab", "down", "down", "right", "enter")
-	u.requireSees("1/")
-	u.press("esc")
-	u.press("up", "up", "up", "up", "enter")
+	u.press("4", "right", "right", "right", "right", "down", "down", "down", "enter")
+	u.requireSees("Setup guide · 1/")
+	u.press("esc", "up", "up", "enter", "down", "enter")
 	if !settings.PreferencesIn(u.core.Home).ClosesAfterPlay {
-		t.Error("the arrows do not come back from the buttons to the first choice")
+		t.Errorf("the arrows do not come back from the buttons to the first choice:\n%s", u.screen())
 	}
-	u.requireSees("When you play", "◂ Close ▸")
+	u.requireSees("When you play", "Close")
 }
 
-func TestAboutOnlyTellsWhatEloIs(t *testing.T) {
+func TestAboutTellsWhatEloIsAndOpensItsPages(t *testing.T) {
 	u, _ := newInstalledUser(t)
-	u.openSettings()
-	u.clickOn("? About")
-	u.requireSees("Elo is not a launcher", projectAddress)
-	for _, action := range []string{"Uninstall", "Setup guide", "Shortcut"} {
-		if strings.Contains(u.screen(), action) {
-			t.Errorf("%s belongs to System", action)
+	u.openGroup(aboutGroup)
+	u.requireSees("Elo is not a launcher")
+	for _, id := range []string{uninstallButton, guideButton, lookForNewerButton} {
+		if u.offers(id) {
+			t.Errorf("%s belongs to System", id)
 		}
 	}
+	u.use(codeButton)
+	if opened := u.core.Browser.(*browser).opened; len(opened) != 1 || opened[0] != "https://"+repository {
+		t.Errorf("opened %q", opened)
+	}
+	u.requireSees("Opened in your browser")
 }
 
 func TestGuideChangesTheShortcut(t *testing.T) {
 	u, root := newShortcutUser(t)
-	u.openSystem()
-	u.clickOn("Setup guide")
+	u.openGroup(systemGroup)
+	u.use(guideButton)
 	u.press("enter", "enter")
 	u.requireSees("3/5", "How should the shortcut open Elo?", "Kitty", "Another terminal", "No shortcut")
 	u.press("up", "up", "enter")
@@ -198,8 +212,8 @@ func TestGuideChangesTheShortcut(t *testing.T) {
 
 func TestGuideAsksForAnotherTerminal(t *testing.T) {
 	u, root := newShortcutUser(t)
-	u.openSystem()
-	u.clickOn("Setup guide")
+	u.openGroup(systemGroup)
+	u.use(guideButton)
 	u.press("enter", "enter", "up", "enter")
 	u.requireSees("4/6", "Which terminal is it?", "/opt/kitty/bin/kitty")
 	u.press("enter")
@@ -280,10 +294,10 @@ func TestUninstallGivesMinecraftBack(t *testing.T) {
 	if u.active() != "first" {
 		t.Fatal("the instance is not active")
 	}
-	u.openSystem()
-	u.clickOn("Uninstall")
-	u.requireSees("Your instances stay in")
-	u.press("right", "enter")
+	u.openGroup(systemGroup)
+	u.use(uninstallButton)
+	u.requireReads("Your instances stay in")
+	u.use(acceptButton)
 	if _, err := os.Lstat(filepath.Join(root, "current")); !errors.Is(err, os.ErrNotExist) || !u.left {
 		t.Errorf("not removed: %v, left: %t", err, u.left)
 	}
@@ -294,17 +308,17 @@ func TestUninstallGivesMinecraftBack(t *testing.T) {
 
 func TestUninstallCanDeleteEverything(t *testing.T) {
 	u, root := newInstalledUser(t)
-	u.openSystem()
-	u.clickOn("Uninstall")
-	u.clickOn("Delete everything")
+	u.openGroup(systemGroup)
+	u.use(uninstallButton)
+	u.use(anotherButton)
 	u.requireReads("worlds included?")
 	u.press("enter")
 	if u.left {
 		t.Fatal("Cancel must have the focus")
 	}
-	u.clickOn("Uninstall")
-	u.clickOn("Delete everything")
-	u.clickOn("Delete everything")
+	u.use(uninstallButton)
+	u.use(anotherButton)
+	u.use(acceptButton)
 	for _, path := range []string{filepath.Join(root, "current"), u.core.Home.InstancesDirectory()} {
 		if _, err := os.Lstat(path); !errors.Is(err, os.ErrNotExist) {
 			t.Errorf("%s is still there: %v", path, err)
@@ -317,8 +331,8 @@ func TestUninstallCanDeleteEverything(t *testing.T) {
 
 func TestProgramOfADeveloperCannotChangeItself(t *testing.T) {
 	u := newUserWith(t)
-	u.openSystem()
-	if strings.Contains(u.screen(), "Uninstall") {
+	u.openGroup(systemGroup)
+	if u.offers(uninstallButton) {
 		t.Error("it cannot uninstall itself")
 	}
 }

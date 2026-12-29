@@ -10,7 +10,6 @@ import (
 
 	"github.com/3nderXP/elo/internal/i18n"
 	"github.com/3nderXP/elo/internal/launcher"
-	"github.com/3nderXP/elo/internal/tui/widget"
 )
 
 func (o operations) changeFolder() tea.Msg {
@@ -33,7 +32,7 @@ func (o operations) askFolder(chosen launcher.Launcher, after func(changed strin
 	if chosen.Product != "" {
 		current = 0
 	}
-	options := append(folderItems(folders, text), widget.Item{Title: text.Another})
+	options := append(folderOptions(folders, text), option{title: text.Another})
 	asked := newDetailedPicker(text.Which, options, max(0, current), func(position int) response {
 		if position == len(folders) {
 			return response{overlay: another}
@@ -46,12 +45,12 @@ func (o operations) askFolder(chosen launcher.Launcher, after func(changed strin
 	return asked
 }
 
-func folderItems(folders []launcher.Folder, text i18n.FolderMessages) []widget.Item {
-	items := make([]widget.Item, len(folders))
+func folderOptions(folders []launcher.Folder, text i18n.FolderMessages) []option {
+	items := make([]option, len(folders))
 	for i, folder := range folders {
-		items[i] = widget.Item{Title: text.Usual, Detail: shortPath(folder.Path)}
+		items[i] = option{title: text.Usual, detail: shortPath(folder.Path)}
 		if folder.Product != "" {
-			items[i].Title = text.Of(folder.Product, folder.Profile)
+			items[i].title = text.Of(folder.Product, folder.Profile)
 		}
 	}
 	return items

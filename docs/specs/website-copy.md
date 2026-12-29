@@ -16,7 +16,7 @@ page, the social banner, and the README of the repository.
 | Promise | All of the modpacks in the Minecraft and the launcher that the player already has |
 | Proof | One game on the disk, a warning before an update breaks something, one button to undo, the original files kept, and everything in the terminal, even over SSH |
 | Doubts | Is it another launcher? Is it another game? Can I lose my worlds? Do I have to understand the terminal? |
-| Action | Paste one command |
+| Action | Press **Install Elo**, and paste one command |
 
 Each section has one job, and hands over to the next:
 
@@ -29,7 +29,7 @@ Each section has one job, and hands over to the next:
 | 04 safety | "My worlds are safe" |
 | 05 requirements | "I already have what it needs" |
 | 06 faq | "No doubt is left" |
-| 07 install | "I will try it" |
+| 07 install | "I will try it", with the steps of their system |
 | 08 community | "There are people here, and I can help too" |
 
 ## Voice
@@ -58,6 +58,10 @@ have read the page and still asked what makes it better, so:
   Never "a separate Minecraft" or "a separate game": the game is only one, and is not in the instance.
 - **Never** "content layer", "lock-in", "relink", "setup", or "handler". A link appears only from
   section 03 on, where the drawing shows it. Commands are in the FAQ, for who writes scripts.
+- **The systems come at the top.** Who uses Windows finds out before reading the page. The guide says that
+  it is in the plans, and nothing on the page suggests that it works there.
+- **A step says what to press.** The guide is for who never opened a terminal, so each step names the keys of
+  that system, and only what is true for most of its users.
 - **Humor is welcome, and never explains.** A joke may close a text, as in the card of the hardcore
   mode, but who does not get it still understands the feature.
 - **One test:** read each title alone. If a friend who plays would ask "and what does that mean?",
@@ -153,8 +157,12 @@ up while writing the copy, and each one is a trap:
 - **Do not imply content-addressed storage, dedup, or hardlinks.** They do not
   exist. Each instance holds real copies; `~/.elo/cache/addons/` stores
   integrity results, not blobs.
-- **Do not promise loaders, Java, or Minecraft installs.** `loader` and
-  `version` are metadata strings.
+- **Do not promise Java or Minecraft installs, nor the loader in every launcher.** Play installs Fabric,
+  Quilt, Forge, and NeoForge in launchers with only one `.minecraft`. The ones with profiles do it
+  themselves ([launchers](launchers.md#loaders)).
+- **Do not say that Play always starts the game.** It opens the launcher, and only five of them start the game
+  by themselves, when they already have the version ([launchers](launchers.md#starting-the-game)). The
+  official one does not.
 - **Do not promise to undo everything.** Only changes of addons and modpacks can be undone,
   the last five of each instance. An activation and a world cannot
   ([limitations](limitations.md)).
@@ -162,7 +170,8 @@ up while writing the copy, and each one is a trap:
   themselves, and some say nothing.
 - **Do not promise output for other programs.** What the commands print is for people. There is no JSON.
 - **Elo does not replace a launcher, and must not say it does.** It never
-  touches profiles, Java, accounts or the game. It relinks five folders
+  touches Java, accounts or the game, and in the list of installations of a launcher it only adds the
+  loader. It relinks five folders
   and a few settings files inside
   an existing `.minecraft`. The pitch is "keep your launcher", not "abandon
   your launcher".

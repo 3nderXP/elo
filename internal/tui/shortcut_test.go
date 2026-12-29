@@ -26,14 +26,13 @@ func newShortcutUser(t *testing.T, works ...update.LaunchMode) (u *user, root st
 
 func (u *user) openShortcut() {
 	u.Helper()
-	u.openSystem()
+	u.openGroup(systemGroup)
 	u.changeShortcut()
 }
 
 func (u *user) changeShortcut() {
 	u.Helper()
-	u.clickOn("Shortcut")
-	u.press("enter")
+	u.useAt(optionRow, 1)
 }
 
 func requireMode(t *testing.T, root string, mode update.LaunchMode) {
@@ -57,7 +56,7 @@ func TestSettingsChangeTheTerminalOfTheShortcut(t *testing.T) {
 	u.press("up", "up", "enter")
 	u.requireSees("The shortcut opens Elo in Kitty.")
 	requireTerminal(t, root, "/usr/bin/kitty")
-	u.requireSees("◂ Kitty ▸")
+	u.requireSees("Kitty  ")
 	u.changeShortcut()
 	u.requireSees("▸ Kitty", "Test the current one")
 	u.press("down", "down", "enter")
@@ -73,7 +72,7 @@ func TestUnknownTerminalIsTestedInSettings(t *testing.T) {
 	u.write("nope")
 	u.press("enter", "enter")
 	u.requireSees("Terminal not found: nope")
-	u.press("shift+tab", "backspace", "backspace", "backspace", "backspace")
+	u.press("up", "backspace", "backspace", "backspace", "backspace")
 	u.write("guess --run {cmd}")
 	u.press("enter", "enter")
 	u.requireReads("Did a window of guess open and say that it worked?")
@@ -111,8 +110,8 @@ func TestCancelledTestKeepsTheShortcut(t *testing.T) {
 
 func TestGuideTestsAnUnknownTerminal(t *testing.T) {
 	u, root := newShortcutUser(t, update.AfterDashes)
-	u.openSystem()
-	u.clickOn("Setup guide")
+	u.openGroup(systemGroup)
+	u.use(guideButton)
 	u.press("enter", "enter", "up", "enter")
 	u.write("guess")
 	u.press("enter", "enter", "enter")
@@ -130,7 +129,7 @@ func TestLostTerminalIsTold(t *testing.T) {
 		t.Fatal(err)
 	}
 	u.reopen()
-	u.requireSees("The terminal of the shortcut is not", "installed anymore: gone.")
+	u.mustShow("The terminal of the shortcut is not installed anymore: gone.")
 	u.openShortcut()
 	u.requireSees("▸ gone", "Kitty")
 	if strings.Contains(u.screen(), "Test the current one") {
@@ -148,17 +147,18 @@ func TestAppearanceHasTheTitleBarOfTheTerminal(t *testing.T) {
 		u.reopen()
 	}
 	use(update.Terminal{ID: "kitty", Command: "/usr/bin/kitty", Mode: update.Direct})
-	u.openSettings()
-	u.requireSees("Terminal title bar", "From the next time that the shortcut opens Elo")
-	u.press("down", "down", "down", "down", "enter")
+	u.openGroup(appearanceGroup)
+	u.press("down", "down", "down", "down", "down", "down")
+	u.requireSees("Terminal title bar", "From the next time that the", "shortcut opens Elo")
+	u.press("enter")
 	if !settings.PreferencesIn(u.core.Home).TitleBar {
 		t.Error("the choice was not saved")
 	}
 	u.press("esc")
 	use(update.Terminal{Command: "/opt/mine", Mode: update.AfterE})
 	u.requireSees("The shortcut cannot hide it in mine")
-	u.clickOn("◫ System")
-	u.requireSees("◂ mine ▸")
+	u.openGroup(systemGroup)
+	u.requireSees("mine  ")
 }
 
 // windows remembers what was opened, and answers as a terminal that ended.
@@ -187,8 +187,8 @@ func newTitleBarUser(t *testing.T, answer error) (u *user, opened *[]update.Term
 		t.Fatal(err)
 	}
 	u.reopen()
-	u.openSettings()
-	u.press("down", "down", "down", "down")
+	u.openGroup(appearanceGroup)
+	u.press("down", "down", "down", "down", "down", "down")
 	return u, opened
 }
 
@@ -223,10 +223,13 @@ func TestEloStaysWhenTheNewWindowDoesNotOpen(t *testing.T) {
 
 func TestShortcutFitsInASmallTerminal(t *testing.T) {
 	u, _ := newShortcutUser(t)
-	u.openSystem()
+	u.openGroup(systemGroup)
 	u.send(tea.WindowSizeMsg{Width: smallest.X, Height: smallest.Y})
+	u.press("down", "down")
 	u.changeShortcut()
-	u.requireSees("Kitty", "No shortcut")
+	u.requireSees("Another terminal…", "▸ No shortcut")
+	u.press("up", "up")
+	u.requireSees("▸ Kitty")
 	u.clickOn("Another terminal…")
 	u.requireSees("Continue", "Cancel")
 }

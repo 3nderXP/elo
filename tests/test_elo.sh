@@ -346,6 +346,8 @@ test_play_opens_the_launcher() {
   printf '#!/bin/sh\necho opened >>"%s.log"\n' "$launcher" >"$launcher"
   chmod +x "$launcher"
   "$ELO" instances create alpha --version 1.21.1 --loader fabric >/dev/null
+  mkdir -p "$MINECRAFT_PATH/versions/Fabric 1.21.1"
+  printf '{"id": "Fabric 1.21.1", "jar": "1.21.1"}\n' >"$MINECRAFT_PATH/versions/Fabric 1.21.1/Fabric 1.21.1.json"
 
   if "$ELO" instances play alpha --yes --launcher "$launcher-typo" >/dev/null 2>&1; then
     fail "a launcher that does not exist was accepted"
@@ -353,7 +355,7 @@ test_play_opens_the_launcher() {
   assert_absent "$MINECRAFT_PATH/mods"
 
   output="$("$ELO" instances play alpha --yes --launcher "$launcher")"
-  assert_contains "$output" 'my launcher is open'
+  assert_contains "$output" 'Play opens my launcher, and you start the game there'
   assert_contains "$output" 'Minecraft 1.21.1 with Fabric'
   assert_link_target "$MINECRAFT_PATH/mods" "$ELO_HOME/instances/alpha/mods"
   "$ELO" instances play alpha --yes >/dev/null

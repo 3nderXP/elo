@@ -1,6 +1,9 @@
 package cli
 
 import (
+	"errors"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -13,12 +16,14 @@ import (
 type computer struct {
 	installed []launcher.Launcher
 	opened    *[]string
+	// started has the games that Elo asked for.
+	started *[]string
 	// hides is true while the sandbox of the launchers does not show the instances to them.
 	hides *bool
 }
 
 func newComputer(names ...string) computer {
-	created := computer{opened: new([]string), hides: new(bool)}
+	created := computer{opened: new([]string), started: new([]string), hides: new(bool)}
 	for _, name := range names {
 		created.installed = append(created.installed, launcher.Launcher{Name: name, Path: "/bin/" + name})
 	}
@@ -39,6 +44,13 @@ func (c computer) Find(text string) (launcher.Launcher, error) {
 
 func (c computer) Open(chosen launcher.Launcher) error {
 	*c.opened = append(*c.opened, chosen.Name)
+	return nil
+}
+
+func (c computer) Shows(launcher.Launcher, launcher.Game, string) bool { return true }
+
+func (c computer) Start(_ launcher.Launcher, game launcher.Game) error {
+	*c.started = append(*c.started, game.Name)
 	return nil
 }
 
@@ -63,13 +75,34 @@ func TestPlayActivatesAndOpensTheLauncher(t *testing.T) {
 	s.computer = newComputer("legacy")
 	s.mustRun(t, "instances", "create", "alpha", "--version", "1.21.1", "--loader", "neoforge")
 	got := s.mustRun(t, "instances", "play", "alpha", "--yes")
-	for _, want := range []string{"Active instance: alpha", "legacy is open", "Minecraft 1.21.1 with NeoForge"} {
+	for _, want := range []string{"Active instance: alpha", "Play opens legacy, and you start the game there", "Minecraft 1.21.1 with NeoForge"} {
 		if !strings.Contains(got, want) {
 			t.Errorf("%q is not in %q", want, got)
 		}
 	}
 	if !slices.Equal(*s.computer.opened, []string{"legacy"}) {
 		t.Errorf("opened: %v", *s.computer.opened)
+	}
+}
+
+func TestPlayStartsTheGameWhenTheLauncherCan(t *testing.T) {
+	const soon, direct = "Next time, if this launcher already has that version, the game starts by itself", "Play opens legacy, which starts Minecraft 1.21.1 by itself"
+	s := newSession(t)
+	s.computer = newComputer("legacy")
+	s.computer.installed[0].StartsGame = true
+	s.mustRun(t, "instances", "create", "alpha", "--version", "1.21.1")
+	if got := s.mustRun(t, "instances", "play", "alpha", "--yes"); !strings.Contains(got, soon) || strings.Contains(got, direct) {
+		t.Errorf("without the version: %q", got)
+	}
+	version := filepath.Join(s.minecraft(t), "versions", "1.21.1", "1.21.1.json")
+	if err := errors.Join(os.MkdirAll(filepath.Dir(version), 0o755), os.WriteFile(version, []byte(`{"id":"1.21.1"}`), 0o600)); err != nil {
+		t.Fatal(err)
+	}
+	if got := s.mustRun(t, "instances", "play", "alpha", "--yes"); !strings.Contains(got, direct) || strings.Contains(got, soon) {
+		t.Errorf("with the version: %q", got)
+	}
+	if len(*s.computer.opened) != 1 || !slices.Equal(*s.computer.started, []string{"1.21.1"}) {
+		t.Errorf("opened: %v, started: %v", *s.computer.opened, *s.computer.started)
 	}
 }
 

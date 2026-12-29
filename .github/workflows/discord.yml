@@ -1,0 +1,68 @@
+name: Discord notice
+
+# Tell the channel of Elo about each stable version. A release candidate says nothing.
+on:
+  release:
+    types: [released]
+  # Sends the notice of a version again, such as after a change of its look.
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Version to announce, such as v0.13.0
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  discord:
+    name: Discord
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Write the message
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ inputs.tag || github.event.release.tag_name }}
+        run: |
+          release="$(gh release view "$TAG" --json tagName,url,body,isPrerelease,publishedAt)"
+          if jq -e .isPrerelease <<<"$release" >/dev/null; then
+            echo "::error::$TAG is not a stable version."
+            exit 1
+          fi
+
+          # The introduction of the notes, and the name of each thing that changed. Who wants
+          # the rest opens the link.
+          summary="$(jq -r .body <<<"$release" | tr -d '\r' | awk '
+            /^## / {
+              section = substr($0, 4)
+              listed = section ~ /^(Breaking changes|New|Changed|Fixed|Fixes)$/
+              if (listed) printf "\n**%s**\n", section
+              next
+            }
+            section == "" { if (NF) print; next }
+            !listed || !/^- / { next }
+            match($0, /\*\*[^*]+\*\*/) == 3 { $0 = "- " substr($0, 5, RLENGTH - 4) }
+            { sub(/[.:,]$/, ""); print }
+          ')"
+
+          # The name and the picture of the sender are set in Discord. The notes never call
+          # anybody, even with an @everyone in them.
+          jq --arg summary "$summary" '{
+            embeds: [{
+              title: "Elo \(.tagName)",
+              url: .url,
+              description: ($summary[0:3900] + "\n\nUpdate with `elo update`, or get it at <https://elomc.netlify.app/>."),
+              color: 7315532,
+              timestamp: .publishedAt
+            }],
+            allowed_mentions: {parse: []}
+          }' <<<"$release" >message.json
+
+      - name: Send it
+        env:
+          WEBHOOK: ${{ secrets.DISCORD_RELEASES_WEBHOOK }}
+        run: |
+          curl --silent --show-error --fail-with-body \
+            --header 'Content-Type: application/json' --data @message.json "$WEBHOOK"

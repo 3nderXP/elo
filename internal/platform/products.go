@@ -16,22 +16,43 @@ type product struct {
 	command string
 	// hasProfiles is true for the ones with one folder of the game for each profile.
 	hasProfiles bool
+	// listsInstallations is true for the ones that read launcher_profiles.json. See
+	// https://docs.skmedix.pl/modding/mod-loaders/fabric
+	listsInstallations bool
+	// start has the arguments that ask for a version or for a profile. It is nil for the ones where
+	// nobody found a way; see docs/specs/launchers.md.
+	start func(game string) []string
 }
 
+func startVersion(game string) []string { return []string{"--version", game, "--launch"} }
+
+func startProfile(game string) []string { return []string{"--launch", game} }
+
+const legacyLauncher = "Legacy Launcher"
+
 var products = []product{
-	{name: "Minecraft Launcher", aliases: []string{"Minecraft"}, command: "minecraft-launcher"},
-	{name: "Legacy Launcher", command: "legacylauncher"},
+	{name: "Minecraft Launcher", aliases: []string{"Minecraft"}, command: "minecraft-launcher", listsInstallations: true},
+	{name: legacyLauncher, command: "legacylauncher", start: startVersion},
 	{name: "TLauncher", command: "tlauncher"},
-	{name: "SKlauncher", command: "sklauncher"},
+	{name: "SKlauncher", command: "sklauncher", listsInstallations: true},
 	{name: "Shiginima Launcher"},
 	{name: "HMCL", aliases: []string{"Hello Minecraft! Launcher"}, command: "hmcl"},
-	{name: "Prism Launcher", command: "prismlauncher", hasProfiles: true},
-	{name: "PolyMC", command: "polymc", hasProfiles: true},
-	{name: "MultiMC", command: "multimc", hasProfiles: true},
-	{name: "ATLauncher", command: "atlauncher", hasProfiles: true},
+	{name: "Prism Launcher", command: "prismlauncher", hasProfiles: true, start: startProfile},
+	{name: "PolyMC", command: "polymc", hasProfiles: true, start: startProfile},
+	{name: "MultiMC", command: "multimc", hasProfiles: true, start: startProfile},
+	{name: "ATLauncher", command: "atlauncher", hasProfiles: true, start: startProfile},
 	{name: "GDLauncher", command: "gdlauncher", hasProfiles: true},
 	{name: "Modrinth App", command: "modrinth-app", hasProfiles: true},
 	{name: "CurseForge", command: "curseforge", hasProfiles: true},
+}
+
+func (l Launchers) at(path, name string, known product) launcher.Launcher {
+	return launcher.Launcher{
+		Name: name, Path: path, Product: known.name, HasProfiles: known.hasProfiles,
+		ListsInstallations: known.listsInstallations,
+		// Windows opens what is in the menu without arguments.
+		StartsGame: known.start != nil && l.desktop.system != "windows",
+	}
 }
 
 func (p product) isCalled(name string) bool {

@@ -25,7 +25,8 @@ are in [#39](https://github.com/3nderXP/elo/issues/39).
 | `NO_COLOR` | the interface without colors |
 | `ELO_REF`, `ELO_TERMINAL`, `ELO_INSTALL_DIR`, `ELO_BIN_DIR`, `ELO_REPOSITORY` | the same as the options of `install.sh` |
 | `ELO_MODRINTH_API`, `ELO_FTB_API` | another address for the catalogs, for tests |
-| `ELO_GITHUB` | another address instead of `https://github.com`, in `elo update` and `elo unlock`, for tests |
+| `ELO_FABRIC_API`, `ELO_QUILT_API`, `ELO_FORGE_API`, `ELO_NEOFORGE_API` | another address for the loaders, for tests |
+| `ELO_GITHUB` | another address instead of `https://github.com`, in `elo update`, `elo unlock`, and the photos in About, for tests |
 | `ELO_APPLICATIONS_DIR` | where the shortcut goes, for tests |
 | `ELO_TEST_EXECUTABLE` | the program that the shell suites test, instead of building one |
 

@@ -26,6 +26,37 @@ func TestAreaArrivesQuickly(t *testing.T) {
 	}
 }
 
+func TestLeavingEndsAsSoonAsNothingElseChanges(t *testing.T) {
+	window := image.Rect(10, 2, 170, 50)
+	for name, destination := range map[string]image.Rectangle{
+		"button":          image.Rect(48, 14, 72, 17),
+		"distant button":  image.Rect(150, 48, 174, 51),
+		"taskbar":         image.Rect(0, 55, 40, 56),
+		"almost the same": window.Add(image.Pt(1, 0)),
+	} {
+		t.Run(name, func(t *testing.T) {
+			var area Area
+			area.JumpTo(window)
+			area.LeaveTo(destination)
+			still := 0
+			for steps := 0; area.IsMoving() && steps < 1000; steps++ {
+				before := area.Current()
+				area.Step()
+				still++
+				if area.Current() != before {
+					still = 0
+				}
+			}
+			if area.Current() != destination {
+				t.Errorf("stopped at %v", area.Current())
+			}
+			if waited := time.Duration(still) * Frame; waited > 40*time.Millisecond {
+				t.Errorf("stood still for %v before it left", waited)
+			}
+		})
+	}
+}
+
 func TestChangingTheDestinationContinuesFromTheCurrentPlace(t *testing.T) {
 	var area Area
 	area.MoveTo(image.Rect(0, 0, 100, 100))

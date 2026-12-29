@@ -112,6 +112,27 @@ is exactly the right one, and never downloads a mod that the user has in another
 - A modpack that is installed over an instance, and what is edited outside of Elo, cannot be
   undone.
 
+## Installing a modpack over an instance
+
+What the instance has stays, and the rest of the modpack comes. The user chose what is there, so nothing in
+it stops the installation or is replaced.
+
+| In the instance | Result |
+| --- | --- |
+| the same addon, in any version | stays, and the plan names it when the version is another one |
+| a file added by hand that is equal to one of the modpack | stays, and Elo manages it from then on |
+| another file with the same path | stays, and the plan names it |
+| an addon of the modpack whose file is missing | comes, unless it is pinned |
+| a world with the same name | stays, and nothing of the other one is mixed with it |
+
+- The version of the game and the loader must be the same, and the plan recommends an empty instance. Where
+  the instance does not say one of them, the modpack decides.
+- The plan counts only what is going to be downloaded.
+- The instance is compared again right before the change. If something else would stay by then, nothing is
+  installed.
+- Afterwards the interface tells when the instance has problems, because an addon that stayed may not work
+  with the others.
+
 ## Updating a modpack
 
 The update compares what the installed version brought, what the other one has, and what is
@@ -140,5 +161,6 @@ installed version is downloaded again.
   a pack that is on follows its new file.
 - Without what the installed version brought, every different file counts as changed by the
   user.
-- Another version of the loader is shown, because it is installed in the launcher.
+- Another version of the loader is shown, because the launcher needs it. The next Play
+  [installs it](launchers.md#loaders) when it can.
 - An update stays on the same Minecraft version. A release for another one must be asked for.

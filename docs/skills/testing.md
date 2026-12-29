@@ -30,7 +30,7 @@ export ELO_HOME="$TEST_DIR/elo"
 go run ./cmd/elo init --minecraft-path "$TEST_DIR/.minecraft"
 go run ./cmd/elo                # the interface
 ELO_LANG=pt-BR go run ./cmd/elo # in Portuguese
-go run ./cmd/elo-gallery        # every widget and theme, without data
+go run ./cmd/elo-gallery        # the interface over sample instances, in every theme
 ```
 
 - When the look changes, see it also in a terminal of 80 by 24, and with `NO_COLOR=1`.
@@ -39,7 +39,7 @@ go run ./cmd/elo-gallery        # every widget and theme, without data
 - The search in the catalogs uses the internet here. For a test that repeats, use the local servers
   below.
 - The files where launchers keep accounts, such as `launcher_profiles.json`, are never opened or
-  printed.
+  printed. A test of the loaders makes its own.
 - To ask the user for a test, say exactly what to open, what to press, and what should happen.
 
 ## Shell suites

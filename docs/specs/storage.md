@@ -9,6 +9,7 @@
 ├── instances/<instance-name>/.elo-modpack.json
 ├── cache/addons/<instance-name>/integrity.conf
 ├── cache/icons/<addon-key-hash>
+├── cache/loader-*                     a loader while it is being installed
 ├── gifts/<name>.toml
 └── backups/original/<folder>.bak
 ```
@@ -18,8 +19,9 @@ line and are parsed as data. Values cannot contain newlines.
 
 `config.conf` stores `MINECRAFT_PATH`, `ACTIVE_INSTANCE`, `MANAGED_FOLDERS`,
 `PREFERRED_PROVIDER`, and `PREFERRED_CHANNEL`, and the preferences `LANGUAGE` (a code, empty for the
-language of the system), `THEME`, `ANIMATIONS`, `ICONS`, `TITLE_BAR`, and `CLOSE_AFTER_PLAY`. The last
-four are `on` or `off`, and the last two are off until the user chooses them. `INSTANCE_ORDER`,
+language of the system), `THEME`, `ANIMATIONS`, `ICONS`, `HOTBAR_NAMES`, `TITLE_BAR`, and
+`CLOSE_AFTER_PLAY`. The last five are `on` or `off`, and the last two are off until the user chooses them.
+`INSTANCE_ORDER`,
 `ADDON_ORDER`, and `SEARCH_ORDER` are how the lists are sorted, such as `size` or
 `size-reversed`. `LAUNCHER` is the
 path of the launcher that the user chose, and is empty until then. A missing
@@ -71,8 +73,8 @@ of them can be deleted at any time.
 512 pixels wide and tall, so that a graphical interface can show it sharp. It wins over
 the icon of the modpack. A modpack cannot bring this file.
 
-`cache/icons/` has the original image of each project, so that every interface can show
-it in its own way. An empty file means that the project has no icon. Icons older than
+`cache/icons/` has the original image of each project, and of who makes Elo, so that every
+interface can show it in its own way. An empty file means that there is no image. Icons older than
 30 days are downloaded again when they are needed, and the oldest are deleted when the
 cache passes 64 MiB. The directory can be deleted at any time.
 

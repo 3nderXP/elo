@@ -11,7 +11,10 @@ import (
 
 	"github.com/3nderXP/elo/assets/branding"
 	"github.com/3nderXP/elo/internal/addon"
+	"github.com/3nderXP/elo/internal/album"
 	"github.com/3nderXP/elo/internal/cli"
+	"github.com/3nderXP/elo/internal/fabric"
+	"github.com/3nderXP/elo/internal/forge"
 	"github.com/3nderXP/elo/internal/ftb"
 	"github.com/3nderXP/elo/internal/gift"
 	"github.com/3nderXP/elo/internal/github"
@@ -20,6 +23,7 @@ import (
 	"github.com/3nderXP/elo/internal/instance"
 	"github.com/3nderXP/elo/internal/launcher"
 	"github.com/3nderXP/elo/internal/link"
+	"github.com/3nderXP/elo/internal/loader"
 	"github.com/3nderXP/elo/internal/modpack"
 	"github.com/3nderXP/elo/internal/modrinth"
 	"github.com/3nderXP/elo/internal/parcel"
@@ -52,7 +56,15 @@ func main() {
 	links := link.NewManager(home, library, platform.Files{})
 	replicas := replica.NewManager(home, library, links, platform.Files{})
 	launchers := launcher.NewManager(home, platform.NewLaunchers(), platform.Files{})
+	loaders := loader.NewManager(home, loader.Publishers{
+		"fabric": fabric.NewClient(version, cmp.Or(os.Getenv("ELO_FABRIC_API"), fabric.Address)),
+		"quilt":  fabric.NewQuiltClient(version, cmp.Or(os.Getenv("ELO_QUILT_API"), fabric.QuiltAddress)),
+		"forge": forge.NewClient(version, cmp.Or(os.Getenv("ELO_FORGE_API"), forge.Address),
+			cmp.Or(os.Getenv("ELO_FORGE_API"), forge.RecommendationsAddress), platform.NewJava()),
+		"neoforge": forge.NewNeoForgeClient(version, cmp.Or(os.Getenv("ELO_NEOFORGE_API"), forge.NeoForgeAddress), platform.NewJava()),
+	}, platform.Files{}, time.Now)
 	gifts := gift.NewManager(home, github.NewGifts(version, githubAddress()), nameOfTheme)
+	catalogs := icon.Catalogs{modrinth.Name: client, ftb.Name: feedTheBeast, github.AccountsName: github.NewAccounts(version, githubAddress())}
 	core := tui.Core{
 		Home:      home,
 		Library:   library,
@@ -62,11 +74,14 @@ func main() {
 		Replicas:  replicas,
 		Parcels:   parcel.NewManager(home, library, replicas, platform.Files{}),
 		Exporter:  modpack.NewExporter(home, library, replicas, client, platform.Files{}),
-		Icons:     icon.NewCache(home, icon.Catalogs{modrinth.Name: client, ftb.Name: feedTheBeast}, time.Now),
+		Icons:     icon.NewCache(home, catalogs, time.Now),
+		Albums:    album.NewReader(catalogs),
+		Browser:   platform.Browser{},
 		Portraits: icon.NewPortraits(home, library, platform.Files{}),
 		Program:   newInstalledProgram(newProgram()),
 		Files:     platform.NewFilePicker(),
 		Launchers: launchers,
+		Loaders:   loaders,
 		Gifts:     gifts,
 	}
 	interactive := newInterface(core, messages, preferences)
@@ -80,6 +95,7 @@ func main() {
 		ModpackHosts: hosts,
 		Publisher:    client,
 		Launchers:    launchers,
+		Loaders:      loaders,
 		Gifts:        gifts,
 		Console: cli.Console{
 			Input:        cli.FileInput{File: os.Stdin},

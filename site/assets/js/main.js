@@ -45,6 +45,8 @@
   function showToast(ok) {
     var toast = $("[data-toast]");
     if (!toast) return;
+    // An open dialog covers everything outside of it.
+    ($("dialog[open]") || document.body).appendChild(toast);
     if (window.ELO_SOUND) window.ELO_SOUND.play(ok ? "pop" : "fail");
     toast.hidden = false;
     $("[data-toast-ok]", toast).hidden = !ok;
@@ -113,6 +115,53 @@
 
     $$("[data-toast-close]").forEach(function (button) {
       button.addEventListener("click", hideToast);
+    });
+  }
+
+  function visitorSystem() {
+    var system = (navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || "";
+    if (/^win/i.test(system)) return "windows";
+    if (/^(mac|iphone|ipad)/i.test(system)) return "macos";
+    return "linux";
+  }
+
+  // The guide is one element: its window borrows it from the section, and returns it. Without this
+  // script, or in a browser without dialogs, the buttons go to the section.
+  function initGuide() {
+    var guide = $("[data-guide]");
+    var home = $("[data-guide-home]");
+    var setup = $("[data-setup]");
+    if (!guide || !setup) return;
+
+    function choose(system) {
+      $('input[value="' + system + '"]', guide).checked = true;
+    }
+
+    $("[data-guide-phone]", guide).hidden = !/Android|iPhone|iPad|Mobile/.test(navigator.userAgent);
+    choose(visitorSystem());
+    if (!setup.showModal) return;
+
+    document.addEventListener("click", function (event) {
+      var link = event.target.closest && event.target.closest("[data-install]");
+      if (!link || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      choose(link.getAttribute("data-install") || visitorSystem());
+      // The page behind the window must not change its size.
+      home.style.minHeight = home.offsetHeight + "px";
+      $("[data-setup-body]", setup).appendChild(guide);
+      setup.showModal();
+      $("input:checked", guide).focus();
+    });
+
+    setup.addEventListener("close", function () {
+      hideToast();
+      home.appendChild(guide);
+      home.style.minHeight = "";
+    });
+
+    // A click on the dialog itself is outside of its content, on the backdrop.
+    setup.addEventListener("click", function (event) {
+      if (event.target === setup || event.target.closest("[data-setup-close]")) setup.close();
     });
   }
 
@@ -264,6 +313,7 @@
       });
   }
 
+  initGuide();
   initCopy();
   initWindows();
   initHotbar();

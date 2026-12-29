@@ -1,4 +1,4 @@
-// Package launcher remembers and opens the program where the user starts the game.
+// Package launcher remembers and opens the program that starts the game.
 package launcher
 
 import (
@@ -21,6 +21,11 @@ type Launcher struct {
 	// HasProfiles is true when it keeps the game in one folder for each profile, and does
 	// not use the folder of the official launcher.
 	HasProfiles bool
+	// ListsInstallations is true when it only shows the versions of the game that are in its list
+	// of installations.
+	ListsInstallations bool
+	// StartsGame is true when a command can ask it to start a game. In the others, the user does it.
+	StartsGame bool
 	// IsInMenu tells that the menu of the system has it, so its name is enough to know it.
 	IsInMenu bool
 	// Flatpak is its name there. It is empty for a program that did not come from it.
@@ -51,6 +56,9 @@ type System interface {
 	Folders() []Folder
 	Find(text string) (Launcher, error)
 	Open(chosen Launcher) error
+	// Shows tells whether a game is in the list of a launcher, which may hide some.
+	Shows(chosen Launcher, game Game, minecraft string) bool
+	Start(chosen Launcher, game Game) error
 	MissingPermission(chosen Launcher, folder string) Permission
 	Grant(missing Permission) error
 }
@@ -150,11 +158,4 @@ func (m Manager) Choose(text string) (Launcher, error) {
 		return Launcher{}, err
 	}
 	return chosen, errors.Join(settings.SetLauncher(m.home, chosen.Path), unlock())
-}
-
-func (m Manager) Open(chosen Launcher) error {
-	if err := m.system.Open(chosen); err != nil {
-		return NotOpenedError{Name: chosen.Name, Cause: err}
-	}
-	return nil
 }

@@ -19,154 +19,80 @@ type lastClick struct {
 
 // mouse is where the pointer is and what it holds.
 type mouse struct {
-	point     image.Point
-	lit       image.Rectangle // what would react to a click
-	scrolling *widget.ScrollDrag
-	last      lastClick
+	point image.Point
+	over  widget.Target // what would react to a click
+	bar   *widget.ScrollDrag
+	last  lastClick
 }
 
 // ignores tells that a movement changes nothing on the screen. Most of them do not, and
 // drawing for each one would keep the processor busy.
-func (a *App) ignores(moved image.Point) bool {
-	return a.mouse.scrolling == nil && !a.desktop.IsDragging() && a.litAt(moved) == a.mouse.lit
+func (a *App) ignores(moved tea.MouseMotionMsg) bool {
+	over := a.answerAt(image.Pt(moved.X, moved.Y))
+	isSame := over.ID == a.mouse.over.ID && over.Index == a.mouse.over.Index && over.Area == a.mouse.over.Area
+	return a.mouse.bar == nil && !a.desktop.IsDragging() && isSame
 }
 
-func (a *App) moveMouse(point image.Point) tea.Cmd {
+// answering are the layers for the mouse. What is open over the page has it alone.
+func (a *App) answering() []widget.Placed {
+	isAlone := !a.isOnPage() || a.progress != nil
+	if !isAlone || len(a.layers) == 0 {
+		return a.layers
+	}
+	return a.layers[len(a.layers)-1:]
+}
+
+func (a *App) targetAt(point image.Point) (widget.Target, bool) {
+	for _, layer := range slices.Backward(a.answering()) {
+		if point.In(layer.Area) {
+			return layer.TargetAt(point)
+		}
+	}
+	return widget.Target{}, false
+}
+
+// silentTargets react to the mouse, but do not light up.
+var silentTargets = []string{"", widget.TitleBar, widget.ScrollArea}
+
+// answerAt is empty where a click would do nothing.
+func (a *App) answerAt(point image.Point) widget.Target {
+	target, found := a.targetAt(point)
+	if !found || slices.Contains(silentTargets, target.ID) || (a.isWorking && a.progress == nil) {
+		return widget.Target{}
+	}
+	return target
+}
+
+func (a *App) litAt(point image.Point) image.Rectangle {
+	target := a.answerAt(point)
+	if slices.Contains(followsMouse, target.ID) {
+		return image.Rectangle{}
+	}
+	return target.Area
+}
+
+func (a *App) moveMouse(message tea.MouseMotionMsg) {
+	point := image.Pt(message.X, message.Y)
 	a.mouse.point = point
-	if a.mouse.scrolling != nil {
-		a.mouse.scrolling.To(point)
-		return a.browser.nextPage()
+	if message.Button == tea.MouseNone {
+		a.do(a.watchDock(point))
+	}
+	if a.mouse.bar != nil {
+		a.mouse.bar.To(point)
+		a.askForMore()
+		return
 	}
 	a.desktop.Drag(point)
-	return nil
+	target := a.answerAt(point)
+	if at := (spot{target.ID, target.Index}); at != a.focus && slices.Contains(followsMouse, at.id) && !a.isWorking {
+		a.isSteady = false
+		a.focusOn(at)
+	}
 }
 
 func (a *App) releaseMouse() {
-	a.mouse.scrolling = nil
+	a.mouse.bar = nil
 	a.desktop.Drop()
-}
-
-// silentTargets react to the mouse, but are too large to light up.
-var silentTargets = []string{"", areaTarget, widget.TitleBar, widget.ScrollArea}
-
-// litAt returns the area that a click at a point would use, in what was drawn last.
-func (a *App) litAt(point image.Point) image.Rectangle {
-	for _, placed := range slices.Backward(a.reactive) {
-		if !point.In(placed.Area) {
-			continue
-		}
-		if target, _ := placed.TargetAt(point); !slices.Contains(silentTargets, target.ID) {
-			return target.Area.Intersect(placed.Area)
-		}
-		return image.Rectangle{}
-	}
-	return image.Rectangle{}
-}
-
-// turnWheel moves the rows under the mouse, and leaves the focus and the selection.
-func (a *App) turnWheel(button tea.MouseButton, point image.Point) tea.Cmd {
-	notches := map[tea.MouseButton]int{tea.MouseWheelUp: -1, tea.MouseWheelDown: 1}[button]
-	if notches == 0 || a.working {
-		return nil
-	}
-	if target, hit := a.scrollAt(point); hit {
-		target.Scroll.Turn(notches)
-	}
-	return a.browser.nextPage()
-}
-
-func (a *App) scrollAt(point image.Point) (widget.Target, bool) {
-	if a.overlay != nil {
-		return placed(a.drawOverlay()).Find(widget.ScrollArea, point)
-	}
-	return a.desktop.Find(a.look.palette(), widget.ScrollArea, point)
-}
-
-// grab starts to drag a scroll bar.
-func (a *App) grab(target widget.Target, point image.Point) (grabbed bool) {
-	drag, grabbed := target.Grab(point)
-	if grabbed {
-		a.mouse.scrolling = &drag
-	}
-	return grabbed
-}
-
-func (a *App) click(point image.Point) tea.Cmd {
-	double := a.isDoubleClick(point)
-	if a.working {
-		a.clickWhileWorking(point)
-		return nil
-	}
-	if a.overlay != nil {
-		return a.clickInOverlay(point)
-	}
-	if a.toast != nil {
-		_, area := a.drawToast()
-		a.toast = nil
-		if point.In(area) {
-			return nil
-		}
-	}
-	if bar := placed(a.drawTaskbar()); point.In(bar.Area) {
-		target, _ := bar.TargetAt(point)
-		return a.follow(a.clickTask(target.ID))
-	}
-	if target, hit := a.desktop.Click(a.look.palette(), point, double); hit {
-		return a.clickInWindow(target, point, double)
-	}
-	target, _ := placed(a.drawHome()).TargetAt(point)
-	return a.follow(a.home.click(target))
-}
-
-func (a *App) clickInOverlay(point image.Point) tea.Cmd {
-	target, hit := placed(a.drawOverlay()).TargetAt(point)
-	if !hit || a.grab(target, point) {
-		return nil
-	}
-	return a.follow(a.overlay.click(target))
-}
-
-func (a *App) clickWhileWorking(point image.Point) {
-	if a.progress == nil {
-		return
-	}
-	if target, hit := placed(a.drawProgress()).TargetAt(point); hit && target.ID != widget.TitleBar {
-		a.run.work.cancel()
-	}
-}
-
-func (a *App) clickInWindow(target widget.Target, point image.Point, double bool) tea.Cmd {
-	if target.ID == "" || a.grab(target, point) {
-		return nil
-	}
-	if target.ID == widget.Section {
-		return a.follow(a.openSection(sections[target.Index]))
-	}
-	if target.ID == widget.TipButton {
-		return a.follow(a.openTip())
-	}
-	a.sidebar.focused = false
-	page, open := a.focusedPage()
-	if !open {
-		return nil
-	}
-	if rows, hasRows := page.(opener); hasRows && double {
-		return a.follow(rows.doubleClick(target))
-	}
-	return a.follow(page.click(target))
-}
-
-// clickTask does what taskbars do: it minimizes the window, or restores it.
-func (a *App) clickTask(window string) response {
-	if window == "" {
-		return response{}
-	}
-	if window == a.desktop.Focused() {
-		a.desktop.Minimize()
-		return response{}
-	}
-	a.desktop.FocusNext()
-	return response{effect: a.load()}
 }
 
 func (a *App) isDoubleClick(point image.Point) bool {
@@ -177,4 +103,107 @@ func (a *App) isDoubleClick(point image.Point) bool {
 		a.mouse.last = lastClick{}
 	}
 	return double
+}
+
+func (a *App) click(point image.Point) {
+	a.arrangeLayers()
+	if a.isWorking {
+		a.clickWhileWorking(point)
+		return
+	}
+	if a.toast != nil {
+		area := a.drawToast().Area
+		a.toast = nil
+		if point.In(area) && a.isOnPage() {
+			return
+		}
+		a.arrangeLayers()
+	}
+	target, found := a.targetAt(point)
+	if !found && a.menu != nil && !point.In(a.answering()[0].Area) {
+		a.leaveMenu()
+	}
+	if !found {
+		return
+	}
+	a.clickOn(target, point)
+	a.keepFocus()
+}
+
+func (a *App) clickWhileWorking(point image.Point) {
+	if target, hit := a.targetAt(point); hit && a.progress != nil && target.ID != widget.TitleBar {
+		a.run.work.cancel()
+	}
+}
+
+func (a *App) clickOn(target widget.Target, point image.Point) {
+	if grabbed, isBar := target.Grab(point); isBar {
+		a.mouse.bar = &grabbed
+		a.askForMore()
+		return
+	}
+	at := spot{target.ID, target.Index}
+	switch {
+	case a.overlay != nil && target.ID == widget.CloseButton:
+		a.closeOverlay()
+	case target.ID == widget.CloseButton && a.isHome():
+		a.do(tea.Quit)
+	case target.ID == widget.TipButton:
+		a.explain()
+	case target.ID == slotTarget:
+		a.useDock()
+		a.activate(at)
+	case target.ID == pictureArrow || target.ID == markBox:
+		a.follow(a.overlay.use(at))
+	case slices.Contains(oneClick, target.ID):
+		a.focusOn(at)
+		a.activate(at)
+	case slices.Contains(onlyMouse, target.ID):
+		a.clickOnFrame(point)
+	case a.isList(target.ID) && at != a.focus:
+		a.focusOn(at)
+	default:
+		a.activate(at)
+	}
+}
+
+func (a *App) closeOverlay() {
+	if long, hasSteps := a.overlay.(stepped); hasSteps {
+		a.follow(long.abandon())
+		return
+	}
+	a.back()
+}
+
+func (a *App) clickOnFrame(point image.Point) {
+	if a.overlay == nil {
+		a.desktop.Click(a.palette(), point, a.isDoubleClick(point))
+		a.settle()
+	}
+}
+
+// turnWheel moves the rows under the mouse, and leaves the focus and the selection.
+func (a *App) turnWheel(message tea.MouseWheelMsg) {
+	notches := map[tea.MouseButton]int{tea.MouseWheelUp: -1, tea.MouseWheelDown: 1}[message.Button]
+	if notches == 0 || a.isWorking {
+		return
+	}
+	point := image.Pt(message.X, message.Y)
+	a.arrangeLayers()
+	for _, layer := range slices.Backward(a.answering()) {
+		if !point.In(layer.Area) {
+			continue
+		}
+		if target, found := layer.Find(widget.ScrollArea, point); found && target.Scroll != nil {
+			target.Scroll.Turn(notches)
+			a.askForMore()
+		}
+		return
+	}
+}
+
+func (a *App) askForMore() {
+	if scrolling, isAsking := a.content().(scroller); isAsking {
+		a.do(scrolling.wheeled())
+	}
 }

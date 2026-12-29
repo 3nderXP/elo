@@ -132,6 +132,35 @@ func TestDragging(t *testing.T) {
 	}
 }
 
+func TestArrangedWindowsFollowTheTerminal(t *testing.T) {
+	whole := func(size image.Point) image.Rectangle { return image.Rectangle{Max: size} }
+	inTheMiddle := func(size image.Point) image.Rectangle {
+		return image.Rectangle{Min: size.Div(10), Max: size.Sub(size.Div(10))}
+	}
+	resize := func(desktop *Desktop, size image.Point, place func(image.Point) image.Rectangle) {
+		desktop.Resize(size)
+		desktop.Place("front", place(size))
+	}
+	desktop := newDesktop()
+	resize(desktop, image.Pt(120, 40), inTheMiddle)
+	desktop.Move(image.Pt(2, 1))
+	arranged := desktop.top().Area
+
+	resize(desktop, image.Pt(60, 20), whole)
+	if got := desktop.top().Area; got != whole(image.Pt(60, 20)) {
+		t.Errorf("a small terminal shows it at %v, and not whole", got)
+	}
+	resize(desktop, image.Pt(70, 21), inTheMiddle)
+	resize(desktop, image.Pt(120, 40), inTheMiddle)
+	if got := desktop.top().Area; got != arranged {
+		t.Errorf("came back to %v, want %v", got, arranged)
+	}
+	resize(desktop, image.Pt(240, 80), inTheMiddle)
+	if got, want := desktop.top().Area, (image.Rectangle{Min: arranged.Min.Mul(2), Max: arranged.Max.Mul(2)}); got != want {
+		t.Errorf("a larger terminal has it at %v, want %v", got, want)
+	}
+}
+
 func TestKeyboardArrangesWindowsToo(t *testing.T) {
 	desktop := newDesktop()
 	desktop.Move(image.Pt(-5, -1))
@@ -162,6 +191,30 @@ func TestAnimatedWindowsGrowFromTheirOrigin(t *testing.T) {
 	}
 }
 
+func TestWindowsThatLeaveDoNotStandStill(t *testing.T) {
+	const patience = 3 // frames
+	for name, leave := range map[string]func(*Desktop){"close": (*Desktop).Close, "minimize": (*Desktop).Minimize} {
+		t.Run(name, func(t *testing.T) {
+			desktop := newDesktop()
+			desktop.animated = true
+			window := desktop.top()
+			leave(desktop)
+			still := 0
+			for desktop.IsMoving() {
+				before := window.motion.Current()
+				desktop.Step()
+				still++
+				if window.motion.Current() != before {
+					still = 0
+				}
+			}
+			if still > patience {
+				t.Errorf("stood still for %d frames", still)
+			}
+		})
+	}
+}
+
 func TestActionsWithoutWindows(t *testing.T) {
 	desktop := newDesktop()
 	desktop.Close()
@@ -189,5 +242,19 @@ func TestFocusedWindowIsMarked(t *testing.T) {
 	layers := newDesktop().Draw(palette, true)
 	if !strings.Contains(layers[1].Block.Text, "◆") || strings.Contains(layers[0].Block.Text, "◆") {
 		t.Error("only the window in front should be marked")
+	}
+}
+
+func TestGrowingWindowsHaveNoSignOfWhatIsCut(t *testing.T) {
+	text := strings.Repeat("wide ", 12)
+	desktop := New(true, &Window{ID: "one", Content: func(theme.Palette, image.Point, bool) widget.Block { return widget.Text(text) }})
+	desktop.Resize(image.Pt(80, 24))
+	desktop.Place("one", image.Rect(0, 0, 80, 20))
+	desktop.Open("one", image.Rect(30, 10, 50, 13))
+	for desktop.IsMoving() {
+		if drawn := desktop.Draw(palette, true)[0]; strings.Contains(drawn.Block.Text, "…") {
+			t.Fatalf("at %v:\n%s", drawn.Area, drawn.Block.Text)
+		}
+		desktop.Step()
 	}
 }

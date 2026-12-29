@@ -102,12 +102,12 @@ func (l Library) publish(name Name, prepared string, metadata storage.Document) 
 	return os.Rename(prepared, l.home.InstanceDirectory(string(name)))
 }
 
-// AddModpack records a modpack in an existing instance. The first content of an
-// instance decides its target. The caller must have the lock.
-func (l Library) AddModpack(name Name, imported Imported, isFirstContent bool) error {
+// AddModpack records a modpack in an existing instance, and may also change what the
+// instance is for. The caller must have the lock.
+func (l Library) AddModpack(name Name, imported Imported, decidesTarget bool) error {
 	return l.change(name, func(metadata *storage.Document) error {
 		imported.addPathsOf(*metadata)
-		if err := imported.describe(metadata); err != nil || !isFirstContent {
+		if err := imported.describe(metadata); err != nil || !decidesTarget {
 			return err
 		}
 		return imported.describeTarget(metadata)

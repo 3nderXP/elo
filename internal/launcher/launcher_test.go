@@ -14,7 +14,8 @@ type computer struct {
 	installed []Launcher
 	folders   []Folder
 	failure   error
-	// hidden has the folders that the sandbox of a launcher does not show.
+	// hidden has the folders that the sandbox of a launcher does not show, and the games that are not in its
+	// list.
 	hidden map[string]bool
 	// isStubborn keeps them hidden after the permission.
 	isStubborn bool
@@ -33,6 +34,15 @@ func (c computer) Find(text string) (Launcher, error) {
 }
 
 func (c computer) Open(Launcher) error { return c.failure }
+
+func (c computer) Shows(_ Launcher, game Game, _ string) bool { return !c.hidden[game.Name] }
+
+func (c computer) Start(_ Launcher, game Game) error { return startedError(game.Name) }
+
+// startedError tells the tests which game was asked for.
+type startedError string
+
+func (e startedError) Error() string { return string(e) }
 
 func (c computer) MissingPermission(chosen Launcher, folder string) Permission {
 	if chosen.Flatpak == "" || !c.hidden[folder] {
@@ -116,7 +126,7 @@ func TestAMistakeKeepsTheChoice(t *testing.T) {
 
 func TestAFailureSaysWhichLauncherDidNotOpen(t *testing.T) {
 	launchers := NewManager(newHome(t), computer{failure: JavaMissingError{}}, freeLock{})
-	err := launchers.Open(legacy)
+	err := launchers.Play(legacy, Game{})
 	failure, isKnown := errors.AsType[NotOpenedError](err)
 	if !isKnown || failure.Name != legacy.Name || !errors.Is(err, JavaMissingError{}) {
 		t.Errorf("got %v", err)

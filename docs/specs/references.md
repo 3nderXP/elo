@@ -60,6 +60,10 @@ How each one opens a program, and hides its title bar where it can. The entries 
 
 | Tool | Documentation |
 | --- | --- |
+| Fabric | [service of the loader](https://github.com/FabricMC/fabric-meta), and [what its installer does](https://github.com/FabricMC/fabric-installer/tree/master/src/main/java/net/fabricmc/installer/client) |
+| Quilt | [service of the loader](https://meta.quiltmc.org), and [what its installer does](https://github.com/QuiltMC/quilt-installer/tree/master/src/main/java/org/quiltmc/installer) |
+| Forge | [installer](https://github.com/MinecraftForge/Installer), and [recommended releases](https://files.minecraftforge.net/net/minecraftforge/forge/promotions_slim.json) |
+| NeoForge | [installer](https://github.com/neoforged/LegacyInstaller), and [numbers of the versions](https://docs.neoforged.net/docs/gettingstarted/versioning) |
 | Flatpak | [permissions of a sandbox](https://docs.flatpak.org/en/latest/sandbox-permissions.html), and `flatpak override` and `flatpak run` in the [commands](https://docs.flatpak.org/en/latest/flatpak-command-reference.html) |
 
 ## Command line

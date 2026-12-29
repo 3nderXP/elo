@@ -108,7 +108,10 @@ func (o operations) describePack(planned modpack.Installation) string {
 		"",
 		fmt.Sprintf("%s (%s)", pack.Name, pack.Version),
 		pack.Target.String(),
-		fmt.Sprintf("%s: %d", text.DownloadsLabel, len(pack.Files)),
+		fmt.Sprintf("%s: %d", text.DownloadsLabel, planned.Downloads()),
+	}
+	if kept := explain.KeptByPack(planned, text); kept != "" {
+		lines = append(lines, "", kept)
 	}
 	if extras := pack.Extras(); len(extras) > 0 {
 		lines = append(lines, "", text.Extras(extras))
@@ -125,11 +128,14 @@ func (o operations) describePack(planned modpack.Installation) string {
 func (o operations) packNotice(planned modpack.Installation) string {
 	notice, target := o.text.Modpacks.Installed(string(planned.Name)), planned.Pack.Target
 	if target.Loader != instance.Vanilla {
-		notice += "\n" + o.text.Modpacks.LoaderNotInstalled(string(target.Loader), string(target.Version))
+		notice += "\n" + explain.LoaderOfModpack(target, "", o.text.Modpacks)
 	}
 	found, err := o.core.Library.Find(planned.Name)
 	if err == nil && found.Active && len(planned.Pack.Extras()) > 0 {
 		notice += "\n" + o.text.Modpacks.ActivateAgain(string(planned.Name))
+	}
+	if !planned.IsEmpty {
+		notice += o.warningAfter(planned.Name)
 	}
 	return notice
 }

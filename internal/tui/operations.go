@@ -10,6 +10,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/3nderXP/elo/internal/addon"
+	"github.com/3nderXP/elo/internal/album"
 	"github.com/3nderXP/elo/internal/explain"
 	"github.com/3nderXP/elo/internal/gift"
 	"github.com/3nderXP/elo/internal/i18n"
@@ -17,6 +18,7 @@ import (
 	"github.com/3nderXP/elo/internal/instance"
 	"github.com/3nderXP/elo/internal/launcher"
 	"github.com/3nderXP/elo/internal/link"
+	"github.com/3nderXP/elo/internal/loader"
 	"github.com/3nderXP/elo/internal/modpack"
 	"github.com/3nderXP/elo/internal/parcel"
 	"github.com/3nderXP/elo/internal/replica"
@@ -37,9 +39,12 @@ type Core struct {
 	Exporter  modpack.Exporter
 	Icons     icon.Cache
 	Portraits icon.Portraits
+	Albums    album.Reader
+	Browser   Browser
 	Program   Program
 	Files     FilePicker
 	Launchers launcher.Manager
+	Loaders   loader.Manager
 	Gifts     gift.Manager
 }
 
@@ -256,16 +261,23 @@ type activating struct {
 	accept string
 	// explanation follows the question, if there is one.
 	explanation string
-	after       tea.Cmd
+	// before turns the activation into one that does something else first, and that a problem in it
+	// stops. It is nil when there is nothing to do.
+	before func(activate tea.Cmd) tea.Cmd
+	after  tea.Cmd
 }
 
 func (a activating) apply(activation link.Activation) tea.Cmd {
-	return func() tea.Msg {
+	activate := func() tea.Msg {
 		if err := activation.Apply(); err != nil {
 			return failed{problem: err}
 		}
 		return a.after()
 	}
+	if a.before == nil {
+		return activate
+	}
+	return a.before(activate)
 }
 
 func (o operations) activate(name instance.Name) tea.Cmd {

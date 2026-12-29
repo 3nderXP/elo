@@ -186,14 +186,21 @@ How changes are planned, checked, and undone is in [addons.md](addons.md). In th
 - `channel` saves the preferred channel, and `--channel` replaces it once.
 - `instances activate` warns when the instance has problems, and activates it anyway.
 
-`instances play` activates as `instances activate` does, and then opens the launcher and says
-which version to choose there. It never starts the game. `--launcher` takes the path of a
-program, the name of a command, or a name in the menu of the system, and is remembered.
-Without it, Elo opens the remembered one, or the only one that it finds. With more than one
-it asks, and fails when nobody can answer. The launcher is known before anything changes. When
-it does not open, the instance stays active and the exit code is `1`. A launcher that needs
-[a permission](launchers.md#launchers-from-flatpak) asks for it before anything changes. `--yes` does not
-give it: without an answer, the command fails and shows how to give it by hand.
+`instances play` activates as `instances activate` does, says what happens next, and opens the launcher.
+The ones that have a way to be asked [start the game](launchers.md#starting-the-game) by themselves. In the
+others, the output says which version to choose there. `--launcher` takes the path of a program, the name
+of a command, or a name in the menu of the system, and is remembered. Without it, Elo opens the remembered
+one, or the only one that it finds. With more than one it asks, and fails when nobody can answer. The
+launcher is known before anything changes. When it does not open, the instance stays active and the exit
+code is `1`. A launcher that needs [a permission](launchers.md#launchers-from-flatpak) asks for it before
+anything changes. `--yes` does not give it: without an answer, the command fails and shows how to give it
+by hand.
+
+When the launcher does not have the loader of the instance, `play` asks and
+[installs it](launchers.md#loaders) before the activation. `--yes` accepts it. A refusal goes on without
+it, and so does a command without `--yes` and without a terminal. When the installation fails, the
+instance is not activated, the launcher does not open, and the exit code is `1`. The same happens, with
+an alert, when the loader does not exist for the version of the game.
 
 `elo addons provider` shows the preferred provider, `list` lists available
 provider modules, and `set` persists a validated preference after confirmation. A provider
@@ -246,16 +253,17 @@ allows HTTPS downloads only from Modrinth's documented host set, verifies
 declared sizes and SHA-512 hashes, skips client-unsupported files and server
 overrides, and applies `overrides` followed by `client-overrides`. Paths outside
 the instance are refused. Optional client files are
-included. Existing instances and files are never overwritten. Loader metadata
-is recorded, but the loader itself is not installed.
+included. An existing instance is never overwritten. Loader metadata
+is recorded, and `instances play` [installs the loader](launchers.md#loaders) when it can.
 
 `addons install` accepts modpack project IDs and slugs. It resolves a
 compatible version through the provider API, downloads and verifies its
 `.mrpack`, or the files that the provider lists, then installs indexed client files and overrides into the chosen
 instance. A local `.mrpack` path uses the same pipeline. A non-empty target
-instance always emits a warning recommending an empty instance before collision
-checks; an empty instance emits no warning and adopts the pack's Minecraft and
-loader metadata. Existing paths are never overwritten.
+instance always emits a warning recommending an empty instance; an empty instance
+emits no warning and adopts the pack's Minecraft and loader metadata. Existing paths
+are never overwritten: [they stay, and the rest of the modpack comes](addons.md#installing-a-modpack-over-an-instance).
+The plan names what stays although the modpack has another version of it, up to eight names.
 
 Modpack installation reports archive download, per-file progress, and override
 application stages. The plan labels indexed files as `Files to download` until
@@ -269,7 +277,8 @@ and the regular one are separate. Installing also brings back missing dependenci
 file that the user adopted or asked for never becomes an orphan. Orphans that were
 modified are kept with everything they need, and missing ones only leave the registry.
 If the addon or its dependents change after the question, nothing is removed.
-`ELO_MODRINTH_API` and `ELO_FTB_API` select another address for these APIs, for tests.
+`ELO_MODRINTH_API` and `ELO_FTB_API` select another address for these APIs, for tests, and
+`ELO_FABRIC_API`, `ELO_QUILT_API`, `ELO_FORGE_API`, and `ELO_NEOFORGE_API` do the same for the loaders.
 
 `instances import` also accepts a project, which it downloads, and
 `--provider`, which is refused with a local file. A path is recognized by the `.mrpack`

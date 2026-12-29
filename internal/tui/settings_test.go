@@ -3,40 +3,50 @@ package tui
 import (
 	"os"
 	"path/filepath"
-	"strings"
+	"slices"
 	"testing"
-
-	tea "charm.land/bubbletea/v2"
 
 	"github.com/3nderXP/elo/internal/i18n"
 	"github.com/3nderXP/elo/internal/settings"
 	"github.com/3nderXP/elo/internal/tui/theme"
 )
 
-func (u *user) openSettings() {
-	u.Helper()
-	u.press("down", "down", "enter")
-	u.requireSees("Appearance", "Theme", "Language")
-}
-
-func (u *user) openSystem() {
-	u.Helper()
-	u.openSettings()
-	u.clickOn("◫ System")
-}
+const (
+	themeOption = iota
+	languageOption
+	animationOption
+	iconOption
+	namesOption
+)
 
 func TestPreferencesApplyAtOnceAndAreSaved(t *testing.T) {
 	u := newUserWith(t, "first")
-	u.openSettings()
-	u.press("right")
-	u.requireSees("◂ Nether ▸")
-	u.press("down", "down", "enter")
+	u.openGroup(appearanceGroup)
+	u.change(optionRow, themeOption, "Nether")
+	u.useAt(optionRow, animationOption)
 	want := settings.Preferences{Theme: "nether", Animated: true}
 	if saved := settings.PreferencesIn(u.core.Home); saved != want || u.app.preferences != want {
 		t.Errorf("saved %+v, uses %+v", saved, u.app.preferences)
 	}
-	if u.app.look.theme.Name != "Nether" {
-		t.Errorf("the theme is %q", u.app.look.theme.Name)
+	if u.app.theme.Name != "Nether" {
+		t.Errorf("the theme is %q", u.app.theme.Name)
+	}
+}
+
+// A switch is off on the left and on on the right, as it looks.
+func TestArrowsTurnASwitch(t *testing.T) {
+	u := newUserWith(t, "first")
+	u.openGroup(appearanceGroup)
+	u.app.focusOn(spot{optionRow, namesOption})
+	for _, key := range []string{"right", "left"} {
+		u.press(key, key)
+		if got, want := settings.PreferencesIn(u.core.Home).HotbarNames, key == "right"; got != want {
+			t.Errorf("%s left the names %t", key, got)
+		}
+	}
+	u.press("esc", "h")
+	if !settings.PreferencesIn(u.core.Home).HotbarNames {
+		t.Error("h did not show the names")
 	}
 }
 
@@ -45,49 +55,42 @@ func TestShortcutTriesEveryTheme(t *testing.T) {
 	themes := theme.All()
 	for _, want := range append(themes[1:], themes[0]) {
 		u.press("t")
-		if got := u.app.look.theme.Name; got != want.Name {
+		if got := u.app.theme.Name; got != want.Name {
 			t.Errorf("the theme is %q, want %q", got, want.Name)
 		}
 	}
 }
 
+// Going through the themes changes only the preview, and Elo changes with the choice.
 func TestThemesAreSeenBeforeOneIsChosen(t *testing.T) {
 	u := newUserWith(t, "first")
-	u.openSettings()
-	u.press("enter")
+	u.openGroup(appearanceGroup)
+	u.useAt(optionRow, themeOption)
 	u.requireSees("Cherry Grove", "Undergarden")
-	if screen := u.screen(); strings.Contains(screen, "Appearance") {
-		t.Errorf("a window hides the landscape:\n%s", screen)
-	}
 	u.press("down", "down", "down")
-	if got := u.app.look.theme.Name; got != theme.CherryGrove.Name {
-		t.Errorf("shows %q", got)
+	if previewed := u.app.previewed().Name; previewed != theme.CherryGrove.Name || u.app.theme.Name != theme.Overworld.Name {
+		t.Errorf("previews %q, and uses %q", previewed, u.app.theme.Name)
 	}
 	u.press("esc")
-	u.requireSees("Appearance", "◂ Overworld ▸")
-	if saved := settings.PreferencesIn(u.core.Home).Theme; saved != "" {
+	if saved := settings.PreferencesIn(u.core.Home).Theme; saved != "" || u.app.previewed().Name != theme.Overworld.Name {
 		t.Errorf("a cancelled choice saved %q", saved)
 	}
 	u.press("enter", "down", "enter")
-	u.requireSees("Appearance", "◂ Nether ▸")
-	if saved := settings.PreferencesIn(u.core.Home).Theme; saved != "nether" {
-		t.Errorf("saved %q", saved)
+	if saved := settings.PreferencesIn(u.core.Home).Theme; saved != "nether" || u.app.theme.Name != "Nether" {
+		t.Errorf("saved %q, uses %q", saved, u.app.theme.Name)
 	}
 }
 
-func TestLanguageChangesInTheOpenWindows(t *testing.T) {
+func TestLanguageChangesInEveryPage(t *testing.T) {
 	u := newUserWith(t, "first")
-	u.press("enter", "esc")
 	u.openInstance()
-	u.press("-", "-")
-	u.openSettings()
-	u.press("down", "enter")
+	u.openGroup(appearanceGroup)
+	u.useAt(optionRow, languageOption)
 	u.requireSees("Same as system", "English", "Português (Brasil)")
-	u.press("down", "down", "enter")
-	u.requireSees("Configurações", "Aparência", "◂ Português (Brasil) ▸")
-	u.press("esc")
-	u.do(u.app.openInstance("first"))
-	u.requireSees("Ações", "Adicionar addons")
+	u.pick("Português (Brasil)")
+	u.requireSees("Ajustes", "Aparência", "Português (Brasil)")
+	u.press("2")
+	u.requireSees("Suas instâncias", "Nova instância")
 	if saved := settings.PreferencesIn(u.core.Home).Language; saved != string(i18n.BrazilianPortuguese) {
 		t.Errorf("saved %q", saved)
 	}
@@ -111,19 +114,18 @@ func TestMinecraftDirectoryChangesOnlyWithoutLinks(t *testing.T) {
 		t.Fatal(err)
 	}
 	change := func() {
-		u.clickOn("▤ Change folder")
+		u.use(folderButton)
 		u.requireSees("▸ Usual folder of Minecraft")
 		u.press("down", "enter")
-		u.send(tea.PasteMsg{Content: another})
+		u.paste(another)
 		u.press("enter", "enter")
 	}
-	u.press("enter", "a", "enter", "esc")
-	u.openSettings()
-	u.clickOn("▤ Minecraft")
+	u.press("2", "a", "enter")
+	u.openGroup(minecraftGroup)
 	change()
-	u.requireSees("Deactivate the instance first")
+	u.requireReads("Deactivate the instance first")
 	u.press("esc")
-	u.clickOn("↺ Restore my files")
+	u.use(giveBackButton)
 	u.press("enter")
 	change()
 	u.requireSees("Elo now uses")
@@ -139,25 +141,25 @@ func TestMinecraftDirectoryChangesOnlyWithoutLinks(t *testing.T) {
 	}
 }
 
-func TestMenuShowsTheActiveInstance(t *testing.T) {
-	u := newUserWithIcons(t)
-	u.send(tea.WindowSizeMsg{Width: 160, Height: 50})
-	u.press("enter", "a", "enter", "esc")
-	u.requireSees("● Active", "1.21.1 · fabric")
-	u.clickOn("1.21.1 · fabric")
-	u.requireSees("Actions")
+func TestWindowGrowsFromTheHotbar(t *testing.T) {
+	u := newUserWith(t, "first")
+	u.app.desktop.Animate(true)
+	from := u.app.slotArea(settingsSection)
+	u.app.openSection(settingsSection)
+	window := u.app.desktop.Draw(u.app.palette(), true)[0].Area
+	if !window.Overlaps(from) || window.Dy() > u.app.windowArea().Dy()/2 {
+		t.Errorf("grows from %v, with its place in the hotbar at %v", window, from)
+	}
 }
 
-func TestActiveInstanceGrowsFromItsCard(t *testing.T) {
-	u := newUserWithIcons(t)
-	u.send(tea.WindowSizeMsg{Width: 160, Height: 50})
-	u.press("enter", "a", "enter", "esc")
-	u.app.desktop.Animate(true)
-	_, menu := u.app.drawHome()
-	card := u.placeOf("1.21.1 · fabric")
-	u.app.openInstance("pack")
-	window := u.app.desktop.Draw(u.app.look.palette(), true)[0].Area
-	if !card.In(window) || !window.In(menu) || window.Dy() > menu.Dy()/2 {
-		t.Errorf("grows from %v, with the card at %v and the menu at %v", window, card, menu)
+func TestEveryGroupOfTheSettingsHasItsTab(t *testing.T) {
+	u := newUserWith(t, "first")
+	_, tabs := u.app.settings.tabs()
+	names := make([]string, len(tabs))
+	for i, one := range tabs {
+		names[i] = one.label
+	}
+	if want := []string{"Appearance", "Addons", "Files", "Minecraft", "System", "About"}; !slices.Equal(names, want) {
+		t.Errorf("the tabs are %q, want %q", names, want)
 	}
 }

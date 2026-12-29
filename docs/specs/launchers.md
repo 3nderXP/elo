@@ -1,8 +1,9 @@
 # Launchers and folders of the game
 
-Elo never starts the game. It opens the launcher that the user chose, and it has to know the
-folder where that launcher keeps the game. `internal/launcher` has the rules, and
-`internal/platform` looks for both in each system.
+Elo opens the launcher that the user chose, and asks it to [start the game](#starting-the-game) when it
+has a way. It never starts the game without a launcher, and it has to know the folder where that launcher
+keeps the game. `internal/launcher` has the rules, `internal/platform` looks for both in each system, and
+`internal/loader` installs the loader that the launcher does not have.
 
 ## Launchers
 
@@ -38,7 +39,7 @@ AppImage without permission, says how to allow it.
 
 - Only folders that exist are offered, each one once, with the launcher and the name of the profile.
 - The files of the launchers may have accounts. Elo reads one key of them, and never opens
-  `launcher_profiles.json` for this.
+  `launcher_profiles.json` for this. Only [a loader](#loaders) changes that file.
 - A folder that the user moved is not found, and is chosen by hand.
 
 ## One follows the other
@@ -47,6 +48,36 @@ A launcher with profiles only starts the game from its own folders, and any othe
 anywhere. So the folders of the chosen launcher come first in the guide, and choosing such a
 launcher in the settings also asks for the folder. The launcher is only saved with it: Play must not
 open a launcher that does not see the instance.
+
+## Starting the game
+
+Read in the source code and in the documentation of each one on 2026-12-28.
+
+| Launcher | Arguments | What it needs |
+| --- | --- | --- |
+| [Legacy Launcher](https://docs.llaun.ch/launcher/arguments) | `--version <version> --launch` | the file of the version, and of the one that it extends, in `versions` |
+| Prism Launcher, PolyMC, MultiMC | `--launch <folder of the profile>` | the profile |
+| ATLauncher | `--launch <folder of the profile>` | the profile |
+| Modrinth App | a link with an identifier that is only in its database | not used, because Elo cannot check the version |
+| Official, TLauncher, SKlauncher, HMCL, GDLauncher, CurseForge, and any other program | none found | |
+
+- **Only with certainty.** A world that opens in another version, or without its mods, can be damaged. So
+  Elo asks for the game only when it read, in the files of the launcher, that the version and the loader
+  are the ones of the instance. In any other case it opens the launcher, and the user starts the game.
+- **The user knows before.** The question of Play, and the command, say which of the two happens, before the
+  launcher opens. When a launcher could do it and does not have the version yet, they say that too.
+- They all download what is missing, such as libraries, before the game starts. None of them makes a profile
+  or a version that does not exist.
+- Legacy Launcher starts **the first version of its list** when it does not find the one that was asked for.
+  So the version must be in the list: with its base on the disk, not hidden in its settings, and in the
+  folder of the game that it uses. After an installation of [a loader](#loaders) the base may not be there,
+  so the user starts the game once, and the launcher completes the file.
+- Legacy Launcher takes the version of the arguments out of its settings, and forgets the last one that was
+  chosen by hand.
+- In the launchers with profiles, the name is the one of the folder, not the one on the screen. Elo reads
+  the version in `mmc-pack.json`, or in `instance.json` of ATLauncher. A profile of Prism Launcher that
+  goes to the newest version of the game by itself is not certain.
+- On Windows, what opens a program of the menu takes no arguments, so Elo only opens the launcher.
 
 ## Launchers from Flatpak
 
@@ -67,6 +98,51 @@ link is.
 - A launcher that is already open only has the permission after it opens again, which the question says.
 
 `flatpak override --user --nofilesystem=~/.elo/instances <program>` takes it back.
+
+## Loaders
+
+Without the loader, the game opens without the mods of the instance, and says nothing. Play installs it
+when the launcher does not have it, and says so in the question that it already asks.
+
+| Launchers | Where a loader goes | Who installs it |
+| --- | --- | --- |
+| Official, [SKlauncher](https://docs.skmedix.pl/modding/mod-loaders/fabric) | `versions/<id>/<id>.json` in the folder of the game, and an installation in `launcher_profiles.json` | Elo |
+| [Legacy Launcher](https://legacylauncher-docs.pages.dev/en/mods/fabric), TLauncher, HMCL, and any other program | `versions/<id>/<id>.json`, which appears in the list of versions | Elo |
+| Prism Launcher, PolyMC, MultiMC, Modrinth App, GDLauncher, ATLauncher, CurseForge | a format of its own, inside of each profile | the launcher |
+
+- **Fabric and Quilt** publish that file ready to use, at `meta.fabricmc.net` and `meta.quiltmc.org`, and
+  the launcher downloads the rest when the game starts. Elo does the same as
+  [their installers](https://github.com/FabricMC/fabric-installer), with the same names, so both change the
+  same installation instead of making two.
+- **Forge and NeoForge** publish an installer, a program in Java that downloads the game and makes a
+  changed copy of it. Elo checks its SHA-512 and runs it with `--installClient`, in an empty folder in
+  `~/.elo/cache`. Only what is complete goes to the folder of the game, and the version goes last.
+- Elo runs it with the newest Java of the computer: the one of the system, or the ones that the launchers
+  download into `runtime` and `mojang_jre`. Without any, it asks to start the game once in the launcher.
+  Elo never downloads Java.
+- The installers of Forge for Minecraft 1.12.2 and older cannot run without a window. From 1.7.10 on, they
+  only have two files to put in place, so Elo does it without Java. Before that, they also change the file
+  of the game, and Elo leaves them to the launcher. The last release for 1.12.2 is already of the new kind.
+- Inside of the installer, the authors of Forge ask not to automate it, because the ads of their page pay
+  for the project, and ask who does it to consider [supporting them](https://www.patreon.com/LexManos/).
+  The README has this link, and must keep it.
+- The release that a loader recommends is the one that Forge marks as recommended, and the newest one of
+  NeoForge that is not a beta.
+- A loader that does not exist for the version of the game is an alert, and nothing is activated.
+- What another launcher installed counts, whatever its name is: Elo reads the version of the game and the
+  release of the loader in the file. Legacy Launcher and TLauncher write `jar` instead of `inheritsFrom`.
+- The release is the one that the modpack asks for, and a newer one serves too. Without it, it is the
+  newest stable one. What cannot be read counts as installed, so Elo never installs without being sure.
+- Elo only adds. A file that exists in `versions` or in `libraries` is never replaced. In the list of the
+  launcher, only one installation is added or has its version changed, and everything else stays as it was.
+  The list may have accounts, so it is never copied, printed, or put in an error.
+- The official launcher and SKlauncher read the list only when they open, and write over it. So the
+  question asks to close the launcher first. An installation that was lost this way is added again by the
+  next Play.
+- It happens before the activation, and a failure stops there: a world with mods that opens without them
+  loses what the mods put in it.
+- HMCL separates each version with a loader, so it does not see the mods of the instance; see
+  [below](#suggested-launchers).
 
 ## Suggested launchers
 

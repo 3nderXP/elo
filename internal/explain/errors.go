@@ -13,6 +13,7 @@ import (
 	"github.com/3nderXP/elo/internal/instance"
 	"github.com/3nderXP/elo/internal/launcher"
 	"github.com/3nderXP/elo/internal/link"
+	"github.com/3nderXP/elo/internal/loader"
 	"github.com/3nderXP/elo/internal/modpack"
 	"github.com/3nderXP/elo/internal/parcel"
 	"github.com/3nderXP/elo/internal/replica"
@@ -44,9 +45,12 @@ func Separate(err error) []error {
 // Error explains an error of the core, or one of the interface's own. Errors from
 // the operating system have no translation and keep their own text.
 func Error(err error, messages i18n.Messages, own ...Explanation) string {
-	// It contains one of the others, so it must be recognized first.
+	// These contain one of the others, so they must be recognized first.
 	if incomplete, ok := errors.AsType[link.IncompleteError](err); ok {
 		return messages.Errors.Incomplete(Error(incomplete.Cause, messages, own...))
+	}
+	if missing, ok := errors.AsType[loader.NotInstalledError](err); ok && canInstallByHand(missing) {
+		return messages.Errors.LoaderNotInstalled(LoaderName(missing.Loader), Error(missing.Cause, messages, own...))
 	}
 	for _, explain := range append(own, explanations(messages.Errors)...) {
 		if text, matches := explain(err); matches {
@@ -92,6 +96,19 @@ func explanations(text i18n.ErrorMessages) []Explanation {
 		When(func(e launcher.HiddenInstancesError) string { return text.HiddenInstances(e.Name, e.Command) }),
 		When(func(e launcher.NotOpenedError) string { return text.LauncherNotOpened(e.Name, e.Cause.Error()) }),
 		When(func(settings.MinecraftPathMissingError) string { return text.NoMinecraftPath }),
+
+		When(func(e loader.NoReleaseError) string {
+			return text.NoLoaderRelease(releaseOf(e.Wanted), string(e.Target.Version))
+		}),
+		When(func(e loader.TooOldError) string {
+			return text.LoaderTooOld(LoaderName(e.Target.Loader), string(e.Target.Version))
+		}),
+		When(func(e loader.NoJavaError) string {
+			return text.LoaderNeedsJava(LoaderName(e.Target.Loader), string(e.Target.Version))
+		}),
+		When(func(e loader.InstallerError) string { return text.InstallerFailed(e.Cause.Error()) }),
+		When(func(e loader.InvalidDescriptionError) string { return text.InvalidLoaderFile(LoaderName(e.Loader)) }),
+		When(func(e loader.OccupiedError) string { return text.OccupiedPath(e.Path) }),
 
 		When(func(storage.NewlineInValueError) string { return text.NewlineInValue }),
 		When(func(e storage.OverlapError) string { return text.Overlap(e.Path, e.Other) }),

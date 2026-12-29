@@ -2,7 +2,6 @@
 package icon
 
 import (
-	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -17,6 +16,7 @@ import (
 
 	"github.com/3nderXP/elo/internal/addon"
 	"github.com/3nderXP/elo/internal/storage"
+	"github.com/3nderXP/elo/internal/web"
 )
 
 const (
@@ -148,28 +148,12 @@ func (c Cache) download(ctx context.Context, wanted Wanted) ([]byte, error) {
 	if wanted.Address == "" || !exists {
 		return nil, nil
 	}
-	content := limitedBuffer{limit: largestIcon}
+	content := web.LimitedBuffer{Limit: largestIcon}
 	err := catalog.Download(ctx, wanted.Address, &content)
-	if _, isTooLarge := errors.AsType[tooLargeError](err); isTooLarge {
+	if _, isTooLarge := errors.AsType[web.TooLargeError](err); isTooLarge {
 		return nil, nil
 	}
 	return content.Bytes(), err
-}
-
-type tooLargeError struct{}
-
-func (tooLargeError) Error() string { return "the icon is too large" }
-
-type limitedBuffer struct {
-	bytes.Buffer
-	limit int
-}
-
-func (b *limitedBuffer) Write(content []byte) (int, error) {
-	if b.Len()+len(content) > b.limit {
-		return 0, tooLargeError{}
-	}
-	return b.Buffer.Write(content)
 }
 
 func (c Cache) read(key addon.Key) (content []byte, isFresh bool, err error) {

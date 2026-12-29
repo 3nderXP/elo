@@ -33,25 +33,16 @@ func TestModpacksComeFromTheChosenProvider(t *testing.T) {
 	u, other := newUserWithTwoProviders(t)
 	u.openSearch()
 	u.requireHides("Provider")
-	u.press("shift+tab", "left")
-	u.requireSees("Provider", "Modrinth", "Results (0 of 0)")
+	u.choose(kindTab, modpackTab)
+	u.requireSees("Provider", "Modrinth", "No addons found.")
 	if len(other.searches) != 0 {
 		t.Fatalf("asked the other provider: %+v", other.searches)
 	}
-	u.press("tab", "tab", "right")
-	u.requireSees("Feed The Beast", "Results (1 of 1)", "ADVENTURE")
+	u.change(providerField, 0, "Feed The Beast")
+	u.requireSees("Feed The Beast", "1 result", "ADVENTURE")
 
-	u.press("tab", "tab", "enter")
+	u.use(fromPackButton)
 	u.write("-ftb")
 	u.press("enter", "enter")
 	u.requireSees("Adventure", "2.0")
-}
-
-func TestProviderIsPickedFromAList(t *testing.T) {
-	u, _ := newUserWithTwoProviders(t)
-	u.openSearch()
-	u.press("shift+tab", "left", "tab", "tab", "enter")
-	u.requireSees("Provider", "Feed The Beast", "Modrinth")
-	u.press("up", "enter")
-	u.requireSees("Results (1 of 1)", "ADVENTURE")
 }

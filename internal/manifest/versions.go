@@ -12,6 +12,9 @@ import (
 // of the loader.
 type order func(first, second string) (result int, isKnown bool)
 
+// Compare orders the releases of the loaders. It is not known when one of them is not made of numbers.
+func Compare(first, second string) (result int, isKnown bool) { return semanticOrder(first, second) }
+
 // semantic is a version as Fabric and Quilt read it: any number of numbers, then what came
 // before the release.
 type semantic struct {

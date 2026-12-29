@@ -29,6 +29,25 @@ func (o operations) search(request int, search addon.Search) tea.Cmd {
 	}
 }
 
+type (
+	// prospectWatched comes after the user stayed at a result.
+	prospectWatched struct{ prospect prospect }
+	// outlookArrived has what was found, even where a part of it failed.
+	outlookArrived struct {
+		prospect prospect
+		outlook  addon.Outlook
+		problem  error
+	}
+)
+
+func (o operations) foresee(of prospect, selected addon.Result) tea.Cmd {
+	return func() tea.Msg {
+		order := addon.Order{Instance: of.target, Addon: selected.ID, Provider: selected.Key.Provider()}
+		outlook, err := o.core.Addons.Foresee(context.Background(), order)
+		return outlookArrived{prospect: of, outlook: outlook, problem: err}
+	}
+}
+
 func (o operations) install(order addon.Order) tea.Cmd {
 	return func() tea.Msg {
 		planned, err := o.core.Addons.PlanInstallation(o.work.context, order)

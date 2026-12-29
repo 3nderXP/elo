@@ -7,7 +7,6 @@ import (
 	"github.com/3nderXP/elo/internal/addon"
 	"github.com/3nderXP/elo/internal/explain"
 	"github.com/3nderXP/elo/internal/i18n"
-	"github.com/3nderXP/elo/internal/tui/widget"
 )
 
 const detailsButton = "details"
@@ -22,25 +21,24 @@ type updatesList struct {
 
 func newUpdatesWindow(run operations, found addon.Updates, chosen map[addon.Key]bool) *listing {
 	return &listing{
-		title:   run.text.Workshop.UpdateAddons,
+		heading: run.text.Workshop.UpdateAddons,
 		content: &updatesList{text: run.text, run: run, found: found, chosen: chosen},
 	}
 }
 
-func (u *updatesList) columns() []string {
-	return []string{"    " + u.text.Addons.NameColumn, u.text.Updates.ResultColumn, u.text.Updates.NewColumn}
+func (u *updatesList) records() []record {
+	records := make([]record, len(u.found.Available))
+	for i, update := range u.found.Available {
+		records[i] = record{
+			name: update.Current.Name, state: explain.Verdict(update, u.text.Updates),
+			detail: cmp.Or(update.Current.ReleaseNumber, "-") + " " + openSymbol + " " + update.Release.Number,
+		}
+	}
+	return records
 }
 
-func (u *updatesList) rows() [][]string {
-	rows := make([][]string, len(u.found.Available))
-	for i, update := range u.found.Available {
-		mark := "[ ] "
-		if u.chosen[update.Current.Key] {
-			mark = "[" + acceptSymbol + "] "
-		}
-		rows[i] = []string{mark + update.Current.Name, explain.Verdict(update, u.text.Updates), update.Release.Number}
-	}
-	return rows
+func (u *updatesList) isMarked(position int) bool {
+	return u.chosen[u.found.Available[position].Current.Key]
 }
 
 func (u *updatesList) mark(position int) {
@@ -60,7 +58,7 @@ func (u *updatesList) selected() []addon.Upgrade {
 
 func (u *updatesList) details(position int) string {
 	update, text := u.found.Available[position], u.text.Updates
-	lines := []string{cmp.Or(update.Current.ReleaseNumber, "-") + " " + openSymbol + " " + update.Release.Number}
+	var lines []string
 	if update.Current.Origin == addon.FromModpack {
 		lines = append(lines, u.text.Workshop.WaitsForModpack)
 	}
@@ -82,13 +80,13 @@ func stepsInWords(steps []addon.Step) []string {
 	return words
 }
 
-func (u *updatesList) buttons(int) []widget.Button {
-	news := widget.Button{ID: detailsButton, Label: u.text.Workshop.WhatsNew}
+func (u *updatesList) buttons(int) []button {
+	news := button{id: detailsButton, label: u.text.Workshop.WhatsNew}
 	count := len(u.selected())
 	if count == 0 {
-		return []widget.Button{news}
+		return []button{news}
 	}
-	return []widget.Button{{ID: acceptButton, Symbol: repeatSymbol, Label: u.text.Workshop.UpdateChosen(count)}, news}
+	return []button{{id: acceptButton, symbol: repeatSymbol, label: u.text.Workshop.UpdateChosen(count), weight: primary}, news}
 }
 
 func (u *updatesList) choose(button string, position int, open *listing) response {
@@ -104,7 +102,8 @@ func (u *updatesList) choose(button string, position int, open *listing) respons
 // news shows what the author wrote, and comes back to the list.
 func (u *updatesList) news(update addon.Upgrade, open *listing) *question {
 	title := update.Current.Name + " " + update.Release.Number
-	notice := newNotice(title, cmp.Or(update.Release.Changelog, u.text.Updates.NoNews), u.text.Guide.Back)
+	notice := newNotice(u.text, title, cmp.Or(update.Release.Changelog, u.text.Updates.NoNews))
+	notice.buttons[0].label = u.text.Guide.Back
 	notice.dismiss = offer(open)
 	return notice
 }

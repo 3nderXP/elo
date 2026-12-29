@@ -1,277 +1,292 @@
 package tui
 
 import (
+	"cmp"
 	"image"
 	"slices"
 	"strings"
 
 	"charm.land/lipgloss/v2"
 
-	"github.com/3nderXP/elo/assets/branding"
-	"github.com/3nderXP/elo/internal/tui/theme"
+	"github.com/3nderXP/elo/internal/addon"
+	"github.com/3nderXP/elo/internal/explain"
 	"github.com/3nderXP/elo/internal/tui/widget"
+	"github.com/3nderXP/elo/internal/update"
 )
 
 const (
-	homeWidth = 46
-	buttonGap = 2
+	switchButton = "switch"
+	secretButton = "secret"
+	updateButton = "update-elo"
 )
 
-// activeCard is the target of the active instance in the menu, and activeRow is its place,
-// above the buttons.
-const (
-	activeCard = "active"
-	activeRow  = -1
-)
-
-// focusMark also shows the focus where there are no colors.
-const focusMark = "▸ "
-
-type homeButton struct {
-	id     string
-	symbol string
-	// label is empty in a small button, which shines and leaves the space to the others.
-	label   string
-	purpose string
-	choose  func() response
+// titleScreen is what Elo opens with: what was played last, one key away, below the sign of Elo,
+// which is part of the landscape.
+type titleScreen struct {
+	library
+	version  string
+	newer    update.Version
+	isLoaded bool
 }
 
-func (b homeButton) isSmall() bool { return b.label == "" }
-
-// home is the main menu. It stays behind the windows and has no controls, like the
-// title screen of the game.
-type home struct {
-	title   string
-	tagline string
-	// news stays above the buttons until it is no longer true.
-	news    string
-	summary func(palette theme.Palette, focused bool) string
-	// card shows the active instance, where there is space for it.
-	card       func(palette theme.Palette, width int, focused bool) (widget.Block, bool)
-	hasActive  func() bool
-	openActive func() response
-	// activePurpose is for the active instance what the purpose is for a button.
-	activePurpose string
-	// twinkles tells if the small button has its other symbol now.
-	twinkles func() bool
-	rows     [][]homeButton
-	row      int
-	column   int
+func newTitleScreen(s *board, run operations, version string) *titleScreen {
+	return &titleScreen{library: library{board: s, run: run}, version: version}
 }
 
-func (h *home) draw(palette theme.Palette, screen image.Point, focused bool) (widget.Block, image.Rectangle) {
-	block := h.fit(palette, screen, focused)
-	size := sizeOf(block)
-	corner := screen.Sub(size).Div(2)
-	corner.Y = max(0, corner.Y)
-	return block, image.Rectangle{Min: corner, Max: corner.Add(size)}
+func (p *titleScreen) show(data loaded) { p.data, p.isLoaded = data, p.isLoaded || data.request > 0 }
+
+func (p *titleScreen) isNew() bool {
+	return p.isLoaded && len(p.data.instances) == 0 && p.data.libraryProblem == nil
 }
 
-// announce puts the news and its button above the others, in the place of older news. The
-// focus stays on the same button, or a key that was already on its way would choose the new
-// one.
-func (h *home) announce(title, news string, button homeButton) {
-	isFirst := h.news == ""
-	h.title, h.news = title, news
-	if !isFirst {
-		h.rows[0] = []homeButton{button}
-		return
+// last is the instance that the game uses, or the one of the last time.
+func (p *titleScreen) last() listedInstance {
+	if len(p.data.instances) == 0 {
+		return listedInstance{}
 	}
-	h.rows = append([][]homeButton{{button}}, h.rows...)
-	if h.row != activeRow {
-		h.row++
-	}
+	return slices.MaxFunc(p.data.instances, func(first, second listedInstance) int {
+		rank := map[bool]int{true: 1}
+		return cmp.Or(cmp.Compare(rank[first.Active], rank[second.Active]), first.UsedAt.Compare(second.UsedAt))
+	})
 }
 
-// fit gives up the card, then tall buttons, then the logo, and then everything that is not
-// needed to choose.
-func (h *home) fit(palette theme.Palette, screen image.Point, focused bool) widget.Block {
-	logo := h.drawLogo(palette)
-	isActiveFocused := focused && h.row == activeRow
-	summary := widget.Centered(h.width(), widget.Text(h.summary(palette, isActiveFocused)))
-	if h.hasActive() {
-		summary.Targets = []widget.Target{{ID: activeCard, Area: image.Rect(0, 0, h.width(), 1)}}
+func (p *titleScreen) first() spot {
+	if p.isNew() {
+		return spot{id: packButton}
 	}
-	if card, found := h.card(palette, h.width(), isActiveFocused); found {
-		block := h.drawWindow(palette, screen, widget.Tall, focused, card, widget.Text(""), logo)
-		if lipgloss.Height(block.Text) <= screen.Y {
-			return block
+	return spot{id: p.play().id}
+}
+
+func (p *titleScreen) keys() map[string]spot {
+	if p.last().Name == "" {
+		return nil
+	}
+	return map[string]spot{"p": {id: playButton}}
+}
+
+func (p *titleScreen) use(at spot) response {
+	switch at.id {
+	case switchButton:
+		return response{effect: openSection(instancesSection)}
+	case secretButton:
+		return response{overlay: newUnlockForm(p.text, p.run)}
+	case updateButton:
+		return response{operation: p.run.updateProgram(p.version)}
+	}
+	if answer, isStart := p.begin(at.id); isStart {
+		return answer
+	}
+	return p.useInstance(p.last(), at.id)
+}
+
+func (p *titleScreen) tip(at spot) tip {
+	switch at.id {
+	case secretButton:
+		return tip{p.text.Gifts.Code, p.text.Gifts.Purpose + "."}
+	case updateButton:
+		return tip{p.text.Program.UpdateTo(string(p.newer)), p.text.Interface.UpdatePurpose}
+	}
+	return p.tipOfInstance(p.last(), at)
+}
+
+// draw is the inside of the card.
+func (p *titleScreen) draw(b brush, size image.Point) widget.Block {
+	switch {
+	case p.isNew():
+		return p.drawFirstTime(b, size)
+	case p.data.libraryProblem != nil:
+		words := wrap(explain.Error(p.data.libraryProblem, p.text), size.X-2*padding, size.Y-edges)
+		return b.boxOf(widget.Text(ink(b.Alert).Render(words)), size.X)
+	}
+	return p.drawLastPlayed(b, size)
+}
+
+// secret twinkles sometimes, for who looks at it.
+func (p *titleScreen) secret() button {
+	if p.twinkles() {
+		return button{id: secretButton, symbol: twinkleSymbol}
+	}
+	return button{id: secretButton, symbol: secretSymbol}
+}
+
+// drawFirstTime also has what does not need an instance: a gift, and a newer version.
+func (p *titleScreen) drawFirstTime(b brush, size image.Point) widget.Block {
+	others := []button{p.secret()}
+	if p.newer != "" {
+		others = append(others, button{id: updateButton, symbol: repeatSymbol, label: p.text.Program.UpdateTo(string(p.newer))})
+	}
+	return p.drawStart(b, size.X, size.Y, others...)
+}
+
+// arrange puts the card below the sign, and returns the landscape with the sign on it.
+func (p *titleScreen) arrange(b brush, space image.Point, isFocused bool, footer func(width int) string) (background *lipgloss.Canvas, card widget.Placed) {
+	const gap, margin = 1, 1
+	window := p.drawCard(b, space, isFocused, footer)
+	size := sizeOf(window)
+	background = lipgloss.NewCanvas(p.size.X, p.size.Y)
+	if p.landscape != nil {
+		p.landscape.Draw(background, background.Bounds())
+	}
+	height := size.Y
+	logo, hasLogo := p.signFor(image.Pt(space.X-2*margin, space.Y-size.Y-gap-margin))
+	if hasLogo {
+		height += logo.art.cells().Y + gap
+	}
+	top := max(0, (space.Y-height)/2)
+	if hasLogo {
+		logo.stamp(background, image.Pt((space.X-logo.art.cells().X)/2, top))
+	}
+	return background, placeAt(window, image.Pt((space.X-size.X)/2, top+height-size.Y))
+}
+
+func (p *titleScreen) drawCard(b brush, space image.Point, isFocused bool, footer func(width int) string) widget.Block {
+	const widest, margins, enoughForTall = 72, 4, 38
+	window := widget.Window{Title: p.cardTitle(), Focused: isFocused, Controls: widget.OnlyClose, Footer: footer, IsTall: p.size.Y >= enoughForTall}
+	content := p.draw(b, image.Pt(min(widest, space.X-margins), space.Y-window.Around(image.Point{}).Size.Y))
+	return window.Around(sizeOf(content)).Draw(b.Palette, content)
+}
+
+func (p *titleScreen) cardTitle() string {
+	if p.isNew() {
+		return p.text.Pages.Start
+	}
+	return p.text.Pages.Continue
+}
+
+func (p *titleScreen) drawLastPlayed(b brush, size image.Point) widget.Block {
+	last, text := p.last(), p.text.Interface
+	buttons := []button{
+		p.play(),
+		{id: openButton, symbol: openSymbol, label: text.Open},
+		{id: switchButton, symbol: instancesSymbol, label: p.text.Pages.Switch},
+		p.secret(),
+	}
+	actions := b.row(size.X, buttons...)
+	if p.newer != "" {
+		actions = p.withUpdate(b, size, buttons)
+	}
+	space := inside(image.Pt(size.X, size.Y-sizeOf(actions).Y))
+	words := append(p.describe(b, last), b.quiet(p.contentsOf(last)))
+	facts := func(height int) widget.Block { return widget.Text(strings.Join(words[:min(height, len(words))], "\n")) }
+	small := func() widget.Block {
+		return withIcon(p.large(portraitOf(last.Instance), 1, b.well), padding, facts(iconSide/2))
+	}
+	content := largest(space.Y, func() widget.Block {
+		return withIcon(p.large(portraitOf(last.Instance), 2, b.well), padding+1, inTheMiddle(facts(len(words)), iconSide))
+	}, small)
+	if p.isCompact() || !p.icons.areShown() {
+		content = cut(small(), space.Y)
+	}
+	return widget.Stack(b.boxOf(content, size.X), actions)
+}
+
+// withUpdate offers the newer version in a row of its own, or in the place of the last buttons.
+func (p *titleScreen) withUpdate(b brush, size image.Point, buttons []button) widget.Block {
+	const enough = 14
+	offer := button{id: updateButton, symbol: repeatSymbol, label: p.text.Program.UpdateTo(string(p.newer))}
+	if size.Y >= enough {
+		return widget.Stack(b.row(size.X, buttons...), b.row(size.X, offer))
+	}
+	return b.row(size.X, buttons[0], buttons[1], offer)
+}
+
+// withIcon leaves no space for an icon that is not shown.
+func withIcon(icon widget.Block, gap int, words widget.Block) widget.Block {
+	if icon.Text == "" {
+		return words
+	}
+	return widget.Row(gap, icon, words)
+}
+
+// begin answers the ways to have an instance.
+func (l *library) begin(id string) (answer response, isStart bool) {
+	switch id {
+	case packButton:
+		return response{effect: browse(browseRequested{kind: addon.Modpack})}, true
+	case captureButton:
+		return response{operation: l.run.findInMinecraft}, true
+	case createButton:
+		return response{overlay: newInstanceForm(l.text, l.run)}, true
+	case importButton:
+		return response{overlay: newPackFileForm(l.text, l.run, "")}, true
+	}
+	return response{}, false
+}
+
+// drawStart is the first time: the ways to have an instance, the easiest one first. Who has no
+// Minecraft yet has nothing to copy.
+func (l *library) drawStart(b brush, width, height int, others ...button) widget.Block {
+	importing := button{id: importButton, symbol: fileSymbol, label: l.text.Interface.Import, takesSpare: true}
+	last := b.row(width, append([]button{importing}, others...)...)
+	return widget.Stack(l.drawWays(b, width, height-sizeOf(last).Y), last)
+}
+
+func (l *library) drawWays(b brush, width, height int) widget.Block {
+	text := l.text.Pages
+	options := []choiceCard{
+		{id: packButton, symbol: searchSymbol, label: l.text.Interface.FindModpack, purpose: text.PackPurpose},
+		{id: captureButton, symbol: copySymbol, label: l.text.Replicas.FromMinecraft, purpose: text.CapturePurpose},
+		{id: createButton, symbol: createSymbol, label: l.text.Interface.Create, purpose: text.CreatePurpose},
+	}
+	if l.data.waitsForMinecraft {
+		options[1] = choiceCard{id: folderButton, symbol: folderSymbol, label: l.text.Folders.Choose, purpose: l.text.Folders.Waiting}
+	}
+	var cards []widget.Block
+	for _, option := range options {
+		cards = append(cards, b.choice(option, width))
+	}
+	content := widget.Stack(cards...)
+	purpose := widget.Text(indented(wrap(text.StartPurpose, width-2*padding, 3), padding))
+	above := widget.Stack(widget.Text(""), purpose)
+	for _, intro := range []widget.Block{widget.Stack(above, widget.Text("")), above} {
+		if sizeOf(intro).Y+sizeOf(content).Y <= height {
+			return widget.Stack(intro, content)
 		}
 	}
-	for _, shape := range []widget.Shape{widget.Tall, widget.Flat} {
-		block := h.drawWindow(palette, screen, shape, focused, summary, logo)
-		if lipgloss.Height(block.Text) <= screen.Y {
-			return block
-		}
+	if sizeOf(content).Y <= height {
+		return content
 	}
-	block := h.drawWindow(palette, screen, widget.Flat, focused, summary)
-	if lipgloss.Height(block.Text) <= screen.Y {
+	buttons := make([]widget.Block, len(options))
+	for i, option := range options {
+		buttons[i] = b.button(button{id: option.id, symbol: option.symbol, label: option.label, width: width})
+	}
+	return widget.Stack(buttons...)
+}
+
+// inTheMiddle puts a block beside something taller.
+func inTheMiddle(block widget.Block, height int) widget.Block {
+	above := (height - sizeOf(block).Y) / 2
+	if above <= 0 {
 		return block
 	}
-	return h.wrap(palette, screen, focused, widget.Stack(summary, h.drawButtons(palette, widget.Flat, focused)))
+	return widget.Stack(widget.Text(strings.Repeat("\n", above-1)), block)
 }
 
-func (h *home) drawLogo(palette theme.Palette) widget.Block {
-	logo := lipgloss.NewStyle().Foreground(palette.Selection).Bold(true).Render(strings.TrimRight(branding.Wordmark, " \n"))
-	return widget.Centered(h.width(), widget.Text(logo))
+func indented(text string, columns int) string {
+	space := strings.Repeat(" ", columns)
+	return space + strings.ReplaceAll(text, "\n", "\n"+space)
 }
 
-func (h *home) width() int {
-	return widget.Window{Size: image.Pt(homeWidth, 0)}.ContentSize().X
+// choiceCard is a button that needs a sentence to be understood.
+type choiceCard struct {
+	id      string
+	index   int
+	symbol  string
+	label   string
+	purpose string
 }
 
-func (h *home) drawWindow(palette theme.Palette, screen image.Point, shape widget.Shape, focused bool, active widget.Block, heading ...widget.Block) widget.Block {
-	tagline := lipgloss.NewStyle().Foreground(palette.Structure).Render(h.tagline)
-	above := append(heading, widget.Centered(h.width(), widget.Text(tagline)))
-	if shape == widget.Tall {
-		above = append(above, widget.Text(""))
+func (b brush) choice(option choiceCard, width int) widget.Block {
+	face, title, purpose := b.well, ink(b.Text).Bold(true), ink(b.Muted)
+	marker := "  "
+	if b.has(option.id, option.index) {
+		face, title, purpose = b.Selection, ink(b.Ink).Background(b.Selection).Bold(true), ink(b.Ink).Background(b.Selection)
+		marker = "▸ "
 	}
-	content := widget.Stack(append(above,
-		active,
-		widget.Text(""),
-		h.drawButtons(palette, shape, focused),
-		h.drawPurpose(palette),
-	)...)
-	return h.wrap(palette, screen, focused, content)
-}
-
-func (h *home) drawPurpose(palette theme.Palette) widget.Block {
-	purpose := h.activePurpose
-	if h.row != activeRow {
-		purpose = h.rows[h.row][h.column].purpose
-	}
-	return widget.Centered(h.width(), widget.Text(lipgloss.NewStyle().Foreground(palette.Muted).Render(purpose)))
-}
-
-func (h *home) wrap(palette theme.Palette, screen image.Point, focused bool, content widget.Block) widget.Block {
-	window := widget.Window{
-		Title:    h.title,
-		Focused:  focused,
-		Controls: widget.NoControls,
-		Size:     widget.WindowSize(image.Pt(h.width(), lipgloss.Height(content.Text))),
-	}
-	window.Size.X = min(window.Size.X, screen.X)
-	return window.Draw(palette, content)
-}
-
-func (h *home) drawButtons(palette theme.Palette, shape widget.Shape, focused bool) widget.Block {
-	rows := make([]widget.Block, len(h.rows))
-	for i, row := range h.rows {
-		buttons := make([]widget.Block, len(row))
-		widths := h.widthsOf(row)
-		for j, button := range row {
-			buttons[j] = widget.Button{
-				ID:      button.id,
-				Shape:   shape,
-				Symbol:  h.symbolOf(button),
-				Label:   button.label,
-				Focused: focused && i == h.row && j == h.column,
-				Shines:  button.isSmall(),
-				Width:   widths[j],
-			}.Draw(palette)
-		}
-		rows[i] = widget.Row(buttonGap, buttons...)
-	}
-	if h.news == "" {
-		return widget.Stack(rows...)
-	}
-	news := lipgloss.NewStyle().Foreground(palette.Alert).Bold(true).Render(h.news)
-	return widget.Stack(append([]widget.Block{widget.Centered(h.width(), widget.Text(news))}, rows...)...)
-}
-
-// widthsOf shares the space between the buttons with a label. What remains goes to the first
-// one, because the symbol of a small one would not be in the middle.
-func (h *home) widthsOf(row []homeButton) []int {
-	const small = 5
-	space, labels := h.width()-buttonGap*(len(row)-1), len(row)
-	if slices.ContainsFunc(row, homeButton.isSmall) {
-		space, labels = space-small, labels-1
-	}
-	widths := make([]int, len(row))
-	for i, button := range row {
-		widths[i] = space / labels
-		if button.isSmall() {
-			widths[i] = small
-		}
-	}
-	widths[0] += space % labels
-	return widths
-}
-
-func (h *home) symbolOf(button homeButton) string {
-	if button.isSmall() && h.twinkles() {
-		return twinkleSymbol
-	}
-	return button.symbol
-}
-
-func (h *home) press(key string) response {
-	switch key {
-	case "up":
-		h.focus(h.row-1, h.column)
-	case "down":
-		h.focus(h.row+1, h.column)
-	case "left":
-		h.focus(h.row, h.column-1)
-	case "right":
-		h.focus(h.row, h.column+1)
-	case "enter":
-		return h.choose()
-	}
-	return response{}
-}
-
-func (h *home) choose() response {
-	if h.row == activeRow {
-		return h.openActive()
-	}
-	return h.rows[h.row][h.column].choose()
-}
-
-// step goes through the active instance and every button in reading order.
-func (h *home) step(delta int) {
-	var places []image.Point
-	focused := 0
-	if h.hasActive() {
-		places = append(places, image.Pt(0, activeRow))
-	}
-	for i, row := range h.rows {
-		for j := range row {
-			if i == h.row && j == h.column {
-				focused = len(places)
-			}
-			places = append(places, image.Pt(j, i))
-		}
-	}
-	next := places[(focused+delta+len(places))%len(places)]
-	h.focus(next.Y, next.X)
-}
-
-func (h *home) focus(row, column int) {
-	first := 0
-	if h.hasActive() {
-		first = activeRow
-	}
-	h.row = max(first, min(row, len(h.rows)-1))
-	if h.row == activeRow {
-		h.column = 0
-		return
-	}
-	h.column = max(0, min(column, len(h.rows[h.row])-1))
-}
-
-func (h *home) click(target widget.Target) response {
-	if target.ID == activeCard {
-		h.focus(activeRow, 0)
-		return h.choose()
-	}
-	for i, row := range h.rows {
-		for j, button := range row {
-			if button.id == target.ID {
-				h.focus(i, j)
-				return button.choose()
-			}
-		}
-	}
-	return response{}
+	space := width - 2*padding
+	block := b.area(widget.Text(
+		title.Render(fit(marker+option.symbol+" "+option.label, space))+"\n"+purpose.Render(fit("    "+option.purpose, space)),
+	), image.Pt(width, edges+2), face, b.Panel)
+	block.Targets = []widget.Target{{ID: option.id, Index: option.index, Area: image.Rectangle{Max: sizeOf(block)}}}
+	return block
 }

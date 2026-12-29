@@ -2,36 +2,42 @@ package tui
 
 import (
 	"image"
-	"slices"
+	"strings"
 
 	tea "charm.land/bubbletea/v2"
-	"charm.land/lipgloss/v2"
 
-	"github.com/3nderXP/elo/internal/tui/theme"
 	"github.com/3nderXP/elo/internal/tui/widget"
 )
 
 const (
-	listingRow  = "listing:row"
-	listingMark = "listing:mark"
+	listingRow = "listing-row"
+	// markBox is the mark of a row, which a click changes at once.
+	markBox = "listing-mark"
 
-	listingWidth = 76
+	listingWidth = 84
 )
+
+// record is a row of a listing. Its state tells what matters most about it.
+type record struct {
+	name   string
+	state  string
+	detail string
+}
 
 // listed is what a listing shows, and what can be done with it.
 type listed interface {
-	columns() []string
-	rows() [][]string
-	// details explains a row, because the table has only a few words.
+	records() []record
+	// details explains a row, because the row has only a few words.
 	details(position int) string
-	buttons(position int) []widget.Button
+	buttons(position int) []button
 	// choose answers a button of a row. The listing closes unless the response has it.
 	choose(button string, position int, open *listing) response
 }
 
-// markable is a list whose rows can be chosen many at a time. Its rows start with the mark.
+// markable is a list whose rows can be chosen many at a time.
 type markable interface {
 	listed
+	isMarked(position int) bool
 	mark(position int)
 }
 
@@ -40,124 +46,102 @@ type offered struct{ window overlay }
 
 func offer(window overlay) tea.Cmd { return func() tea.Msg { return offered{window: window} } }
 
-// listing is a window with a table, the details of the selected row, and buttons.
+// listing is a window with rows, the details of the chosen one, and buttons.
 type listing struct {
-	title   string
+	heading string
 	content listed
-	cursor  widget.Cursor
-	button  int
+	chosen  int
+	cursor  widget.Cursor // of the details
 }
 
-func (l *listing) width() int { return listingWidth }
+func (l *listing) title() string { return l.heading }
 
-func (l *listing) draw(palette theme.Palette, size image.Point) widget.Block {
-	width := widget.Window{Size: image.Pt(size.X, 0)}.ContentSize().X
-	buttons := actionButtons(palette, shapeForTools(size.Y), width, l.focusedButton(), l.buttons()...)
-	details := lipgloss.NewStyle().Foreground(palette.Muted).Width(width).Render(l.content.details(l.cursor.Position()))
+func (l *listing) first() spot { return spot{listingRow, l.chosen} }
 
-	const gaps, usualDetails = 3, 4
-	free := size.Y - widget.WindowSize(image.Pt(0, gaps)).Y - lipgloss.Height(buttons.Text)
-	detailsHeight := min(max(usualDetails, lipgloss.Height(details)), free/2)
-	table := widget.Table{ID: listingRow, Columns: l.content.columns(), Rows: l.content.rows(), Cursor: &l.cursor}
-	space := image.Pt(width, min(free-detailsHeight, len(table.Rows)+widget.TableHeaderHeight))
+func (l *listing) leave() response { return response{} }
 
-	content := widget.Stack(
-		widget.Text(""),
-		l.withMarks(table.Draw(palette, space, true)),
-		widget.Text(""),
-		widget.Text(lipgloss.NewStyle().Height(detailsHeight).MaxHeight(detailsHeight).Render(details)),
-		widget.Text(""),
-		widget.Centered(width, buttons),
-	)
-	return widget.Window{
-		Title: l.title, Focused: true, Controls: widget.OnlyClose, Material: widget.Wood,
-		Size: widget.WindowSize(image.Pt(width, lipgloss.Height(content.Text))),
-	}.Draw(palette, content)
+func (l *listing) focused(at spot) tea.Cmd {
+	if at.id == listingRow && at.index != l.chosen {
+		l.chosen, l.cursor = at.index, widget.Cursor{}
+	}
+	return nil
+}
+
+func (l *listing) use(at spot) response {
+	content, canMark := l.content.(markable)
+	switch {
+	case canMark && (at.id == listingRow || at.id == markBox):
+		content.mark(at.index)
+		return response{overlay: l, focus: spot{listingRow, at.index}}
+	case at.id == listingRow:
+		return response{overlay: l, focus: l.firstButton()}
+	}
+	return l.content.choose(at.id, l.chosen, l)
+}
+
+func (l *listing) firstButton() spot {
+	buttons := l.content.buttons(l.chosen)
+	if len(buttons) == 0 {
+		return spot{}
+	}
+	return spot{id: buttons[0].id}
+}
+
+func (l *listing) draw(b brush, size image.Point) widget.Block {
+	const mostDetails, rowHeight = 7, 2
+	width := min(listingWidth, size.X)
+	records := l.content.records()
+	l.chosen = max(0, min(l.chosen, len(records)-1))
+	buttons := b.answers(width, l.content.buttons(l.chosen))
+	details := b.reading(l.content.details(l.chosen), &l.cursor, width, min(mostDetails, size.Y/3)+edges)
+	missing := min(mostDetails, size.Y/3) + edges - sizeOf(details).Y
+	free := size.Y - sizeOf(buttons).Y - sizeOf(details).Y - missing
+	itemHeight := rowHeight
+	if free < 2*(rowHeight+1)+1+edges {
+		itemHeight = 1
+	}
+	space := inside(image.Pt(width, min(free, len(records)*(itemHeight+1)+1+edges)))
+	rows := b.board.rows(b, listingRow, space, len(records), itemHeight, l.recordRow(b, records, itemHeight))
+	blocks := []widget.Block{b.wellOf(l.withMarks(rows), image.Pt(width, space.Y+edges)), details}
+	if missing > 0 {
+		blocks = append(blocks, widget.Text(strings.Repeat("\n", missing-1)))
+	}
+	return widget.Stack(append(blocks, buttons)...)
+}
+
+const markWidth = 4
+
+func (l *listing) recordRow(b brush, records []record, height int) rowDrawing {
+	marks, canMark := l.content.(markable)
+	return func(index, width int, isChosen bool) []string {
+		one, name, mark := records[index], b.title, ""
+		if isChosen {
+			name = b.subject
+		}
+		if canMark {
+			mark = b.quiet("[ ] ")
+			if marks.isMarked(index) {
+				mark = ink(b.Accent).Bold(true).Render("[" + acceptSymbol + "] ")
+			}
+		}
+		title := between(mark+name(one.name), one.state, width)
+		if height == 1 {
+			return []string{title}
+		}
+		return []string{title, b.quiet(fit(strings.Repeat(" ", widget.WidthOf(mark))+one.detail, width))}
+	}
 }
 
 // withMarks lets a click on the mark choose the row, and one on the rest only select it.
-func (l *listing) withMarks(table widget.Block) widget.Block {
+func (l *listing) withMarks(rows widget.Block) widget.Block {
 	if _, canMark := l.content.(markable); !canMark {
-		return table
+		return rows
 	}
-	const cursorAndMark = 6
-	for _, row := range table.Targets {
+	for _, row := range rows.Targets {
 		if row.ID == listingRow {
-			row.ID, row.Area.Max.X = listingMark, row.Area.Min.X+cursorAndMark
-			table.Targets = append(table.Targets, row)
+			row.ID, row.Area.Max.X = markBox, row.Area.Min.X+gutter+markWidth
+			rows.Targets = append(rows.Targets, row)
 		}
 	}
-	return table
-}
-
-func (l *listing) buttons() []widget.Button { return l.content.buttons(l.cursor.Position()) }
-
-// focusedButton is within the buttons of the selected row, which may be fewer.
-func (l *listing) focusedButton() int { return max(0, min(l.button, len(l.buttons())-1)) }
-
-func (l *listing) update(message tea.Msg) response {
-	key, pressed := message.(tea.KeyPressMsg)
-	if !pressed {
-		return response{overlay: l}
-	}
-	if rows, vertical := rowsOf(key.String()); vertical {
-		l.cursor.MoveBy(rows, len(l.content.rows()))
-		return response{overlay: l}
-	}
-	return l.press(key.String())
-}
-
-func (l *listing) press(key string) response {
-	buttons, focused := l.buttons(), l.focusedButton()
-	switch key {
-	case "esc":
-		return response{}
-	case "space":
-		l.mark(l.cursor.Position())
-	case "enter":
-		return l.choose(focused)
-	case "right", "tab":
-		l.button = (focused + 1) % max(1, len(buttons))
-	case "left", "shift+tab":
-		l.button = (focused + len(buttons) - 1) % max(1, len(buttons))
-	}
-	return response{overlay: l}
-}
-
-func (l *listing) choose(button int) response {
-	buttons := l.buttons()
-	if len(buttons) == 0 {
-		return response{overlay: l}
-	}
-	return l.content.choose(buttons[button].ID, l.cursor.Position(), l)
-}
-
-// clickButton ignores the other parts of the window, such as its title.
-func (l *listing) clickButton(id string) response {
-	isButton := slices.ContainsFunc(l.buttons(), func(button widget.Button) bool { return button.ID == id })
-	if !isButton {
-		return response{overlay: l}
-	}
-	return l.content.choose(id, l.cursor.Position(), l)
-}
-
-func (l *listing) mark(position int) {
-	if content, canMark := l.content.(markable); canMark {
-		content.mark(position)
-	}
-}
-
-func (l *listing) click(target widget.Target) response {
-	switch target.ID {
-	case widget.CloseButton:
-		return response{}
-	case listingRow, listingMark:
-		l.cursor.MoveTo(target.Index, len(l.content.rows()))
-	default:
-		return l.clickButton(target.ID)
-	}
-	if target.ID == listingMark {
-		l.mark(target.Index)
-	}
-	return response{overlay: l}
+	return rows
 }

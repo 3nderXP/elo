@@ -1,7 +1,6 @@
 package replica
 
 import (
-	"cmp"
 	"encoding/json"
 	"io"
 	"os"
@@ -12,6 +11,7 @@ import (
 	"time"
 
 	"github.com/3nderXP/elo/internal/instance"
+	"github.com/3nderXP/elo/internal/loader"
 	"github.com/3nderXP/elo/internal/settings"
 )
 
@@ -23,7 +23,6 @@ var (
 	modernForge   = regexp.MustCompile(`--fml\.mcVersion, ([^,\]\s]+)`)
 	forgeVersion  = regexp.MustCompile(`--fml\.(neoForge|forge)Version, ([^,\]\s]+)`)
 	oldForge      = regexp.MustCompile(`Forge Mod Loader version (\S+) for Minecraft (\S+) loading`)
-	release       = regexp.MustCompile(`^\d+(\.\d+)+$`)
 )
 
 // game is what the user played, with the version of the mod loader when it is known.
@@ -66,12 +65,9 @@ func targetOfMods(mods []installedMod, candidates []instance.Target) instance.Ta
 
 // installedTargets starts with the newest version of the game.
 func installedTargets(minecraft string) []instance.Target {
-	entries, _ := os.ReadDir(filepath.Join(minecraft, "versions"))
 	var targets []instance.Target
-	for _, entry := range entries {
-		if target := targetOfVersion(minecraft, entry.Name()); target.Version != "" {
-			targets = append(targets, target)
-		}
+	for _, version := range loader.Installed(minecraft) {
+		targets = append(targets, version.Target)
 	}
 	slices.SortStableFunc(targets, func(first, second instance.Target) int {
 		return second.Version.Compare(first.Version)
@@ -90,9 +86,9 @@ func lastGame(minecraft string) game {
 	if match := fabricOrQuilt.FindStringSubmatch(log); match != nil {
 		return game{targetOf(match[1], strings.ToLower(match[2])), match[3]}
 	}
-	loader := forgeVersion.FindStringSubmatch(log)
-	if match := modernForge.FindStringSubmatch(log); match != nil && loader != nil {
-		return game{targetOf(match[1], strings.ToLower(loader[1])), loader[2]}
+	forge := forgeVersion.FindStringSubmatch(log)
+	if match := modernForge.FindStringSubmatch(log); match != nil && forge != nil {
+		return game{targetOf(match[1], strings.ToLower(forge[1])), forge[2]}
 	}
 	if match := oldForge.FindStringSubmatch(log); match != nil {
 		return game{targetOf(match[2], "forge"), match[1]}
@@ -144,31 +140,7 @@ func targetInProfiles(minecraft string) instance.Target {
 			last = found
 		}
 	}
-	return targetOfVersion(minecraft, last.Version)
-}
-
-// targetOfVersion reads the file of an installed version. One of a mod loader tells the
-// version of the game that it extends.
-func targetOfVersion(minecraft, id string) instance.Target {
-	var installed struct {
-		Extends string `json:"inheritsFrom"`
-		// Jar replaces inheritsFrom in launchers that join the two files, such as TLauncher.
-		Jar string `json:"jar"`
-	}
-	if filepath.IsLocal(id) {
-		readJSON(filepath.Join(minecraft, "versions", id, id+".json"), &installed)
-	}
-	game := cmp.Or(installed.Extends, installed.Jar)
-	for _, loader := range []string{"neoforge", "fabric", "quilt", "forge"} {
-		if game != "" && strings.Contains(strings.ToLower(id), loader) {
-			return targetOf(game, loader)
-		}
-	}
-	version := cmp.Or(game, id)
-	if !release.MatchString(version) {
-		return instance.Target{}
-	}
-	return targetOf(version, string(instance.Vanilla))
+	return loader.Read(minecraft, last.Version).Target
 }
 
 // readJSON leaves the value empty when the file does not help.

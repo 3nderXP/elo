@@ -28,12 +28,10 @@ func TestEnterAcceptsEverySuggestion(t *testing.T) {
 	u.press("enter")
 	u.requireSees("4/4", "Where is your Minecraft?", "▸ Usual folder of Minecraft", shortPath(u.minecraft)[:20])
 	u.press("enter")
-	u.requireSees("Elo initialized", "No active instance")
+	u.requireSees("Elo initialized", "Start here")
 	if !settings.HasPreferences(u.core.Home) {
 		t.Error("the preferences were not saved")
 	}
-	u.press("enter")
-	u.requireSees("Each instance has its own mods")
 }
 
 func TestGuideFollowsTheChosenLanguage(t *testing.T) {
@@ -41,8 +39,8 @@ func TestGuideFollowsTheChosenLanguage(t *testing.T) {
 	u.press("down", "down")
 	u.requireSees("Guia inicial · 1/4", "Idioma", "Avançar")
 	u.press("enter", "down")
-	if u.app.look.theme.Name != "Nether" {
-		t.Errorf("the theme is %q", u.app.look.theme.Name)
+	if u.app.theme.Name != "Nether" {
+		t.Errorf("the theme is %q", u.app.theme.Name)
 	}
 	if settings.HasPreferences(u.core.Home) {
 		t.Error("something was saved before the end")
@@ -85,21 +83,21 @@ func TestGuideAcceptsWhatAnotherTerminalDid(t *testing.T) {
 		t.Fatal(err)
 	}
 	u.press("enter", "enter", "enter", "enter")
-	u.requireSees("already initialized", "No active instance")
+	u.requireSees("already initialized", "Start here")
 }
 
 func TestGuideOpensAgain(t *testing.T) {
 	u := newUserWith(t, "first")
-	u.openSystem()
-	u.clickOn("Setup guide")
+	u.openGroup(systemGroup)
+	u.use(guideButton)
 	u.requireSees("1/4")
 	u.press("enter", "down")
-	if u.app.look.theme.Name != "Nether" {
-		t.Fatalf("the theme is %q", u.app.look.theme.Name)
+	if u.app.theme.Name != "Nether" {
+		t.Fatalf("the theme is %q", u.app.theme.Name)
 	}
 	u.press("esc", "esc")
-	if u.left || u.app.look.theme.Name != "Overworld" {
-		t.Errorf("left: %t, the theme is %q", u.left, u.app.look.theme.Name)
+	if u.left || u.app.theme.Name != "Overworld" {
+		t.Errorf("left: %t, the theme is %q", u.left, u.app.theme.Name)
 	}
 }
 

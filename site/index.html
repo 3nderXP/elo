@@ -104,7 +104,8 @@
     </a>
 
     <div class="tools">
-      <a class="btn" href="https://github.com/3nderXP/elo" target="_blank" rel="noopener">github ↗</a>
+      <a class="btn btn--main" href="#install" data-install data-i18n="sec.install">install</a>
+      <a class="btn tools__github" href="https://github.com/3nderXP/elo" target="_blank" rel="noopener">github ↗</a>
       <button class="btn theme" type="button" data-theme-toggle aria-pressed="false" data-i18n-aria-label="nav.theme" aria-label="Dark theme: the End">
         <svg viewBox="0 0 11 11" width="22" height="22" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true" focusable="false">
           <path class="theme__sun" d="M3 3h5v5H3zM5 0h1v2H5zM5 9h1v2H5zM0 5h2v1H0zM9 5h2v1H9zM1 1h1v1H1zM9 1h1v1H9zM1 9h1v1H1zM9 9h1v1H9z"></path>
@@ -190,6 +191,14 @@
         <p class="splash" data-i18n="hero.splash">Keep your launcher!</p>
       </div>
       <h1 class="hero__title" data-i18n="hero.t1">All your modpacks. One Minecraft.</h1>
+      <div class="start">
+        <a class="btn btn--main" href="#install" data-install><span class="ico ico--pickaxe" aria-hidden="true"></span><span data-i18n="ig.title">Install Elo</span></a>
+        <ul class="start__systems" data-i18n-aria-label="ig.systems" aria-label="Systems where Elo works">
+          <li><a class="system" href="#install" data-install="linux"><span class="slot" aria-hidden="true"><span class="ico ico--penguin"></span></span><span class="system__name">Linux</span></a></li>
+          <li><a class="system" href="#install" data-install="macos"><span class="slot" aria-hidden="true"><span class="ico ico--apple"></span></span><span class="system__name">macOS</span></a></li>
+          <li><a class="system system--soon" href="#install" data-install="windows"><span class="slot" aria-hidden="true"><span class="ico ico--window"></span></span><span class="system__name">Windows <small data-i18n="ig.soon">coming soon</small></span></a></li>
+        </ul>
+      </div>
     </div>
     <div class="wrap hero__grid">
 
@@ -198,22 +207,11 @@
 
         <p class="lede" data-i18n="hero.lede">Play many modpacks without messing up your Minecraft, and without downloading another one. Each has its own mods, worlds and settings: choose one, press <b>Play</b>, and Elo opens the launcher you already use.</p>
         <p class="lede" data-i18n="hero.lede2">It is not another launcher to learn. You keep the same account, the same game, and the launcher that you like.</p>
-
-        <div class="block">
-          <p class="block__label" data-i18n="hero.install">to install, paste this in the terminal</p>
-          <div class="block__row">
-            <code class="block__cmd" data-copy="curl -fsSL https://github.com/3nderXP/elo/releases/latest/download/install.sh | bash">curl -fsSL https://github.com/3nderXP/elo/releases/latest/download/install.sh | bash</code>
-            <button class="copy" type="button" data-copy data-i18n-aria-label="copy.install" aria-label="Copy install command">
-              <span class="copy__idle" data-i18n="copy.idle">copy</span><span class="copy__done" aria-hidden="true" data-i18n="copy.done">copied</span>
-            </button>
-          </div>
-          <p class="block__foot" data-i18n="hero.foot">Free and open source. Needs no administrator password, and never touches your <code>.minecraft</code> before you tell it to.</p>
-        </div>
+        <p class="lede" data-i18n="hero.foot">Free and open source. Needs no administrator password, and never touches your <code>.minecraft</code> before you tell it to.</p>
 
         <p class="hero__meta">
           <a href="https://github.com/3nderXP/elo" target="_blank" rel="noopener">3nderXP/elo</a>
           <span aria-hidden="true">·</span> GPL-3.0
-          <span aria-hidden="true">·</span> <span data-i18n="hero.sys">linux, macos</span>
           <span aria-hidden="true">·</span> <span data-i18n="hero.data">data lives in <code>~/.elo</code></span>
         </p>
       </div>
@@ -233,32 +231,39 @@
             </div>
             <div class="tui__screen" data-tui-screen tabindex="0" role="application" data-i18n-aria-label="tui.label" aria-label="Demonstration of Elo in a terminal">
               <div class="app">
-                <div class="app__world">
+                <div class="app__world app__world--home">
+                  <div class="app__sign"></div>
                   <div class="app__window app__window--home">
-                    <div class="app__bar"><span>◆ elo <span data-repo-version>v0.12.0</span></span></div>
+                    <div class="app__bar"><span data-i18n="tui.continue">◆ Continue playing</span><span class="app__ctls"><span class="app__ctl app__ctl--close">x</span></span></div>
                     <div class="app__body">
-                <pre class="ascii ascii--sm" data-ascii-logo aria-hidden="true">           /$$          
-          | $$          
-  /$$$$$$ | $$  /$$$$$$ 
- /$$__  $$| $$ /$$__  $$
-| $$$$$$$$| $$| $$  \ $$
-| $$_____/| $$| $$  | $$
-|  $$$$$$$| $$|  $$$$$$/
- \_______/|__/ \______/ 
-                        </pre>
-                      <p class="app__subtitle" data-i18n="tui.subtitle">Minecraft instance manager</p>
-                      <p class="app__active" data-i18n="tui.active">● cool-mine is active</p>
-                      <div class="app__menu">
-                        <span class="app__btn app__btn--tall is-focused" data-i18n="tui.instances">▦ Instances</span>
-                        <span class="app__btn app__btn--tall" data-i18n="tui.addons">◈ Addons</span>
-                        <span class="app__btn app__btn--tall" data-i18n="tui.settings">⚙ Settings</span>
-                        <span class="app__btn app__btn--tall" data-i18n="tui.help">? Help</span>
-                        <span class="app__btn app__btn--tall" data-i18n="tui.quit">✕ Quit</span>
+                      <div class="app__well">
+                        <div class="app__row app__summary">
+                          <span class="app__icon app__icon--large" style="--at: 7"></span>
+                          <div class="app__words">
+                            <b class="app__subject">cool-mine</b>
+                            <span>1.21.1 · fabric</span>
+                            <span class="is-active" data-i18n="tui.active">● Active</span>
+                            <span data-i18n="tui.played">Played today</span>
+                          </div>
+                        </div>
+                      </div>
+                      <div class="app__row app__acts">
+                        <span class="app__btn app__btn--main is-focused">▷<span class="app__name" data-i18n="tui.play"> Play</span></span>
+                        <span class="app__btn">→<span class="app__name" data-i18n="tui.open"> Open</span></span>
+                        <span class="app__btn">▦<span class="app__name" data-i18n="tui.switch"> Switch</span></span>
+                        <span class="app__btn">✦</span>
                       </div>
                     </div>
+                    <div class="app__hints" data-i18n="tui.hint">arrows move · enter chooses · p plays · i explains</div>
+                  </div>
+                  <div class="app__hotbar">
+                    <div class="app__slot is-open"><i>1</i><span class="app__icon" style="--at: 0"></span><span data-i18n="tui.home">Home</span></div>
+                    <div class="app__slot"><i>2</i><span class="app__icon" style="--at: 3"></span><span data-i18n="tui.instances">Instances</span></div>
+                    <div class="app__slot"><i>3</i><span class="app__icon" style="--at: 4"></span><span data-i18n="tui.addons">Addons</span></div>
+                    <div class="app__slot"><i>4</i><span class="app__icon" style="--at: 1"></span><span data-i18n="tui.settings">Settings</span></div>
+                    <div class="app__slot"><i>5</i><span class="app__icon" style="--at: 2"></span><span data-i18n="tui.help">Help</span></div>
                   </div>
                 </div>
-                <p class="app__footer" data-i18n="tui.hint">↑↓ choose · enter open · q quit</p>
               </div>
             </div>
           </div>
@@ -437,7 +442,7 @@
             </tr>
             <tr>
               <th scope="row" data-i18n="cp.r7">Installs the game, Java, and Fabric or Forge</th>
-              <td class="versus__elo"><span class="ico ico--no" aria-hidden="true"></span><span data-i18n="cp.r7.c">No, that is your launcher</span></td>
+              <td class="versus__elo"><span class="ico ico--part" aria-hidden="true"></span><span data-i18n="cp.r7.c">Only Fabric or Forge</span></td>
               <td><span class="ico ico--part" aria-hidden="true"></span><span data-i18n="cp.r7.a">Only the game and Java</span></td>
               <td><span class="ico ico--yes" aria-hidden="true"></span><span data-i18n="cp.r7.b">Yes, everything</span></td>
             </tr>
@@ -651,7 +656,7 @@ options.txt      cool-mine            kept safe      ok</pre>
       </div>
           <h2 data-i18n="rq.title">If your Minecraft opens, you are almost there</h2>
         </div>
-        <p class="lede" data-i18n="rq.lede">You need Minecraft Java Edition and the launcher that you already use. To play with mods, also install there the loader that the modpack asks for, such as Fabric or Forge: Elo does not install the game or the loader.</p>
+        <p class="lede" data-i18n="rq.lede">You need Minecraft Java Edition and the launcher that you already use. To play with mods, Elo installs the Fabric, Quilt, Forge, or NeoForge that is missing. The game itself you install in the launcher, and in launchers with profiles, such as Prism, the loader too.</p>
       </div>
       <div class="bench">
         <div class="craft" data-craft aria-hidden="true">
@@ -715,7 +720,7 @@ options.txt      cool-mine            kept safe      ok</pre>
       <div class="faq">
           <details class="qa">
             <summary data-i18n="fq.q1">Is Elo a launcher? Do I have to change mine?</summary>
-            <p data-i18n="fq.a1">No, and no. A launcher signs in to your account, installs Minecraft and opens the game. Elo takes care of what goes in it, the mods, worlds and settings, and then opens the launcher that you already use: the official one, Legacy Launcher, Prism, or another.</p>
+            <p data-i18n="fq.a1">No, and no. A launcher signs in to your account, installs Minecraft and opens the game. Elo takes care of what goes in it, the mods, worlds and settings, and then opens the launcher that you already use: the official one, Legacy Launcher, Prism, or another. Some even start the game by themselves, when they already have the version: Legacy Launcher, Prism, PolyMC, MultiMC and ATLauncher.</p>
           </details>
           <details class="qa">
             <summary data-i18n="fq.q14">I already use Prism, the Modrinth App or CurseForge. Is it worth it?</summary>
@@ -845,17 +850,46 @@ options.txt      cool-mine            kept safe      ok</pre>
                         </pre>
         <h2 data-i18n="it.title">Ready to play?</h2>
 
-        <div class="block block--wide">
-          <p class="block__label" data-i18n="hero.install">to install, paste this in the terminal</p>
-          <div class="block__row">
-            <code class="block__cmd" data-copy="curl -fsSL https://github.com/3nderXP/elo/releases/latest/download/install.sh | bash">curl -fsSL https://github.com/3nderXP/elo/releases/latest/download/install.sh | bash</code>
-            <button class="copy" type="button" data-copy data-i18n-aria-label="copy.install" aria-label="Copy install command">
-              <span class="copy__idle" data-i18n="copy.idle">copy</span><span class="copy__done" aria-hidden="true" data-i18n="copy.done">copied</span>
-            </button>
+        <!-- main.js takes the guide to its window while that is open, so its words exist only once. -->
+        <div class="guide-home" data-guide-home>
+          <div class="guide" data-guide>
+            <fieldset class="guide__systems">
+              <legend class="vh" data-i18n="ig.system">Your system</legend>
+              <label class="system"><input class="vh" type="radio" name="system" value="linux" checked><span class="slot" aria-hidden="true"><span class="ico ico--penguin"></span></span><span class="system__name">Linux</span></label>
+              <label class="system"><input class="vh" type="radio" name="system" value="macos"><span class="slot" aria-hidden="true"><span class="ico ico--apple"></span></span><span class="system__name">macOS</span></label>
+              <label class="system system--soon"><input class="vh" type="radio" name="system" value="windows"><span class="slot" aria-hidden="true"><span class="ico ico--window"></span></span><span class="system__name">Windows <small data-i18n="ig.soon">coming soon</small></span></label>
+            </fieldset>
+            <p class="guide__phone" data-guide-phone data-i18n="ig.phone" hidden>You are on a phone. Elo is for the computer where you play: open this page there.</p>
+            <ol class="guide__steps" data-only="linux macos">
+              <li>
+                <b data-i18n="ig.s1.t">Open the terminal</b>
+                <span data-only="linux" data-i18n="ig.s1.linux">It is in the menu of your system. In many of them, <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>T</kbd> opens it too.</span>
+                <span data-only="macos" data-i18n="ig.s1.macos">Press <kbd>⌘</kbd> <kbd>Space</kbd>, type <kbd>Terminal</kbd>, and press <kbd>Enter</kbd>.</span>
+              </li>
+              <li>
+                <b data-i18n="ig.s2.t">Paste this command, and press Enter</b>
+                <span class="guide__command">
+                  <code class="block__cmd" data-copy="curl -fsSL https://github.com/3nderXP/elo/releases/latest/download/install.sh | bash">curl -fsSL https://github.com/3nderXP/elo/releases/latest/download/install.sh | bash</code>
+                  <button class="copy" type="button" data-copy data-i18n-aria-label="copy.install" aria-label="Copy install command">
+                    <span class="copy__idle" data-i18n="copy.idle">copy</span><span class="copy__done" aria-hidden="true" data-i18n="copy.done">copied</span>
+                  </button>
+                </span>
+                <span data-only="linux" data-i18n="ig.s2.linux">In most terminals, <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>V</kbd> pastes.</span>
+                <span data-only="macos" data-i18n="ig.s2.macos"><kbd>⌘</kbd> <kbd>V</kbd> pastes.</span>
+              </li>
+              <li>
+                <b data-i18n="ig.s3.t">Follow the guide</b>
+                <span data-only="linux" data-i18n="ig.s3.linux">It looks for your launcher and your Minecraft, and already suggests each answer. After that, Elo is in the menu of your system.</span>
+                <span data-only="macos" data-i18n="ig.s3.macos">It looks for your launcher and your Minecraft, and already suggests each answer. After that, Elo is in the Applications folder of your user.</span>
+              </li>
+            </ol>
+            <div class="guide__soon" data-only="windows">
+              <b data-i18n="ig.w.t">Not on Windows yet</b>
+              <span data-i18n="ig.w.d">It is in the plans, and there is nothing to install for now. <a href="https://github.com/3nderXP/elo/milestone/5" target="_blank" rel="noopener">See how it is going ↗</a></span>
+            </div>
+            <p class="guide__foot" data-only="linux macos"><span data-i18n="ig.foot">Free, and without an administrator password.</span> <a href="https://github.com/3nderXP/elo/blob/main/install.sh" target="_blank" rel="noopener" data-i18n="ig.read">Read what the command does ↗</a></p>
           </div>
         </div>
-
-        <p class="note" data-i18n="it.note">Paste the command. The first time, a guide looks for your launcher and your Minecraft, and already suggests each answer. After that, open Elo from the menu of your system, or type <code>elo</code>.</p>
 
         <p class="links">
           <a href="https://github.com/3nderXP/elo/releases/latest" target="_blank" rel="noopener" data-i18n="it.l1">latest release ↗</a>
@@ -936,9 +970,19 @@ options.txt      cool-mine            kept safe      ok</pre>
     <p data-i18n="alert.d">Good thing it was only a demo. The real one is one command away.</p>
     <div class="alert__actions">
       <button class="btn" type="button" data-alert-close data-i18n="alert.respawn" autofocus>Respawn</button>
-      <a class="btn" href="#install" data-alert-close data-i18n="alert.install">Install Elo</a>
+      <a class="btn" href="#install" data-alert-close data-install data-i18n="alert.install">Install Elo</a>
     </div>
   </div>
+</dialog>
+
+<dialog class="win setup" id="setup" data-setup aria-labelledby="setup-title">
+  <div class="win__bar">
+    <span id="setup-title" data-i18n="ig.title">Install Elo</span>
+    <span class="ctl">
+      <button class="ctl__btn ctl__btn--close" type="button" data-setup-close data-i18n-aria-label="win.close" aria-label="Close window"></button>
+    </span>
+  </div>
+  <div class="setup__body" data-setup-body></div>
 </dialog>
 
 <script src="assets/i18n/pt-BR.js" defer></script>

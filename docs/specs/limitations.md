@@ -10,7 +10,11 @@
   reports and screenshots remain unmanaged
 - Addons come only from Modrinth, and modpacks from Modrinth and Feed The Beast; no CurseForge
   provider or provider authentication; see [providers.md](providers.md)
-- No automatic loader installation
+- Play installs Fabric, Quilt, Forge, and NeoForge only for launchers that share one folder of the game.
+  The ones with profiles install it themselves; see [launchers.md](launchers.md#loaders)
+- Forge for Minecraft older than 1.7.10 is left to the launcher
+- The installers of Forge, from Minecraft 1.12.2 on, and of NeoForge need Java, which Elo does not download
+- Elo does not notice that the launcher is open while it installs a loader, and only asks to close it
 - `.mrpack` files that belong to the launcher are skipped
 - Shader ZIP installation does not install or configure Iris or OptiFine; Elo
   only uses that platform choice to resolve compatible provider versions
@@ -24,8 +28,11 @@
 - Cached list status relies on portable file metadata fingerprints; destructive
   addon operations always bypass it and recalculate SHA-512
 - No native Windows support yet ([#39](https://github.com/3nderXP/elo/issues/39))
-- **Play** opens the launcher, and the user starts the game there: no launcher has a common way
-  to start a version from outside. Elo does not check whether the launcher has that version
+- **Play** starts the game only in Legacy Launcher, Prism Launcher, PolyMC, MultiMC, and ATLauncher, and
+  only when they already have the version of the instance; see
+  [launchers.md](launchers.md#starting-the-game). In the others the user starts it, and Elo does not check
+  whether the launcher has that version
+- Starting the game was only tried with Legacy Launcher on Linux. The others follow their source code
 - Elo recognizes the launchers of a list, by their name; see [launchers.md](launchers.md). Any other
   program has to be chosen by hand, and so does a folder of the game that was moved
 - Only one profile at a time in Prism, MultiMC, and others with one folder for each

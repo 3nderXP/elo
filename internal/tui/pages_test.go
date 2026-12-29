@@ -1,51 +1,31 @@
 package tui
 
-import (
-	"strings"
-	"testing"
-)
-
-func (u *user) requirePage(want string) {
-	u.Helper()
-	if got := u.page(); got != want {
-		u.Fatalf("on the page %q, want %q", got, want)
-	}
-}
+import "testing"
 
 func TestEscReturnsThroughThePages(t *testing.T) {
 	u := newUserWith(t, "pack")
-	u.openSearch()
-	u.requireSees("Instances › pack › Addons")
-	for _, want := range []string{instancePage, instancesPage, ""} {
-		u.press("esc")
-		u.requirePage(want)
-	}
-}
-
-func TestSidebarStartsAgain(t *testing.T) {
-	u := newUserWith(t, "pack")
 	u.openInstance()
-	u.press("shift+tab", "down", "down", "enter")
-	u.requirePage(settingsPage)
-	if u.requireSees("◆ Settings"); strings.Contains(u.screen(), "›") {
-		t.Error("the title still shows the previous pages")
-	}
-	u.clickOn("▦ Instances")
-	u.requirePage(instancesPage)
+	u.use(moreButton)
 	u.press("esc")
-	u.requirePage("")
+	for _, want := range []string{"Instances › pack", "Instances", ""} {
+		u.requirePage(want)
+		u.press("esc")
+	}
+	if u.left {
+		t.Error("esc left Elo")
+	}
 }
 
-func TestLettersDoNotReachThePageFromTheSidebar(t *testing.T) {
+func TestNumbersOpenTheSections(t *testing.T) {
 	u := newUserWith(t, "pack")
-	u.press("enter", "tab", "tab")
-	if !u.app.sidebar.focused {
-		t.Fatal("the sidebar does not have the focus")
+	for key, want := range map[string]string{"2": "Instances", "3": "Addons", "4": "Settings", "5": "Help"} {
+		u.press(key)
+		u.requirePage(want)
+		// The search takes the numbers while it has the focus.
+		u.press("esc")
 	}
-	u.press("a", "delete")
-	if u.app.overlay != nil {
-		t.Error("a key acted on an instance without the focus")
-	}
+	u.press("4", "1")
+	u.requirePage("")
 }
 
 func TestRemovedInstanceLeavesItsPage(t *testing.T) {
@@ -54,16 +34,7 @@ func TestRemovedInstanceLeavesItsPage(t *testing.T) {
 	if err := u.core.Library.Remove("pack"); err != nil {
 		t.Fatal(err)
 	}
-	u.do(u.app.load())
-	u.requirePage(instancesPage)
-}
-
-func TestSmallWindowsHaveOnlySymbolsInTheSidebar(t *testing.T) {
-	u := newUserWith(t, "pack")
-	u.press("enter")
-	u.requireSees("⚙ Settings")
-	u.app.resize(smallest)
-	if u.requireSees("⚙"); strings.Contains(u.screen(), "⚙ Settings") {
-		t.Error("the sidebar takes the space of the page")
-	}
+	u.app.load()
+	u.do(u.waiting())
+	u.requirePage("Instances")
 }

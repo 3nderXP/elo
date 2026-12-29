@@ -7,10 +7,7 @@ import (
 
 	"github.com/3nderXP/elo/internal/addon"
 	"github.com/3nderXP/elo/internal/i18n"
-	"github.com/3nderXP/elo/internal/tui/widget"
 )
-
-const orderButton = "order"
 
 // way is one way to sort a list. Its id goes in the settings.
 type way[T any] struct {
@@ -26,7 +23,6 @@ func bothWays[T any](id string, labels i18n.BothWays, compare func(first, second
 // sorter has the ways to sort a list, and the one that the user chose. The first one is by
 // name, and also decides what the others leave equal.
 type sorter[T any] struct {
-	title  string
 	ways   []way[T]
 	chosen int
 }
@@ -46,26 +42,28 @@ func (s *sorter[T]) sort(items []T) []T {
 	return sorted
 }
 
-func (s *sorter[T]) corner() widget.Corner {
-	label := s.ways[s.chosen].label
-	criterion, _, _ := strings.Cut(label, ":")
-	return widget.Corner{ID: orderButton, Symbol: orderSymbol, Label: label, Short: criterion}
+func (s *sorter[T]) label() string { return s.ways[s.chosen].label }
+
+// button has the criterion, and not its direction.
+func (s *sorter[T]) button() button {
+	criterion, _, _ := strings.Cut(s.label(), ":")
+	return button{id: sortButton, symbol: orderSymbol, label: criterion}
 }
 
-// pick shows every way. The caller applies the chosen one.
-func (s *sorter[T]) pick(apply func() response) response {
+// choice shows every way. The caller applies the chosen one.
+func (s *sorter[T]) choice(apply func() response) choice {
 	labels := make([]string, len(s.ways))
 	for i, one := range s.ways {
 		labels[i] = one.label
 	}
-	return response{overlay: newPicker(s.title, labels, s.chosen, func(position int) response {
+	return choice{options: labels, chosen: s.chosen, choose: func(position int) response {
 		s.chosen = position
 		return apply()
-	})}
+	}}
 }
 
 func instanceSorter(text i18n.SortingMessages) sorter[listedInstance] {
-	return sorter[listedInstance]{title: text.Title, ways: slices.Concat(
+	return sorter[listedInstance]{ways: slices.Concat(
 		bothWays("name", text.Name, func(first, second listedInstance) int {
 			return compareNames(string(first.Name), string(second.Name))
 		}),
@@ -79,7 +77,7 @@ func instanceSorter(text i18n.SortingMessages) sorter[listedInstance] {
 }
 
 func addonSorter(text i18n.SortingMessages) sorter[addon.Installed] {
-	return sorter[addon.Installed]{title: text.Title, ways: slices.Concat(
+	return sorter[addon.Installed]{ways: slices.Concat(
 		bothWays("name", text.Name, func(first, second addon.Installed) int { return compareNames(first.Name, second.Name) }),
 		bothWays("date", text.Date, func(first, second addon.Installed) int { return second.ChangedAt.Compare(first.ChangedAt) }),
 		bothWays("size", text.Size, func(first, second addon.Installed) int { return cmp.Compare(second.Size, first.Size) }),
@@ -100,7 +98,7 @@ func urgency(state addon.State) int {
 // resultSorter only has labels, because the provider sorts all of its results. It sorts one
 // way only.
 func resultSorter(text i18n.SortingMessages) sorter[addon.Result] {
-	return sorter[addon.Result]{title: text.Title, ways: []way[addon.Result]{
+	return sorter[addon.Result]{ways: []way[addon.Result]{
 		{id: string(addon.ByRelevance), label: text.Relevance},
 		{id: string(addon.ByDownloads), label: text.Downloads},
 		{id: string(addon.ByFollowers), label: text.Followers},

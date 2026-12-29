@@ -1,6 +1,8 @@
 package cli
 
 import (
+	"context"
+
 	"github.com/spf13/cobra"
 
 	"github.com/3nderXP/elo/internal/explain"
@@ -77,8 +79,8 @@ func (a App) newPlayInstanceCommand() *cobra.Command {
 		Long:    a.Messages.Commands.PlayInstance.Details,
 		Example: playExamples,
 		Args:    requireAll("<name>"),
-		RunE: func(_ *cobra.Command, args []string) error {
-			return a.playInstance(args[0], mode, wanted, assumeYes)
+		RunE: func(command *cobra.Command, args []string) error {
+			return a.playInstance(command.Context(), args[0], mode, wanted, assumeYes)
 		},
 	}
 	command.Flags().StringVar(&wanted, "launcher", "", a.Messages.Flags.Launcher)
@@ -88,7 +90,7 @@ func (a App) newPlayInstanceCommand() *cobra.Command {
 }
 
 // playInstance finds the launcher first, so that a mistake about it changes nothing.
-func (a App) playInstance(nameText, modeText, wanted string, assumeYes bool) error {
+func (a App) playInstance(ctx context.Context, nameText, modeText, wanted string, assumeYes bool) error {
 	played, err := a.library().Find(instance.Name(nameText))
 	if err != nil {
 		return err
@@ -100,16 +102,28 @@ func (a App) playInstance(nameText, modeText, wanted string, assumeYes bool) err
 	if err := a.letSeeInstances(chosen, assumeYes); err != nil {
 		return err
 	}
+	release := a.library().LoaderVersion(played.Name)
+	missing := a.Loaders.Plan(played.Target(), release, chosen)
+	// Before the installation, because the launcher may still need the game that a new loader extends.
+	game := a.Loaders.Game(played.Target(), release, chosen)
+	isInstalled, err := a.installLoader(ctx, missing, assumeYes)
+	if err != nil {
+		return err
+	}
 	if err := a.activateInstance(nameText, modeText, assumeYes); err != nil {
 		return err
 	}
-	if err := a.Launchers.Open(chosen); err != nil {
-		return err
-	}
 	text := a.Messages.Launchers
-	a.inform(text.Opened(chosen.Name))
-	a.inform(explain.WhatToChoose(played.Target(), a.library().LoaderVersion(played.Name), a.Launchers.ProfileOf(chosen), text))
-	return nil
+	whatToDo := explain.WhatToChoose(played.Target(), release, a.Launchers.ProfileOf(chosen), text)
+	if isInstalled {
+		whatToDo = explain.WhatToStart(missing, text)
+	}
+	explanation := explain.UserStarts(chosen, played.Target(), whatToDo, text)
+	if a.Launchers.CanStart(chosen, game) {
+		explanation = explain.GameStarts(chosen, played.Target(), text)
+	}
+	a.inform(explanation)
+	return a.Launchers.Play(chosen, game)
 }
 
 // letSeeInstances never takes --yes as an answer, because it changes the permissions of another

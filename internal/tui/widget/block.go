@@ -109,7 +109,7 @@ func (r *rowLines) add(column int, text string) int {
 		if i == len(r.texts) {
 			r.texts, r.widths = append(r.texts, ""), append(r.widths, 0)
 		}
-		width := column + widthOf(line)
+		width := column + WidthOf(line)
 		r.texts[i] += strings.Repeat(" ", column-r.widths[i]) + line
 		r.widths[i] = width
 		widest = max(widest, width)
@@ -126,6 +126,16 @@ func Reveal(block Block, height int) Block {
 	return Block{Text: strings.Join(lines[first:len(lines)-(hidden-first)], "\n")}
 }
 
+// CutColumns leaves out what is beyond a width, without a sign of it, for a window that is growing.
+func CutColumns(block Block, width int) Block {
+	lines := strings.Split(block.Text, "\n")
+	for i, line := range lines {
+		lines[i] = ansi.Truncate(line, max(0, width), "")
+	}
+	block.Text = strings.Join(lines, "\n")
+	return block
+}
+
 func indent(text string, width int) string {
 	margin := strings.Repeat(" ", width)
 	return margin + strings.ReplaceAll(text, "\n", "\n"+margin)
@@ -133,21 +143,29 @@ func indent(text string, width int) string {
 
 // Centered places a block in the middle of a wider line.
 func Centered(width int, block Block) Block {
-	margin := max(0, (width-widthOf(block.Text))/2)
+	margin := max(0, (width-WidthOf(block.Text))/2)
 	return Block{
 		Text:    indent(block.Text, margin),
 		Targets: block.targetsMovedBy(image.Pt(margin, 0)),
 	}
 }
 
+// lineAt returns an empty line beyond the last one.
+func lineAt(lines []string, i int) string {
+	if i < 0 || i >= len(lines) {
+		return ""
+	}
+	return lines[i]
+}
+
 // fit makes one line exactly this wide.
 func fit(line string, width int) string {
-	missing := width - widthOf(line)
+	missing := width - WidthOf(line)
 	if missing >= 0 {
 		return line + strings.Repeat(" ", missing)
 	}
 	line = ansi.Truncate(line, max(0, width), "…")
-	return line + strings.Repeat(" ", max(0, width-widthOf(line)))
+	return line + strings.Repeat(" ", max(0, width-WidthOf(line)))
 }
 
 // paint cuts or extends text to a size and gives the colors to everything that has

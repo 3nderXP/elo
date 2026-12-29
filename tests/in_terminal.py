@@ -48,4 +48,6 @@ else:
 if not found:
     sys.stderr.buffer.write(shown[-2000:])
     sys.exit("the text did not appear")
-sys.exit(os.waitstatus_to_exitcode(os.waitpid(process, 0)[1]))
+ending = os.waitstatus_to_exitcode(os.waitpid(process, 0)[1])
+# A command whose last words are the text may be ending when Ctrl+C arrives, and dies of it.
+sys.exit(0 if ending in (-signal.SIGINT, 128 + signal.SIGINT) else ending)

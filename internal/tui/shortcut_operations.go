@@ -8,7 +8,6 @@ import (
 
 	"github.com/3nderXP/elo/internal/addon"
 	"github.com/3nderXP/elo/internal/settings"
-	"github.com/3nderXP/elo/internal/tui/widget"
 	"github.com/3nderXP/elo/internal/update"
 )
 
@@ -45,10 +44,10 @@ func (o operations) changeShortcut() tea.Msg {
 func (o operations) newTerminalPicker(choices update.Choices) *picker {
 	text, terminals := o.text.Shortcut, choices.Terminals
 	current, hasShortcut := choices.InUse()
-	options := append(terminalItems(terminals), widget.Item{Title: text.Another}, widget.Item{Title: o.text.Program.WithoutShortcut})
+	options := append(terminalOptions(terminals), option{title: text.Another}, option{title: o.text.Program.WithoutShortcut})
 	canTest := hasShortcut && o.core.Program.Desktop.Has(current)
 	if canTest {
-		options = append(options, widget.Item{Title: text.Test})
+		options = append(options, option{title: text.Test})
 	}
 	start := choices.Current
 	if !hasShortcut {
@@ -113,11 +112,11 @@ func (o operations) offerToOpenAgain(save tea.Cmd, chosen settings.Preferences) 
 	}
 }
 
-// terminalItems shows where each one is, because two may have the same name.
-func terminalItems(terminals []update.Terminal) []widget.Item {
-	items := make([]widget.Item, len(terminals))
+// terminalOptions shows where each one is, because two may have the same name.
+func terminalOptions(terminals []update.Terminal) []option {
+	items := make([]option, len(terminals))
 	for i, terminal := range terminals {
-		items[i] = widget.Item{Title: terminal.Name(), Detail: shortPath(terminal.Command)}
+		items[i] = option{title: terminal.Name(), detail: shortPath(terminal.Command)}
 	}
 	return items
 }

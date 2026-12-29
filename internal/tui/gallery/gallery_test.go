@@ -1,39 +1,45 @@
-package gallery
+package gallery_test
 
 import (
-	"fmt"
 	"strings"
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
-	"charm.land/lipgloss/v2"
-	"github.com/charmbracelet/colorprofile"
+	"github.com/charmbracelet/x/ansi"
 
+	"github.com/3nderXP/elo/internal/tui/gallery"
 	"github.com/3nderXP/elo/internal/tui/theme"
 )
 
-func TestFillsAnyTerminal(t *testing.T) {
-	for _, size := range []tea.WindowSizeMsg{{Width: 120, Height: 30}, {Width: 80, Height: 24}, {Width: 20, Height: 5}, {Width: 1, Height: 1}} {
-		for _, profile := range []colorprofile.Profile{colorprofile.TrueColor, colorprofile.ANSI, colorprofile.ASCII} {
-			t.Run(fmt.Sprintf("%dx%d %s", size.Width, size.Height, profile), func(t *testing.T) {
-				gallery := New(theme.All())
-				gallery.Update(size)
-				gallery.Update(tea.ColorProfileMsg{Profile: profile})
-				for _, key := range []rune{'f', 'd', 't', '+', '-'} {
-					gallery.Update(tea.KeyPressMsg{Code: key, Text: string(key)})
-					requireFits(t, gallery.draw(), size)
-				}
-			})
+func TestShowsTheSamplesInTheFirstTheme(t *testing.T) {
+	t.Setenv("ELO_LANG", "en")
+	t.Setenv("ELO_MOTION", "off")
+	app, err := gallery.New(t.TempDir(), append(theme.Catalog{theme.Nether}, theme.All()...))
+	if err != nil {
+		t.Fatal(err)
+	}
+	app.Update(tea.WindowSizeMsg{Width: 120, Height: 36})
+	run(app, app.Init())
+	app.Update(tea.KeyPressMsg{Code: '2', Text: "2"})
+	screen := ansi.Strip(app.View().Content)
+	for _, name := range []string{"Cozy-Valley", "Deep-Caves", "Plain"} {
+		if !strings.Contains(screen, name) {
+			t.Errorf("%s is not on the screen:\n%s", name, screen)
 		}
 	}
 }
 
-func requireFits(t *testing.T, screen string, size tea.WindowSizeMsg) {
-	t.Helper()
-	if got := strings.Count(screen, "\n") + 1; got > size.Height {
-		t.Errorf("drew %d lines in a terminal with %d", got, size.Height)
+// run only follows what loads, because the clouds never end.
+func run(app tea.Model, command tea.Cmd) {
+	if command == nil {
+		return
 	}
-	if got := lipgloss.Width(screen); got > size.Width {
-		t.Errorf("drew %d columns in a terminal with %d", got, size.Width)
+	message := command()
+	if several, isBatch := message.(tea.BatchMsg); isBatch {
+		for _, one := range several {
+			run(app, one)
+		}
+		return
 	}
+	app.Update(message)
 }

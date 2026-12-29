@@ -33,7 +33,7 @@ func (l Launchers) commands() []launcher.Launcher {
 	for _, known := range products {
 		path, exists := l.desktop.locate(known.command)
 		if known.command != "" && exists {
-			found = append(found, launcher.Launcher{Name: known.name, Path: path, Product: known.name, HasProfiles: known.hasProfiles})
+			found = append(found, l.at(path, known.name, known))
 		}
 	}
 	return found
@@ -84,7 +84,7 @@ func (l Launchers) programsAmong(paths ...string) []launcher.Launcher {
 	var found []launcher.Launcher
 	for _, path := range paths {
 		if l.checkProgram(path) == nil {
-			found = append(found, named(path))
+			found = append(found, l.named(path))
 		}
 	}
 	return found
@@ -94,7 +94,7 @@ func (l Launchers) programsAmong(paths ...string) []launcher.Launcher {
 func (l Launchers) applications() []launcher.Launcher {
 	var found []launcher.Launcher
 	for _, path := range l.menu() {
-		application := named(path)
+		application := l.named(path)
 		application.IsInMenu = true
 		isRepeated := slices.ContainsFunc(found, func(other launcher.Launcher) bool { return other.Name == application.Name })
 		if !isRepeated && l.isShown(path) {

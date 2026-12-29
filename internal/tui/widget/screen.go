@@ -26,10 +26,10 @@ func (p Placed) Find(id string, point image.Point) (Target, bool) {
 	return target.MovedBy(p.Area.Min), found
 }
 
-// Compose draws blocks over a background, the last one on top. The background is
+// Arrange draws blocks over a background, the last one on top. The background is
 // already made of cells, because reading its text again for every frame would take
 // longer than the frame. A layer of Lip Gloss would also measure each text for nothing.
-func Compose(size image.Point, background *lipgloss.Canvas, lit image.Rectangle, blocks ...Placed) string {
+func Arrange(size image.Point, background *lipgloss.Canvas, lit image.Rectangle, blocks ...Placed) *lipgloss.Canvas {
 	canvas := lipgloss.NewCanvas(size.X, size.Y)
 	if background != nil {
 		background.Draw(canvas, canvas.Bounds())
@@ -38,7 +38,7 @@ func Compose(size image.Point, background *lipgloss.Canvas, lit image.Rectangle,
 		uv.NewStyledString(placed.Block.Text).Draw(canvas, placed.Area)
 	}
 	light(canvas, lit)
-	return canvas.Render()
+	return canvas
 }
 
 // light makes an area brighter, whatever it has. Widgets do not have to know where the
@@ -46,16 +46,23 @@ func Compose(size image.Point, background *lipgloss.Canvas, lit image.Rectangle,
 func light(canvas *lipgloss.Canvas, area image.Rectangle) {
 	area = area.Intersect(canvas.Bounds())
 	for y := area.Min.Y; y < area.Max.Y; y++ {
+		outside := map[int]string{area.Min.Y: "▄", area.Max.Y - 1: "▀"}[y]
 		for x := area.Min.X; x < area.Max.X; x++ {
-			cell := canvas.CellAt(x, y)
-			if cell == nil {
-				continue
-			}
-			cell.Style.Bg = brighter(cell.Style.Bg)
-			if isBlock(cell.Content) {
-				cell.Style.Fg = brighter(cell.Style.Fg)
-			}
+			lightCell(canvas.CellAt(x, y), outside)
 		}
+	}
+}
+
+// lightCell leaves out the other half of an edge, which is what is around the area.
+func lightCell(cell *uv.Cell, edge string) {
+	if cell == nil {
+		return
+	}
+	if cell.Content != edge {
+		cell.Style.Bg = brighter(cell.Style.Bg)
+	}
+	if isBlock(cell.Content) {
+		cell.Style.Fg = brighter(cell.Style.Fg)
 	}
 }
 

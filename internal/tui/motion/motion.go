@@ -34,11 +34,19 @@ type Area struct {
 	position float64 // 0 at the start and 1 at the destination
 	velocity float64
 	moving   bool
+	leaving  bool
 }
 
 func (a *Area) MoveTo(destination image.Rectangle) {
 	from := a.Current()
 	*a = Area{from: from, to: destination, moving: from != destination}
+}
+
+// LeaveTo moves an area that disappears at the destination. It ends on arrival, because
+// what is left of the spring is smaller than a cell, and the area would look frozen.
+func (a *Area) LeaveTo(destination image.Rectangle) {
+	a.MoveTo(destination)
+	a.leaving = true
 }
 
 func (a *Area) JumpTo(destination image.Rectangle) { *a = Area{to: destination} }
@@ -50,7 +58,12 @@ func (a *Area) Step() {
 	a.position, a.velocity = spring.Update(a.position, a.velocity, 1)
 	const near = 0.01
 	a.moving = math.Abs(1-a.position) > near || math.Abs(a.velocity) > near
+	if a.leaving && a.hasArrived() {
+		a.moving = false
+	}
 }
+
+func (a *Area) hasArrived() bool { return a.position >= 1 || a.Current() == a.to }
 
 func (a *Area) IsMoving() bool { return a.moving }
 

@@ -186,7 +186,7 @@ func (d *Desktop) Minimize() {
 	}
 	window.state = minimized
 	taskbar := image.Rect(0, d.size.Y, window.Area.Dx()/4, d.size.Y+1)
-	d.move(window, taskbar)
+	d.leave(window, taskbar)
 }
 
 func (d *Desktop) Maximize() {
@@ -199,8 +199,16 @@ func (d *Desktop) Maximize() {
 func (d *Desktop) Close() {
 	if window := d.top(); window != nil {
 		window.state, window.maximized = closed, false
-		d.move(window, window.origin)
+		d.leave(window, window.origin)
 	}
+}
+
+func (d *Desktop) leave(window *Window, area image.Rectangle) {
+	if !d.animated {
+		window.motion.JumpTo(area)
+		return
+	}
+	window.motion.LeaveTo(area)
 }
 
 // Rename changes the title of a window.

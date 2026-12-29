@@ -162,6 +162,30 @@ func TestAnimatedWindowsGrowFromTheirOrigin(t *testing.T) {
 	}
 }
 
+func TestWindowsThatLeaveDoNotStandStill(t *testing.T) {
+	const patience = 3 // frames
+	for name, leave := range map[string]func(*Desktop){"close": (*Desktop).Close, "minimize": (*Desktop).Minimize} {
+		t.Run(name, func(t *testing.T) {
+			desktop := newDesktop()
+			desktop.animated = true
+			window := desktop.top()
+			leave(desktop)
+			still := 0
+			for desktop.IsMoving() {
+				before := window.motion.Current()
+				desktop.Step()
+				still++
+				if window.motion.Current() != before {
+					still = 0
+				}
+			}
+			if still > patience {
+				t.Errorf("stood still for %d frames", still)
+			}
+		})
+	}
+}
+
 func TestActionsWithoutWindows(t *testing.T) {
 	desktop := newDesktop()
 	desktop.Close()

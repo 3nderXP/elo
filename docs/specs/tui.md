@@ -98,7 +98,8 @@ The goal is to feel like a native program, and to guide the future GUI.
   or a problem. They have only close. Never open another window for a page. A short message is
   centered, and one with paragraphs or a list is aligned to the left.
 - The window grows from the button that opened it and returns to it when closed, so it
-  is clear where it came from. The clouds move slowly, and rest while the terminal does
+  is clear where it came from. What leaves disappears as soon as it arrives: the end of a spring is
+  smaller than a cell, and a window that waits for it looks frozen. The clouds move slowly, and rest while the terminal does
   not have the focus or a window hides them. The settings turn every animation off, and
   `ELO_MOTION=off` does it for one run.
 - The window covers almost the whole screen, and all of it below 100 columns. Pages are

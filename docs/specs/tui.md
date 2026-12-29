@@ -12,10 +12,12 @@ internal/tui/terrain   shapes of the ground
 internal/tui/desktop   position, size, focus, and controls of the windows
 internal/tui/motion    animation of areas of the screen
 internal/tui/gallery   every widget with sample content, for developers
+internal/tui/concept   sketch of the next interface, until the program has it
 ```
 
-See every widget and theme with `go run ./cmd/elo-gallery`. It is not part of the
-installed program.
+See every widget and theme with `go run ./cmd/elo-gallery`, and the sketch of
+[#216](https://github.com/3nderXP/elo/issues/216) with `go run ./cmd/elo-concept`. They are not part of the
+installed program. The sketch is where the design is decided: this file only describes what the program has.
 
 `elo` without arguments opens the application in a terminal. The first run opens the setup
 guide.

@@ -31,6 +31,7 @@ type Messages struct {
 	Folders      FolderMessages
 	Sorting      SortingMessages
 	Errors       ErrorMessages
+	Concept      ConceptMessages
 }
 
 type CommandMessages struct {
@@ -957,6 +958,32 @@ type SortingMessages struct {
 }
 
 type BothWays struct{ Natural, Reversed string }
+
+// ConceptMessages has the new words of the interface that is still a sketch, in
+// internal/tui/concept. They go to InterfaceMessages with the parts that are chosen.
+type ConceptMessages struct {
+	// Keys is of the sketch: what can be compared in it.
+	Keys     string
+	Language string
+
+	Home         string
+	Continue     string
+	Yesterday    string
+	Switch       string
+	Start        string
+	StartPurpose string
+
+	More        string
+	MoreOptions string
+	Repair      string
+	Organize    string
+
+	Addons     func(count int) string
+	SearchHere string
+	PlayAnswer string
+	Hints      string
+	PlayHints  string
+}
 
 // InterfaceMessages has the text that only the interactive interface shows.
 type InterfaceMessages struct {

@@ -1801,4 +1801,26 @@ Clique duas vezes para abrir um item.`,
 			return "Os arquivos de '" + instance + "' mudaram nesse meio tempo. Tente de novo."
 		},
 	},
+	Concept: ConceptMessages{
+		Keys:     "v tela inicial · h hotbar · n usuário novo · b download · t tema · c esconde isto · q sai",
+		Language: "Português (Brasil)",
+
+		Home:         "Início",
+		Continue:     "Continuar jogando",
+		Yesterday:    "jogada ontem",
+		Switch:       "Trocar",
+		Start:        "Comece por aqui",
+		StartPurpose: "Cada instância tem seus próprios mods, mundos e configurações. Todas usam o seu Minecraft.",
+
+		More:        "Mais",
+		MoreOptions: "Mais opções",
+		Repair:      "Consertar",
+		Organize:    "Organizar",
+
+		Addons:     func(count int) string { return fmt.Sprintf("%d %s", count, plural(count, "addon", "addons")) },
+		SearchHere: "Buscar pelo nome…",
+		PlayAnswer: "O Elo prepara esta instância, e o Legacy Launcher inicia o jogo sozinho.",
+		Hints:      "setas andam · enter escolhe · esc volta",
+		PlayHints:  "setas andam · enter escolhe · p joga · esc volta",
+	},
 }

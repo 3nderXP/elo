@@ -1799,4 +1799,26 @@ Double click opens an item.`,
 			return "The files of '" + instance + "' changed meanwhile. Try again."
 		},
 	},
+	Concept: ConceptMessages{
+		Keys:     "v first screen · h hotbar · n new user · b download · t theme · c hide this · q quit",
+		Language: "English",
+
+		Home:         "Home",
+		Continue:     "Continue playing",
+		Yesterday:    "played yesterday",
+		Switch:       "Switch",
+		Start:        "Start here",
+		StartPurpose: "Each instance has its own mods, worlds, and settings. All of them use your Minecraft.",
+
+		More:        "More",
+		MoreOptions: "More options",
+		Repair:      "Repair",
+		Organize:    "Organize",
+
+		Addons:     func(count int) string { return fmt.Sprintf("%d %s", count, plural(count, "addon", "addons")) },
+		SearchHere: "Search by name…",
+		PlayAnswer: "Elo gets this instance ready, and Legacy Launcher starts the game by itself.",
+		Hints:      "arrows move · enter chooses · esc goes back",
+		PlayHints:  "arrows move · enter chooses · p plays · esc goes back",
+	},
 }

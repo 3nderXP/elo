@@ -252,7 +252,9 @@
     var summary = target.closest("summary");
     if (summary && summary.closest("[data-lang-menu]")) return summary.parentNode.open ? "boardShut" : "boardOpen";
     if (summary) return summary.parentNode.open ? "shut" : "open";
-    if (target.closest(".hotbar__slot")) return "slot";
+    // A click on a label repeats on its option.
+    if (target.closest("label")) return target.localName === "input" ? "slot" : null;
+    if (target.closest(".hotbar__slot, .system")) return "slot";
     if (target.closest("button, .btn, .links a, .brand, .app__item, .app__tab, .app__choice, .app__field")) return "click";
     return null;
   }

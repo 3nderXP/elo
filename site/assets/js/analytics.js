@@ -64,8 +64,10 @@
 
   const isInstall = (command) => command.includes("install.sh");
 
+  const chosenSystem = () => document.querySelector("[data-guide] input:checked").value;
+
   function trackCopy(command, element, way) {
-    if (isInstall(command)) track("install_copy", { place: placeOf(element), way });
+    if (isInstall(command)) track("install_copy", { place: placeOf(element), system: chosenSystem(), way });
     else track("command_copy", { command, way });
   }
 
@@ -75,6 +77,11 @@
     if (copy) {
       const command = copy.dataset.copy || copy.parentNode.querySelector("[data-copy]").dataset.copy;
       trackCopy(command, copy, "button");
+      return;
+    }
+    const install = target.closest("[data-install]");
+    if (install) {
+      track("install_open", { place: placeOf(install), asked: install.dataset.install || "own" });
       return;
     }
     const language = target.closest("[data-lang]");

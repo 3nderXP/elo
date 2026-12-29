@@ -66,7 +66,8 @@ sky and grass through dirt and stone to deepslate.
   and the outline is the darkest tone of each material. Solid cubes have the three-quarter view of an
   inventory slot, chests, signs and screens are seen from the front, and tools lie on the diagonal.
   An icon means one thing on the whole page: the ender chest is the backup, the barrier is a
-  refusal, the spyglass is a check of the files. To add one, draw it at the end of `ICONS` and give
+  refusal, the spyglass is a check of the files. The systems are a penguin, an apple, and a window, drawn
+  for Elo: never copy the logo of a company. To add one, draw it at the end of `ICONS` and give
   its place to `--icon` in `style.css`. `--size` is always a multiple of 16px.
 - **Scale:** art is drawn at integer multiples (3x for the world, 2x or 3x for
   icons) with `image-rendering: pixelated`.
@@ -76,6 +77,8 @@ sky and grass through dirt and stone to deepslate.
   `.ctl` buttons are mac traffic lights on the right, GNOME style. Every popup,
   alert and toast uses them, and every button must do something: minimize,
   maximize or close. No decorative controls.
+- **Main action:** installing is the only button in green (`.btn--main`), at the top bar and in the hero.
+  Every element with `data-install` opens the [guide](#guide-of-the-installation).
 - **Sound:** `assets/js/sound.js` synthesizes every effect with Web Audio. No
   samples, least of all from the game. Sound only answers a user action, never
   autoplay (the terminal tour is silent). The XP chime is triggered by scroll,
@@ -202,7 +205,8 @@ Beside the automatic events (visits, clicks, heatmap, and loading times):
 
 | Event | When | Properties |
 | --- | --- | --- |
-| `install_copy` | the install command was copied, which is the goal of the site | `place`, `way` |
+| `install_open` | the guide of the installation was opened | `place`, `asked` (a system, or `own` for the one of the visitor) |
+| `install_copy` | the install command was copied, which is the goal of the site | `place`, `system`, `way` |
 | `command_copy` | another command was copied | `command`, `way` |
 | `section_view` | a section stayed on the screen for one second | `section` |
 | `question_open` | an answer of the FAQ, or the list of other programs, was opened | `question`, `text` |
@@ -211,6 +215,20 @@ Beside the automatic events (visits, clicks, heatmap, and loading times):
 | `language_change` | another language was chosen | `to` |
 
 All of them have `language`, the one on the screen. A new event needs a line here.
+
+## Guide of the installation
+
+Section 07 has the steps of each system, and they are the whole installation: opening the terminal, pasting
+the command, and following the guide of the program. `main.js` lends the same element to a window
+(`data-setup`) while it is open, so its words exist only once. The place in the section keeps its height
+until the guide is back.
+
+- It opens on the system of the visitor, or on the one that was clicked. What is for one system has
+  `data-only`, and CSS shows it by the chosen option, so the choice works without JavaScript.
+- Without JavaScript, or in a browser without dialogs, the buttons go to the section.
+- Windows says that there is nothing to install yet, and has no command. When Elo works there, it gets its
+  steps, and loses `system--soon` in the hero and in the guide.
+- A phone gets a notice, because Elo is for the computer.
 
 ## Interactive terminal
 

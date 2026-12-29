@@ -105,7 +105,8 @@
     </a>
 
     <div class="tools">
-      <a class="btn" href="https://github.com/3nderXP/elo" target="_blank" rel="noopener">github ↗</a>
+      <a class="btn btn--main" href="#install" data-install data-i18n="sec.install">instalar</a>
+      <a class="btn tools__github" href="https://github.com/3nderXP/elo" target="_blank" rel="noopener">github ↗</a>
       <button class="btn theme" type="button" data-theme-toggle aria-pressed="false" data-i18n-aria-label="nav.theme" aria-label="Tema escuro: o End">
         <svg viewBox="0 0 11 11" width="22" height="22" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true" focusable="false">
           <path class="theme__sun" d="M3 3h5v5H3zM5 0h1v2H5zM5 9h1v2H5zM0 5h2v1H0zM9 5h2v1H9zM1 1h1v1H1zM9 1h1v1H9zM1 9h1v1H1zM9 9h1v1H9z"></path>
@@ -191,6 +192,14 @@
         <p class="splash" data-i18n="hero.splash">Seu launcher fica!</p>
       </div>
       <h1 class="hero__title" data-i18n="hero.t1">Todos os seus modpacks. Um Minecraft só.</h1>
+      <div class="start">
+        <a class="btn btn--main" href="#install" data-install><span class="ico ico--pickaxe" aria-hidden="true"></span><span data-i18n="ig.title">Instalar o Elo</span></a>
+        <ul class="start__systems" data-i18n-aria-label="ig.systems" aria-label="Sistemas em que o Elo funciona">
+          <li><a class="system" href="#install" data-install="linux"><span class="slot" aria-hidden="true"><span class="ico ico--penguin"></span></span><span class="system__name">Linux</span></a></li>
+          <li><a class="system" href="#install" data-install="macos"><span class="slot" aria-hidden="true"><span class="ico ico--apple"></span></span><span class="system__name">macOS</span></a></li>
+          <li><a class="system system--soon" href="#install" data-install="windows"><span class="slot" aria-hidden="true"><span class="ico ico--window"></span></span><span class="system__name">Windows <small data-i18n="ig.soon">em breve</small></span></a></li>
+        </ul>
+      </div>
     </div>
     <div class="wrap hero__grid">
 
@@ -199,22 +208,11 @@
 
         <p class="lede" data-i18n="hero.lede">Jogue vários modpacks sem bagunçar seu Minecraft nem baixar outro. Cada um tem seus próprios mods, mundos e configurações: escolha, aperte <b>Jogar</b>, e o Elo abre o launcher que você já usa.</p>
         <p class="lede" data-i18n="hero.lede2">Não é mais um launcher pra aprender. Continua a mesma conta, o mesmo jogo e o launcher que você gosta.</p>
-
-        <div class="block">
-          <p class="block__label" data-i18n="hero.install">pra instalar, cole isto no terminal</p>
-          <div class="block__row">
-            <code class="block__cmd" data-copy="curl -fsSL https://github.com/3nderXP/elo/releases/latest/download/install.sh | bash">curl -fsSL https://github.com/3nderXP/elo/releases/latest/download/install.sh | bash</code>
-            <button class="copy" type="button" data-copy data-i18n-aria-label="copy.install" aria-label="Copiar comando de instalação">
-              <span class="copy__idle" data-i18n="copy.idle">copiar</span><span class="copy__done" aria-hidden="true" data-i18n="copy.done">copiado</span>
-            </button>
-          </div>
-          <p class="block__foot" data-i18n="hero.foot">Grátis e de código aberto. Não pede senha de administrador e nunca mexe no seu <code>.minecraft</code> sem você mandar.</p>
-        </div>
+        <p class="lede" data-i18n="hero.foot">Grátis e de código aberto. Não pede senha de administrador e nunca mexe no seu <code>.minecraft</code> sem você mandar.</p>
 
         <p class="hero__meta">
           <a href="https://github.com/3nderXP/elo" target="_blank" rel="noopener">3nderXP/elo</a>
           <span aria-hidden="true">·</span> GPL-3.0
-          <span aria-hidden="true">·</span> <span data-i18n="hero.sys">linux, macos</span>
           <span aria-hidden="true">·</span> <span data-i18n="hero.data">dados em <code>~/.elo</code></span>
         </p>
       </div>
@@ -846,17 +844,46 @@ options.txt      cool-mine            guardados      ok</pre>
                         </pre>
         <h2 data-i18n="it.title">Bora jogar?</h2>
 
-        <div class="block block--wide">
-          <p class="block__label" data-i18n="hero.install">pra instalar, cole isto no terminal</p>
-          <div class="block__row">
-            <code class="block__cmd" data-copy="curl -fsSL https://github.com/3nderXP/elo/releases/latest/download/install.sh | bash">curl -fsSL https://github.com/3nderXP/elo/releases/latest/download/install.sh | bash</code>
-            <button class="copy" type="button" data-copy data-i18n-aria-label="copy.install" aria-label="Copiar comando de instalação">
-              <span class="copy__idle" data-i18n="copy.idle">copiar</span><span class="copy__done" aria-hidden="true" data-i18n="copy.done">copiado</span>
-            </button>
+        <!-- main.js takes the guide to its window while that is open, so its words exist only once. -->
+        <div class="guide-home" data-guide-home>
+          <div class="guide" data-guide>
+            <fieldset class="guide__systems">
+              <legend class="vh" data-i18n="ig.system">Seu sistema</legend>
+              <label class="system"><input class="vh" type="radio" name="system" value="linux" checked><span class="slot" aria-hidden="true"><span class="ico ico--penguin"></span></span><span class="system__name">Linux</span></label>
+              <label class="system"><input class="vh" type="radio" name="system" value="macos"><span class="slot" aria-hidden="true"><span class="ico ico--apple"></span></span><span class="system__name">macOS</span></label>
+              <label class="system system--soon"><input class="vh" type="radio" name="system" value="windows"><span class="slot" aria-hidden="true"><span class="ico ico--window"></span></span><span class="system__name">Windows <small data-i18n="ig.soon">em breve</small></span></label>
+            </fieldset>
+            <p class="guide__phone" data-guide-phone data-i18n="ig.phone" hidden>Você está no celular. O Elo é pro computador em que você joga: abra esta página lá.</p>
+            <ol class="guide__steps" data-only="linux macos">
+              <li>
+                <b data-i18n="ig.s1.t">Abra o terminal</b>
+                <span data-only="linux" data-i18n="ig.s1.linux">Ele fica no menu do seu sistema. Em muitos, <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>T</kbd> também abre.</span>
+                <span data-only="macos" data-i18n="ig.s1.macos">Aperte <kbd>⌘</kbd> <kbd>Espaço</kbd>, digite <kbd>Terminal</kbd> e aperte <kbd>Enter</kbd>.</span>
+              </li>
+              <li>
+                <b data-i18n="ig.s2.t">Cole este comando e aperte Enter</b>
+                <span class="guide__command">
+                  <code class="block__cmd" data-copy="curl -fsSL https://github.com/3nderXP/elo/releases/latest/download/install.sh | bash">curl -fsSL https://github.com/3nderXP/elo/releases/latest/download/install.sh | bash</code>
+                  <button class="copy" type="button" data-copy data-i18n-aria-label="copy.install" aria-label="Copiar comando de instalação">
+                    <span class="copy__idle" data-i18n="copy.idle">copiar</span><span class="copy__done" aria-hidden="true" data-i18n="copy.done">copiado</span>
+                  </button>
+                </span>
+                <span data-only="linux" data-i18n="ig.s2.linux">Na maioria dos terminais, <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>V</kbd> cola.</span>
+                <span data-only="macos" data-i18n="ig.s2.macos"><kbd>⌘</kbd> <kbd>V</kbd> cola.</span>
+              </li>
+              <li>
+                <b data-i18n="ig.s3.t">Siga o guia</b>
+                <span data-only="linux" data-i18n="ig.s3.linux">Ele procura seu launcher e seu Minecraft e já sugere cada resposta. Depois, o Elo fica no menu do seu sistema.</span>
+                <span data-only="macos" data-i18n="ig.s3.macos">Ele procura seu launcher e seu Minecraft e já sugere cada resposta. Depois, o Elo fica na pasta Aplicativos do seu usuário.</span>
+              </li>
+            </ol>
+            <div class="guide__soon" data-only="windows">
+              <b data-i18n="ig.w.t">Ainda não tem pra Windows</b>
+              <span data-i18n="ig.w.d">Está nos planos, e por enquanto não há nada pra instalar. <a href="https://github.com/3nderXP/elo/milestone/5" target="_blank" rel="noopener">Veja como está indo ↗</a></span>
+            </div>
+            <p class="guide__foot" data-only="linux macos"><span data-i18n="ig.foot">Grátis e sem senha de administrador.</span> <a href="https://github.com/3nderXP/elo/blob/main/install.sh" target="_blank" rel="noopener" data-i18n="ig.read">Leia o que o comando faz ↗</a></p>
           </div>
         </div>
-
-        <p class="note" data-i18n="it.note">Cole o comando. Na primeira vez, um guia procura seu launcher e seu Minecraft e já sugere cada resposta. Depois, é só abrir o Elo pelo menu do sistema ou digitar <code>elo</code>.</p>
 
         <p class="links">
           <a href="https://github.com/3nderXP/elo/releases/latest" target="_blank" rel="noopener" data-i18n="it.l1">última release ↗</a>
@@ -937,9 +964,19 @@ options.txt      cool-mine            guardados      ok</pre>
     <p data-i18n="alert.d">Ainda bem que era só uma demo. O de verdade está a um comando de distância.</p>
     <div class="alert__actions">
       <button class="btn" type="button" data-alert-close data-i18n="alert.respawn" autofocus>Renascer</button>
-      <a class="btn" href="#install" data-alert-close data-i18n="alert.install">Instalar o Elo</a>
+      <a class="btn" href="#install" data-alert-close data-install data-i18n="alert.install">Instalar o Elo</a>
     </div>
   </div>
+</dialog>
+
+<dialog class="win setup" id="setup" data-setup aria-labelledby="setup-title">
+  <div class="win__bar">
+    <span id="setup-title" data-i18n="ig.title">Instalar o Elo</span>
+    <span class="ctl">
+      <button class="ctl__btn ctl__btn--close" type="button" data-setup-close data-i18n-aria-label="win.close" aria-label="Fechar janela"></button>
+    </span>
+  </div>
+  <div class="setup__body" data-setup-body></div>
 </dialog>
 
 <script src="../assets/js/i18n.js" defer></script>

@@ -806,6 +806,57 @@ knnnnnnnnnnnmmmk
 ......1001......
 .......11.......
 ................""",
+    "penguin": """
+................
+.....000000.....
+....01110000....
+....01100000....
+....05500550....
+....05000050....
+....00wxxw00....
+....00vwwv00....
+...0045555400...
+..010555555010..
+.01005555550010.
+.00005555550000.
+.0.0055555500.0.
+..uuu044440uuu..
+.uxxwu0000uwxxu.
+.uuuuu....uuuuu.""",
+    "apple": """
+................
+.........a..gg..
+........ab.gJjg.
+........abgJjig.
+...kkkk.abkgggk.
+..knnnnkbknnnmmk
+.knoonnnnnnnnmmk
+.knoonnnnnnnnmmk
+.knonnnnnnnnnmmk
+.knnnnnnnnnnnmmk
+.knnnnnnnnnnmmmk
+.kmnnnnnnnnnmmlk
+..kmnnnnnnnmmlk.
+..kmmnnnnnmmmlk.
+...kllmkkkmllk..
+....kkk...kkk...""",
+    "window": """
+.aaaaaaaaaaaaaa.
+aeeeeeeeeeeeeeca
+aeaaaaaaaaaaaaca
+aeaTTSRdcTTSRaca
+aeaTSRRdcTSRRaca
+aeaSRRTdcSRRTaca
+aeaRRTSdcRRTSaca
+aeaddddddddddaca
+aeaccccdcccccaca
+aeaTTSRdcTTSRaca
+aeaTSRRdcTSRRaca
+aeaSRRTdcSRRTaca
+aeaRRTSdcRRTSaca
+aeaaaaaaaaaaaaca
+accccccccccccbba
+.aaaaaaaaaaaaaa.""",
 }
 # Each line is a material, from its outline to its highlight.
 KEY = {

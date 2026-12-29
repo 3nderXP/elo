@@ -54,6 +54,11 @@ const (
 	guideButton     = "guide"
 	uninstallButton = "uninstall"
 
+	codeButton    = "code"
+	problemButton = "problem"
+	siteButton    = "site"
+	newsButton    = "news"
+
 	nameField    = "name"
 	versionField = "version"
 	loaderField  = "loader"
@@ -142,12 +147,14 @@ func (c *Concept) open(section int) {
 	}
 }
 
-func (c *Concept) rename() {
+func (c *Concept) rename() { c.desktop.Rename(pageWindow, c.pageTitle()) }
+
+func (c *Concept) pageTitle() string {
 	title := c.slots[c.section].label
 	if c.isInOne {
 		title += " › " + c.selected().name
 	}
-	c.desktop.Rename(pageWindow, title)
+	return title
 }
 
 func (c *Concept) closePage() {
@@ -296,8 +303,16 @@ func (c *Concept) activate(at spot) {
 		acceptButton: c.accept,
 		cancelButton: c.back,
 	}
-	if act, found := actions[at.id]; found {
+	act, found := actions[at.id]
+	switch {
+	case found:
 		act()
+	case at.id == kindTab || at.id == groupTab:
+		// A tab opens as soon as it has the focus.
+	case links[at.id] != "":
+		c.openLink(at.id)
+	default:
+		c.toast = c.text.Concept.OnlyReal
 	}
 }
 
@@ -339,6 +354,8 @@ func (c *Concept) chooseMore(index int) {
 			title: c.text.Interface.RemoveInstance, text: c.text.Interface.ConfirmRemoval(name), label: c.text.Interface.RemoveInstance,
 			accept: func() { c.removeInstance(name) },
 		})
+	default:
+		c.toast = c.text.Concept.OnlyReal
 	}
 }
 
@@ -493,8 +510,11 @@ func (c *Concept) install() {
 
 func (c *Concept) finishDownload() {
 	arrived, name := c.fetching, c.instances[c.target].name
+	c.isSteady = false
+	c.celebrate()
 	c.fetching, c.download = sampleAddon{}, 0
 	c.toast = c.text.Browser.Installed(arrived.name, name)
+	c.news = c.toast
 	if arrived.kind == addon.Modpack || c.hasIn(name, arrived.name) {
 		return
 	}

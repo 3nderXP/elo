@@ -135,6 +135,9 @@ func (c *Concept) drawOverlay() widget.Placed {
 	}
 	window := widget.Window{Title: title, Focused: true, Controls: widget.OnlyClose, Material: widget.Wood, Footer: c.drawDialogFooter}
 	drawn, space := window.Around(sizeOf(content)).Draw(b.Palette, content), c.workspace()
+	if c.isHome() {
+		space = c.homeSpace()
+	}
 	if sizeOf(drawn).Y > space.Y {
 		space = c.size
 	}
@@ -155,57 +158,95 @@ func (c *Concept) dialogWidth(wanted int) int { return min(wanted, c.size.X-4) }
 
 func (c *Concept) dialogHeight() int { return c.size.Y - 4 }
 
-// drawMore has a card for each group, and below them what the chosen one does.
+// drawMore has a card for each group, and below them what the chosen one does. The rows are farther
+// from each other where there is space.
 func (c *Concept) drawMore(b brush) widget.Block {
 	const columnWidth, explanation = 32, 4
-	groups := c.moreChoices()
 	columns := 1
 	for _, fitting := range []int{2, 3} {
 		if fitting*columnWidth+(fitting-1)*gutter <= c.dialogWidth(c.size.X) {
 			columns = fitting
 		}
 	}
-	var cards []widget.Block
-	var chosen choice
-	index := 0
-	for _, group := range groups {
-		inner := columnWidth - 2*padding
-		lines := []widget.Block{widget.Text(b.heading(fit(group.title, inner)))}
-		for _, item := range group.items {
-			if b.has(moreRow, index) {
-				chosen = item
-			}
-			lines = append(lines, b.choiceRow(moreRow, index, item, inner))
-			index++
-		}
-		cards = append(cards, b.boxOf(widget.Stack(lines...), columnWidth))
-	}
 	if columns == 1 {
 		return c.drawMoreInOneColumn(b)
+	}
+	groups := func(isAiry bool) widget.Block { return c.drawGroups(b, columns, columnWidth, isAiry) }
+	explained := func(isAiry bool) func() widget.Block {
+		return func() widget.Block {
+			content := groups(isAiry)
+			width := sizeOf(content).X
+			words := wrap(strings.ReplaceAll(c.focusedChoice().tip, "\n\n", " "), width-2*padding, explanation)
+			return widget.Stack(content, b.wellOf(widget.Text(b.quiet(words)), image.Pt(width, explanation+edges)))
+		}
+	}
+	return largest(c.dialogHeight(), explained(true), explained(false),
+		func() widget.Block { return groups(true) }, func() widget.Block { return groups(false) })
+}
+
+func (c *Concept) focusedChoice() choice {
+	var all []choice
+	for _, group := range c.moreChoices() {
+		all = append(all, group.items...)
+	}
+	return all[max(0, min(c.focus.index, len(all)-1))]
+}
+
+func (c *Concept) drawGroups(b brush, columns, width int, isAiry bool) widget.Block {
+	var cards []widget.Block
+	index, inner := 0, width-2*padding
+	for _, group := range c.moreChoices() {
+		title := widget.Text(b.heading(fit(group.title, inner)))
+		cards = append(cards, b.boxOf(widget.Stack(title, b.choiceRows(moreRow, index, group.items, inner, isAiry)), width))
+		index += len(group.items)
 	}
 	content := widget.Row(gutter, cards[:columns]...)
 	if columns < len(cards) {
 		content = widget.Stack(content, cards[columns])
 	}
-	width := sizeOf(content).X
-	if sizeOf(content).Y+explanation+edges > c.dialogHeight() {
-		return content
-	}
-	words := wrap(strings.ReplaceAll(chosen.tip, "\n\n", " "), width-2*padding, explanation)
-	return widget.Stack(content, b.wellOf(widget.Text(b.quiet(words)), image.Pt(width, explanation+edges)))
+	return content
 }
 
 func (c *Concept) drawMoreInOneColumn(b brush) widget.Block {
 	width := c.dialogWidth(40)
-	var rows []widget.Block
+	var all []choice
 	for _, group := range c.moreChoices() {
-		for _, item := range group.items {
-			rows = append(rows, b.choiceRow(moreRow, len(rows), item, width))
-		}
+		all = append(all, group.items...)
 	}
 	fitting := c.dialogHeight()
-	first := max(0, min(c.focus.index-fitting/2, len(rows)-fitting))
-	return widget.Stack(rows[first:min(first+fitting, len(rows))]...)
+	first := max(0, min(c.focus.index-fitting/2, len(all)-fitting))
+	return b.choiceRows(moreRow, first, all[first:min(first+fitting, len(all))], width, false)
+}
+
+// choiceRows has half of a row around each item where it is airy, so it is easy to click.
+func (b brush) choiceRows(id string, first int, items []choice, width int, isAiry bool) widget.Block {
+	var rows []widget.Block
+	isAt := func(i int) bool { return i >= 0 && i < len(items) && b.has(id, first+i) }
+	for i, item := range items {
+		if isAiry {
+			rows = append(rows, b.halfRow(isAt(i-1), isAt(i), width))
+		}
+		rows = append(rows, b.choiceRow(id, first+i, item, width))
+	}
+	if !isAiry {
+		return widget.Stack(rows...)
+	}
+	block := widget.Stack(append(rows, b.halfRow(isAt(len(items)-1), false, width))...)
+	for i := range block.Targets {
+		block.Targets[i].Area.Min.Y--
+	}
+	return block
+}
+
+// halfRow belongs to the chosen item above or below it.
+func (b brush) halfRow(isBelow, isAbove bool, width int) widget.Block {
+	switch {
+	case isBelow:
+		return widget.Text(b.edge("▀", width, b.Selection, b.well))
+	case isAbove:
+		return widget.Text(b.edge("▄", width, b.Selection, b.well))
+	}
+	return widget.Text(strings.Repeat(" ", width))
 }
 
 func (b brush) choiceRow(id string, index int, item choice, width int) widget.Block {
@@ -256,15 +297,18 @@ func (c *Concept) drawQuestion(b brush) widget.Block {
 func (c *Concept) drawOrders(b brush) widget.Block {
 	width := c.dialogWidth(46)
 	id := orderRow(c.sorting)
-	var rows []widget.Block
+	var items []choice
 	for i, label := range c.orderLabels() {
 		symbol := "○"
 		if i == c.sorted {
 			symbol = "●"
 		}
-		rows = append(rows, b.choiceRow(id, i, choice{symbol: symbol, label: label}, width-2*padding))
+		items = append(items, choice{symbol: symbol, label: label})
 	}
-	return b.boxOf(widget.Stack(rows...), width)
+	box := func(isAiry bool) func() widget.Block {
+		return func() widget.Block { return b.boxOf(b.choiceRows(id, 0, items, width-2*padding, isAiry), width) }
+	}
+	return largest(c.dialogHeight(), box(true), box(false))
 }
 
 func (c *Concept) drawTip(b brush) widget.Block {
@@ -278,10 +322,10 @@ func (c *Concept) drawAddonAlone(b brush) widget.Block {
 	const highest = 22
 	shown, _ := c.selectedAddon()
 	space := image.Pt(c.dialogWidth(56), min(highest, c.dialogHeight()))
-	described := c.installedSubject(b, shown, inside(space).X)
+	described := c.installedSubject(b, shown, inside(space))
 	if c.section == addonsSection {
 		shown, _ = c.selectedResult()
-		described = c.foundSubject(b, shown, inside(space).X)
+		described = c.foundSubject(b, shown, inside(space))
 	}
 	return b.wellOf(c.drawSubject(b, described, inside(space)), space)
 }
@@ -328,9 +372,7 @@ func (c *Concept) drawForm(b brush) widget.Block {
 		explained = ink(b.Alert).Render(wrap(c.form.problem, width-2*padding, explanation))
 	}
 	if !isRoomy {
-		return widget.Stack(fields, b.row(width, flat([]button{
-			{id: acceptButton, symbol: "✓", label: text.Save, weight: primary}, {id: cancelButton, label: text.Cancel},
-		})...))
+		return widget.Stack(fields, answers)
 	}
 	return widget.Stack(widget.Text(""), fields, b.area(widget.Text(explained), image.Pt(width, explanation+edges), b.well, b.Panel), answers)
 }
@@ -339,10 +381,4 @@ func (c *Concept) drawToast() widget.Placed {
 	const width, margin = 44, 2
 	toast := widget.Toast{Heading: c.text.Interface.Done, Message: c.toast}.Draw(c.palette(), min(width, c.size.X))
 	return placeAt(toast, image.Pt(max(0, c.size.X-sizeOf(toast).X-margin), 1))
-}
-
-// drawKeys is only of the sketch.
-func (c *Concept) drawKeys() widget.Placed {
-	b := c.brush()
-	return placeAt(widget.Text(ink(b.Text).Background(b.Ink).Render(fit(" "+c.text.Concept.Keys+" ", min(c.size.X, lipgloss.Width(c.text.Concept.Keys)+2)))), image.Point{})
 }

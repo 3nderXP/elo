@@ -119,45 +119,56 @@ func (c *Concept) item(b brush, id string, index, width, height int, isChosen bo
 	return drawn
 }
 
-// tabs are the parts of a page, and the arrows go from one to the other.
-// aired leaves a row above the tabs, so they do not touch the title bar.
-func aired(tabs widget.Block, height int) widget.Block {
-	const enough = 22
-	if height < enough {
-		return tabs
-	}
-	return widget.Stack(widget.Text(""), tabs)
+// areTabsTall leaves the rows to the content of the smallest terminals.
+func areTabsTall(height int) bool {
+	const enough = 17
+	return height >= enough
 }
 
-func (c *Concept) tabs(b brush, id string, items []slot, width int) widget.Block {
+// tabs are the parts of a page, and the arrows go from one to the other.
+func (c *Concept) tabs(b brush, id string, items []slot, width int, isTall bool) widget.Block {
 	l := c.list(id)
 	l.show(len(items), 1, len(items))
-	named := func(i int) string { return " " + items[i].symbol + " " + items[i].label + " " }
-	total := 0
-	for i := range items {
-		total += lipgloss.Width(named(i)) + 1
+	margin := "  "
+	named := func(i int) string { return margin + items[i].symbol + " " + items[i].label + margin }
+	fits := func() bool {
+		total := len(items) - 1
+		for i := range items {
+			total += lipgloss.Width(named(i))
+		}
+		return total <= width
 	}
-	isShort := total-1 > width
+	if !fits() {
+		margin = " "
+	}
+	isShort := !fits()
 	var blocks []widget.Block
 	for i, item := range items {
 		label := named(i)
 		if isShort && i != l.chosen() {
 			label = " " + item.symbol + " "
 		}
-		style := ink(b.Muted)
-		if i == l.chosen() {
-			style = ink(b.Accent).Background(b.lifted).Bold(true)
-		}
-		if b.has(id, i) {
-			style = ink(b.Ink).Background(b.Selection).Bold(true)
-			label = "▸" + strings.TrimPrefix(label, " ")
-		}
-		blocks = append(blocks, widget.Block{
-			Text:    style.Render(label),
-			Targets: []widget.Target{{ID: id, Index: i, Area: image.Rect(0, 0, lipgloss.Width(label), 1)}},
-		})
+		blocks = append(blocks, b.tab(spot{id, i}, label, i == l.chosen(), isTall))
 	}
 	return widget.Row(1, blocks...)
+}
+
+// tab is over the area that it changes.
+func (b brush) tab(at spot, label string, isChosen, isTall bool) widget.Block {
+	face, style := b.card, ink(b.Muted)
+	if isChosen {
+		face, style = b.lifted, ink(b.Accent).Bold(true)
+	}
+	if b.focus == at {
+		face, style = b.Selection, ink(b.Ink).Bold(true)
+		label = "▸" + strings.TrimPrefix(label, " ")
+	}
+	width, height := lipgloss.Width(label), 1
+	text := style.Background(face).Render(label)
+	if isTall {
+		text, height = b.edge("▄", width, face, b.Panel)+"\n"+text, 2
+	}
+	return widget.Block{Text: text, Targets: []widget.Target{{ID: at.id, Index: at.index, Area: image.Rect(0, 0, width, height)}}}
 }
 
 // headed is the title of a well, with how it is sorted at the other side.
@@ -165,13 +176,32 @@ func (b brush) headed(title, order string, sorting spot, width int) widget.Block
 	const least = 14
 	title = b.heading(title)
 	space := width - lipgloss.Width(title) - 1
-	if name, _, hasDetail := strings.Cut(order, ":"); hasDetail && lipgloss.Width(order)+4 > space {
-		order = name
-	}
 	if order == "" || space < least {
 		return widget.Text(fit(title, width))
 	}
+	order = b.orderFor(order, space)
 	return widget.Row(1, widget.Text(fit(title, space-min(space, lipgloss.Width(order)+4)+lipgloss.Width(title))), b.sorter(order, sorting, space))
+}
+
+// orderFor leaves out the direction where it does not fit.
+func (b brush) orderFor(order string, space int) string {
+	const around = 4
+	if name, _, hasDetail := strings.Cut(order, ":"); hasDetail && lipgloss.Width(order)+around > space {
+		return name
+	}
+	return order
+}
+
+// titled only tells how the well is sorted, where a button changes it.
+func (b brush) titled(title, order string, width int) widget.Block {
+	title = b.heading(title)
+	return widget.Text(between(title, b.quiet(b.orderFor(order, width-lipgloss.Width(title))), width))
+}
+
+// sortButtonFor is beside the other actions of what it sorts.
+func sortButtonFor(order int, label string) button {
+	name, _, _ := strings.Cut(label, ":")
+	return button{id: sortButton, index: order, symbol: "↕", label: name}
 }
 
 func (b brush) sorter(order string, sorting spot, space int) widget.Block {

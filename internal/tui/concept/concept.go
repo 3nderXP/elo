@@ -46,7 +46,6 @@ type Concept struct {
 	language i18n.Language
 	themes   theme.Catalog
 	options  Options
-	hasKeys  bool
 
 	size      image.Point
 	profile   colorprofile.Profile
@@ -55,8 +54,15 @@ type Concept struct {
 	icons     icons
 	slots     []slot
 
+	// gallery has the pictures of the terminals that can show them.
+	gallery   *gallery
 	desktop   *desktop.Desktop
+	dock      dock
 	isTicking bool
+	// drawn is the inside of the window, which stays the same while it only moves.
+	drawn    widget.Block
+	drawnFor image.Point
+	isSteady bool
 
 	section int
 	isInOne bool // the page of one instance, inside of the instances
@@ -91,7 +97,10 @@ type Concept struct {
 
 	fetching sampleAddon
 	download int // frames
+	orbs     orbs
 	toast    string
+	// news is for who is looking at another program.
+	news string
 }
 
 type page struct {
@@ -101,7 +110,7 @@ type page struct {
 
 func New(language i18n.Language, themes theme.Catalog, options Options) *Concept {
 	c := &Concept{
-		themes: themes, options: options, hasKeys: true, profile: colorprofile.TrueColor,
+		themes: themes, options: options, profile: colorprofile.TrueColor, gallery: newGallery(image.Point{}),
 		lists: map[string]*list{}, icons: newIcons(), instances: sampleInstances(), installed: map[string][]sampleAddon{},
 		orders: map[string]int{}, values: map[string]int{},
 	}
@@ -148,9 +157,11 @@ const breezePace = 600 * time.Millisecond
 
 func blow() tea.Cmd { return tea.Tick(breezePace, func(time.Time) tea.Msg { return breeze{} }) }
 
-func (c *Concept) Init() tea.Cmd { return blow() }
+func (c *Concept) Init() tea.Cmd { return tea.Batch(blow(), tea.RequestImageSupport) }
 
 func (c *Concept) Update(message tea.Msg) (tea.Model, tea.Cmd) {
+	var watch tea.Cmd
+	c.isSteady = c.keepsPage(message)
 	switch message := message.(type) {
 	case tea.WindowSizeMsg:
 		c.size = image.Pt(message.Width, message.Height)
@@ -158,6 +169,10 @@ func (c *Concept) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 	case tea.ColorProfileMsg:
 		c.profile = message.Profile
 		c.arrange()
+	case tea.ImageSupportMsg:
+		c.openGallery(message)
+	case dwell:
+		c.endDwell(message)
 	case breeze:
 		c.wind++
 		c.drawLandscape()
@@ -171,6 +186,9 @@ func (c *Concept) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 		}
 	case tea.MouseMotionMsg:
 		c.hover(image.Pt(message.X, message.Y))
+		if message.Button == tea.MouseNone {
+			watch = c.watchDock(c.mouse)
+		}
 	case tea.MouseReleaseMsg:
 		c.bar = nil
 		c.desktop.Drop()
@@ -181,11 +199,43 @@ func (c *Concept) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 	case tea.MouseWheelMsg:
 		c.turnWheel(message)
 	}
-	return c, c.animate()
+	c.moveDock()
+	return c, tea.Batch(c.animate(), c.tellNews(), watch)
+}
+
+// keepsPage tells whether a message changes nothing inside of the window. Drawing it again takes most
+// of a frame.
+func (c *Concept) keepsPage(message tea.Msg) bool {
+	switch message.(type) {
+	case frame, breeze:
+		return true
+	case tea.MouseMotionMsg:
+		return c.bar == nil
+	}
+	return false
+}
+
+// openGallery is called again when the user changes the size of the font.
+func (c *Concept) openGallery(support tea.ImageSupportMsg) {
+	c.gallery = newGallery(image.Point{})
+	if support.Protocol != tea.ImageProtocolHalfBlocks {
+		c.gallery = newGallery(image.Pt(support.CellWidth, support.CellHeight))
+	}
+	c.arrange()
+}
+
+// tellNews calls who went to do something else during a download.
+func (c *Concept) tellNews() tea.Cmd {
+	if c.news == "" {
+		return nil
+	}
+	told := tea.Notification{Title: "Elo", Body: c.news, OnlyWhenUnfocused: true}
+	c.news = ""
+	return tea.SendNotification(told)
 }
 
 func (c *Concept) isMoving() bool {
-	return c.desktop.IsMoving() || c.reveal.IsMoving() || c.isFetching()
+	return c.desktop.IsMoving() || c.reveal.IsMoving() || c.dock.motion.IsMoving() || c.isFetching() || len(c.orbs) > 0
 }
 
 // animate asks for frames only while something moves.
@@ -202,6 +252,8 @@ func (c *Concept) step(frames int) {
 	for range frames {
 		c.desktop.Step()
 		c.reveal.Step()
+		c.dock.motion.Step()
+		c.orbs = c.orbs.step(c.size.Y)
 		c.fetch()
 	}
 }
@@ -234,12 +286,14 @@ func (c *Concept) arrange() {
 	c.desktop.Resize(c.workspace())
 	c.desktop.Place(pageWindow, c.windowArea())
 	c.reveal.JumpTo(image.Rectangle{})
+	c.placeDock()
 	c.drawLandscape()
 	c.keepFocus()
 }
 
 func (c *Concept) hotbar() hotbar {
-	bar := hotbar{chosen: homeSection, waiting: -1, style: c.hotbarStyle(), slots: c.slots, percent: c.percent()}
+	bar := hotbar{chosen: homeSection, waiting: -1, style: c.hotbarStyle(), slots: c.slots, percent: c.percent(), isSunk: c.isSunk()}
+	bar.icon, bar.drawIcon = c.slotIconSize(), c.slotIcon
 	if !c.isHome() {
 		bar.chosen = c.section
 	}
@@ -251,7 +305,7 @@ func (c *Concept) hotbar() hotbar {
 }
 
 func (c *Concept) hotbarStyle() hotbarStyle {
-	const enoughHeight, enoughWidth = 34, 70
+	const enoughHeight, enoughWidth = 24, 68
 	switch {
 	case c.size.Y < enoughHeight || c.size.X < enoughWidth || c.profile < colorprofile.ANSI:
 		return inALine
@@ -261,19 +315,30 @@ func (c *Concept) hotbarStyle() hotbarStyle {
 	return named
 }
 
-func (c *Concept) hotbarArea() image.Rectangle {
-	bar := c.hotbar()
-	left := max(0, (c.size.X-bar.width())/2)
-	return image.Rect(left, c.size.Y-bar.style.height(), left+bar.width(), c.size.Y)
-}
-
 // slotArea is where the window of a section comes from and goes to.
 func (c *Concept) slotArea(section int) image.Rectangle {
-	return c.hotbar().draw(c.brush()).Targets[section].Area.Add(c.hotbarArea().Min)
+	bar := c.hotbar()
+	bar.isSunk = false
+	return bar.draw(c.brush()).Targets[section].Area.Add(c.raisedDock().Min)
 }
 
-// workspace is what the hotbar leaves.
-func (c *Concept) workspace() image.Point { return image.Pt(c.size.X, c.hotbarArea().Min.Y) }
+// workspace is what the hotbar leaves for a window.
+func (c *Concept) workspace() image.Point { return image.Pt(c.size.X, c.size.Y-strip) }
+
+// homeSpace is what it leaves for the first screen, where it does not sink if there are rows for it.
+func (c *Concept) homeSpace() image.Point {
+	if c.hasRoomForDock() {
+		return image.Pt(c.size.X, c.raisedDock().Min.Y)
+	}
+	return c.workspace()
+}
+
+// isCompact is a usual terminal on a small screen, such as one with 768 rows of pixels. What is
+// only large leaves its place to the content.
+func (c *Concept) isCompact() bool {
+	const roomy = 48
+	return c.size.Y < roomy
+}
 
 // windowArea is the same for every page, so nothing jumps from one to another.
 func (c *Concept) windowArea() image.Rectangle {
@@ -293,26 +358,49 @@ func (c *Concept) windowArea() image.Rectangle {
 func (c *Concept) isHome() bool { return c.desktop.Focused() == "" }
 
 func (c *Concept) View() tea.View {
-	view := tea.NewView(c.draw())
-	view.AltScreen = true
+	text, pictures, writing := c.compose()
+	view := tea.NewView(text)
+	view.AltScreen, view.ReportFocus = true, true
 	view.MouseMode = tea.MouseModeAllMotion
-	view.WindowTitle = "Elo"
+	view.WindowTitle = c.windowTitle()
+	view.Images = pictures
+	if writing != nil {
+		view.Cursor = tea.NewCursor(writing.X, writing.Y)
+		view.Cursor.Shape, view.Cursor.Color = tea.CursorBar, c.palette().Selection
+	}
+	if c.isFetching() {
+		view.ProgressBar = tea.NewProgressBar(tea.ProgressBarDefault, c.percent())
+	}
 	return view
+}
+
+func (c *Concept) windowTitle() string {
+	if c.isHome() {
+		return "Elo"
+	}
+	return "Elo · " + c.pageTitle()
 }
 
 // smallest is the one of the program.
 var smallest = image.Pt(48, 16)
 
 func (c *Concept) draw() string {
+	text, _, _ := c.compose()
+	return text
+}
+
+// compose also returns the pictures, and where the user writes.
+func (c *Concept) compose() (text string, pictures []tea.Image, writing *image.Point) {
 	if c.isTooSmall() {
-		return c.askForSpace()
+		return c.askForSpace(), nil, nil
 	}
+	c.gallery.tidy()
 	background := c.arrangeLayers()
-	lit, screen := c.litAt(c.mouse), c.layers
-	if c.hasKeys {
-		screen = append(slices.Clone(screen), c.drawKeys())
-	}
-	return widget.Compose(c.size, background, lit, screen...)
+	screen := widget.Arrange(c.size, background, c.litAt(c.mouse), c.layers...)
+	c.orbs.draw(screen, c.palette().Accent, c.palette().Selection)
+	pictures, writing = c.gallery.take(screen)
+	c.isSteady = false
+	return screen.Render(), pictures, writing
 }
 
 func (c *Concept) isTooSmall() bool { return c.size.X < smallest.X || c.size.Y < smallest.Y }
@@ -331,8 +419,8 @@ func (c *Concept) arrangeLayers() (background *lipgloss.Canvas) {
 		return background
 	}
 	if c.isHome() || c.desktop.IsMoving() {
-		card, logo := c.drawHome()
-		background, screen = c.withLogo(logo), append(screen, card)
+		card, sign, corner := c.drawHome()
+		background, screen = c.withLogo(sign, corner), append(screen, card)
 	}
 	screen = append(screen, c.desktop.Draw(c.palette(), c.overlay == noOverlay)...)
 	screen = append(screen, c.drawHotbar()...)
@@ -348,7 +436,13 @@ func (c *Concept) arrangeLayers() (background *lipgloss.Canvas) {
 
 // drawPage is the inside of the window.
 func (c *Concept) drawPage(palette theme.Palette, size image.Point, _ bool) widget.Block {
-	b := newBrush(palette, c.focus, c.profile)
+	if !c.isSteady || size != c.drawnFor {
+		c.drawn, c.drawnFor = c.drawSection(newBrush(palette, c.focus, c.profile), size), size
+	}
+	return c.drawn
+}
+
+func (c *Concept) drawSection(b brush, size image.Point) widget.Block {
 	switch {
 	case c.section == addonsSection:
 		return c.drawSearch(b, size)
@@ -362,13 +456,17 @@ func (c *Concept) drawPage(palette theme.Palette, size image.Point, _ bool) widg
 	return c.drawInstances(b, size)
 }
 
-func (c *Concept) withLogo(logo placedLogo) *lipgloss.Canvas {
+func (c *Concept) withLogo(sign logo, corner image.Point) *lipgloss.Canvas {
 	canvas := lipgloss.NewCanvas(c.size.X, c.size.Y)
 	if c.landscape != nil {
 		c.landscape.Draw(canvas, canvas.Bounds())
 	}
-	if c.profile >= colorprofile.ANSI {
-		logo.art.stamp(canvas, logo.corner)
+	switch {
+	case sign.cells == image.Point{} || c.profile < colorprofile.ANSI:
+	case c.gallery.isOpen():
+		stampMarks(canvas, corner, c.gallery.hang(sign.name, sign.cells, smooth(sign.art)))
+	default:
+		c.icons.mosaic(sign).stamp(canvas, corner)
 	}
 	return canvas
 }
@@ -376,7 +474,7 @@ func (c *Concept) withLogo(logo placedLogo) *lipgloss.Canvas {
 func (c *Concept) drawHotbar() []widget.Placed {
 	bar, area, b := c.hotbar(), c.hotbarArea(), c.brush()
 	layers := []widget.Placed{placeAt(bar.draw(b), area.Min)}
-	if bar.style != iconsOnly || c.focus.id != slotTarget {
+	if bar.style != iconsOnly || bar.isSunk || c.focus.id != slotTarget {
 		return layers
 	}
 	// As in the game, the name appears above while the user goes through the slots.

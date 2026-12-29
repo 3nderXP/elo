@@ -1,10 +1,8 @@
 package concept
 
 import (
-	"cmp"
 	"fmt"
 	"image"
-	"image/color"
 	"strings"
 
 	"charm.land/lipgloss/v2"
@@ -25,19 +23,7 @@ func sideWidth(width int) int {
 }
 
 func (c *Concept) drawInstances(b brush, size image.Point) widget.Block {
-	shape := widget.Tall
-	if size.Y < 16 {
-		shape = widget.Flat
-	}
-	text := c.text.Interface
-	tools := []button{
-		{id: createButton, symbol: "+", label: text.Create, shape: shape},
-		{id: packButton, symbol: "⌕", label: text.FindModpack, shape: shape},
-		{id: captureButton, symbol: "⧉", label: c.text.Replicas.FromMinecraft, shape: shape},
-		{id: importButton, symbol: "↓", label: text.Import, shape: shape},
-	}
-	short := c.text.Concept
-	toolbar := b.toolbar(size.X, tools, []string{short.ShortCreate, short.ShortPack, short.ShortCapture, short.ShortImport})
+	toolbar := c.drawTools(b, size.X)
 	height := size.Y - sizeOf(toolbar).Y
 	if size.X < narrow {
 		return widget.Stack(toolbar, c.drawLibrary(b, image.Pt(size.X, height)))
@@ -46,11 +32,28 @@ func (c *Concept) drawInstances(b brush, size image.Point) widget.Block {
 	return widget.Stack(toolbar, widget.Row(gutter,
 		c.drawLibrary(b, image.Pt(size.X-side-gutter, height)),
 		c.drawInstance(b, c.selected(), image.Pt(side, height),
-			button{id: openButton, symbol: "→", label: text.Open},
+			button{id: openButton, symbol: "→", label: c.text.Interface.Open},
 			c.activation(),
-			button{id: moreButton, symbol: "⋯", label: short.More},
+			button{id: moreButton, symbol: "⋯", label: c.text.Concept.More},
 		),
 	))
+}
+
+// drawTools has the ways to get an instance, and at the other side how they are sorted.
+func (c *Concept) drawTools(b brush, width int) widget.Block {
+	text, short := c.text.Interface, c.text.Concept
+	sorter := sortButtonFor(instanceOrder, c.wayOfInstances().label)
+	if width < narrow {
+		sorter.label, sorter.isTight = "", true
+	}
+	order := b.button(sorter)
+	tools := b.toolbar(width-sizeOf(order).X-buttonGap, []button{
+		{id: createButton, symbol: "+", label: text.Create},
+		{id: packButton, symbol: "⌕", label: text.FindModpack},
+		{id: captureButton, symbol: "⧉", label: c.text.Replicas.FromMinecraft},
+		{id: importButton, symbol: "↓", label: text.Import},
+	}, []string{short.ShortCreate, short.ShortPack, short.ShortCapture, short.ShortImport})
+	return widget.Row(max(buttonGap, width-sizeOf(tools).X-sizeOf(order).X), tools, order)
 }
 
 const (
@@ -61,10 +64,11 @@ const (
 // drawLibrary has tiles with large icons, or rows where fewer than two rows of tiles would fit.
 func (c *Concept) drawLibrary(b brush, size image.Point) widget.Block {
 	space := inside(size)
-	heading := b.headed(c.text.Interface.Library(len(c.instances)), c.wayOfInstances().label, spot{sortButton, instanceOrder}, space.X)
+	heading := b.titled(c.text.Interface.Library(len(c.instances)), c.wayOfInstances().label, space.X)
 	space.Y -= sizeOf(heading).Y
 	if space.Y < 2*tileHeight {
-		return b.wellOf(widget.Stack(heading, c.rows(b, instanceTile, space, len(c.instances), rowIcon.Y, c.instanceRow(b))), size)
+		icon := c.listIcon(space.Y)
+		return b.wellOf(widget.Stack(heading, c.rows(b, instanceTile, space, len(c.instances), icon.Y, c.instanceRow(b, icon))), size)
 	}
 	columns := max(1, (space.X+gutter)/(leastTile+gutter))
 	width := (space.X - gutter*(columns-1)) / columns
@@ -105,19 +109,26 @@ func (c *Concept) tile(b brush, index, width int) widget.Block {
 	}
 }
 
-func (c *Concept) instanceRow(b brush) rowDrawing {
+func (c *Concept) instanceRow(b brush, iconSize image.Point) rowDrawing {
 	return func(index, width int, isChosen bool) []string {
 		shown, face, name := c.instances[index], b.well, b.title
 		if isChosen {
 			face, name = b.lifted, b.subject
 		}
-		icon := c.smallIcon(shown.name, face, shown.picture)
-		space := width - sizeOf(icon).X - gutter
-		words := widget.Text(strings.Join([]string{
-			fit(name(shown.name), space), fit(b.quiet(shown.version+" · "+shown.loader), space), fit(c.situation(b, shown), space),
-		}, "\n"))
-		return strings.Split(widget.Row(gutter, icon, words).Text, "\n")
+		return beside(c.smallIcon(shown.name, iconSize, face, shown.picture), width, iconSize.Y,
+			name(shown.name), b.quiet(shown.version+" · "+shown.loader), c.situation(b, shown))
 	}
+}
+
+// beside puts the lines of an item at the right of its icon. Where there are only two rows, the
+// last one goes to the end of the first.
+func beside(icon widget.Block, width, height int, name, detail, state string) []string {
+	space := width - sizeOf(icon).X - gutter
+	lines := []string{fit(name, space), fit(detail, space), fit(state, space)}
+	if height < len(lines) {
+		lines = []string{between(name, state, space), fit(detail, space)}
+	}
+	return strings.Split(widget.Row(gutter, icon, widget.Text(strings.Join(lines, "\n"))).Text, "\n")
 }
 
 func (c *Concept) situation(b brush, shown instance) string {
@@ -162,7 +173,7 @@ func (c *Concept) counts(b brush, shown instance, width int) widget.Block {
 func (c *Concept) drawInstance(b brush, shown instance, size image.Point, others ...button) widget.Block {
 	space := inside(size)
 	play := button{id: playButton, symbol: "▷", label: c.text.Interface.Play, weight: primary, width: space.X}
-	actions := widget.Stack(b.button(play), b.row(space.X, flat(others)...))
+	actions := widget.Stack(b.button(play), b.row(space.X, others...))
 	words, inner := c.describe(b, shown), space.X-2*padding
 
 	above := func(scale int) func() widget.Block {
@@ -191,17 +202,10 @@ func (c *Concept) drawInstance(b brush, shown instance, size image.Point, others
 		small = above(1)
 	}
 	variants := []func() widget.Block{with(small), small, only}
-	if space.X >= enoughForLarge {
+	if space.X >= enoughForLarge && !c.isCompact() {
 		variants = append([]func() widget.Block{with(above(2))}, variants...)
 	}
 	return b.wellOf(apart(largest(space.Y-sizeOf(actions).Y, variants...), actions, space.Y), size)
-}
-
-func flat(buttons []button) []button {
-	for i := range buttons {
-		buttons[i].shape = widget.Flat
-	}
-	return buttons
 }
 
 func (c *Concept) activation() button {
@@ -209,21 +213,6 @@ func (c *Concept) activation() button {
 		return button{id: activateButton, symbol: "○", label: c.text.Concept.Deactivate}
 	}
 	return button{id: activateButton, symbol: "●", label: c.text.Concept.Activate}
-}
-
-// icon is empty where there are no colors, or when the user turned the icons off.
-func (c *Concept) icon(name string, scale int, surface color.Color, source func() image.Image) widget.Block {
-	if !c.hasIcons() {
-		return widget.Text("")
-	}
-	return c.icons.sharp(name, scale, surface, source)
-}
-
-func (c *Concept) smallIcon(name string, surface color.Color, source func() image.Image) widget.Block {
-	if !c.hasIcons() {
-		return widget.Text("")
-	}
-	return c.icons.small(name, rowIcon, surface, source)
 }
 
 // drawWorkshop goes from the instance to its addons, and from them to the chosen one. Each
@@ -256,7 +245,7 @@ func (c *Concept) drawWorkshop(b brush, size image.Point) widget.Block {
 func (c *Concept) drawBanner(b brush, shown instance, width int, others ...button) widget.Block {
 	const height, leastWords = 3, 14
 	space := width - 2*padding
-	icon := c.smallIcon(shown.name, b.well, shown.picture)
+	icon := c.smallIcon(shown.name, rowIcon, b.well, shown.picture)
 	if width < narrow {
 		icon = widget.Text("")
 	}
@@ -280,24 +269,27 @@ func (c *Concept) drawBanner(b brush, shown instance, width int, others ...butto
 
 func (c *Concept) drawAddons(b brush, size image.Point, canAdd bool) widget.Block {
 	space, installed := inside(size), c.addons()
-	heading := b.headed(c.text.Workshop.Addons(len(installed)), c.wayOfAddons().label, spot{sortButton, addonOrder}, space.X)
+	title, order := c.text.Workshop.Addons(len(installed)), c.wayOfAddons().label
+	heading, actions := b.headed(title, order, spot{sortButton, addonOrder}, space.X), widget.Text("")
+	if canAdd {
+		heading = b.titled(title, order, space.X)
+		actions = b.row(space.X,
+			button{id: addButton, symbol: "+", label: c.text.Workshop.AddAddons, takesSpare: true}, sortButtonFor(addonOrder, order))
+	}
 	if space.Y < 6 {
 		heading = widget.Text("")
 	}
-	add := b.button(button{id: addButton, symbol: "+", label: c.text.Workshop.AddAddons, shape: widget.Flat, width: space.X})
-	if !canAdd || space.Y < 9 {
-		add = widget.Text("")
-	}
-	rows := image.Pt(space.X, space.Y-heightOf(heading)-heightOf(add))
-	content := c.rows(b, addonRow, rows, len(installed), rowIcon.Y, c.addonRow(b, installed))
+	rows := image.Pt(space.X, space.Y-heightOf(heading)-heightOf(actions))
+	icon := c.listIcon(rows.Y)
+	content := c.rows(b, addonRow, rows, len(installed), icon.Y, c.addonRow(b, installed, icon))
 	if len(installed) == 0 {
 		content = widget.Text("\n" + b.quiet(wrap(c.text.Workshop.NoAddons, space.X, rows.Y-1)))
 	}
 	if heading.Text != "" {
 		content = widget.Stack(heading, content)
 	}
-	if add.Text != "" {
-		content = apart(content, add, space.Y)
+	if actions.Text != "" {
+		content = apart(content, actions, space.Y)
 	}
 	return b.wellOf(content, size)
 }
@@ -309,20 +301,18 @@ func heightOf(block widget.Block) int {
 	return lipgloss.Height(block.Text)
 }
 
-// addonRow shows at the right only what is unusual, so it stands out.
-func (c *Concept) addonRow(b brush, among []sampleAddon) rowDrawing {
+// addonRow shows what is unusual before where the addon came from, so it stands out.
+func (c *Concept) addonRow(b brush, among []sampleAddon, iconSize image.Point) rowDrawing {
 	return func(index, width int, isChosen bool) []string {
 		shown, face, name := among[index], b.well, b.title
 		if isChosen {
 			face, name = b.lifted, b.subject
 		}
-		icon := c.smallIcon(shown.name, face, shown.icon)
-		space := width - sizeOf(icon).X - gutter
-		words := widget.Text(strings.Join([]string{
-			fit(name(shown.name), space),
-			fit(b.quiet(shown.version+" · "+c.kindName(shown.kind)), space),
-			fit(cmp.Or(c.badge(b, shown), b.quiet(c.origin(shown))), space),
-		}, "\n"))
-		return strings.Split(widget.Row(gutter, icon, words).Text, "\n")
+		state := c.badge(b, shown)
+		if state == "" && iconSize == rowIcon {
+			state = b.quiet(c.origin(shown))
+		}
+		return beside(c.smallIcon(shown.name, iconSize, face, shown.icon), width, iconSize.Y,
+			name(shown.name), b.quiet(shown.version+" · "+c.kindName(shown.kind)), state)
 	}
 }

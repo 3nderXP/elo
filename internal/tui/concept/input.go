@@ -78,7 +78,6 @@ func (c *Concept) pressOnPage(key string) {
 		"n": func() { c.options.IsNew = !c.options.IsNew; c.closePage(); c.focusHome() },
 		"b": func() { c.fetching, c.download = addonNamed("Create Fabric"), 0 },
 		"t": c.nextTheme,
-		"c": func() { c.hasKeys = !c.hasKeys },
 	}
 	if change, found := changes[key]; found {
 		change()
@@ -147,11 +146,19 @@ func (c *Concept) reachable() []widget.Target {
 	for _, layer := range layers {
 		for _, target := range layer.Block.Targets {
 			if !slices.Contains(onlyMouse, target.ID) {
-				targets = append(targets, target.MovedBy(layer.Area.Min))
+				targets = append(targets, c.atRest(target.MovedBy(layer.Area.Min)))
 			}
 		}
 	}
 	return targets
+}
+
+// atRest is where a slot is while it covers nothing, so the way back goes to what is right above.
+func (c *Concept) atRest(target widget.Target) widget.Target {
+	if target.ID == slotTarget && !c.restsUp() {
+		target.Area.Min.Y, target.Area.Max.Y = c.size.Y-strip, c.size.Y
+	}
+	return target
 }
 
 // keepFocus finds another spot when the one with the focus is gone, such as a button that was
@@ -397,6 +404,9 @@ func (c *Concept) clickOn(target widget.Target, point image.Point) {
 		return
 	}
 	at := spot{target.ID, target.Index}
+	if target.ID == slotTarget {
+		c.useDock()
+	}
 	switch {
 	case target.ID == widget.TipButton:
 		c.explain()

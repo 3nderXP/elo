@@ -6,8 +6,6 @@ import (
 	"slices"
 	"strings"
 
-	"charm.land/lipgloss/v2"
-
 	"github.com/3nderXP/elo/internal/addon"
 	"github.com/3nderXP/elo/internal/tui/widget"
 )
@@ -41,7 +39,7 @@ func downloadsOf(thousands int) string {
 }
 
 func (c *Concept) drawSearch(b brush, size image.Point) widget.Block {
-	filters := widget.Stack(aired(c.drawKinds(b, size.X), size.Y), c.drawFilters(b, size.X))
+	filters := widget.Stack(c.drawKinds(b, size.X, areTabsTall(size.Y)), c.drawFilters(b, size.X))
 	height := size.Y - sizeOf(filters).Y
 	if size.X < narrow {
 		return widget.Stack(filters, c.drawResults(b, image.Pt(size.X, height)))
@@ -53,13 +51,12 @@ func (c *Concept) drawSearch(b brush, size image.Point) widget.Block {
 	))
 }
 
-func (c *Concept) drawKinds(b brush, width int) widget.Block {
+func (c *Concept) drawKinds(b brush, width int, isTall bool) widget.Block {
 	text := c.text.Browser
-	order := c.wayOfResults().label
-	sorter := b.sorter(order, spot{sortButton, resultOrder}, width)
+	sorter := b.tab(spot{sortButton, resultOrder}, " ↕ "+c.wayOfResults().label+" ", false, isTall)
 	tabs := c.tabs(b, kindTab, []slot{
 		{symbol: "◈", label: text.Mods}, {symbol: "▧", label: text.ResourcePacks}, {symbol: "☼", label: text.Shaders}, {symbol: "▣", label: text.Modpacks},
-	}, width)
+	}, max(narrow, width-sizeOf(sorter).X-gutter), isTall)
 	free := width - sizeOf(tabs).X - sizeOf(sorter).X
 	if free < 1 {
 		return tabs
@@ -98,7 +95,8 @@ func (c *Concept) drawQuery(b brush, width int) widget.Block {
 	return b.field(searchField, "⌕ "+typed, b.quiet(c.text.Concept.Found(len(c.results()))), width)
 }
 
-func (b brush) cursor() string { return lipgloss.NewStyle().Background(b.Selection).Render(" ") }
+// cursor marks where the cursor of the terminal goes.
+func (b brush) cursor() string { return string(cursorMark) }
 
 // field has a line of gold below while it has the focus.
 func (b brush) field(id, left, right string, width int) widget.Block {
@@ -126,10 +124,11 @@ func (c *Concept) drawResults(b brush, size image.Point) widget.Block {
 	if len(found) == 0 {
 		return b.wellOf(widget.Text("\n"+b.quiet(wrap(c.text.Concept.NothingFound, space.X, space.Y-1))), size)
 	}
-	return b.wellOf(c.rows(b, resultRow, space, len(found), rowIcon.Y, c.resultRow(b, found)), size)
+	icon := c.listIcon(space.Y)
+	return b.wellOf(c.rows(b, resultRow, space, len(found), icon.Y, c.resultRow(b, found, icon)), size)
 }
 
-func (c *Concept) resultRow(b brush, among []sampleAddon) rowDrawing {
+func (c *Concept) resultRow(b brush, among []sampleAddon, iconSize image.Point) rowDrawing {
 	return func(index, width int, isChosen bool) []string {
 		shown, face, name := among[index], b.well, b.title
 		if isChosen {
@@ -139,9 +138,9 @@ func (c *Concept) resultRow(b brush, among []sampleAddon) rowDrawing {
 		if c.has(shown) {
 			detail = ink(b.Accent).Render("✓ " + c.text.Browser.AlreadyInstalled)
 		}
-		icon := c.smallIcon(shown.name, face, shown.icon)
+		icon := c.smallIcon(shown.name, iconSize, face, shown.icon)
 		space := width - sizeOf(icon).X - gutter
-		about := b.quiet(wrap(shown.about, space, 2))
+		about := b.quiet(wrap(shown.about, space, iconSize.Y-1))
 		words := widget.Text(between(name(shown.name), detail, space) + "\n" + about)
 		return strings.Split(widget.Row(gutter, icon, words).Text, "\n")
 	}
@@ -158,24 +157,28 @@ func (c *Concept) drawResult(b brush, size image.Point) widget.Block {
 		return b.wellOf(widget.Text(b.heading(c.text.Workshop.Selected)), size)
 	}
 	space := inside(size)
-	return b.wellOf(c.drawSubject(b, c.foundSubject(b, shown, space.X), space), size)
+	return b.wellOf(c.drawSubject(b, c.foundSubject(b, shown, space), space), size)
 }
 
-func (c *Concept) foundSubject(b brush, shown sampleAddon, width int) subject {
+func (c *Concept) foundSubject(b brush, shown sampleAddon, space image.Point) subject {
 	text := c.text.Browser
 	lines := []string{b.quiet(shown.version + " · " + c.kindName(shown.kind)), b.quiet(text.Downloads(downloadsOf(shown.downloads)))}
 	if c.has(shown) {
 		lines = append(lines, ink(b.Accent).Render("✓ "+text.AlreadyInstalled))
 	}
-	install := button{id: installButton, symbol: "↓", label: text.Install, weight: primary, width: width}
-	actions := b.button(install)
+	install := button{id: installButton, symbol: "↓", label: text.Install, weight: primary}
+	actions := b.row(space.X, install)
 	switch {
 	case shown.kind == addon.Modpack:
 		install.symbol, install.label = "+", text.NewInstance
-		add := button{id: addHereButton, symbol: "↓", label: text.AddHere, shape: widget.Flat, width: width}
-		actions = widget.Stack(b.button(install), b.button(add))
+		add := button{id: addHereButton, symbol: "↓", label: text.AddHere}
+		actions = widget.Stack(b.row(space.X, install), b.row(space.X, add))
+		const enough = 11
+		if space.Y < enough {
+			actions = b.row(space.X, install, add)
+		}
 	case c.has(shown):
-		actions = b.button(button{id: seeButton, symbol: "→", label: c.text.Concept.SeeInstance, width: width})
+		actions = b.row(space.X, button{id: seeButton, symbol: "→", label: c.text.Concept.SeeInstance})
 	}
 	return subject{
 		addon: shown, about: shown.about, lines: lines, actions: actions,

@@ -2,15 +2,19 @@ package concept
 
 import (
 	"fmt"
+	"image"
 	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/colorprofile"
 
+	"github.com/3nderXP/elo/internal/addon"
 	"github.com/3nderXP/elo/internal/i18n"
+	"github.com/3nderXP/elo/internal/tui/motion"
 	"github.com/3nderXP/elo/internal/tui/theme"
 	"github.com/3nderXP/elo/internal/tui/widget"
 )
@@ -47,7 +51,12 @@ func (c *Concept) use(keys ...string) {
 var terminals = []tea.WindowSizeMsg{
 	{Width: 48, Height: 16}, {Width: 60, Height: 20}, {Width: 80, Height: 24}, {Width: 100, Height: 30}, {Width: 66, Height: 40},
 	{Width: 120, Height: 36}, {Width: 200, Height: 60}, {Width: 90, Height: 60}, {Width: 200, Height: 18}, {Width: 1, Height: 1},
+	// A screen with 1366 by 768 pixels, with and without the bars of the system.
+	{Width: 136, Height: 38}, {Width: 136, Height: 34},
 }
+
+// kitty is a terminal that shows pictures.
+var kitty = tea.ImageSupportMsg{Protocol: tea.ImageProtocolKitty, CellWidth: 10, CellHeight: 20}
 
 // screens has the keys that open each screen from the first one.
 var screens = map[string][]string{
@@ -79,6 +88,8 @@ func TestEveryScreenFitsAnyTerminal(t *testing.T) {
 					sketch := open(t, i18n.BrazilianPortuguese, size.Width, size.Height)
 					sketch.Update(tea.ColorProfileMsg{Profile: profile})
 					sketch.show(screen)
+					requireFits(t, sketch.draw(), size)
+					sketch.Update(kitty)
 					requireFits(t, sketch.draw(), size)
 				})
 			}
@@ -171,21 +182,28 @@ func TestArrowsReachEverything(t *testing.T) {
 	}
 }
 
-// walkWithArrows goes back to the same tab each time, because another one has other things.
+// walkWithArrows goes back to the same tab and to the same addon each time, because another one has
+// other things.
 func (c *Concept) walkWithArrows() map[string]bool {
+	type stop struct {
+		at    spot
+		addon int
+	}
 	tabs := map[string]int{kindTab: c.list(kindTab).chosen(), groupTab: c.list(groupTab).chosen()}
 	seen, reached := map[spot]bool{c.focus: true}, map[string]bool{c.focus.id: true}
-	for next := []spot{c.focus}; len(next) > 0; next = next[1:] {
+	for next := []stop{{c.focus, c.list(addonRow).chosen()}}; len(next) > 0; next = next[1:] {
 		for _, key := range []string{"up", "down", "left", "right"} {
 			for id, chosen := range tabs {
 				c.list(id).choose(chosen)
 			}
-			c.focusOn(next[0])
+			c.list(addonRow).choose(next[0].addon)
+			c.focusOn(next[0].at)
+			c.arrangeLayers()
 			c.arrow(key)
 			reached[c.focus.id] = true
 			if !seen[c.focus] {
 				seen[c.focus] = true
-				next = append(next, c.focus)
+				next = append(next, stop{c.focus, c.list(addonRow).chosen()})
 			}
 		}
 	}
@@ -259,6 +277,233 @@ func BenchmarkDraw(b *testing.B) {
 					sketch.draw()
 				}
 			})
+			b.Run(fmt.Sprintf("%dx%d %s moving", size.Width, size.Height, screen), func(b *testing.B) {
+				sketch := open(b, i18n.English, size.Width, size.Height)
+				sketch.show(screen)
+				for b.Loop() {
+					sketch.isSteady = true
+					sketch.draw()
+				}
+			})
 		}
+	}
+}
+
+// Whoever clicks needs more than one row to aim at.
+func TestButtonsAreEasyToClick(t *testing.T) {
+	buttons := []string{
+		playButton, openButton, switchButton, secretButton, activateButton, moreButton, createButton, packButton, importButton, captureButton,
+		addButton, pinButton, updateButton, restoreButton, adoptButton, removeButton, installButton, addHereButton, seeButton, folderButton,
+		launcherButton, giveBackButton, lookButton, guideButton, uninstallButton, codeButton, problemButton, siteButton, newsButton, acceptButton, cancelButton,
+	}
+	for _, size := range terminals {
+		for screen := range screens {
+			t.Run(fmt.Sprintf("%dx%d %s", size.Width, size.Height, screen), func(t *testing.T) {
+				t.Parallel()
+				sketch := open(t, i18n.BrazilianPortuguese, size.Width, size.Height)
+				sketch.show(screen)
+				for _, target := range sketch.reachable() {
+					if slices.Contains(buttons, target.ID) && target.Area.Dy() < buttonHeight {
+						t.Errorf("%s has %d rows", target.ID, target.Area.Dy())
+					}
+				}
+			})
+		}
+	}
+}
+
+func (c *Concept) pointAt(x, y int) {
+	c.Update(tea.MouseMotionMsg{X: x, Y: y, Button: tea.MouseNone})
+	c.finish()
+}
+
+// wait is the time that the last movement of the mouse asked for.
+func (c *Concept) wait() {
+	c.Update(dwell{c.dock.turn})
+	c.finish()
+}
+
+func TestHotbarLeavesTheSpaceToAWindow(t *testing.T) {
+	sketch := open(t, i18n.English, 136, 36)
+	if !sketch.dock.isUp {
+		t.Error("the first screen has no hotbar")
+	}
+	sketch.use("2")
+	if sketch.dock.isUp || sketch.hotbarArea().Dy() != strip {
+		t.Errorf("the hotbar takes %d rows from the window", sketch.hotbarArea().Dy())
+	}
+	if window := sketch.windowArea(); window.Overlaps(sketch.hotbarArea()) {
+		t.Errorf("the window at %v has what is left of the hotbar", window)
+	}
+	sketch.use("x")
+	if !sketch.dock.isUp {
+		t.Error("the hotbar did not come back")
+	}
+}
+
+func TestHotbarComesOnlyForWhoStays(t *testing.T) {
+	const middle, last, above = 68, 35, 20
+	sketch := open(t, i18n.English, 136, 36)
+	sketch.use("2")
+
+	sketch.pointAt(middle, last)
+	passing := dwell{sketch.dock.turn}
+	sketch.pointAt(middle, above)
+	sketch.Update(passing)
+	sketch.finish()
+	if sketch.dock.isUp {
+		t.Error("the hotbar came for a mouse that only passed by")
+	}
+
+	sketch.pointAt(middle, last)
+	sketch.wait()
+	if !sketch.dock.isUp {
+		t.Fatal("the hotbar did not come")
+	}
+	sketch.pointAt(middle, last-3)
+	sketch.wait()
+	if !sketch.dock.isUp {
+		t.Error("the hotbar left while the mouse was on it")
+	}
+	sketch.pointAt(middle, above)
+	sketch.wait()
+	if sketch.dock.isUp {
+		t.Error("the hotbar stayed over the window")
+	}
+}
+
+func TestHotbarLeavesAfterAChoice(t *testing.T) {
+	sketch := open(t, i18n.English, 136, 36)
+	sketch.use("2")
+	slot := sketch.slotArea(settingsSection)
+	sketch.pointAt(slot.Min.X+4, 35)
+	sketch.wait()
+	sketch.Update(tea.MouseClickMsg{X: slot.Min.X + 4, Y: slot.Min.Y + 3, Button: tea.MouseLeft})
+	sketch.finish()
+	if sketch.section != settingsSection || sketch.dock.isUp {
+		t.Errorf("section %d, with the hotbar up: %t", sketch.section, sketch.dock.isUp)
+	}
+	sketch.wait()
+	if sketch.dock.isUp {
+		t.Error("the hotbar came back without another movement")
+	}
+}
+
+func TestArrowsBringTheHotbar(t *testing.T) {
+	sketch := open(t, i18n.English, 136, 36)
+	sketch.show("instance")
+	sketch.use("down", "down")
+	if sketch.focus.id != slotTarget || !sketch.dock.isUp {
+		t.Fatalf("at %v, with the hotbar up: %t", sketch.focus, sketch.dock.isUp)
+	}
+	sketch.use("up")
+	if sketch.focus.id == slotTarget || sketch.dock.isUp {
+		t.Errorf("at %v, with the hotbar up: %t", sketch.focus, sketch.dock.isUp)
+	}
+}
+
+func TestPicturesTakeTheirPlaceInTheText(t *testing.T) {
+	for screen := range screens {
+		t.Run(screen, func(t *testing.T) {
+			sketch := open(t, i18n.English, 136, 36)
+			sketch.Update(kitty)
+			sketch.show(screen)
+			text, pictures, _ := sketch.compose()
+			if strings.ContainsFunc(text, func(letter rune) bool { return letter >= cursorMark && letter <= lastMark }) {
+				t.Error("a mark is on the screen")
+			}
+			for _, one := range pictures {
+				whole := image.Rect(one.X, one.Y, one.X+one.Width, one.Y+one.Height)
+				if !one.Clip.In(whole) || one.Clip.Empty() {
+					t.Errorf("shows %v of a picture at %v", one.Clip, whole)
+				}
+			}
+		})
+	}
+}
+
+func TestADialogCoversThePictures(t *testing.T) {
+	sketch := open(t, i18n.English, 136, 36)
+	sketch.Update(kitty)
+	sketch.use("p")
+	dialog := sketch.drawOverlay()
+	_, pictures, _ := sketch.compose()
+	inside := 0
+	for _, one := range pictures {
+		if !one.Clip.Overlaps(dialog.Area) {
+			continue
+		}
+		inside++
+		if !one.Clip.In(dialog.Area) {
+			t.Errorf("%v goes over the dialog at %v", one.Clip, dialog.Area)
+		}
+	}
+	if inside != 1 {
+		t.Errorf("the dialog has %d pictures, and should have only its own", inside)
+	}
+	if len(pictures) == inside {
+		t.Error("nothing is left of the pictures behind it")
+	}
+}
+
+func TestPartsOfAPicture(t *testing.T) {
+	var rows []image.Rectangle
+	for _, at := range []image.Point{{0, 0}, {1, 0}, {2, 0}, {0, 1}, {2, 1}, {0, 2}, {1, 2}, {2, 2}} {
+		rows = cover(rows, at)
+	}
+	want := []image.Rectangle{image.Rect(0, 0, 3, 1), image.Rect(0, 1, 1, 2), image.Rect(2, 1, 3, 2), image.Rect(0, 2, 3, 3)}
+	if got := joined(rows); !slices.Equal(got, want) {
+		t.Errorf("got %v, want %v", got, want)
+	}
+	if got := joined([]image.Rectangle{image.Rect(4, 0, 9, 1), image.Rect(4, 1, 9, 2)}); !slices.Equal(got, []image.Rectangle{image.Rect(4, 0, 9, 2)}) {
+		t.Errorf("two equal rows became %v", got)
+	}
+}
+
+func TestWritingShowsTheCursorOfTheTerminal(t *testing.T) {
+	sketch := open(t, i18n.English, 136, 36)
+	if view := sketch.View(); view.Cursor != nil {
+		t.Error("there is a cursor where nobody writes")
+	}
+	sketch.use("3")
+	before := sketch.View().Cursor
+	sketch.use("s")
+	after := sketch.View().Cursor
+	if before == nil || after == nil || after.X != before.X+1 || after.Y != before.Y {
+		t.Errorf("the cursor went from %v to %v", before, after)
+	}
+}
+
+// The page is not drawn again while it only moves, and must be when something in it changes.
+func TestDownloadShowsInThePageWhenItEnds(t *testing.T) {
+	sketch := open(t, i18n.English, 136, 36)
+	sketch.show("instance")
+	before := sketch.draw()
+	sketch.fetching = sampleAddon{name: "Another map", kind: addon.Mod}
+	for sketch.isFetching() {
+		sketch.Update(frame{time.Now()})
+		sketch.draw()
+	}
+	if after := sketch.draw(); !strings.Contains(after, "Addons (14)") || strings.Contains(before, "Addons (14)") {
+		t.Error("the page does not have the new addon")
+	}
+}
+
+func TestOrbsFallInTheHotbar(t *testing.T) {
+	sketch := open(t, i18n.English, 136, 36)
+	sketch.use("3")
+	sketch.values[animationSetting] = 0
+	sketch.fetching = sampleAddon{name: "Another map"}
+	sketch.finishDownload()
+	if len(sketch.orbs) == 0 {
+		t.Fatal("nothing flies")
+	}
+	steps := 0
+	for ; sketch.isMoving() && steps < 1000; steps++ {
+		sketch.step(1)
+		requireFits(t, sketch.draw(), tea.WindowSizeMsg{Width: 136, Height: 36})
+	}
+	if spent := time.Duration(steps) * motion.Frame; spent > 2*time.Second {
+		t.Errorf("they flew for %v", spent)
 	}
 }

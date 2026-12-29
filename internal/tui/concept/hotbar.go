@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"charm.land/lipgloss/v2"
+	"github.com/charmbracelet/x/ansi"
 
 	"github.com/3nderXP/elo/internal/addon"
 	"github.com/3nderXP/elo/internal/tui/picture"
@@ -27,6 +28,11 @@ type hotbar struct {
 	slots  []slot
 	chosen int
 	style  hotbarStyle
+	// icon is the size of the icons, and drawIcon returns one as rows.
+	icon     image.Point
+	drawIcon func(position int, face color.Color) []string
+	// isSunk leaves only one row, for a window.
+	isSunk bool
 	// waiting is the slot with a minimized window, or -1.
 	waiting int
 	// percent of a download fills the border above, as the experience of the game.
@@ -43,26 +49,36 @@ const (
 	inALine                      // where there is no space for icons, or no colors
 )
 
-// Slots with icons are square: a row is as tall as two columns are wide, and the borders above
-// and below take half of a row each.
-var slotSizes = map[hotbarStyle]image.Point{named: {12, 5}, iconsOnly: {10, 4}}
+const (
+	iconSide = 8
+	borders  = 2 // rows of the hotbar beside its slots
+)
 
-const iconSide = 8
+func (h hotbar) canRise() bool { return h.style != inALine }
 
-func (s hotbarStyle) height() int {
-	if s == inALine {
-		return 1
+// slotSize is square: a row is as tall as two columns are wide, and the borders above and below
+// take half of a row each.
+func (h hotbar) slotSize() image.Point {
+	if h.style == iconsOnly {
+		return image.Pt(h.icon.X+2, h.icon.Y)
 	}
-	const borders = 2
-	return slotSizes[s].Y + borders
+	const widestName = 12
+	return image.Pt(widestName, h.icon.Y+1)
+}
+
+func (h hotbar) height() int {
+	if !h.canRise() {
+		return strip
+	}
+	return h.slotSize().Y + borders
 }
 
 func (h hotbar) slotWidth(position int) int {
-	if h.style == inALine {
+	if !h.canRise() {
 		const margins = 2
 		return lipgloss.Width(h.name(position)) + margins
 	}
-	return slotSizes[h.style].X
+	return h.slotSize().X
 }
 
 func (h hotbar) width() int {
@@ -83,12 +99,14 @@ func (h hotbar) name(position int) string {
 
 func (h hotbar) draw(b brush) widget.Block {
 	var lines []string
-	if h.style == inALine {
+	switch {
+	case !h.canRise():
 		lines = []string{h.line(b, h.nameIn)}
-	}
-	if h.style != inALine {
+	case h.isSunk:
+		lines = []string{h.strip(b)}
+	default:
 		lines = append(lines, h.border(b, "▀"))
-		for row := range slotSizes[h.style].Y {
+		for row := range h.slotSize().Y {
 			lines = append(lines, h.line(b, func(b brush, position int) string { return h.inside(b, position, row) }))
 		}
 		lines = append(lines, h.border(b, "▄"))
@@ -101,6 +119,35 @@ func (h hotbar) draw(b brush) widget.Block {
 		left = end
 	}
 	return block
+}
+
+// strip has the names at the same columns of the slots. A download fills it, as the experience of
+// the game does.
+func (h hotbar) strip(b brush) string {
+	var line strings.Builder
+	filled, column := h.width()*h.percent/100, 0
+	write := func(text string, style lipgloss.Style) {
+		width := lipgloss.Width(text)
+		done := max(0, min(filled-column, width))
+		line.WriteString(ink(b.Ink).Background(b.Accent).Bold(true).Render(ansi.Cut(text, 0, done)))
+		line.WriteString(style.Render(ansi.Cut(text, done, width)))
+		column += width
+	}
+	edge := lipgloss.NewStyle().Background(b.Stone)
+	for i, item := range h.slots {
+		width := h.slotWidth(i)
+		label := strconv.Itoa(i+1) + " " + item.label
+		if lipgloss.Width(label) > width {
+			label = item.label
+		}
+		if i == h.waiting && lipgloss.Width(label)+2 <= width {
+			label += " •"
+		}
+		write(" ", edge)
+		write(centered(label, width), h.nameStyle(b, i))
+	}
+	write(" ", edge)
+	return line.String()
 }
 
 func (h hotbar) line(b brush, inside func(b brush, position int) string) string {
@@ -183,19 +230,18 @@ func (h hotbar) nameIn(b brush, position int) string {
 
 func (h hotbar) inside(b brush, position, row int) string {
 	style, width := h.nameStyle(b, position), h.slotWidth(position)
-	if row >= iconSide/2 {
+	if row >= h.icon.Y {
 		return style.Render(centered(h.slots[position].label, width))
 	}
-	margin := (width - iconSide) / 2
-	before, after := strings.Repeat(" ", margin), strings.Repeat(" ", width-margin-iconSide)
+	margin := (width - h.icon.X) / 2
+	before, after := strings.Repeat(" ", margin), strings.Repeat(" ", width-margin-h.icon.X)
 	if row == 0 {
 		before = strconv.Itoa(position+1) + before[1:]
 	}
 	if row == 0 && position == h.waiting {
 		after = after[1:] + "•"
 	}
-	drawn := strings.Split(h.slots[position].icon.over(h.face(b, position)), "\n")[row]
-	return style.Render(before) + drawn + style.Render(after)
+	return style.Render(before) + style.Render(h.drawIcon(position, h.face(b, position))[row]) + style.Render(after)
 }
 
 func iconOf(kind addon.Type) bitmap { return copyOf(picture.ForAddon(kind), 1) }

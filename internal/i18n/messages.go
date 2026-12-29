@@ -962,8 +962,8 @@ type BothWays struct{ Natural, Reversed string }
 // ConceptMessages has the new words of the interface that is still a sketch, in
 // internal/tui/concept. They go to InterfaceMessages with the parts that are chosen.
 type ConceptMessages struct {
-	// Keys is of the sketch: what can be compared in it.
-	Keys string
+	// OnlyReal is of the sketch: what does nothing in it.
+	OnlyReal string
 
 	Home     string
 	Settings string
@@ -1015,7 +1015,27 @@ type ConceptMessages struct {
 	Mouse      string
 	MouseUses  [][2]string
 
+	About ConceptAbout
 	Hints ConceptHints
+}
+
+// ConceptAbout is what every open project tells about itself.
+type ConceptAbout struct {
+	License     string
+	LicenseText string
+	Code        string
+	Site        string
+	News        string
+	Problem     string
+	Opens       func(address string) string
+	People      string
+	Creator     string
+	Highlight   string
+	MadeWith    string
+	Privacy     string
+	PrivacyText string
+	Notice      string
+	NoticeText  string
 }
 
 // ConceptHints are the keys at the bottom of a window, from the most to the least useful.

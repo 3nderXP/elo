@@ -63,10 +63,10 @@ func (c *Concept) drawAddon(b brush, size image.Point) widget.Block {
 		return b.wellOf(widget.Text(b.heading(c.text.Workshop.Selected)), size)
 	}
 	space := inside(size)
-	return b.wellOf(c.drawSubject(b, c.installedSubject(b, shown, space.X), space), size)
+	return b.wellOf(c.drawSubject(b, c.installedSubject(b, shown, space), space), size)
 }
 
-func (c *Concept) installedSubject(b brush, shown sampleAddon, width int) subject {
+func (c *Concept) installedSubject(b brush, shown sampleAddon, space image.Point) subject {
 	state := c.badge(b, shown)
 	if state == "" {
 		state = b.quiet("✓ " + c.text.Addons.Managed)
@@ -77,11 +77,17 @@ func (c *Concept) installedSubject(b brush, shown sampleAddon, width int) subjec
 		lines: []string{
 			b.quiet(shown.version + " · " + c.kindName(shown.kind)), state, b.quiet(c.text.Replicas.Size(int64(shown.kilobytes) * 1024)),
 		},
-		actions: c.addonActions(b, shown, width),
+		actions: c.addonActions(b, shown, space),
 	}
 }
 
-func (c *Concept) addonActions(b brush, shown sampleAddon, width int) widget.Block {
+// hasRowsFor tells whether the actions of an addon can have more than one line.
+func hasRowsFor(height int) bool {
+	const enough = 16
+	return height >= enough
+}
+
+func (c *Concept) addonActions(b brush, shown sampleAddon, space image.Point) widget.Block {
 	text := c.text.Workshop
 	pin := button{id: pinButton, symbol: "◆", label: text.Pin}
 	switch {
@@ -93,12 +99,15 @@ func (c *Concept) addonActions(b brush, shown sampleAddon, width int) widget.Blo
 		pin.label = text.Unpin
 	}
 	remove := button{id: removeButton, symbol: "✕", label: c.text.Interface.Remove, weight: danger}
-	row := b.row(width, flat([]button{pin, remove})...)
 	if shown.newer == "" || shown.isPinned {
-		return row
+		return b.row(space.X, pin, remove)
 	}
-	update := button{id: updateButton, symbol: "↻", label: c.text.Concept.UpdateTo(shown.newer), shape: widget.Flat, width: width}
-	return widget.Stack(b.button(update), row)
+	update := button{id: updateButton, symbol: "↻", label: c.text.Concept.UpdateTo(shown.newer), takesSpare: true}
+	if !hasRowsFor(space.Y) {
+		update.label = text.Update
+		return b.row(space.X, update, pin, remove)
+	}
+	return widget.Stack(b.row(space.X, update), b.row(space.X, pin, remove))
 }
 
 // relationsOf has what an addon needs, and then what needs it, as the tree of the program.
@@ -127,7 +136,10 @@ func (c *Concept) drawSubject(b brush, shown subject, space image.Point) widget.
 	if reserved <= edges {
 		reserved = 0
 	}
-	variants := []func() widget.Block{func() widget.Block { return c.subjectAbove(b, shown, space.X, 5) }}
+	var variants []func() widget.Block
+	if !c.isCompact() {
+		variants = append(variants, func() widget.Block { return c.subjectAbove(b, shown, space.X, 5) })
+	}
 	for lines := 5; lines >= 0; lines-- {
 		variants = append(variants, func() widget.Block { return c.subjectBeside(b, shown, space.X, lines) })
 	}
@@ -169,7 +181,7 @@ func (c *Concept) subjectBeside(b brush, shown subject, width, lines int) widget
 
 // subjectInShort leaves space for the relations, which are more useful than a larger icon.
 func (c *Concept) subjectInShort(b brush, shown subject, width int) widget.Block {
-	icon := c.smallIcon(shown.addon.name, b.card, shown.addon.icon)
+	icon := c.smallIcon(shown.addon.name, rowIcon, b.card, shown.addon.icon)
 	beside := width - 2*padding - sizeOf(icon).X - gutter
 	lines := []string{fit(b.subject(shown.addon.name), beside), fit(shown.lines[0], beside), fit(shown.lines[1], beside)}
 	return b.cardOf(widget.Row(gutter, icon, widget.Text(strings.Join(lines, "\n"))), width)
@@ -187,11 +199,15 @@ func (c *Concept) drawRelations(b brush, shown subject, size image.Point) widget
 	if len(shown.branches) == 0 {
 		return card(widget.Stack(title, widget.Text(b.quiet(fit(shown.alone, space.X)))), size.X)
 	}
-	tree := c.treeOf(b, shown)
+	icon := rowIcon
+	if c.gallery.isOpen() {
+		icon = tightIcon
+	}
+	tree := c.treeOf(b, shown, icon)
 	height, tall := tree.Height(), *tree
-	tall.Picture = rowIcon
+	tall.Picture = icon
 	if c.hasIcons() && tall.Height() < space.Y {
-		tree.Picture, height = rowIcon, tall.Height()
+		tree.Picture, height = icon, tall.Height()
 	}
 	isFocused, hasOwnTitles := b.focus.id == relationRow, shown.branches[0].heading != ""
 	if hasOwnTitles && height >= space.Y {
@@ -201,7 +217,7 @@ func (c *Concept) drawRelations(b brush, shown subject, size image.Point) widget
 }
 
 // treeOf starts at the first addon when another one is chosen.
-func (c *Concept) treeOf(b brush, shown subject) *widget.Tree {
+func (c *Concept) treeOf(b brush, shown subject, icon image.Point) *widget.Tree {
 	l := c.list(relationRow)
 	l.tree = &widget.Tree{ID: relationRow, Cursor: &l.cursor}
 	l.total, l.columns = len(shown.branches), 1
@@ -209,7 +225,7 @@ func (c *Concept) treeOf(b brush, shown subject) *widget.Tree {
 		one := addonNamed(branch.name)
 		drawn := widget.Branch{
 			Depth: branch.depth, Title: branch.name, Detail: one.version,
-			Picture: func() string { return c.smallIcon(one.name, b.card, one.icon).Text },
+			Picture: func() string { return c.smallIcon(one.name, icon, b.card, one.icon).Text },
 		}
 		if branch.heading != "" {
 			drawn = widget.Branch{Depth: branch.depth, Title: branch.heading, IsHeading: true}

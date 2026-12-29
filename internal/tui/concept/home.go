@@ -7,29 +7,21 @@ import (
 	"github.com/3nderXP/elo/internal/tui/widget"
 )
 
-type placedLogo struct {
-	art    bitmap
-	corner image.Point
-}
-
-// drawHome is the title screen: what was played last, one key away.
-func (c *Concept) drawHome() (widget.Placed, placedLogo) {
+// drawHome is the title screen: what was played last, one key away, below the sign of Elo.
+func (c *Concept) drawHome() (card widget.Placed, sign logo, corner image.Point) {
 	const gap, margin = 1, 1
-	b, space := c.brush(), c.workspace()
+	b, space := c.brush(), c.homeSpace()
 	window := c.drawFirstWindow(b, space)
 	size := sizeOf(window)
 
-	logo := placedLogo{art: c.icons.logo(b.Palette, c.theme(), 2)}
-	if space.Y < size.Y+logo.art.cells().Y+gap+2*margin {
-		logo.art = c.icons.logo(b.Palette, c.theme(), 1)
-	}
-	height := logo.art.cells().Y + gap + size.Y
-	if height > space.Y {
-		logo.art, height = newBitmap(image.Point{}), size.Y
+	sign = c.logoFor(image.Pt(space.X-2*margin, space.Y-size.Y-gap-margin))
+	height := size.Y
+	if sign.cells.Y > 0 {
+		height += sign.cells.Y + gap
 	}
 	top := max(0, (space.Y-height)/2)
-	logo.corner = image.Pt((space.X-logo.art.size.X)/2, top)
-	return placeAt(window, image.Pt((space.X-size.X)/2, top+height-size.Y)), logo
+	corner = image.Pt((space.X-sign.cells.X)/2, top)
+	return placeAt(window, image.Pt((space.X-size.X)/2, top+height-size.Y)), sign, corner
 }
 
 func (c *Concept) drawFirstWindow(b brush, space image.Point) widget.Block {
@@ -64,8 +56,7 @@ func (c *Concept) drawLastPlayed(b brush, width, height int) widget.Block {
 			return widget.Row(padding, c.icon(last.name, 1, b.well, last.picture), facts(iconSide/2))
 		},
 	)
-	const tall = 24
-	if height < tall {
+	if c.isCompact() {
 		content = widget.Row(padding, c.icon(last.name, 1, b.well, last.picture), facts(iconSide/2))
 	}
 	return widget.Stack(b.boxOf(content, width), buttons)

@@ -30,6 +30,11 @@ func (p Placed) Find(id string, point image.Point) (Target, bool) {
 // already made of cells, because reading its text again for every frame would take
 // longer than the frame. A layer of Lip Gloss would also measure each text for nothing.
 func Compose(size image.Point, background *lipgloss.Canvas, lit image.Rectangle, blocks ...Placed) string {
+	return Arrange(size, background, lit, blocks...).Render()
+}
+
+// Arrange is a screen that is still made of cells, for who changes something in it.
+func Arrange(size image.Point, background *lipgloss.Canvas, lit image.Rectangle, blocks ...Placed) *lipgloss.Canvas {
 	canvas := lipgloss.NewCanvas(size.X, size.Y)
 	if background != nil {
 		background.Draw(canvas, canvas.Bounds())
@@ -38,7 +43,7 @@ func Compose(size image.Point, background *lipgloss.Canvas, lit image.Rectangle,
 		uv.NewStyledString(placed.Block.Text).Draw(canvas, placed.Area)
 	}
 	light(canvas, lit)
-	return canvas.Render()
+	return canvas
 }
 
 // light makes an area brighter, whatever it has. Widgets do not have to know where the

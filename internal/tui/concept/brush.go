@@ -133,8 +133,9 @@ type button struct {
 	symbol string
 	label  string
 	weight weight
-	shape  widget.Shape
 	width  int
+	// takesSpare is the button that fills what the others of its row leave, as a primary one does.
+	takesSpare bool
 	// isTight has one column at each side, for where the names would not fit.
 	isTight bool
 }
@@ -150,7 +151,10 @@ func (b button) name() string { return strings.TrimSpace(b.symbol + " " + b.labe
 
 func (b button) natural() int { return lipgloss.Width(b.name()) + 2*b.ends() }
 
-// button marks the focus with arrows too, because the terminal may have no colors.
+const buttonHeight = 3
+
+// button marks the focus with arrows too, because the terminal may have no colors. Every button has
+// three rows, or it would be hard to click.
 func (b brush) button(drawn button) widget.Block {
 	face, style := b.Stone, ink(b.Text).Background(b.Stone)
 	switch drawn.weight {
@@ -170,13 +174,11 @@ func (b brush) button(drawn button) widget.Block {
 		face, style = b.Selection, ink(b.Ink).Background(b.Selection).Bold(true)
 		label = "▸" + name + "◂"
 	}
-	lines := []string{style.Render(label), ink(b.StoneDark).Render(strings.Repeat("▀", width))}
-	if drawn.shape == widget.Tall {
-		lines = []string{ink(face).Render(strings.Repeat("▄", width)), style.Render(label), ink(face).Background(b.StoneDark).Render(strings.Repeat("▀", width))}
-	}
 	return widget.Block{
-		Text:    strings.Join(lines, "\n"),
-		Targets: []widget.Target{{ID: drawn.id, Index: drawn.index, Area: image.Rect(0, 0, width, len(lines))}},
+		Text: strings.Join([]string{
+			ink(face).Render(strings.Repeat("▄", width)), style.Render(label), ink(face).Background(b.StoneDark).Render(strings.Repeat("▀", width)),
+		}, "\n"),
+		Targets: []widget.Target{{ID: drawn.id, Index: drawn.index, Area: image.Rect(0, 0, width, buttonHeight)}},
 	}
 }
 
@@ -210,7 +212,7 @@ func (b brush) row(width int, buttons ...button) widget.Block {
 	blocks := make([]widget.Block, len(fitted))
 	for i, one := range fitted {
 		share := spare / (len(fitted) - i)
-		if fitted[0].weight == primary {
+		if fitted[0].weight == primary || fitted[0].takesSpare {
 			share = spare
 		}
 		spare -= share
@@ -242,16 +244,15 @@ func (b brush) toolbar(width int, buttons []button, short []string) widget.Block
 // actions are at the bottom of a well. Where their names do not fit in a line, the last one, which
 // is the most dangerous, has its own.
 func (b brush) actions(width int, short []string, buttons ...button) widget.Block {
-	buttons = flat(buttons)
 	if naturalWidth(buttons) <= width {
-		return b.toolbar(width, buttons, short)
+		return b.row(width, buttons...)
 	}
 	named := slices.Clone(buttons)
 	for i := range named {
 		named[i].label = short[i]
 	}
 	if naturalWidth(named) <= width {
-		return b.toolbar(width, named, short)
+		return b.row(width, named...)
 	}
 	last := len(buttons) - 1
 	return widget.Stack(b.row(width, named[:last]...), b.row(width, buttons[last]))

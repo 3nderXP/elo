@@ -86,8 +86,7 @@ func (c *Concept) drawSettings(b brush, size image.Point) widget.Block {
 	tabs := c.tabs(b, groupTab, []slot{
 		{symbol: "◐", label: text.Appearance}, {symbol: "◈", label: c.text.Interface.Addons}, {symbol: "▣", label: text.Files},
 		{symbol: "▤", label: text.Minecraft}, {symbol: "◫", label: text.System}, {symbol: "?", label: text.About},
-	}, size.X)
-	tabs = aired(tabs, size.Y)
+	}, size.X, areTabsTall(size.Y))
 	size.Y -= sizeOf(tabs).Y
 	group := c.list(groupTab).chosen()
 	if group == aboutGroup {
@@ -161,8 +160,8 @@ func (c *Concept) option(b brush, index int, option setting, width, valueWidth i
 	half := (valueWidth + arrows) / 2
 	block.Targets = []widget.Target{
 		{ID: optionRow, Index: index, Area: image.Rectangle{Max: sizeOf(block)}},
-		{ID: previousValue, Index: index, Area: image.Rect(at, 1, at+half, 2)},
-		{ID: nextValue, Index: index, Area: image.Rect(at+half, 1, width-padding, 2)},
+		{ID: previousValue, Index: index, Area: image.Rect(at, 0, at+half, optionHeight)},
+		{ID: nextValue, Index: index, Area: image.Rect(at+half, 0, width, optionHeight)},
 	}
 	return block
 }
@@ -247,17 +246,6 @@ func orDash(text string) string {
 	return text
 }
 
-func (c *Concept) drawAbout(b brush, size image.Point) widget.Block {
-	space, text := inside(size), c.text.Settings
-	width := space.X
-	inner := width - 2*padding
-	about := b.cardOf(widget.Text(wrap(text.AboutText, inner, 4)), width)
-	facts := b.cardOf(b.facts(inner,
-		[2]string{text.VersionLabel, "v0.13.0"}, [2]string{text.DataLabel, "~/.elo"}, [2]string{text.ProjectLabel, "github.com/3nderXP/elo"},
-	), width)
-	return b.wellOf(cut(widget.Stack(about, facts), space.Y), size)
-}
-
 func (c *Concept) drawHelp(b brush, size image.Point) widget.Block {
 	if size.X < narrow {
 		return c.drawSteps(b, size)
@@ -269,7 +257,7 @@ func (c *Concept) drawHelp(b brush, size image.Point) widget.Block {
 func (c *Concept) drawSteps(b brush, size image.Point) widget.Block {
 	const number = 3
 	space, text := inside(size), c.text.Concept
-	guide := b.button(button{id: guideButton, symbol: "→", label: c.text.Guide.Title, shape: widget.Flat, width: space.X})
+	guide := b.button(button{id: guideButton, symbol: "→", label: c.text.Guide.Title, width: space.X})
 	step := func(i, width, lines int) widget.Block {
 		return widget.Row(number-1, widget.Text(b.subject(string(rune('1'+i)))), widget.Text(wrap(text.Steps[i], width-number, lines)))
 	}

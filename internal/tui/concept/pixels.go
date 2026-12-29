@@ -6,7 +6,6 @@ import (
 	"strings"
 
 	"charm.land/lipgloss/v2"
-	uv "github.com/charmbracelet/ultraviolet"
 )
 
 // bitmap is pixel art. A cell of the terminal shows two pixels, one above the other, which
@@ -79,20 +78,11 @@ func (b bitmap) over(background color.Color) string {
 	return b.drawn[background]
 }
 
-// stamp draws the art on the landscape, which shows through what is transparent.
-func (b bitmap) stamp(canvas *lipgloss.Canvas, corner image.Point) {
-	for y := range b.cells().Y {
-		for x := range b.size.X {
-			place := corner.Add(image.Pt(x, y))
-			if !place.In(canvas.Bounds()) {
-				continue
-			}
-			behind := canvas.CellAt(place.X, place.Y)
-			upper, lower := b.at(x, 2*y, behind.Style.Fg), b.at(x, 2*y+1, behind.Style.Bg)
-			if upper == behind.Style.Fg && lower == behind.Style.Bg {
-				continue
-			}
-			canvas.SetCell(place.X, place.Y, &uv.Cell{Content: "▀", Width: 1, Style: uv.Style{Fg: upper, Bg: lower}})
-		}
+// picture is the art with a pixel for each of its own.
+func (b bitmap) picture() image.Image {
+	drawn := image.NewRGBA(image.Rectangle{Max: b.size})
+	for at, ink := range b.pixels {
+		drawn.Set(at.X, at.Y, ink)
 	}
+	return drawn
 }

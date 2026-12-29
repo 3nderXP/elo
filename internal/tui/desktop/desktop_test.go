@@ -244,3 +244,17 @@ func TestFocusedWindowIsMarked(t *testing.T) {
 		t.Error("only the window in front should be marked")
 	}
 }
+
+func TestGrowingWindowsHaveNoSignOfWhatIsCut(t *testing.T) {
+	text := strings.Repeat("wide ", 12)
+	desktop := New(true, &Window{ID: "one", Content: func(theme.Palette, image.Point, bool) widget.Block { return widget.Text(text) }})
+	desktop.Resize(image.Pt(80, 24))
+	desktop.Place("one", image.Rect(0, 0, 80, 20))
+	desktop.Open("one", image.Rect(30, 10, 50, 13))
+	for desktop.IsMoving() {
+		if drawn := desktop.Draw(palette, true)[0]; strings.Contains(drawn.Block.Text, "…") {
+			t.Fatalf("at %v:\n%s", drawn.Area, drawn.Block.Text)
+		}
+		desktop.Step()
+	}
+}

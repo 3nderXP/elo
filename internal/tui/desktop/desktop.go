@@ -319,7 +319,11 @@ func (d *Desktop) draw(palette theme.Palette, window *Window, focused bool) (wid
 	// Drawn for the full size and then cut, so the text does not move around while
 	// the window grows.
 	full := widget.Window{Size: d.fullArea(window).Size(), Footer: window.Footer}
-	block := frame.Draw(palette, window.Content(palette, full.ContentSize(), focused))
+	content := window.Content(palette, full.ContentSize(), focused)
+	if window.motion.IsMoving() {
+		content = widget.CutColumns(content, frame.ContentSize().X)
+	}
+	block := frame.Draw(palette, content)
 	area.Max.Y = area.Min.Y + lipgloss.Height(block.Text)
 	return block, area
 }

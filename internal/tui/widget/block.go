@@ -126,6 +126,16 @@ func Reveal(block Block, height int) Block {
 	return Block{Text: strings.Join(lines[first:len(lines)-(hidden-first)], "\n")}
 }
 
+// CutColumns leaves out what is beyond a width, without a sign of it, for a window that is growing.
+func CutColumns(block Block, width int) Block {
+	lines := strings.Split(block.Text, "\n")
+	for i, line := range lines {
+		lines[i] = ansi.Truncate(line, max(0, width), "")
+	}
+	block.Text = strings.Join(lines, "\n")
+	return block
+}
+
 func indent(text string, width int) string {
 	margin := strings.Repeat(" ", width)
 	return margin + strings.ReplaceAll(text, "\n", "\n"+margin)

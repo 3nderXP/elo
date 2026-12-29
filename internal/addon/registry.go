@@ -10,7 +10,6 @@ import (
 	"strings"
 
 	"github.com/3nderXP/elo/internal/history"
-	"github.com/3nderXP/elo/internal/instance"
 	"github.com/3nderXP/elo/internal/storage"
 )
 
@@ -321,19 +320,4 @@ func Register(directory string, records []Record) error {
 		}
 	}
 	return registered.write()
-}
-
-// CheckUnmanaged refuses addons that the instance already has, perhaps in another
-// version, because the game does not accept the same mod twice.
-func (m Manager) CheckUnmanaged(name instance.Name, records []Record) error {
-	registered, err := m.registry(name)
-	if err != nil {
-		return err
-	}
-	for _, record := range records {
-		if existing, found := registered.find(record.Key); found {
-			return AlreadyManagedError{File: existing.File}
-		}
-	}
-	return nil
 }

@@ -14,6 +14,13 @@ add something and to allow this use.
   filter of the interface, which appears where more than one provider has that type.
 - A provider that does not have a type of addon finds nothing, and is not an error.
 
+### Pictures
+
+The page of an addon may have pictures of its author. Both providers send their addresses, a title, and a
+smaller version with the project, so a search already has them. Elo downloads a picture only when somebody
+opens the gallery, up to 16 MiB, and keeps none on the disk. In memory it reduces each one to 960 pixels.
+Icons are different: they are [kept](storage.md). A provider without pictures only has no gallery.
+
 ### Feed The Beast
 
 - [Its API is open to other launchers](https://www.feed-the-beast.com/blog/p/ftb-api), without a

@@ -87,17 +87,112 @@ func TestWrongContentIsRefused(t *testing.T) {
 	}
 }
 
-func TestInstallationNeverOverwrites(t *testing.T) {
-	w := newWorld(t, host{trusted + "/mod.jar": "content"})
+func TestInstallationKeepsWhatIsThereAndBringsTheRest(t *testing.T) {
+	w := newWorld(t, host{trusted + "/other.jar": "other", trusted + "/project/sodium": "new sodium"})
 	w.create("1.21.1", "fabric")
 	w.write("mods/mod.jar", "mine")
-	pack := w.open(archive(t, validIndex(packed("mods/mod.jar", "content", trusted+"/mod.jar"))))
-	planned, err := w.manager.PlanInstallation(adventure, pack)
-	requireError[modpack.CollisionError](t, err)
-	if planned.IsEmpty {
-		t.Error("the instance is not empty")
+	w.write("mods/same.jar", "same")
+	w.write("mods/renamed.jar", "renamed")
+	w.write("config/video.txt", "my choice")
+	w.manage("modrinth:sodium", "mods/old-sodium.jar", "old sodium")
+	planned, err := w.manager.PlanInstallation(adventure, w.open(archive(t, validIndex(
+		packed("mods/mod.jar", "content", trusted+"/mod.jar"),
+		packed("mods/same.jar", "same", trusted+"/project/same"),
+		packed("mods/original-name.jar", "renamed", trusted+"/project/renamed"),
+		packed("mods/new-sodium.jar", "new sodium", trusted+"/project/sodium"),
+		packed("mods/other.jar", "other", trusted+"/other.jar"),
+	), entry{"overrides/config/video.txt", "theirs"}, entry{"overrides/config/audio.txt", "theirs"})))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := []string{"mod.jar", "sodium", "config/video.txt"}; planned.IsEmpty || !slices.Equal(planned.Kept(), want) || planned.Downloads() != 1 {
+		t.Errorf("keeps %q and downloads %d; want %q", planned.Kept(), planned.Downloads(), want)
+	}
+	if err := planned.Apply(t.Context(), ignoreProgress); err != nil {
+		t.Fatal(err)
 	}
 	w.requireContent("mods/mod.jar", "mine")
+	w.requireContent("mods/old-sodium.jar", "old sodium")
+	w.requireContent("config/video.txt", "my choice")
+	w.requireContent("mods/other.jar", "other")
+	w.requireContent("config/audio.txt", "theirs")
+	w.requireAbsent("mods/new-sodium.jar")
+	w.requireAbsent("mods/original-name.jar")
+	w.requireNoLeftovers()
+	origins := map[string]addon.Origin{"mods/same.jar": addon.Chosen, "mods/renamed.jar": addon.Chosen, "mods/old-sodium.jar": addon.Chosen, "mods/other.jar": addon.FromModpack, "mods/mod.jar": ""}
+	installed, err := w.addons.List(adventure)
+	if err != nil || len(installed) != len(origins) {
+		t.Errorf("addons are %+v, %v", installed, err)
+	}
+	for _, found := range installed {
+		if found.Origin != origins[found.File.String()] {
+			t.Errorf("%s came from %q", found.File, found.Origin)
+		}
+	}
+}
+
+func TestInstallationBringsBackAMissingAddon(t *testing.T) {
+	w := newWorld(t, host{trusted + "/project/sodium": "new sodium"})
+	w.create("1.21.1", "fabric")
+	w.write("mods/mine.jar", "mine")
+	w.manage("modrinth:sodium", "mods/old-sodium.jar", "old sodium")
+	if err := os.Remove(w.path("mods/old-sodium.jar")); err != nil {
+		t.Fatal(err)
+	}
+	pack := w.open(archive(t, validIndex(packed("mods/new-sodium.jar", "new sodium", trusted+"/project/sodium"))))
+	planned, err := w.manager.PlanInstallation(adventure, pack)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := planned.Apply(t.Context(), ignoreProgress); err != nil {
+		t.Fatal(err)
+	}
+	w.requireContent("mods/new-sodium.jar", "new sodium")
+	installed, err := w.addons.List(adventure)
+	if err != nil || len(installed) != 2 || installed[0].State != addon.Managed || installed[0].Origin != addon.Chosen {
+		t.Errorf("addons are %+v, %v", installed, err)
+	}
+}
+
+func TestInstallationNeverMixesWorlds(t *testing.T) {
+	w := newWorld(t, host{})
+	w.create("1.21.1", "fabric")
+	if err := os.MkdirAll(w.path("saves/Spawn"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	w.write("saves/Spawn/level.dat", "mine")
+	planned, err := w.manager.PlanInstallation(adventure, w.open(archive(t, validIndex(),
+		entry{"overrides/saves/Spawn/level.dat", "theirs"}, entry{"overrides/saves/Spawn/region/a.mca", "theirs"},
+		entry{"overrides/saves/Lobby/level.dat", "theirs"})))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := planned.Apply(t.Context(), ignoreProgress); err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Equal(planned.Kept(), []string{"saves/Spawn"}) {
+		t.Errorf("keeps %q", planned.Kept())
+	}
+	w.requireContent("saves/Spawn/level.dat", "mine")
+	w.requireAbsent("saves/Spawn/region")
+	w.requireContent("saves/Lobby/level.dat", "theirs")
+}
+
+func TestModpackTellsWhatAnInstanceIsFor(t *testing.T) {
+	w := newWorld(t, host{trusted + "/a.jar": "a"})
+	w.create("unknown", "fabric")
+	w.write("mods/mine.jar", "mine")
+	planned, err := w.manager.PlanInstallation(adventure, w.open(archive(t, validIndex(packed("mods/a.jar", "a", trusted+"/a.jar")))))
+	if err == nil {
+		err = planned.Apply(t.Context(), ignoreProgress)
+	}
+	if err != nil {
+		t.Fatal(err)
+	}
+	found, err := w.library.Find(adventure)
+	if want := planned.Pack.Target; err != nil || found.Target() != want {
+		t.Errorf("the instance is for %v, %v, want %v", found.Target(), err, want)
+	}
 }
 
 func TestInstanceIsCheckedAgainBeforeTheChange(t *testing.T) {
@@ -110,7 +205,7 @@ func TestInstanceIsCheckedAgainBeforeTheChange(t *testing.T) {
 		t.Fatal(err)
 	}
 	w.write("mods/b.jar", "mine")
-	requireError[modpack.CollisionError](t, planned.Apply(t.Context(), ignoreProgress))
+	requireError[modpack.ChangedError](t, planned.Apply(t.Context(), ignoreProgress))
 	w.requireContent("mods/b.jar", "mine")
 	w.requireAbsent("mods/a.jar")
 	w.requireNoLeftovers()
@@ -190,19 +285,20 @@ func TestProjectComesFromTheAddressThatWorked(t *testing.T) {
 	}
 }
 
-func TestFileInThePlaceOfAFolderIsACollision(t *testing.T) {
+func TestFileInThePlaceOfAFolderStays(t *testing.T) {
 	w := newWorld(t, host{})
 	w.create("1.21.1", "fabric")
 	w.write("config/video", "mine")
-	pack := w.open(archive(t, validIndex(), entry{"overrides/config/video/a.txt", "a"}))
+	pack := w.open(archive(t, validIndex(), entry{"overrides/config/video/a.txt", "a"}, entry{"overrides/config/b.txt", "b"}))
 	planned, err := w.manager.PlanInstallation(adventure, pack)
-	if err == nil {
-		err = planned.Apply(t.Context(), ignoreProgress)
+	if err != nil {
+		t.Fatal(err)
 	}
-	if err == nil {
-		t.Error("the installation should fail")
+	if err := planned.Apply(t.Context(), ignoreProgress); err != nil {
+		t.Fatal(err)
 	}
 	w.requireContent("config/video", "mine")
+	w.requireContent("config/b.txt", "b")
 }
 
 func TestFailureLeavesNoFolders(t *testing.T) {

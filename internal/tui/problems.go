@@ -7,7 +7,6 @@ import (
 	"github.com/3nderXP/elo/internal/explain"
 	"github.com/3nderXP/elo/internal/i18n"
 	"github.com/3nderXP/elo/internal/instance"
-	"github.com/3nderXP/elo/internal/tui/widget"
 )
 
 const fixButton = "fix"
@@ -22,21 +21,17 @@ type problemsList struct {
 
 func newProblemsWindow(run operations, name instance.Name, findings []addon.Finding) *listing {
 	return &listing{
-		title:   run.text.Problems.Title(len(findings)),
+		heading: run.text.Problems.Title(len(findings)),
 		content: &problemsList{text: run.text, run: run, instance: name, findings: findings},
 	}
 }
 
-func (p *problemsList) columns() []string {
-	return []string{p.text.Addons.NameColumn, p.text.Workshop.ProblemColumn}
-}
-
-func (p *problemsList) rows() [][]string {
-	rows := make([][]string, len(p.findings))
+func (p *problemsList) records() []record {
+	records := make([]record, len(p.findings))
 	for i, finding := range p.findings {
-		rows[i] = []string{finding.Member.Name, explain.FindingInShort(finding, p.text)}
+		records[i] = record{name: finding.Member.Name, state: explain.FindingInShort(finding, p.text)}
 	}
-	return rows
+	return records
 }
 
 func (p *problemsList) details(position int) string {
@@ -44,24 +39,24 @@ func (p *problemsList) details(position int) string {
 	return strings.TrimSpace(explain.Finding(finding, p.text.Problems) + "\n" + explain.Fix(finding, p.text.Problems))
 }
 
-func (p *problemsList) buttons(position int) []widget.Button {
+func (p *problemsList) buttons(position int) []button {
 	finding, text := p.findings[position], p.text
 	switch finding.Fix.Kind {
 	case addon.FixByUpdate:
-		return []widget.Button{{ID: fixButton, Symbol: repeatSymbol, Label: text.Workshop.Update}}
+		return []button{{id: fixButton, symbol: repeatSymbol, label: text.Workshop.Update, weight: primary}}
 	case addon.FixByInstall:
 		if finding.State == addon.Missing {
-			return []widget.Button{{ID: fixButton, Symbol: repeatSymbol, Label: text.Workshop.DownloadAgain}}
+			return []button{{id: fixButton, symbol: repeatSymbol, label: text.Workshop.DownloadAgain, weight: primary}}
 		}
-		return []widget.Button{{ID: fixButton, Symbol: fileSymbol, Label: text.Browser.Install}}
+		return []button{{id: fixButton, symbol: fileSymbol, label: text.Browser.Install, weight: primary}}
 	case addon.FixByRemoval:
-		return []widget.Button{{ID: fixButton, Symbol: closeSymbol, Label: text.Interface.Remove}}
+		return []button{{id: fixButton, symbol: closeSymbol, label: text.Interface.Remove, weight: danger}}
 	}
-	return []widget.Button{{ID: cancelButton, Label: text.Interface.Accept}}
+	return []button{{id: cancelButton, label: text.Interface.Accept}}
 }
 
-func (p *problemsList) choose(button string, position int, _ *listing) response {
-	if button != fixButton {
+func (p *problemsList) choose(chosen string, position int, _ *listing) response {
+	if chosen != fixButton {
 		return response{}
 	}
 	fix := p.findings[position].Fix

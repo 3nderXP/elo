@@ -38,6 +38,16 @@ func Decode(content []byte) (image.Image, error) {
 	return square(shrink(decoded, pictureSide)), nil
 }
 
+// DecodeLarge reads a picture that is not an icon, with its proportions and at most this side.
+func DecodeLarge(content []byte, side int) (image.Image, error) {
+	const largestSide = 8192
+	decoded, err := decode(content, largestSide)
+	if err != nil {
+		return nil, err
+	}
+	return shrink(decoded, side), nil
+}
+
 func decode(content []byte, largestSide int) (picture image.Image, err error) {
 	// The images come from strangers, and a decoder that panics must not end Elo.
 	defer func() {

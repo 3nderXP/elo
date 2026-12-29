@@ -253,16 +253,17 @@ allows HTTPS downloads only from Modrinth's documented host set, verifies
 declared sizes and SHA-512 hashes, skips client-unsupported files and server
 overrides, and applies `overrides` followed by `client-overrides`. Paths outside
 the instance are refused. Optional client files are
-included. Existing instances and files are never overwritten. Loader metadata
+included. An existing instance is never overwritten. Loader metadata
 is recorded, and `instances play` [installs the loader](launchers.md#loaders) when it can.
 
 `addons install` accepts modpack project IDs and slugs. It resolves a
 compatible version through the provider API, downloads and verifies its
 `.mrpack`, or the files that the provider lists, then installs indexed client files and overrides into the chosen
 instance. A local `.mrpack` path uses the same pipeline. A non-empty target
-instance always emits a warning recommending an empty instance before collision
-checks; an empty instance emits no warning and adopts the pack's Minecraft and
-loader metadata. Existing paths are never overwritten.
+instance always emits a warning recommending an empty instance; an empty instance
+emits no warning and adopts the pack's Minecraft and loader metadata. Existing paths
+are never overwritten: [they stay, and the rest of the modpack comes](addons.md#installing-a-modpack-over-an-instance).
+The plan names what stays although the modpack has another version of it, up to eight names.
 
 Modpack installation reports archive download, per-file progress, and override
 application stages. The plan labels indexed files as `Files to download` until

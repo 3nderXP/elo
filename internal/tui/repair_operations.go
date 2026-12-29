@@ -59,7 +59,7 @@ func (o operations) recognize(name instance.Name) tea.Cmd {
 			notes = append(notes, "▲ "+text.RepeatedFiles(filesOf(planned.Repeated)))
 		}
 		if len(planned.Records) == 0 {
-			return offered{window: newNotice(o.text.Workshop.Recognize, strings.Join(append([]string{text.NoneRecognized}, notes...), "\n\n"), o.text.Interface.Accept)}
+			return offered{window: newNotice(o.text, o.text.Workshop.Recognize, strings.Join(append([]string{text.NoneRecognized}, notes...), "\n\n"))}
 		}
 		question := []string{text.ConfirmRecognized(len(planned.Records)), namesOf(planned.Records)}
 		return asked{

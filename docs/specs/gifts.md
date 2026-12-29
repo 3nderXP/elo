@@ -44,9 +44,9 @@ address, for tests. Anybody can count the files of the branch, and nothing else.
 
 ## In the program
 
-`elo unlock <code>`, and the `✦` button of the main menu, which also starts to use the theme. The
-button is not in a page of the settings, because a code may open anything. The theme joins the list after the ones of the program. Typing the code again brings the
-newest version of the gift. A code that does not exist, no internet, a damaged gift, and a gift
+`elo unlock <code>`, and the `✦` button of Home, which also starts to use the theme. The
+button is not in a page of the settings, because a code may open anything. The theme joins the list after the
+ones of the program. Typing the code again brings the newest version of the gift. A code that does not exist, no internet, a damaged gift, and a gift
 for a newer Elo have different messages. When the file of a theme is gone, Elo uses the default.
 
 ## Giving a gift
@@ -55,7 +55,7 @@ for a newer Elo have different messages. When the file of a theme is gone, Elo u
 already signed in to GitHub. Run it with `--folder <private repository>`:
 
 ```text
-elo-gift preview <theme>        see a theme in the gallery
+elo-gift preview <theme>        see the interface in a theme
 elo-gift new <theme> <person>   draw a code, publish the gift, and print the code
 elo-gift list                   who has each code
 elo-gift cancel <code>          take a gift away from the internet
@@ -89,7 +89,7 @@ Colors are `"#RRGGBB"`. A **thing** has `art`, `colors = { letter = color }`, `p
 `stem = { rows, above, most }`, `finer`, and `smaller`. Art has up to 64 rows and columns.
 
 - With `at` instead of `spacing`, a thing appears once, and `at` is the part of the width where its
-  middle is. The main menu covers the center, so a character goes near `0.175`.
+  middle is. The window of Home covers the center, so a character goes near `0.175`.
 - `finer` is the same picture with twice the pixels, for a character. Terminals smaller than about
   144×42 show `art`, which may be simpler.
 

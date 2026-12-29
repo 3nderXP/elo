@@ -167,6 +167,21 @@ func (w world) write(file, content string) {
 	}
 }
 
+// manage writes an addon that the user installed.
+func (w world) manage(key addon.Key, path, content string) {
+	w.t.Helper()
+	w.write(path, content)
+	file, err := addon.ParseFile(path)
+	if err != nil {
+		w.t.Fatal(err)
+	}
+	hash := sha512.Sum512([]byte(content))
+	record := addon.Record{Key: key, Slug: key.Project(), Name: key.Project(), ReleaseID: "old", File: file, SHA512: hex.EncodeToString(hash[:]), Origin: addon.Chosen}
+	if err := addon.Register(w.path(""), []addon.Record{record}); err != nil {
+		w.t.Fatal(err)
+	}
+}
+
 func (w world) requireContent(file, want string) {
 	w.t.Helper()
 	content, err := os.ReadFile(w.path(file))

@@ -10,8 +10,6 @@ import (
 	"strings"
 	"testing"
 
-	tea "charm.land/bubbletea/v2"
-
 	"github.com/3nderXP/elo/internal/settings"
 )
 
@@ -54,8 +52,8 @@ func TestIconAcceptsAPathWithEscapedSpaces(t *testing.T) {
 	}
 	u := newUserWithIcons(t)
 	u.openInstance()
-	u.clickOn("Change icon")
-	u.send(tea.PasteMsg{Content: strings.ReplaceAll(u.painting(), " ", `\ `)})
+	u.useMore("Change icon")
+	u.paste(strings.ReplaceAll(u.painting(), " ", `\ `))
 	u.press("enter", "enter")
 	u.requireSees("'pack' has a new icon.")
 }
@@ -65,18 +63,20 @@ func TestIconComesFromTheFileWindow(t *testing.T) {
 	picker := u.filePicker()
 	picker.isAvailable = true
 	u.openInstance()
-	u.clickOn("Change icon")
+	u.useMore("Change icon")
 
-	u.clickOn("Browse…")
+	u.use(browseButton)
 	u.requireSees("Path of the image")
 
 	picker.problem = errors.New("no screen")
-	u.clickOn("Browse…")
+	u.use(browseButton)
 	u.requireSees("no screen")
 
 	picker.chosen, picker.problem = u.painting(), nil
-	u.clickOn("Browse…")
-	u.requireSees("▸ ✓ Save")
+	u.use(browseButton)
+	if u.app.focus.id != acceptButton {
+		t.Errorf("%v has the focus, and only saving is left", u.app.focus)
+	}
 	if !slices.Contains(picker.asked, "webp") {
 		t.Errorf("asked for %v", picker.asked)
 	}
@@ -90,7 +90,7 @@ func TestGuideFindsMinecraftInTheFileWindow(t *testing.T) {
 	picker.isAvailable, picker.chosen = true, t.TempDir()
 	u.app.openGuide(nil)
 	u.press("enter", "enter", "enter", "down", "enter")
-	u.clickOn("Browse…")
+	u.use(browseButton)
 	u.press("enter")
 	current, err := settings.Load(u.core.Home)
 	if err != nil {
@@ -106,8 +106,8 @@ func TestGuideFindsMinecraftInTheFileWindow(t *testing.T) {
 func TestBrowsingNeedsAFileWindow(t *testing.T) {
 	u := newUserWith(t, "pack")
 	u.openInstance()
-	u.clickOn("Change icon")
-	if strings.Contains(u.screen(), "Browse…") {
+	u.useMore("Change icon")
+	if u.offers(browseButton) {
 		t.Errorf("offers what the system does not have:\n%s", u.screen())
 	}
 }

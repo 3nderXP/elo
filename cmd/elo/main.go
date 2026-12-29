@@ -11,6 +11,7 @@ import (
 
 	"github.com/3nderXP/elo/assets/branding"
 	"github.com/3nderXP/elo/internal/addon"
+	"github.com/3nderXP/elo/internal/album"
 	"github.com/3nderXP/elo/internal/cli"
 	"github.com/3nderXP/elo/internal/fabric"
 	"github.com/3nderXP/elo/internal/forge"
@@ -63,6 +64,7 @@ func main() {
 		"neoforge": forge.NewNeoForgeClient(version, cmp.Or(os.Getenv("ELO_NEOFORGE_API"), forge.NeoForgeAddress), platform.NewJava()),
 	}, platform.Files{}, time.Now)
 	gifts := gift.NewManager(home, github.NewGifts(version, githubAddress()), nameOfTheme)
+	catalogs := icon.Catalogs{modrinth.Name: client, ftb.Name: feedTheBeast, github.AccountsName: github.NewAccounts(version, githubAddress())}
 	core := tui.Core{
 		Home:      home,
 		Library:   library,
@@ -72,7 +74,9 @@ func main() {
 		Replicas:  replicas,
 		Parcels:   parcel.NewManager(home, library, replicas, platform.Files{}),
 		Exporter:  modpack.NewExporter(home, library, replicas, client, platform.Files{}),
-		Icons:     icon.NewCache(home, icon.Catalogs{modrinth.Name: client, ftb.Name: feedTheBeast}, time.Now),
+		Icons:     icon.NewCache(home, catalogs, time.Now),
+		Albums:    album.NewReader(catalogs),
+		Browser:   platform.Browser{},
 		Portraits: icon.NewPortraits(home, library, platform.Files{}),
 		Program:   newInstalledProgram(newProgram()),
 		Files:     platform.NewFilePicker(),

@@ -20,6 +20,7 @@ What Elo uses outside of this repository, and what runs by itself.
 | `elo-cli.netlify.app` | the old address. It only redirects to the new one, and stays, because people still have links to it |
 | PostHog | counts the visits of the site, as [telemetry](website.md#telemetry) says. The project also has other sites, so filter by the domain |
 | Google Search Console | how people find the site. The sitemap was sent on 2026-12-27 |
+| Discord | a channel hears of each stable version. The address of its webhook works as a password, so it is only in the secret `DISCORD_RELEASES_WEBHOOK` of the repository. The name and the picture of the sender are set in Discord |
 | Modrinth and Feed The Beast | the catalogs that the program asks; see [providers](providers.md) |
 
 The program talks only to GitHub and to the catalogs. It has no server of its own, no account, and no
@@ -33,6 +34,7 @@ telemetry.
 | `labels.yml` | an issue or a pull request opens or changes | labels, from the answers of the form and from the files that changed |
 | `contributors.yml` | every Monday | writes the wall of the site, and opens a pull request when somebody is new |
 | `og-banner.yml` | a stable version is published, or the template of the banner changes in `develop` | writes the version and the banner into the site, and opens a pull request |
+| `discord.yml` | a stable version is published, or by hand with the tag of one | tells Discord about it, with the introduction of the notes and the name of each thing that changed |
 | `release.yml` | a tag `v*` | builds the files, and leaves them in a draft of the release |
 
 ## Protection

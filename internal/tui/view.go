@@ -1,93 +1,175 @@
 package tui
 
 import (
-	"cmp"
 	"image"
+	"maps"
 	"slices"
+	"strings"
 
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
+	"github.com/charmbracelet/colorprofile"
 
+	"github.com/3nderXP/elo/internal/tui/theme"
 	"github.com/3nderXP/elo/internal/tui/widget"
 )
 
-const (
-	taskbarHeight = 1
-	overlayWidth  = 58
-	toastWidth    = 44
-)
-
-// smallest is the terminal where every window still shows its buttons.
+// smallest is the terminal where every page still shows its buttons.
 var smallest = image.Pt(48, 16)
 
-func (a *App) isTooSmall() bool {
-	size := a.look.size
-	return size != image.Point{} && (size.X < smallest.X || size.Y < smallest.Y)
+func (s *board) isTooSmall() bool {
+	return s.size != image.Point{} && (s.size.X < smallest.X || s.size.Y < smallest.Y)
+}
+
+// keepsPage tells whether a message changes nothing inside of the window. Drawing it again takes most
+// of a frame.
+func (a *App) keepsPage(message tea.Msg) bool {
+	switch message.(type) {
+	case frame:
+		return true
+	case tea.MouseMotionMsg:
+		return a.mouse.bar == nil
+	}
+	return false
+}
+
+// openGallery is called again when the user changes the size of the font.
+func (a *App) openGallery(support tea.ImageSupportMsg) {
+	a.gallery = newGallery(image.Point{})
+	if support.Protocol != tea.ImageProtocolHalfBlocks {
+		a.gallery = newGallery(image.Pt(support.CellWidth, support.CellHeight))
+	}
+	a.arrange()
+}
+
+// arrange puts everything where it goes in a terminal of this size, without any movement.
+func (a *App) arrange() {
+	a.desktop.Resize(a.workspace())
+	a.desktop.Place(pageWindow, a.windowArea())
+	a.reveal.JumpTo(image.Rectangle{})
+	a.unfold.JumpTo(image.Rectangle{})
+	a.placeDock()
+	a.keepFocus()
+}
+
+func (a *App) hotbar() hotbar {
+	bar := hotbar{chosen: homeSection, waiting: -1, style: a.hotbarStyle(), slots: a.slots, percent: a.percent(), isSunk: a.isSunk()}
+	bar.icon, bar.drawIcon = a.slotIconSize(), a.slotIcon
+	if !a.isHome() {
+		bar.chosen = a.at.section
+	}
+	if a.waiting != (place{}) {
+		bar.waiting = a.waiting.section
+	}
+	bar.isShort = bar.width() > a.size.X
+	return bar
+}
+
+func (a *App) hotbarStyle() hotbarStyle {
+	const enoughHeight, enoughWidth = 24, 68
+	switch {
+	case a.size.Y < enoughHeight || a.size.X < enoughWidth || a.profile < colorprofile.ANSI:
+		return inALine
+	case !a.preferences.HotbarNames:
+		return iconsOnly
+	}
+	return named
+}
+
+// slotArea is where the window of a section comes from and goes to.
+func (a *App) slotArea(section int) image.Rectangle {
+	bar := a.hotbar()
+	bar.isSunk = false
+	return bar.draw(a.brush()).Targets[section].Area.Add(a.raisedDock().Min)
+}
+
+// workspace is what the hotbar leaves for a window.
+func (s *board) workspace() image.Point { return image.Pt(s.size.X, s.size.Y-strip) }
+
+// homeSpace is what it leaves for the first screen, where it does not sink if there are rows for it.
+func (a *App) homeSpace() image.Point {
+	if a.hasRoomForDock() {
+		return image.Pt(a.size.X, a.raisedDock().Min.Y)
+	}
+	return a.workspace()
+}
+
+// hasTallBars gives a row to the title and to the tabs, where there are enough of them.
+func (s *board) hasTallBars() bool {
+	const enough = 32
+	return s.size.Y >= enough
+}
+
+// windowArea is the same for every page, so nothing jumps from one to another.
+func (s *board) windowArea() image.Rectangle {
+	const cramped, widest, tall, margin = 100, 176, 40, 2
+	space := s.workspace()
+	if space.X < cramped {
+		return image.Rectangle{Max: space}
+	}
+	width := min(widest, space.X-2*margin)
+	left, top := (space.X-width)/2, 0
+	if s.size.Y >= tall {
+		top = 1
+	}
+	return image.Rect(left, top, left+width, space.Y-top)
 }
 
 func (a *App) View() tea.View {
 	if a.isStale {
-		a.frame, a.isStale = a.draw(), false
+		a.frame, a.isStale = a.compose(), false
 	}
-	view := tea.NewView(a.frame)
-	view.AltScreen = true
+	return a.frame
+}
+
+func (a *App) compose() tea.View {
+	text, pictures, writing := a.drawScreen()
+	view := tea.NewView(text)
+	view.AltScreen, view.ReportFocus = true, true
 	view.MouseMode = tea.MouseModeAllMotion
-	view.ReportFocus = true
-	view.WindowTitle = "Elo"
+	view.WindowTitle = a.windowTitle()
+	view.Images = pictures
+	if writing != nil {
+		view.Cursor = tea.NewCursor(writing.X, writing.Y)
+		view.Cursor.Shape, view.Cursor.Color = tea.CursorBar, a.palette().Selection
+	}
+	if a.progress != nil {
+		view.ProgressBar = tea.NewProgressBar(tea.ProgressBarDefault, a.percent())
+	}
 	return view
 }
 
-func (a *App) resize(size image.Point) {
-	a.look.resize(size)
-	a.desktop.Resize(a.desktopSize())
-	a.desktop.Place(programWindow, windowArea(a.desktopSize()))
+func (a *App) windowTitle() string {
+	if a.isHome() {
+		return "Elo"
+	}
+	return "Elo · " + a.pageTitle()
 }
 
-func (a *App) desktopSize() image.Point { return a.look.size.Sub(image.Pt(0, taskbarHeight)) }
-
-func (a *App) draw() string {
-	size := a.look.size
-	if size.X == 0 || size.Y == 0 {
-		return ""
+// drawScreen also returns the pictures, and where the user writes.
+func (a *App) drawScreen() (text string, pictures []tea.Image, writing *image.Point) {
+	if a.size.X == 0 || a.size.Y == 0 {
+		return "", nil, nil
 	}
 	if a.isTooSmall() {
-		a.reactive = nil
-		return a.askForSpace()
+		a.layers, a.belowMenu = nil, nil
+		return a.askForSpace(), nil, nil
 	}
-	screen := a.drawWindows()
-	if a.toast != nil {
-		block, _ := a.drawToast()
-		screen = append(screen, placed(block, a.toastMotion.Current()))
-	}
-	taskbar, blocked := placed(a.drawTaskbar()), 0
-	if a.overlay != nil {
-		blocked = len(screen)
-		screen = append(screen, a.drawMovingOverlay())
-	}
-	if a.working {
-		blocked = len(screen)
-	}
-	if a.progress != nil {
-		screen = append(screen, placed(a.drawProgress()))
-	}
-	a.reactive = screen[blocked:]
-	if a.overlay == nil && !a.working {
-		a.reactive = append(screen, taskbar)
-	}
-	a.mouse.lit = a.litAt(a.mouse.point)
-	return widget.Compose(size, a.look.landscape, a.mouse.lit, append(screen, taskbar)...)
+	a.gallery.tidy()
+	background := a.arrangeLayers()
+	a.mouse.over = a.answerAt(a.mouse.point)
+	screen := widget.Arrange(a.size, background, a.litAt(a.mouse.point), a.layers...)
+	a.orbs.draw(screen, a.palette().Accent, a.palette().Selection)
+	pictures, writing = a.gallery.take(screen)
+	a.isSteady = false
+	return screen.Render(), pictures, writing
 }
 
-func (a *App) drawWindows() []widget.Placed {
-	if a.isScenic() {
-		return nil
-	}
-	windows := a.desktop.Draw(a.look.palette(), a.overlay == nil)
-	home := placed(a.drawHome())
-	if isHidden(home, windows) {
-		return windows
-	}
-	return append([]widget.Placed{home}, windows...)
+// askForSpace also fits where only a few words do.
+func (s *board) askForSpace() string {
+	text := s.text.Interface.TooSmall(smallest.X, smallest.Y, s.size.X, s.size.Y)
+	return lipgloss.NewStyle().MaxWidth(s.size.X).MaxHeight(s.size.Y).Render(
+		lipgloss.Place(s.size.X, s.size.Y, lipgloss.Center, lipgloss.Center, lipgloss.NewStyle().Width(s.size.X).Align(lipgloss.Center).Render(text)))
 }
 
 func (a *App) isScenic() bool {
@@ -95,106 +177,143 @@ func (a *App) isScenic() bool {
 	return isAble && open.isScenic()
 }
 
-// isHidden tells whether one of the windows covers everything of a block.
-func isHidden(block widget.Placed, windows []widget.Placed) bool {
-	return slices.ContainsFunc(windows, func(window widget.Placed) bool { return block.Area.In(window.Area) })
-}
-
-// askForSpace also fits where only a few words do.
-func (a *App) askForSpace() string {
-	size := a.look.size
-	text := a.options.Messages.Interface.TooSmall(smallest.X, smallest.Y, size.X, size.Y)
-	return lipgloss.NewStyle().MaxWidth(size.X).MaxHeight(size.Y).Render(
-		lipgloss.Place(size.X, size.Y, lipgloss.Center, lipgloss.Center, lipgloss.NewStyle().Width(size.X).Align(lipgloss.Center).Render(text)))
-}
-
-func placed(block widget.Block, area image.Rectangle) widget.Placed {
-	return widget.Placed{Block: block, Area: area}
-}
-
-func (a *App) drawHome() (widget.Block, image.Rectangle) {
-	focused := a.desktop.Focused() == "" && a.overlay == nil
-	return a.home.draw(a.look.palette(), a.desktopSize(), focused)
-}
-
-func (a *App) drawMovingOverlay() widget.Placed {
-	block, area := a.drawOverlay()
-	if a.overlayMotion.IsMoving() {
-		visible := a.overlayMotion.Current()
-		return placed(widget.Reveal(block, visible.Dy()), visible)
+// arrangeLayers puts everything at its place, and returns what is behind.
+func (a *App) arrangeLayers() (background *lipgloss.Canvas) {
+	background = a.landscape
+	if a.size == (image.Point{}) || a.isTooSmall() {
+		a.layers, a.belowMenu = nil, nil
+		return background
 	}
-	return placed(block, area)
-}
-
-func (a *App) drawOverlay() (widget.Block, image.Rectangle) {
-	space, width := a.desktopSize(), overlayWidth
-	if wider, isWide := a.overlay.(wide); isWide {
-		width = wider.width()
+	var screen []widget.Placed
+	if !a.isScenic() {
+		background, screen = a.arrangePage()
 	}
-	return a.inTheMiddle(a.overlay.draw(a.look.palette(), image.Pt(min(width, space.X), space.Y)))
-}
-
-func (a *App) drawProgress() (widget.Block, image.Rectangle) {
-	text := a.options.Messages.Interface
-	return a.inTheMiddle(a.progress.draw(a.look.palette(), cmp.Or(a.progress.heading, text.Downloading), text.Cancel, min(overlayWidth, a.look.size.X)))
-}
-
-func (a *App) inTheMiddle(block widget.Block) (widget.Block, image.Rectangle) {
-	space := a.desktopSize()
-	size := sizeOf(block)
-	corner := space.Sub(size).Div(2)
-	corner.Y = max(0, corner.Y)
-	return block, image.Rectangle{Min: corner, Max: corner.Add(size)}
-}
-
-func (a *App) drawToast() (widget.Block, image.Rectangle) {
-	const margin = 1
-	block := a.toast.Draw(a.look.palette(), min(toastWidth, a.look.size.X))
-	size := sizeOf(block)
-	corner := a.desktopSize().Sub(size).Sub(image.Pt(margin, margin))
-	return block, image.Rectangle{Min: corner, Max: corner.Add(size)}
-}
-
-func (a *App) drawTaskbar() (widget.Block, image.Rectangle) {
-	bar := widget.Taskbar{Hint: a.hint()}
-	if a.desktop.IsRunning(programWindow) {
-		bar.Tasks = []widget.Task{{ID: programWindow, Title: a.titleOf(a.trail.current()), Focused: a.desktop.Focused() != ""}}
+	if a.toast != nil {
+		screen = append(screen, a.drawToast())
 	}
-	size := a.look.size
-	return bar.Draw(a.look.palette(), size.X), image.Rect(0, size.Y-taskbarHeight, size.X, size.Y)
+	if a.overlay != nil {
+		screen = append(screen, a.drawMovingOverlay())
+	}
+	if a.progress != nil {
+		screen = append(screen, a.drawProgress())
+	}
+	a.belowMenu = screen
+	if a.menu != nil {
+		screen = append(screen, a.unfolded(a.drawMenu(screen)))
+	}
+	a.layers = screen
+	return background
 }
 
-func (a *App) hint() string {
-	text := a.options.Messages.Interface
+func (a *App) arrangePage() (background *lipgloss.Canvas, screen []widget.Placed) {
+	background = a.landscape
+	if a.isHome() || a.desktop.IsMoving() {
+		land, card := a.home.arrange(a.brushWith(a.palette(), a.focused()), a.homeSpace(), a.isHome() && a.overlay == nil, a.drawFooter)
+		background, screen = land, append(screen, card)
+	}
+	screen = append(screen, a.desktop.Draw(a.palette(), a.overlay == nil)...)
+	return background, append(screen, a.drawHotbar()...)
+}
+
+// drawPage is the inside of the window.
+func (a *App) drawPage(palette theme.Palette, size image.Point, _ bool) widget.Block {
+	if a.isSteady && size == a.drawnFor {
+		return a.drawn
+	}
+	a.pageWidth = size.X
+	shown := map[bool]content{true: a.workshop, false: a.sectionPage()}[a.at.isInOne]
+	a.drawn, a.drawnFor = shown.draw(a.brushWith(palette, a.focused()), size), size
+	return a.drawn
+}
+
+// sectionPage is also what a window that is closing shows.
+func (a *App) sectionPage() page {
+	section := a.at.section
+	if section == homeSection {
+		section = max(instancesSection, a.waiting.section)
+	}
+	return a.pages()[map[int]int{instancesSection: 1, addonsSection: 3, settingsSection: 4, helpSection: 5}[section]]
+}
+
+func (a *App) drawHotbar() []widget.Placed {
+	bar, area, b := a.hotbar(), a.hotbarArea(), a.brush()
+	layers := []widget.Placed{placeAt(bar.draw(b), area.Min)}
+	if bar.style != iconsOnly || bar.isSunk || a.focus.id != slotTarget {
+		return layers
+	}
+	// As in the game, the name appears above while the user goes through the slots.
+	slot := bar.draw(b).Targets[a.focus.index].Area.Add(area.Min)
+	name := widget.Text(ink(b.Text).Background(b.Ink).Bold(true).Render(" " + bar.slots[a.focus.index].label + " "))
+	return append(layers, placeAt(name, image.Pt(slot.Min.X+(slot.Dx()-sizeOf(name).X)/2, area.Min.Y-1)))
+}
+
+// percent of the operation that is running.
+func (a *App) percent() int {
+	if a.progress == nil || a.progress.Total <= 0 {
+		return 0
+	}
+	return max(0, min(100, 100*a.progress.Done/a.progress.Total))
+}
+
+// drawFooter has the keys that work now, or what Elo is doing.
+func (a *App) drawFooter(width int) string {
+	b, state := a.brush(), ""
+	if a.isWorking {
+		state = a.spinner.View() + " " + a.text.Interface.Working
+	}
+	hints, space := "", width-widget.WidthOf(state)-1
+	if a.overlay != nil || a.isWorking {
+		space = 0
+	}
+	for _, hint := range a.hints() {
+		next := strings.TrimPrefix(hints+" · "+hint, " · ")
+		if widget.WidthOf(next) > space {
+			break
+		}
+		hints = next
+	}
+	return between(hints, ink(b.Accent).Bold(true).Render(state), width)
+}
+
+// hints go from the most to the least useful.
+func (a *App) hints() []string {
+	text := a.text.Pages.Hints
+	first, last := []string{text.Move, text.Choose}, []string{text.Back}
+	if a.menu != nil {
+		return append(first, last...)
+	}
+	if a.fieldAt(a.focus) != nil {
+		// The letters are written, so no key of the page works.
+		return append([]string{text.Type, text.Move}, last...)
+	}
+	field, isChoice := a.choiceAt(a.focus)
 	switch {
-	case a.working:
-		return lipgloss.NewStyle().Foreground(a.look.palette().Accent).Render(a.spinner.View() + " " + text.Working)
-	case a.overlay != nil:
-		return text.DialogHints
-	case a.focusedTip().exists():
-		return a.windowHint() + text.TipHint
+	case isChoice && field.isSwitch:
+		first = []string{text.Move, text.Change}
+	case isChoice || a.isList(a.focus.id):
+		first = []string{text.Move, text.Open}
 	}
-	return a.windowHint()
+	if keys, hasKeys := a.page().(keyed); hasKeys {
+		first = append(first, hintsOf(keys.keys(), map[string]string{"p": text.Play, "s": text.Sort})...)
+	}
+	if a.focusedTip().exists() {
+		first = append(first, text.Explain)
+	}
+	return append(first, last...)
 }
 
-func (a *App) windowHint() string {
-	text := a.options.Messages.Interface
-	page, open := a.focusedPage()
-	_, isTyping := a.typing()
-	switch {
-	case a.desktop.Focused() == "":
-		return text.HomeHints
-	case open && a.trail.current() == instancesPage:
-		return text.InstancesHints
-	case open && !isTyping && slices.Contains([]string{instancePage, browserPage}, a.trail.current()):
-		return text.ListHints
+func hintsOf(keys map[string]spot, texts map[string]string) []string {
+	var hints []string
+	for _, key := range slices.Sorted(maps.Keys(texts)) {
+		if _, works := keys[key]; works {
+			hints = append(hints, texts[key])
+		}
 	}
-	if _, isDivided := page.(divided); isDivided || a.sidebar.focused {
-		return text.AreaHints
-	}
-	return text.WindowHints
+	return hints
 }
 
-func sizeOf(block widget.Block) image.Point {
-	return image.Pt(lipgloss.Width(block.Text), lipgloss.Height(block.Text))
+func (a *App) drawToast() widget.Placed {
+	const width, margin = 44, 2
+	toast := a.toast.Draw(a.palette(), min(width, a.size.X))
+	return placeAt(toast, image.Pt(max(0, a.size.X-sizeOf(toast).X-margin), 1))
 }

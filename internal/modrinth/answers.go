@@ -19,10 +19,18 @@ type hit struct {
 	Description string `json:"description"`
 	Downloads   int    `json:"downloads"`
 	Icon        string `json:"icon_url"`
+	// Featured is not in the gallery. Both have only small pictures, without titles.
+	Featured string   `json:"featured_gallery"`
+	Gallery  []string `json:"gallery"`
 }
 
 func (h hit) result() addon.Result {
 	found := project{ID: h.ID, Slug: h.Slug, Type: h.Type, Title: h.Title, Icon: h.Icon}
+	for _, address := range append([]string{h.Featured}, h.Gallery...) {
+		if address != "" {
+			found.Gallery = append(found.Gallery, picture{Preview: address})
+		}
+	}
 	return addon.Result{Project: found.project(), Description: web.Printable(h.Description), Downloads: h.Downloads}
 }
 
@@ -33,7 +41,35 @@ type project struct {
 	Title string `json:"title"`
 	Icon  string `json:"icon_url"`
 	// Categories has "library" for what only serves other projects.
-	Categories []string `json:"categories"`
+	Categories []string  `json:"categories"`
+	Gallery    []picture `json:"gallery"`
+}
+
+type picture struct {
+	Address     string `json:"raw_url"`
+	Preview     string `json:"url"`
+	Title       string `json:"title"`
+	Description string `json:"description"`
+	IsFeatured  bool   `json:"featured"`
+	Ordering    int    `json:"ordering"`
+}
+
+// pictures starts with the one that the author prefers, as the website does.
+func (p project) pictures() []addon.Picture {
+	sorted := slices.SortedStableFunc(slices.Values(p.Gallery), func(first, second picture) int {
+		if first.IsFeatured != second.IsFeatured {
+			return map[bool]int{true: -1, false: 1}[first.IsFeatured]
+		}
+		return cmp.Compare(first.Ordering, second.Ordering)
+	})
+	var pictures []addon.Picture
+	for _, one := range sorted {
+		pictures = append(pictures, addon.Picture{
+			Address: cmp.Or(one.Address, one.Preview), Preview: one.Preview,
+			Title: web.Printable(one.Title), Description: web.Printable(one.Description),
+		})
+	}
+	return pictures
 }
 
 func (p project) project() addon.Project {
@@ -44,6 +80,7 @@ func (p project) project() addon.Project {
 		Type:        addon.Type(web.Printable(p.Type)),
 		IconAddress: p.Icon,
 		IsLibrary:   slices.Contains(p.Categories, "library"),
+		Pictures:    p.pictures(),
 	}
 }
 

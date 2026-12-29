@@ -153,12 +153,15 @@ func (a App) showPack(installation modpack.Installation) {
 		{text.InstanceLabel, string(installation.Name)},
 		{text.MinecraftLabel, string(pack.Target.Version)},
 		{text.LoaderLabel, string(pack.Target.Loader)},
-		{text.DownloadsLabel, fmt.Sprint(len(pack.Files))},
+		{text.DownloadsLabel, fmt.Sprint(installation.Downloads())},
 	} {
 		fmt.Fprintf(a.Console.Stdout, "  %s: %s\n", line[0], line[1])
 	}
 	if count := pack.OptionalFiles(); count > 0 {
 		fmt.Fprintf(a.Console.Stdout, "  %s: %d\n", text.OptionalLabel, count)
+	}
+	if kept := explain.KeptByPack(installation, text); kept != "" {
+		a.inform(kept)
 	}
 	if extras := pack.Extras(); len(extras) > 0 {
 		a.inform(text.Extras(extras))
@@ -179,5 +182,8 @@ func (a App) explainPack(installation modpack.Installation) {
 	}
 	if pack.Target.Loader != instance.Vanilla {
 		a.warn(explain.LoaderOfModpack(pack.Target, "", text))
+	}
+	if !installation.IsEmpty {
+		a.warnProblems(installation.Name)
 	}
 }

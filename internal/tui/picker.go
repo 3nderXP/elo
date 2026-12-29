@@ -4,105 +4,95 @@ import (
 	"image"
 
 	tea "charm.land/bubbletea/v2"
-	"charm.land/lipgloss/v2"
 
-	"github.com/3nderXP/elo/internal/tui/theme"
 	"github.com/3nderXP/elo/internal/tui/widget"
 )
 
-const pickerList = "picker"
+const pickerRow = "picker-row"
 
-// picker is a menu with every option of a choice.
+// option is one of the answers of a picker.
+type option struct {
+	title  string
+	detail string
+}
+
+// picker is a dialog with every answer to a question, such as the launchers that were found.
 type picker struct {
-	title string
+	heading string
 	// introduction is for a choice that the title does not explain.
 	introduction string
-	options      []widget.Item
-	cursor       widget.Cursor
+	options      []option
+	chosen       int
 	choose       func(position int) response
-	// preview shows an option before it is chosen, and is nil where only the name matters.
-	preview func(position int) tea.Cmd
-	// cancel undoes the previews.
+	// cancel runs when nothing is chosen.
 	cancel tea.Cmd
 }
 
 func newPicker(title string, options []string, chosen int, choose func(position int) response) *picker {
-	return newDetailedPicker(title, itemsOf(options), chosen, choose)
+	return newDetailedPicker(title, optionsOf(options), chosen, choose)
 }
 
-func newDetailedPicker(title string, options []widget.Item, chosen int, choose func(position int) response) *picker {
-	created := &picker{title: title, options: options, choose: choose}
-	created.cursor.MoveTo(chosen, len(options))
-	return created
+func newDetailedPicker(title string, options []option, chosen int, choose func(position int) response) *picker {
+	return &picker{heading: title, options: options, chosen: chosen, choose: choose}
 }
 
-func itemsOf(names []string) []widget.Item {
-	items := make([]widget.Item, len(names))
+func optionsOf(names []string) []option {
+	options := make([]option, len(names))
 	for i, name := range names {
-		items[i].Title = name
+		options[i].title = name
 	}
-	return items
+	return options
 }
 
-// isScenic gives the place of the windows to the landscape.
-func (p *picker) isScenic() bool { return p.preview != nil }
+func (p *picker) title() string { return p.heading }
 
-func (p *picker) draw(palette theme.Palette, size image.Point) widget.Block {
-	const markAndBar, spaceForButtons, margins = 4, 10, 2
-	chrome := widget.WindowSize(image.Pt(0, margins))
-	width := max(lipgloss.Width(p.title)+spaceForButtons, min(widthOfIntroduction, lipgloss.Width(p.introduction)))
-	for _, option := range p.options {
-		width = max(width, lipgloss.Width(option.Title+"  "+option.Detail)+markAndBar)
+func (p *picker) first() spot { return spot{pickerRow, p.chosen} }
+
+func (p *picker) leave() response { return response{effect: p.cancel} }
+
+func (p *picker) use(at spot) response { return p.choose(at.index) }
+
+func (p *picker) draw(b brush, size image.Point) widget.Block {
+	const widest = 64
+	width := min(widest, size.X)
+	list := func(height int) widget.Block { return b.options(pickerRow, p.options, width, height) }
+	if p.introduction == "" {
+		return list(size.Y)
 	}
-	width = min(width, size.X-chrome.X)
-	above := widget.Text("")
-	if p.introduction != "" {
-		words := lipgloss.NewStyle().Foreground(palette.Muted).Width(width).Render(p.introduction)
-		above = widget.Text("\n" + words + "\n")
-	}
-	space := image.Pt(width, max(1, min(len(p.options), size.Y-chrome.Y-lipgloss.Height(above.Text))))
-	list := widget.List{ID: pickerList, Items: p.options, Cursor: &p.cursor}
-	content := widget.Stack(above, list.Draw(palette, space, true))
-	window := widget.Window{
-		Title: p.title, Focused: true, Controls: widget.OnlyClose, Material: widget.Wood,
-		Size: widget.WindowSize(image.Pt(width, lipgloss.Height(content.Text)+1)),
-	}
-	return window.Draw(palette, content)
+	words := b.boxOf(widget.Text(wrap(p.introduction, width-2*padding, max(1, size.Y/3))), width)
+	return widget.Stack(words, list(size.Y-sizeOf(words).Y))
 }
 
-const widthOfIntroduction = 60
-
-func (p *picker) update(message tea.Msg) response {
-	key, pressed := message.(tea.KeyPressMsg)
-	if !pressed {
-		return response{overlay: p}
+// options is a well with answers, each one with what helps to choose it.
+func (b brush) options(id string, options []option, width, highest int) widget.Block {
+	itemHeight := 1
+	for _, one := range options {
+		if one.detail != "" {
+			itemHeight = 2
+		}
 	}
-	if rows, vertical := rowsOf(key.String()); vertical {
-		p.cursor.MoveBy(rows, len(p.options))
-		return response{overlay: p, effect: p.look()}
+	if len(options)*(itemHeight+1)+1+edges > highest {
+		itemHeight = 1
 	}
-	switch key.String() {
-	case "esc":
-		return response{effect: p.cancel}
-	case "enter", "space":
-		return p.choose(p.cursor.Position())
+	space := inside(image.Pt(width, min(highest, len(options)*(itemHeight+1)+1+edges)))
+	draw := func(index, width int, isChosen bool) []string {
+		one, name := options[index], b.title
+		if isChosen {
+			name = b.subject
+		}
+		if itemHeight == 1 {
+			return []string{between(name(one.title), b.quiet(fitDetail(one, width)), width)}
+		}
+		return []string{fit(name(one.title), width), b.quiet(fit(one.detail, width))}
 	}
-	return response{overlay: p}
+	return b.wellOf(b.board.rows(b, id, space, len(options), itemHeight, draw), image.Pt(width, space.Y+edges))
 }
 
-func (p *picker) click(target widget.Target) response {
-	switch target.ID {
-	case pickerList:
-		return p.choose(target.Index)
-	case widget.CloseButton:
-		return response{effect: p.cancel}
+// fitDetail leaves the space of the name.
+func fitDetail(one option, width int) string {
+	space := width - widget.WidthOf(one.title) - gutter
+	if one.detail == "" || space < 1 {
+		return ""
 	}
-	return response{overlay: p}
-}
-
-func (p *picker) look() tea.Cmd {
-	if p.preview == nil {
-		return nil
-	}
-	return p.preview(p.cursor.Position())
+	return fit(one.detail, min(space, widget.WidthOf(one.detail)))
 }

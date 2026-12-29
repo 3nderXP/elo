@@ -135,7 +135,10 @@ an older release — the version shown to users and the version recorded in
 7. Wait for the `Release files` workflow. It leaves a draft release with one archive
    for each system and architecture and their `checksums.txt`.
 8. In the draft, use the version as the title, write English release notes, and
-   publish. Tags such as `v0.7.0-rc.1` are already marked as pre-release.
+   publish. Tags such as `v0.7.0-rc.1` are already marked as pre-release. A stable version is
+   announced in Discord at once, with the introduction and the items of `## Breaking changes`,
+   `## New`, `## Changed`, and `## Fixed`, so use these titles and start each item with its name
+   in bold.
 
 A draft is invisible to `elo update`, so nobody receives a release without its files.
 

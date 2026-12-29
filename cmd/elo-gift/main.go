@@ -8,7 +8,6 @@ import (
 	"strings"
 	"time"
 
-	tea "charm.land/bubbletea/v2"
 	"github.com/spf13/cobra"
 
 	"github.com/3nderXP/elo/internal/gift"
@@ -64,7 +63,7 @@ func newCommand() *cobra.Command {
 			RunE: func(command *cobra.Command, _ []string) error { return shop().Publish(command.Context()) },
 		},
 		&cobra.Command{
-			Use: "preview <theme>", Short: "See a theme in the gallery", Args: cobra.ExactArgs(1),
+			Use: "preview <theme>", Short: "See the interface in a theme", Args: cobra.ExactArgs(1),
 			RunE: func(_ *cobra.Command, args []string) error { return preview(shop(), args[0]) },
 		},
 	)
@@ -114,6 +113,5 @@ func preview(shop giftshop.Shop, name string) error {
 	if err != nil {
 		return err
 	}
-	_, err = tea.NewProgram(gallery.New(append(theme.Catalog{chosen}, theme.All()...))).Run()
-	return err
+	return gallery.Run(append(theme.Catalog{chosen}, theme.All()...))
 }

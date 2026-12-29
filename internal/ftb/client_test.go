@@ -70,6 +70,19 @@ func catalog() map[string]string {
 	}
 }
 
+func TestPicturesAreOnlyTheScreenshots(t *testing.T) {
+	_, client := newSite(t, map[string]string{"7": `{"id":7,"name":"Isles","slug":"isles","art":[
+		{"type":"logo","url":"https://x/logo.png"},{"type":"screenshot","url":"https://x/1.png"},{"type":"screenshot","url":"https://x/2.png"}],"versions":[]}`})
+	found, err := client.Project(t.Context(), "7")
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []addon.Picture{{Address: "https://x/1.png", Preview: "https://x/1.png"}, {Address: "https://x/2.png", Preview: "https://x/2.png"}}
+	if !reflect.DeepEqual(found.Pictures, want) {
+		t.Errorf("found %+v, want %+v", found.Pictures, want)
+	}
+}
+
 func TestSearch(t *testing.T) {
 	for name, test := range map[string]struct {
 		query addon.Query

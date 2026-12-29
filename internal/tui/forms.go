@@ -13,7 +13,6 @@ import (
 	"github.com/3nderXP/elo/internal/modpack"
 	"github.com/3nderXP/elo/internal/parcel"
 	"github.com/3nderXP/elo/internal/replica"
-	"github.com/3nderXP/elo/internal/tui/widget"
 )
 
 // newLoaderField suggests the usual loaders, starting with the one that is known.
@@ -34,22 +33,15 @@ func newInstanceForm(messages i18n.Messages, run operations) *form {
 		description: description{text.GameSettingsField, tips.GameSettings},
 		options:     []string{text.CurrentSettings, text.DefaultSettings},
 	}
-	created := &form{
-		title: text.NewInstance,
-		fields: []field{
-			newTextField(description{text.NameField, tips.Name}, ""),
-			newTextField(description{text.VersionField, tips.Version}, ""),
-			newLoaderField(messages, instance.Vanilla),
-			settings,
-		},
-		buttons: []widget.Button{{ID: acceptButton, Symbol: acceptSymbol, Label: text.Save}, {ID: cancelButton, Label: text.Cancel}},
-		submit: func(values []string) tea.Cmd {
-			name, version, loader := strings.TrimSpace(values[0]), strings.TrimSpace(values[1]), values[2]
-			return run.create(name, instance.MinecraftVersion(version), instance.Loader(loader), settings.chosen == 1)
-		},
-	}
-	created.focus(0)
-	return created
+	return newForm(text.NewInstance, text.Save, text.Cancel, func(values []string) tea.Cmd {
+		name, version, loader := strings.TrimSpace(values[0]), strings.TrimSpace(values[1]), values[2]
+		return run.create(name, instance.MinecraftVersion(version), instance.Loader(loader), settings.chosen == 1)
+	},
+		newTextField(description{text.NameField, tips.Name}, ""),
+		newTextField(description{text.VersionField, tips.Version}, ""),
+		newLoaderField(messages, instance.Vanilla),
+		settings,
+	)
 }
 
 // newCaptureForm starts with what Elo discovered about the game of the user.
@@ -185,14 +177,12 @@ func newTerminalForm(text i18n.Messages, run operations) *form {
 }
 
 func newForm(title string, accept, cancel string, submit func(values []string) tea.Cmd, fields ...field) *form {
-	created := &form{
-		title:   title,
+	return &form{
+		heading: title,
 		fields:  fields,
-		buttons: []widget.Button{{ID: acceptButton, Symbol: acceptSymbol, Label: accept}, {ID: cancelButton, Label: cancel}},
+		buttons: []button{{id: acceptButton, symbol: acceptSymbol, label: accept, weight: primary}, {id: cancelButton, label: cancel}},
 		submit:  submit,
 	}
-	created.focus(0)
-	return created
 }
 
 // newPackFileForm asks for a modpack on the disk. Without a target, it also asks for

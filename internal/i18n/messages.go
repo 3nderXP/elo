@@ -31,6 +31,7 @@ type Messages struct {
 	Folders      FolderMessages
 	Sorting      SortingMessages
 	Errors       ErrorMessages
+	Pages        PageMessages
 }
 
 type CommandMessages struct {
@@ -323,7 +324,6 @@ type AddonMessages struct {
 	KeptOrphan        func(reason string) string
 	NoOrphans         string
 	Orphans           string
-	ConfirmOrphans    func(count int) string
 	OrphansRemoved    func(count int) string
 	// MayNeed warns about mods whose requirements are not known.
 	MayNeed func(names []string) string
@@ -348,10 +348,12 @@ type ModpackMessages struct {
 	DownloadsLabel string
 	OptionalLabel  string
 
-	Fetching           func(name string) string
-	Confirm            func(instance string) string
-	Progress           ProgressText
-	NotEmpty           func(instance string) string
+	Fetching func(name string) string
+	Confirm  func(instance string) string
+	Progress ProgressText
+	NotEmpty func(instance string) string
+	// Kept has the names of what the instance and the modpack both have.
+	Kept               func(names string) string
 	Extras             func(paths []string) string
 	Ignored            func(paths []string) string
 	ServerFilesIgnored string
@@ -439,7 +441,6 @@ type UpdateMessages struct {
 	PackAdded     string
 	PackReplaced  string
 	PackRemoved   string
-	PackKept      string
 	PackStaysOut  string
 	PackSettings  func(count int) string
 	PackUnknown   string
@@ -640,6 +641,8 @@ type TipMessages struct {
 	ImageFile      string
 	AddonStates    string
 	Relations      string
+	// Companions is about the tree of an addon that is not installed.
+	Companions     string
 	NewInstance    string
 	AddHere        string
 	StatusTable    string
@@ -720,10 +723,7 @@ type SettingsMessages struct {
 	NotChosen        string
 	NotChosenPurpose string
 
-	VersionLabel string
-	DataLabel    string
-	ProjectLabel string
-	AboutText    string
+	AboutText string
 }
 
 // GuideMessages are the questions of the first start. The language and the theme use the
@@ -753,8 +753,6 @@ type GuideMessages struct {
 
 // WorkshopMessages are the texts of the window of an instance.
 type WorkshopMessages struct {
-	About    string
-	Actions  string
 	Selected string
 	Addons   func(count int) string
 	NoAddons string
@@ -776,7 +774,6 @@ type WorkshopMessages struct {
 	DownloadAgain  string
 	Continue       string
 
-	FileLabel   string
 	AddedByHand string
 	FromModpack string
 	ChosenByYou string
@@ -807,7 +804,6 @@ type WorkshopMessages struct {
 	CanUndo         string
 	OnlyThis        string
 	SeeProblems     string
-	ProblemColumn   string
 
 	PathField        string
 	ImportField      string
@@ -821,7 +817,6 @@ type WorkshopMessages struct {
 // BrowserMessages are the texts of the search for addons.
 type BrowserMessages struct {
 	Search        string
-	Kind          string
 	Provider      string
 	Target        string
 	PlatformField string
@@ -835,7 +830,6 @@ type BrowserMessages struct {
 	Shader        string
 	AnyVersion    string
 
-	Results      func(shown, total int) string
 	Searching    string
 	Downloads    func(count string) string
 	ChooseTarget string
@@ -848,6 +842,10 @@ type BrowserMessages struct {
 	// AlreadyInstalled marks what the instance has, and InPlace explains it.
 	AlreadyInstalled string
 	InPlace          func(kind, name, version, instance string) string
+	// Includes is above what comes inside a modpack.
+	Includes        func(count int) string
+	IncludesUnknown string
+	Foreseeing      string
 }
 
 // LauncherMessages are about the program that starts the game.
@@ -928,8 +926,6 @@ type FolderMessages struct {
 	OfLauncher func(launcher string) string
 	// Choose is the button of who has no folder yet.
 	Choose string
-	// EmptyLibrary does not offer to copy a game that does not exist.
-	EmptyLibrary string
 	// Waiting is the situation of who has no Minecraft yet.
 	Waiting        string
 	WaitingPurpose string
@@ -937,8 +933,6 @@ type FolderMessages struct {
 
 // SortingMessages say what comes first in a list.
 type SortingMessages struct {
-	Title string
-
 	Name    BothWays
 	Used    BothWays
 	Created BothWays
@@ -958,25 +952,102 @@ type SortingMessages struct {
 
 type BothWays struct{ Natural, Reversed string }
 
+// PageMessages has the words of the sections, of the hotbar, and of the help.
+type PageMessages struct {
+	Home     string
+	Settings string
+	Continue string
+	Played   func(days int) string
+	// PlayedToday and NeverPlayed are the ones without a number of days.
+	PlayedToday string
+	NeverPlayed string
+	Switch      string
+
+	Start          string
+	StartPurpose   string
+	PackPurpose    string
+	CapturePurpose string
+	CreatePurpose  string
+
+	// The short names are for buttons in narrow terminals.
+	ShortCreate  string
+	ShortPack    string
+	ShortCapture string
+	ShortImport  string
+	// ShortGiveBack is to have the original files again.
+	ShortGiveBack string
+	Activate      string
+	Deactivate    string
+
+	More        string
+	MoreOptions string
+	Repair      string
+	Organize    string
+
+	Addons       func(count int) string
+	SearchHere   string
+	Found        func(count int) string
+	NeedsNothing string
+	SeeInstance  string
+	// Gallery has the pictures of the page of an addon.
+	Gallery   string
+	PictureOf func(position, total int) string
+	// PictureComing and PictureMissing are in the place of a picture.
+	PictureComing  string
+	PictureMissing string
+
+	// HotbarNames is the setting that shows or hides the names below the icons.
+	HotbarNames        string
+	HotbarNamesPurpose string
+	HotbarNamesTip     string
+
+	HowItWorks string
+	Steps      []string
+	Keyboard   string
+	KeyUses    [][2]string
+	Mouse      string
+	MouseUses  [][2]string
+
+	About AboutMessages
+	Hints HintMessages
+}
+
+// AboutMessages is what every open project tells about itself.
+type AboutMessages struct {
+	Code    string
+	Site    string
+	News    string
+	Problem string
+	Opens   func(address string) string
+	// Address is the title of an address that Elo could not open.
+	Address   string
+	People    string
+	Creator   string
+	Highlight string
+	MadeWith  string
+	Promises  []string
+	Notice    string
+}
+
+// HintMessages are the keys at the bottom of a window, from the most to the least useful.
+type HintMessages struct {
+	Move    string
+	Choose  string
+	Open    string
+	Play    string
+	Change  string
+	Type    string
+	Sort    string
+	Explain string
+	Back    string
+}
+
 // InterfaceMessages has the text that only the interactive interface shows.
 type InterfaceMessages struct {
 	Instances string
 	Addons    string
-	Settings  string
 	Help      string
-	Quit      string
 
-	HomeHints      string
-	InstancesHints string
-	WindowHints    string
-	AreaHints      string
-	ListHints      string
-	DialogHints    string
-	// TipHint follows the others when what has the focus can be explained.
-	TipHint string
-
-	Idle    string
-	Playing func(name string) string
 	// TooSmall asks for a larger terminal, in columns and rows.
 	TooSmall func(neededWidth, neededHeight, width, height int) string
 	// DeleteMine activates without keeping the files that are in the way.
@@ -988,16 +1059,8 @@ type InterfaceMessages struct {
 	Working     string
 	Downloading string
 	Cancelled   string
-	HelpText    string
 
-	// Each purpose has one line, below the menu.
-	InstancesPurpose string
-	AddonsPurpose    string
-	SettingsPurpose  string
-	HelpPurpose      string
-	QuitPurpose      string
-	ActivePurpose    string
-	UpdatePurpose    string
+	UpdatePurpose string
 
 	Done    string
 	Problem string
@@ -1019,9 +1082,6 @@ type InterfaceMessages struct {
 
 	Active             string
 	Inactive           string
-	SituationLabel     string
-	VersionLabel       string
-	LoaderLabel        string
 	ModsLabel          string
 	ResourcePacksLabel string
 	ShadersLabel       string
@@ -1038,7 +1098,6 @@ type InterfaceMessages struct {
 
 	Library             func(count int) string
 	FindModpack         string
-	EmptyLibrary        string
 	ConfirmRemoval      func(name string) string
 	ConfirmRemovalInUse func(name string) string
 }

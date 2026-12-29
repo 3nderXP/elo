@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"reflect"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -58,6 +59,37 @@ func TestSearchFiltersByFacets(t *testing.T) {
 	}
 	if agent := last.Header.Get("User-Agent"); !strings.Contains(agent, "elo/v1.2.3") {
 		t.Errorf("user agent is %q", agent)
+	}
+}
+
+// A search has only small pictures. The project has large ones, and the order that its author wants.
+func TestPicturesStartWithTheOneThatTheAuthorPrefers(t *testing.T) {
+	client, _ := serve(t, http.StatusOK, `{"total_hits":1,"hits":[
+		{"project_id":"AAAA","featured_gallery":"https://x/best.webp","gallery":["https://x/other.webp"]},{"project_id":"BBBB"}]}`)
+	page, err := client.Search(t.Context(), addon.Query{Limit: 5})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []addon.Picture{
+		{Address: "https://x/best.webp", Preview: "https://x/best.webp"}, {Address: "https://x/other.webp", Preview: "https://x/other.webp"},
+	}
+	if got := page.Results[0].Pictures; !slices.Equal(got, want) || page.Results[1].Pictures != nil {
+		t.Errorf("found %+v and %+v, want %+v", got, page.Results[1].Pictures, want)
+	}
+
+	client, _ = serve(t, http.StatusOK, `[{"id":"AAAA","gallery":[
+		{"url":"https://x/2.webp","ordering":2,"title":"Second"},{"url":"https://x/1.webp","ordering":1},
+		{"url":"https://x/best.webp","raw_url":"https://x/best.png","featured":true,"ordering":9,"title":"Best\nview","description":"At night"}]}]`)
+	projects, err := client.Projects(t.Context(), []string{"AAAA"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	want = []addon.Picture{
+		{Address: "https://x/best.png", Preview: "https://x/best.webp", Title: "Bestview", Description: "At night"},
+		{Address: "https://x/1.webp", Preview: "https://x/1.webp"}, {Address: "https://x/2.webp", Preview: "https://x/2.webp", Title: "Second"},
+	}
+	if got := projects[0].Pictures; !slices.Equal(got, want) {
+		t.Errorf("the project has %+v, want %+v", got, want)
 	}
 }
 

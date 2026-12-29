@@ -84,6 +84,17 @@ type Project struct {
 	IconAddress string
 	// IsLibrary tells that it only serves other addons.
 	IsLibrary bool
+	// Pictures are empty for many projects.
+	Pictures []Picture
+}
+
+// Picture is what an author shows on the page of a project.
+type Picture struct {
+	Address string
+	// Preview is a smaller one, or the same when there is no other.
+	Preview     string
+	Title       string
+	Description string
 }
 
 type Release struct {

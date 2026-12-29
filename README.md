@@ -156,25 +156,26 @@ end. Nothing is saved before the last step.
 1. Open **Instances** and choose **New instance**, with a name, the Minecraft version, and
    the loader. Or choose **Find a modpack** to start from one of Modrinth or
    Feed The Beast, or **Import file** for a `.mrpack` of yours.
-2. Press Enter on the instance and choose **Add addons**. The search shows only what works
-   in it, and the list of what will be installed appears before anything is downloaded.
+2. Open the instance and choose **Add addons**. The search shows only what works
+   in it, **Gallery** shows its pictures, and the list of what will be installed appears before anything is
+   downloaded.
 3. Choose **Play**, with the launcher closed. Elo installs the loader that is missing, activates the
    instance, and opens your launcher. Legacy Launcher, Prism, PolyMC, MultiMC, and ATLauncher start the game
    by themselves, when they already have the version. In the others, you start it, and Elo says which version
    to choose. Your own files are kept, and come back when you deactivate it. To close Elo at this moment,
-   choose it in
-   **Settings > System > When you play**.
-   **Activate instance** does the same without opening the launcher.
-4. Later, **Update addons** or **Update modpack** shows what is new and what each version
-   changes. **Undo last change** goes back.
+   choose it in **Settings > System > When you play**. **Activate** does the same without opening the
+   launcher. From the second time, Home has the instance ready, with the same button.
+4. Later, open **More** in the instance. **Update addons** or **Update modpack** shows what is new and what
+   each version changes, and **Undo last change** goes back.
 
 | Keys | Action |
 | --- | --- |
-| arrows and Enter | choose and confirm |
-| Tab and Shift+Tab | next and previous area |
+| arrows and Enter | go everywhere, and choose |
+| Tab and Shift+Tab | next and previous |
+| `1` to `5` | Home, Instances, Addons, Settings, and Help |
+| `p` | play |
 | `i` | explain what is selected, when the title bar has an `i` |
-| `?` | help |
-| Esc | close or cancel |
+| Esc | go back or cancel |
 
 Everything also works with the mouse: windows move, resize, minimize, and maximize.
 **Settings** has the theme, the language, the title bar of the terminal, the Minecraft directory, the launcher, updates, and the guide.
@@ -182,7 +183,7 @@ Elo finds the most common launchers and their folders, and any other one can be 
 Without Minecraft yet, you can already create, import, and prepare instances.
 There are eleven themes, from the Overworld to the Deep Dark and the Twilight Forest, and `t`
 tries the next one. Somebody may also give you a secret code, which opens something exclusive:
-type it in the `✦` button of the main menu.
+type it in the `✦` button of Home.
 
 ## Quick start: direct commands
 

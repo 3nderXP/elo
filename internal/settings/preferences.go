@@ -11,6 +11,7 @@ const (
 	keyTheme      = "THEME"
 	keyAnimations = "ANIMATIONS"
 	keyIcons      = "ICONS"
+	keyNames      = "HOTBAR_NAMES"
 	keyTitleBar   = "TITLE_BAR"
 
 	keyCloseAfterPlay = "CLOSE_AFTER_PLAY"
@@ -31,6 +32,8 @@ type Preferences struct {
 	Theme    string
 	Animated bool
 	Icons    bool
+	// HotbarNames are below the icons of the hotbar.
+	HotbarNames bool
 	// TitleBar is the one of the terminal that the shortcut opens. It is off until the user
 	// chooses it, because the interface has its own way to leave.
 	TitleBar bool
@@ -49,12 +52,13 @@ type Preferences struct {
 func PreferencesIn(home storage.Home) Preferences {
 	current, _ := Load(home)
 	return Preferences{
-		Language: current.document.Value(keyLanguage),
-		Theme:    current.document.Value(keyTheme),
-		Animated: current.document.Value(keyAnimations) != off,
-		Icons:    current.document.Value(keyIcons) != off,
-		TitleBar: current.document.Value(keyTitleBar) == on,
-		Channel:  current.PreferredChannel(),
+		Language:    current.document.Value(keyLanguage),
+		Theme:       current.document.Value(keyTheme),
+		Animated:    current.document.Value(keyAnimations) != off,
+		Icons:       current.document.Value(keyIcons) != off,
+		HotbarNames: current.document.Value(keyNames) != off,
+		TitleBar:    current.document.Value(keyTitleBar) == on,
+		Channel:     current.PreferredChannel(),
 
 		ClosesAfterPlay: current.document.Value(keyCloseAfterPlay) == on,
 
@@ -82,6 +86,7 @@ func SetPreferences(home storage.Home, chosen Preferences) error {
 		current.document.Set(keyTheme, chosen.Theme),
 		current.document.Set(keyAnimations, switched(chosen.Animated)),
 		current.document.Set(keyIcons, switched(chosen.Icons)),
+		current.document.Set(keyNames, switched(chosen.HotbarNames)),
 		current.document.Set(keyTitleBar, switched(chosen.TitleBar)),
 		current.document.Set(keyCloseAfterPlay, switched(chosen.ClosesAfterPlay)),
 		current.document.Set(keyPreferredChannel, chosen.Channel),

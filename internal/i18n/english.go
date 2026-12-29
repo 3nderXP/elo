@@ -634,9 +634,6 @@ touched.`,
 		},
 		NoOrphans: "Everything is in use. There is nothing to remove.",
 		Orphans:   "Addons that nothing uses anymore:",
-		ConfirmOrphans: func(count int) string {
-			return fmt.Sprintf("Remove the addons that nothing uses anymore? Total: %d.", count)
-		},
 		OrphansRemoved: func(count int) string {
 			return fmt.Sprintf("Unused addons removed: %d", count)
 		},
@@ -678,6 +675,9 @@ touched.`,
 		},
 		NotEmpty: func(instance string) string {
 			return fmt.Sprintf("Instance '%s' is not empty. A modpack may conflict with what it has; using an empty instance is recommended.", instance)
+		},
+		Kept: func(names string) string {
+			return "You already have these, and they stay as they are: " + names + "."
 		},
 		Extras: func(paths []string) string {
 			return "It also brings: " + strings.Join(paths, ", ") + ".\nYours are kept safe and return when you leave the instance."
@@ -825,7 +825,6 @@ touched.`,
 		PackAdded:    "Added",
 		PackReplaced: "Changed",
 		PackRemoved:  "Removed",
-		PackKept:     "Yours stay",
 		PackStaysOut: "You removed, and stay out",
 		PackSettings: func(count int) string {
 			return fmt.Sprintf("settings and other files: %d", count)
@@ -1060,19 +1059,8 @@ touched.`,
 	Interface: InterfaceMessages{
 		Instances: "Instances",
 		Addons:    "Addons",
-		Settings:  "Settings",
 		Help:      "Help",
-		Quit:      "Quit",
 
-		HomeHints:      "↑↓ choose · enter open · q quit",
-		InstancesHints: "enter open · p play · s sort",
-		WindowHints:    "enter confirm · esc back",
-		AreaHints:      "tab next area · enter confirm · esc back",
-		ListHints:      "tab next area · s sort · esc back",
-		DialogHints:    "tab next · enter confirm · esc cancel",
-		TipHint:        " · i explain",
-
-		Idle:       "No active instance",
 		DeleteMine: "Delete mine",
 		ConfirmReplacement: func(name string, paths []string) string {
 			return fmt.Sprintf("These files of yours will be deleted forever, and deactivating will not bring them back:\n\n%s\n\nActivate '%s' anyway?", strings.Join(paths, "\n"), name)
@@ -1081,9 +1069,6 @@ touched.`,
 		TooSmall: func(neededWidth, neededHeight, width, height int) string {
 			return fmt.Sprintf("Make the terminal larger.\nElo needs %d×%d, and this one has %d×%d.", neededWidth, neededHeight, width, height)
 		},
-		Playing: func(name string) string {
-			return "● " + name + " is active"
-		},
 		Attention: func(name string) string {
 			return "▲ Problem in " + name + ": see Settings"
 		},
@@ -1091,31 +1076,8 @@ touched.`,
 		Working:     "Working… do not close Elo.",
 		Downloading: "Downloading",
 		Cancelled:   "Cancelled",
-		HelpText: `Each instance has its own mods, settings, and worlds. They all use the same Minecraft: yours.
 
-1. Create one, or copy what you already have in Minecraft.
-2. Add mods, resource packs, and shaders to it.
-3. Choose Play. Elo activates it and opens your launcher. Some start the game by themselves.
-4. Deactivate it to get your own files back.
-
-Keyboard
-tab and shift+tab change the area
-esc goes back · x closes · t theme
-i explains what is selected, when the title bar has an "i"
-- minimizes · + maximizes
-shift+arrows move · ctrl+arrows resize
-
-Mouse
-Drag the title bar, the edges, and the scroll bars.
-Double click opens an item.`,
-
-		InstancesPurpose: "Each one has its own mods and worlds",
-		AddonsPurpose:    "Find mods, shaders, and modpacks",
-		SettingsPurpose:  "Theme, language, and the game folder",
-		HelpPurpose:      "How Elo works, keys, and mouse",
-		QuitPurpose:      "Closes Elo. The game stays as it is.",
-		ActivePurpose:    "Opens the instance that Minecraft uses",
-		UpdatePurpose:    "Installs it and opens Elo again",
+		UpdatePurpose: "Installs it and opens Elo again",
 
 		Done:    "Done!",
 		Problem: "It did not work",
@@ -1139,9 +1101,6 @@ Double click opens an item.`,
 
 		Active:             "Active",
 		Inactive:           "Inactive",
-		SituationLabel:     "Status",
-		VersionLabel:       "Minecraft",
-		LoaderLabel:        "Mod loader",
 		ModsLabel:          "Mods",
 		ResourcePacksLabel: "Resource packs",
 		ShadersLabel:       "Shaders",
@@ -1156,9 +1115,8 @@ Double click opens an item.`,
 		CurrentSettings:   "The ones I use now",
 		DefaultSettings:   "The defaults of the game",
 
-		Library:      func(count int) string { return fmt.Sprintf("Your instances (%d)", count) },
-		FindModpack:  "Find a modpack",
-		EmptyLibrary: "Each instance has its own mods, worlds, and settings, and they all use the same Minecraft: yours. You have no instances yet.\n\nCopy what you already have in Minecraft, create an empty one, or find a ready modpack.",
+		Library:     func(count int) string { return fmt.Sprintf("Your instances (%d)", count) },
+		FindModpack: "Find a modpack",
 		ConfirmRemoval: func(name string) string {
 			return fmt.Sprintf("Delete instance '%s' forever?\n\nIts mods, settings, and worlds go with it.", name)
 		},
@@ -1192,6 +1150,7 @@ Double click opens an item.`,
 		ImageFile:      "PNG, JPEG, or WebP. You can drag the file to the terminal.",
 		Relations:      "Needs: without these, the addon does not work. Below each one is what it needs too.\n\nUsed by: these stop working without the addon.\n\nEnter or a click goes to one of them in the list.",
 		AddonStates:    "Installed: Elo knows the version and what it needs.\n\nBy hand: you put the file there. Elo does not update it until you let it take care of the file.\n\nChanged: the file is not the one that Elo installed.\n\nMissing: the file is gone, but can be downloaded again.\n\nLocked: it stays at this version when you update the others.",
+		Companions:     "Needs: these come along when you install this addon. Below each one is what it needs too.\n\nComes with: what is inside the modpack.\n\nEnter or a click searches for it.",
 		NewInstance:    "Creates an instance just for this modpack, with the right version and loader.",
 		AddHere:        "Adds the modpack to the instance that you chose, together with what it already has.",
 		StatusTable:    "Comes from: the instance that Minecraft takes the folder from.\n\nYour files: what happened to the ones that you had. They come back when you deactivate the instance, unless you chose to delete them.\n\nState: whether the folder is as Elo left it.",
@@ -1283,14 +1242,9 @@ Double click opens an item.`,
 		NotChosen:        "Not chosen",
 		NotChosenPurpose: "Elo does not know it. For now, every instance uses the same one",
 
-		VersionLabel: "Version",
-		DataLabel:    "Your data",
-		ProjectLabel: "Project",
-		AboutText:    "Elo is not a launcher. It takes care of mods, worlds, and settings, and you play in the launcher that you already use.",
+		AboutText: "Elo is not a launcher. It takes care of mods, worlds, and settings, and you play in the launcher that you already use.",
 	},
 	Workshop: WorkshopMessages{
-		About:    "Instance",
-		Actions:  "Actions",
 		Selected: "Details",
 		Addons:   func(count int) string { return fmt.Sprintf("Addons (%d)", count) },
 		NoAddons: "Nothing here yet. Choose Add addons to start.",
@@ -1312,7 +1266,6 @@ Double click opens an item.`,
 		DownloadAgain:  "Download again",
 		Continue:       "Continue",
 
-		FileLabel:   "File",
 		AddedByHand: "You put this file here. Elo does not take care of it yet, so it does not update it.",
 		ChosenByYou: "You installed it.",
 		FromModpack: "It came with the modpack.",
@@ -1342,7 +1295,6 @@ Double click opens an item.`,
 		CanUndo:         "Undo last change goes back.",
 		OnlyThis:        "Only this one",
 		SeeProblems:     "See problems",
-		ProblemColumn:   "PROBLEM",
 
 		PathField:        "Path of the .mrpack file",
 		ImportField:      "Path of the .mrpack or .elo file",
@@ -1354,7 +1306,6 @@ Double click opens an item.`,
 	},
 	Browser: BrowserMessages{
 		Search:        "Search",
-		Kind:          "Type",
 		Provider:      "Provider",
 		Target:        "Install in",
 		PlatformField: "Shader mod",
@@ -1368,7 +1319,6 @@ Double click opens an item.`,
 		Shader:        "Shader",
 		AnyVersion:    "Choose…",
 
-		Results:      func(shown, total int) string { return fmt.Sprintf("Results (%d of %d)", shown, total) },
 		Searching:    "Searching…",
 		Downloads:    func(count string) string { return count + " downloads" },
 		ChooseTarget: "To install it, choose an instance in \"Install in\", above.",
@@ -1382,9 +1332,16 @@ Double click opens an item.`,
 		InPlace: func(kind, name, version, instance string) string {
 			return fmt.Sprintf("The %s %s is already in %s, with version %s. Nothing was downloaded.", strings.ToLower(kind), name, instance, version)
 		},
+		Includes: func(count int) string {
+			if count == 1 {
+				return "Comes with 1 addon"
+			}
+			return fmt.Sprintf("Comes with %d addons", count)
+		},
+		IncludesUnknown: "The provider does not show what is inside.",
+		Foreseeing:      "Looking for what comes with it…",
 	},
 	Sorting: SortingMessages{
-		Title: "Sort by",
 
 		Name:    BothWays{"Name: A to Z", "Name: Z to A"},
 		Used:    BothWays{"Use: latest first", "Use: oldest first"},
@@ -1424,8 +1381,7 @@ Double click opens an item.`,
 			return launcher + " keeps the game in folders of its own. Which one do you want to use?"
 		},
 		Choose:         "Minecraft folder",
-		EmptyLibrary:   "Each instance has its own mods, worlds, and settings. You have no instances yet.\n\nCreate an empty one, or find a ready modpack. When you have Minecraft, choose its folder here to play.",
-		Waiting:        "Without Minecraft for now",
+		Waiting:        "No Minecraft yet",
 		WaitingPurpose: "You can create, import, and prepare instances. To play, activate an instance, or copy your Minecraft, choose the folder of the game.",
 	},
 	Launchers: LauncherMessages{
@@ -1797,6 +1753,90 @@ Double click opens an item.`,
 		},
 		ModpackFilesChange: func(instance string) string {
 			return "The files of '" + instance + "' changed meanwhile. Try again."
+		},
+	},
+	Pages: PageMessages{
+		Home:        "Home",
+		Settings:    "Settings",
+		Continue:    "Continue playing",
+		PlayedToday: "Played today",
+		NeverPlayed: "Not played yet",
+		Played: func(days int) string {
+			if days == 1 {
+				return "Played yesterday"
+			}
+			return fmt.Sprintf("Played %d days ago", days)
+		},
+		Switch: "Switch",
+
+		Start:          "Start here",
+		StartPurpose:   "Each instance has its own mods, worlds, and settings. All of them use your Minecraft.",
+		PackPurpose:    "A ready pack, with mods that go together",
+		CapturePurpose: "The mods, worlds, and settings that you use now",
+		CreatePurpose:  "An empty one, to choose each mod yourself",
+
+		ShortCreate:   "New",
+		ShortPack:     "Modpack",
+		ShortCapture:  "Copy",
+		ShortImport:   "Import",
+		ShortGiveBack: "Give files back",
+		Activate:      "Activate",
+		Deactivate:    "Deactivate",
+
+		More:        "More",
+		MoreOptions: "More options",
+		Repair:      "Repair",
+		Organize:    "Organize",
+
+		Addons:         func(count int) string { return fmt.Sprintf("%d %s", count, plural(count, "addon", "addons")) },
+		SearchHere:     "Search by name…",
+		Found:          func(count int) string { return fmt.Sprintf("%d %s", count, plural(count, "result", "results")) },
+		NeedsNothing:   "Does not need others.",
+		SeeInstance:    "See in the instance",
+		Gallery:        "Gallery",
+		PictureOf:      func(position, total int) string { return fmt.Sprintf("%d of %d", position, total) },
+		PictureComing:  "The picture is on its way…",
+		PictureMissing: "This picture could not be shown.",
+
+		HotbarNames:        "Names in the bar",
+		HotbarNamesPurpose: "What each icon below opens",
+		HotbarNamesTip:     "Shows the name of each page below its icon. Without them, the bar is smaller, and the name appears only over the chosen icon. The key h does the same on any page.",
+
+		HowItWorks: "How it works",
+		Steps: []string{
+			"Create an instance, or copy what you already have in Minecraft.",
+			"Add mods, resource packs, and shaders to it.",
+			"Choose Play. Elo gets everything ready and opens your launcher.",
+			"To have your own files back, deactivate the instance.",
+		},
+		Keyboard: "Keyboard",
+		KeyUses: [][2]string{
+			{"arrows", "go everywhere"}, {"enter", "chooses"}, {"esc", "goes back"}, {"1 to 5", "open the pages"},
+			{"p", "plays"}, {"s", "sorts the list"}, {"i", "explains it"}, {"+", "maximizes"},
+			{"shift+arrows", "move the window"}, {"ctrl+arrows", "resize it"},
+		},
+		Mouse: "Mouse",
+		MouseUses: [][2]string{
+			{"click", "chooses"}, {"double click", "opens"}, {"wheel", "scrolls the list"}, {"drag", "moves the window"},
+		},
+
+		About: AboutMessages{
+			Code:      "Code",
+			Site:      "Website",
+			News:      "What's new",
+			Problem:   "Report a problem",
+			Opens:     func(address string) string { return "Opened in your browser: " + address },
+			Address:   "Open this address in your browser",
+			People:    "Who makes it",
+			Creator:   "created Elo",
+			Highlight: "contributor",
+			MadeWith:  "Made with",
+			Promises:  []string{"No account", "No ads", "No telemetry in the program", "Free to use, study, change, and share"},
+			Notice:    "Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.",
+		},
+		Hints: HintMessages{
+			Move: "arrows move", Choose: "enter chooses", Open: "enter opens", Play: "p plays", Change: "◂ ▸ change", Type: "type to search",
+			Sort: "s sorts", Explain: "i explains", Back: "esc goes back",
 		},
 	},
 }

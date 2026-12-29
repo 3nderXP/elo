@@ -30,11 +30,17 @@ type Window struct {
 	HasTip  func() bool
 	Area    image.Rectangle
 	Content Content
+	// Footer is optional, as the one of a widget.Window.
+	Footer func(width int) string
+	// Header is optional, and draws what is part of the title bar. It may be empty.
+	Header func(palette theme.Palette, width int) widget.Block
+	// IsTall is optional, as the one of a widget.Window.
+	IsTall func() bool
 
 	state     state
 	maximized bool
-	arranged  bool            // by the user, so a new size of the terminal keeps it
-	origin    image.Rectangle // where it grows from and returns to
+	arranged  *placement // by the user, so a new size of the terminal keeps it
+	origin    placement  // where it grows from and returns to
 	motion    motion.Area
 }
 
@@ -47,6 +53,8 @@ type Desktop struct {
 	windows  []*Window
 	animated bool
 	drag     *drag
+	// Dock is where a minimized window goes. Without it, that is the taskbar.
+	Dock func(id string) image.Rectangle
 }
 
 // New returns a desktop with every window closed.
@@ -59,15 +67,15 @@ func (d *Desktop) Animate(isOn bool) { d.animated = isOn }
 
 func (d *Desktop) Resize(size image.Point) { d.size = size }
 
-// Place suggests an area for a window. One that the user arranged stays where it
-// is, unless it would be outside the desktop.
+// Place suggests an area for a window. One that the user arranged keeps its part of the
+// desktop, unless the suggestion is the whole desktop, where no space can be wasted.
 func (d *Desktop) Place(id string, area image.Rectangle) {
 	window := d.find(id)
 	if window == nil {
 		return
 	}
-	if window.arranged {
-		area = window.Area
+	if window.arranged != nil && area != (image.Rectangle{Max: d.size}) {
+		area = window.arranged.on(d.size)
 	}
 	d.place(window, area)
 }
@@ -138,7 +146,7 @@ func (d *Desktop) Open(id string, origin image.Rectangle) {
 		return
 	}
 	if window.state == closed {
-		window.origin = origin
+		window.origin = placement{origin, d.size}
 		window.motion.JumpTo(origin)
 	}
 	d.show(window)
@@ -185,8 +193,11 @@ func (d *Desktop) Minimize() {
 		return
 	}
 	window.state = minimized
-	taskbar := image.Rect(0, d.size.Y, window.Area.Dx()/4, d.size.Y+1)
-	d.move(window, taskbar)
+	dock := image.Rect(0, d.size.Y, window.Area.Dx()/4, d.size.Y+1)
+	if d.Dock != nil {
+		dock = d.Dock(window.ID)
+	}
+	d.leave(window, dock)
 }
 
 func (d *Desktop) Maximize() {
@@ -199,8 +210,16 @@ func (d *Desktop) Maximize() {
 func (d *Desktop) Close() {
 	if window := d.top(); window != nil {
 		window.state, window.maximized = closed, false
-		d.move(window, window.origin)
+		d.leave(window, window.origin.on(d.size))
 	}
+}
+
+func (d *Desktop) leave(window *Window, area image.Rectangle) {
+	if !d.animated {
+		window.motion.JumpTo(area)
+		return
+	}
+	window.motion.LeaveTo(area)
 }
 
 // Rename changes the title of a window.
@@ -214,7 +233,7 @@ func (d *Desktop) Rename(id, title string) {
 func (d *Desktop) Dismiss(id string) {
 	if window := d.find(id); window != nil && window.state != closed {
 		window.state, window.maximized = closed, false
-		window.motion.JumpTo(window.origin)
+		window.motion.JumpTo(window.origin.on(d.size))
 	}
 }
 
@@ -297,12 +316,22 @@ func (d *Desktop) Draw(palette theme.Palette, active bool) []widget.Placed {
 
 func (d *Desktop) draw(palette theme.Palette, window *Window, focused bool) (widget.Block, image.Rectangle) {
 	area := window.motion.Current()
-	frame := widget.Window{Title: window.Title, Size: area.Size(), Focused: focused, HasTip: window.HasTip != nil && window.HasTip()}
+	frame := widget.Window{
+		Title: window.Title, Size: area.Size(), Focused: focused, HasTip: window.HasTip != nil && window.HasTip(), Footer: window.Footer,
+	}
 
 	// Drawn for the full size and then cut, so the text does not move around while
 	// the window grows.
-	full := widget.Window{Size: d.fullArea(window).Size()}
-	block := frame.Draw(palette, window.Content(palette, full.ContentSize(), focused))
+	full := widget.Window{Size: d.fullArea(window).Size(), Footer: window.Footer, IsTall: window.IsTall != nil && window.IsTall()}
+	if window.Header != nil {
+		full.Header = window.Header(palette, full.HeaderWidth())
+	}
+	frame.Header, frame.IsTall = full.Header, full.IsTall
+	content := window.Content(palette, full.ContentSize(), focused)
+	if window.motion.IsMoving() {
+		content = widget.CutColumns(content, frame.ContentSize().X)
+	}
+	block := frame.Draw(palette, content)
 	area.Max.Y = area.Min.Y + lipgloss.Height(block.Text)
 	return block, area
 }

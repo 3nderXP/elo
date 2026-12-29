@@ -1852,6 +1852,8 @@ Double click opens an item.`,
 		HotbarNames:        "Names in the bar",
 		HotbarNamesPurpose: "What each icon below opens",
 		HotbarNamesTip:     "Shows the name of each page below its icon. Without them, the bar is smaller, and the name appears only over the chosen icon. The key h does the same on any page.",
+		Minimizes:          "Minimize",
+		AfterPlayTip:       "Minimize moves Elo out of the way and keeps it open. The shortcut of Elo brings the same window back, instead of opening another one.",
 
 		HowItWorks: "How it works",
 		Steps: []string{

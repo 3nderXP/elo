@@ -90,7 +90,10 @@ func (c *Concept) settings() []setting {
 		}
 	case systemGroup:
 		return []setting{
-			{id: "after", label: text.AfterPlay, purpose: text.AfterPlayPurpose, values: []string{text.StaysOpen, text.Closes}},
+			{
+				id: "after", label: text.AfterPlay, purpose: text.AfterPlayPurpose, tip: c.text.Concept.AfterPlayTip,
+				values: []string{text.StaysOpen, c.text.Concept.Minimizes, text.Closes},
+			},
 			{
 				id: "shortcut", label: c.text.Shortcut.Title, purpose: text.ShortcutPurpose, tip: c.text.Guide.TerminalPurpose,
 				values: []string{"Kitty", "GNOME Terminal", text.NoShortcut},

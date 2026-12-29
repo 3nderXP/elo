@@ -1014,6 +1014,9 @@ type ConceptMessages struct {
 	HotbarNames        string
 	HotbarNamesPurpose string
 	HotbarNamesTip     string
+	// Minimizes is what Elo may do after it opens the launcher, besides staying open and closing.
+	Minimizes    string
+	AfterPlayTip string
 
 	HowItWorks string
 	Steps      []string

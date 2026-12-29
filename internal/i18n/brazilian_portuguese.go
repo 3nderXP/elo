@@ -1854,6 +1854,8 @@ Clique duas vezes para abrir um item.`,
 		HotbarNames:        "Nomes na barra",
 		HotbarNamesPurpose: "O que cada ícone de baixo abre",
 		HotbarNamesTip:     "Mostra o nome de cada página embaixo do ícone. Sem eles, a barra fica menor, e o nome aparece só acima do ícone escolhido. A tecla h faz o mesmo em qualquer página.",
+		Minimizes:          "Minimizar",
+		AfterPlayTip:       "Minimizar tira o Elo da frente e deixa ele aberto. O atalho do Elo traz a mesma janela de volta, em vez de abrir outra.",
 
 		HowItWorks: "Como funciona",
 		Steps: []string{

@@ -3,8 +3,7 @@
 ```text
 elo/
 ├── cmd/elo/            Go entry point
-├── cmd/elo-gallery/    preview of the interface, for developers
-├── cmd/elo-concept/    sketch of the next interface, for developers
+├── cmd/elo-gallery/    the interface over sample instances, for developers
 ├── cmd/elo-gift/       gives exclusive themes, for the author of Elo
 ├── internal/           Go packages, listed in architecture.md
 ├── go.mod, go.sum

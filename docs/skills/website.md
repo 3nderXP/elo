@@ -24,7 +24,7 @@ Read before any change in `site/`, in the banner, or in the scripts that write t
 | `index.html` or a catalog | `python3 scripts/gen-translations.py` |
 | the title, the splash, the install command, or `og-banner.html` | `./scripts/og-banner.sh`, and then the translations |
 | `assets/branding/elo.asc` | `python3 scripts/inject-ascii.py`, and then the translations |
-| the drawings in `gen-pixel-art.py` | `python3 scripts/gen-pixel-art.py` |
+| the drawings in `gen-pixel-art.py`, or the logo and the icons of the program | `python3 scripts/gen-pixel-art.py` |
 | texts of the program in `internal/i18n` | copy them to `terminal-text.js`; `go test ./internal/i18n` compares them |
 
 ## Checking

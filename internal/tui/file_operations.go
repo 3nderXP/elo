@@ -6,7 +6,6 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/3nderXP/elo/internal/explain"
-	"github.com/3nderXP/elo/internal/tui/widget"
 )
 
 const browseButton = "browse"
@@ -25,7 +24,7 @@ func (o operations) typedPath(text string) string { return o.core.Files.Typed(te
 // fileSearch fills a field with the answer of the file window of the system.
 type fileSearch struct {
 	field  *textField
-	button widget.Button
+	button button
 	choose func(context.Context) (string, error)
 	run    operations
 	isOpen bool
@@ -52,8 +51,8 @@ func (o operations) searchPath(field *textField, choose func(context.Context) (s
 	if !o.core.Files.IsAvailable() {
 		return nil
 	}
-	button := widget.Button{ID: browseButton, Symbol: folderSymbol, Label: o.text.Interface.Browse}
-	return &fileSearch{field: field, button: button, choose: choose, run: o}
+	browse := button{id: browseButton, symbol: folderSymbol, label: o.text.Interface.Browse}
+	return &fileSearch{field: field, button: browse, choose: choose, run: o}
 }
 
 // start does nothing while the window of the last time is still open.

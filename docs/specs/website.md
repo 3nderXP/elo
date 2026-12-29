@@ -238,15 +238,21 @@ touches the computer of the visitor.
 
 - `terminal-text.js` has the words of the program in each language.
 - `terminal.js` keeps the state (pages, dialogs, instances) and draws the whole screen again
-  after each key or click. A page returns its title, hint, and body, and `area()` says what
-  Tab and the arrows can reach. The `.app` rules in `style.css` give it the look.
+  after each key or click. A page returns its title and body, and what goes through `reach()`
+  can have the focus. The arrows go to what is on that side on the screen, so a page says
+  nothing about them. The `.app` rules in `style.css` give it the look.
+- `gen-pixel-art.py` reads the logo and the icons from the code of the program, and writes
+  `app-sign.png` and `app-icons.png`. After a change there, run it again.
 - What needs the real program, such as a search in Modrinth, calls `onlyInProgram`, and the
   line below the terminal says so. Never invent a result for it.
+- It follows [the interface](tui.md): the same pages, menus, switches, and hotbar. A change there
+  comes here in the same pull request.
 
 It starts in the shell, where `elo` opens the program and `elo status` shows its output.
 `TOUR` plays when the terminal scrolls into view, repeats, and hands over on any key or
 click. The theme and the language in the settings are the ones of the page, and the `t` key
-changes the theme as in the program.
+changes the theme as in the program. The page has two of the themes, so the others are only
+in the program.
 
 Accessibility: the screen is one focusable `role="application"`, and a live region announces
 the selected item. Tab only stays inside after the visitor has used another key there, so

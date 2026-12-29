@@ -1,7 +1,6 @@
 package widget
 
 import (
-	"fmt"
 	"image"
 	"image/color"
 	"slices"
@@ -99,7 +98,7 @@ func TestWindowControlsAreOnTheRight(t *testing.T) {
 }
 
 func TestTargetsFollowTheirContentIntoTheWindow(t *testing.T) {
-	button := Button{ID: "ok", Label: "OK"}.Draw(palette)
+	button := Block{Text: "OK", Targets: []Target{{ID: "ok", Area: image.Rect(0, 0, 2, 1)}}}
 	window := Window{Size: image.Pt(30, 8)}.Draw(palette, Stack(Text("title"), Centered(26, button)))
 	lines := strings.Split(plain(window), "\n")
 	for y, line := range lines {
@@ -124,12 +123,39 @@ func TestCornersAreNeverCut(t *testing.T) {
 	}
 }
 
-func TestNoticesAndDialogsFillTheirWidth(t *testing.T) {
+func TestNoticesFillTheirWidth(t *testing.T) {
 	for width := 20; width < 50; width += 7 {
 		notice := Toast{Heading: "Done!", Message: "Your choices were saved."}.Draw(palette, width)
 		requireSize(t, notice, image.Pt(width, lipgloss.Height(notice.Text)))
-		dialog := Dialog{Title: "elo", Message: "Continue?"}.Draw(palette, image.Pt(width, 20))
-		requireSize(t, dialog, image.Pt(width, lipgloss.Height(dialog.Text)))
+	}
+}
+
+func TestFocusOfAWindowIsVisibleWithoutColors(t *testing.T) {
+	window := Window{Title: "elo", Size: image.Pt(20, 5)}
+	idle := plain(window.Draw(palette, Text("")))
+	window.Focused = true
+	if plain(window.Draw(palette, Text(""))) == idle {
+		t.Error("a focused window looks the same")
+	}
+}
+
+func TestViewFollowsTheCursor(t *testing.T) {
+	const total, visible = 20, 5
+	var cursor Cursor
+	for _, test := range []struct{ to, position, first int }{{0, 0, 0}, {4, 4, 0}, {12, 12, 8}, {99, 19, 15}, {3, 3, 3}, {-5, 0, 0}} {
+		cursor.MoveTo(test.to, total)
+		first, end := cursor.Show(total, visible, 1)
+		if cursor.Position() != test.position || first != test.first || end != first+visible {
+			t.Errorf("moving to %d chose %d and shows %d to %d", test.to, cursor.Position(), first, end)
+		}
+	}
+}
+
+func TestCursorOfNothing(t *testing.T) {
+	var cursor Cursor
+	cursor.MoveBy(1, 0)
+	if first, end := cursor.Show(0, 5, 1); cursor.Position() != 0 || first != 0 || end != 0 {
+		t.Errorf("chose %d and shows %d to %d", cursor.Position(), first, end)
 	}
 }
 
@@ -146,113 +172,6 @@ func TestNoticesHaveTheSameMarginOnEverySide(t *testing.T) {
 	left := len(text) - len(strings.TrimLeft(text, " "))
 	if right := len(text) - len(strings.TrimRight(text, " ")); left != 2 || right != left {
 		t.Errorf("margins are %d and %d: %q", left, right, text)
-	}
-}
-
-func TestFocusIsVisibleWithoutColors(t *testing.T) {
-	idle := plain(Button{Label: "Play"}.Draw(palette))
-	focused := plain(Button{Label: "Play", Focused: true}.Draw(palette))
-	if idle == focused {
-		t.Error("a focused button looks the same without colors")
-	}
-	if lipgloss.Width(idle) != lipgloss.Width(focused) {
-		t.Error("a button changes its width with the focus")
-	}
-	if plain(Window{Size: image.Pt(20, 5)}.Draw(palette, Text(""))) == plain(Window{Size: image.Pt(20, 5), Focused: true}.Draw(palette, Text(""))) {
-		t.Error("a focused window looks the same without colors")
-	}
-}
-
-func TestListScrollsToTheCursor(t *testing.T) {
-	list := List{ID: "list", Cursor: &Cursor{}}
-	for i := range 20 {
-		list.Items = append(list.Items, Item{Title: fmt.Sprintf("item %02d", i)})
-	}
-	size := image.Pt(20, 5)
-	tests := []struct {
-		position int
-		want     string
-	}{{0, "item 00"}, {4, "item 04"}, {12, "item 12"}, {99, "item 19"}, {3, "item 03"}, {-5, "item 00"}}
-	for _, test := range tests {
-		list.Cursor.MoveTo(test.position, len(list.Items))
-		block := list.Draw(palette, size, true)
-		requireSize(t, block, size)
-		if !strings.Contains(plain(block), "▸ "+test.want) {
-			t.Errorf("moving to %d does not show %q selected:\n%s", test.position, test.want, plain(block))
-		}
-	}
-}
-
-func TestRowTargetsKnowTheirIndex(t *testing.T) {
-	list := List{ID: "list", Items: make([]Item, 20), Cursor: &Cursor{}}
-	list.Cursor.MoveTo(12, 20)
-	target, _ := list.Draw(palette, image.Pt(20, 5), true).TargetAt(image.Pt(2, 0))
-	if target.ID != "list" || target.Index != 8 {
-		t.Errorf("got %+v, want row 8 of list", target)
-	}
-}
-
-func TestEmptyListAndTable(t *testing.T) {
-	var cursor Cursor
-	cursor.MoveBy(1, 0)
-	if cursor.Position() != 0 {
-		t.Errorf("position = %d, want 0", cursor.Position())
-	}
-	List{Cursor: &cursor}.Draw(palette, image.Pt(20, 5), true)
-	Table{Columns: []string{"NAME"}, Cursor: &cursor}.Draw(palette, image.Pt(20, 5), true)
-}
-
-func TestTableAlignsColumns(t *testing.T) {
-	table := Table{Cursor: &Cursor{}, Columns: []string{"NAME", "VERSÃO"}, Rows: [][]string{{"alpha", "1.21"}, {"instância", "1.20"}}}
-	want := "  NAME       VERSÃO     \n────────────────────────\n▸ alpha      1.21       \n  instância  1.20       "
-	if got := plain(table.Draw(palette, image.Pt(24, 4), true)); got != want {
-		t.Errorf("got:\n%s\nwant:\n%s", got, want)
-	}
-}
-
-func TestProgress(t *testing.T) {
-	tests := map[string]struct {
-		progress Progress
-		filled   int
-		percent  string
-	}{
-		"empty":         {Progress{Done: 0, Total: 10}, 0, "  0%"},
-		"half":          {Progress{Done: 5, Total: 10}, 10, " 50%"},
-		"complete":      {Progress{Done: 10, Total: 10}, 20, "100%"},
-		"beyond":        {Progress{Done: 11, Total: 10}, 20, "100%"},
-		"unknown total": {Progress{Done: 3}, 0, "  0%"},
-	}
-	for name, test := range tests {
-		t.Run(name, func(t *testing.T) {
-			got := plain(test.progress.Draw(palette, 20))
-			if strings.Count(got, "█") != test.filled || !strings.Contains(got, test.percent) {
-				t.Errorf("got:\n%s", got)
-			}
-		})
-	}
-}
-
-func TestDialogAlignsListsToTheLeft(t *testing.T) {
-	message := "Continue?\n\nContents:\n  mods   1 file\n  saves  2 files"
-	for _, line := range (Dialog{Message: message}).lines(40)[2:] {
-		if !strings.HasPrefix(line, " Contents:") && !strings.HasPrefix(line, "   ") {
-			t.Errorf("%q is not aligned", line)
-		}
-	}
-	if line := (Dialog{Message: "Continue?"}).lines(40)[0]; !strings.HasPrefix(line, "     ") {
-		t.Errorf("%q is not centered", line)
-	}
-}
-
-func TestTableDropsColumnsThatDoNotFit(t *testing.T) {
-	table := Table{Cursor: &Cursor{}, Columns: []string{"NAME", "VERSION", "STATE"}, Rows: [][]string{{"sodium-extra", "0.8.15-fabric", "managed"}}}
-	wide := plain(table.Draw(palette, image.Pt(60, 4), true))
-	narrow := plain(table.Draw(palette, image.Pt(30, 4), true))
-	if !strings.Contains(wide, "managed") {
-		t.Errorf("a column is missing:\n%s", wide)
-	}
-	if strings.Contains(narrow, "STATE") || !strings.Contains(narrow, "0.8.15-") {
-		t.Errorf("the last column should give its space:\n%s", narrow)
 	}
 }
 

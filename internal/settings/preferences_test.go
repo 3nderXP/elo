@@ -12,7 +12,7 @@ import (
 
 func TestPreferencesKeepTheOtherSettings(t *testing.T) {
 	home := storage.Home(filepath.Join(t.TempDir(), "elo"))
-	defaults := settings.Preferences{Animated: true, Icons: true}
+	defaults := settings.Preferences{Animated: true, Icons: true, HotbarNames: true}
 	if got := settings.PreferencesIn(home); got != defaults {
 		t.Errorf("without a file: %+v", got)
 	}

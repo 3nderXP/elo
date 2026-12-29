@@ -636,7 +636,7 @@ dd code {
 
 .hero__grid {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
   gap: 1.5rem;
   align-items: start;
 }
@@ -880,11 +880,6 @@ kbd {
   overflow: hidden;
 }
 
-.ascii--sm {
-  font-size: 10px;
-  text-align: center;
-}
-
 .ascii--cta {
   font-size: clamp(0.6rem, 1.5vw, 0.85rem);
   margin-bottom: 1.25rem;
@@ -977,7 +972,7 @@ kbd {
 
 .tui__screen {
   container-type: inline-size;
-  height: 28rem;
+  height: 30rem;
   font-size: 12px;
   line-height: 1.5;
   cursor: default;
@@ -1007,8 +1002,9 @@ kbd {
 }
 
 .app {
-  display: flex;
-  flex-direction: column;
+  --well: color-mix(in srgb, var(--panel), var(--ink) 40%);
+  --card: color-mix(in srgb, var(--panel), var(--stone) 22%);
+  --lifted: color-mix(in srgb, var(--panel), var(--stone) 70%);
   height: 100%;
   color: var(--text);
 }
@@ -1020,31 +1016,76 @@ kbd {
   margin: 0;
 }
 
-.app__world {
-  position: relative;
-  display: grid;
-  flex: 1;
-  min-height: 0;
-  padding: 10px;
-  background: linear-gradient(transparent 0 78%, var(--surface) 78% 82%, var(--soil) 82%), linear-gradient(var(--sky-top), var(--sky-bottom));
+.app h4 {
+  font: inherit;
+  font-weight: 700;
+  color: var(--sky-lit);
 }
 
+.app__world {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 6px 10px 24px;
+  background:
+    var(--img-front) 50% 100% / auto 300px repeat-x,
+    var(--img-middle) 50% 100% / auto 300px repeat-x,
+    var(--img-back) 50% 100% / auto 300px repeat-x,
+    linear-gradient(var(--sky-top), var(--sky-bottom));
+  image-rendering: pixelated;
+  overflow: hidden;
+}
+
+.app__world--home {
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding-bottom: 84px;
+}
+
+.app__sign {
+  flex: none;
+  width: 198px;
+  height: 120px;
+  background: url("../img/app-sign.png") 0 0 / 100% 100%;
+  image-rendering: pixelated;
+}
+
+/* The sheet has fifteen drawings of eight pixels, in the order of ICONS in terminal.js. */
+.app__icon {
+  --side: 32px;
+  flex: none;
+  width: var(--side);
+  height: var(--side);
+  background: url("../img/app-icons.png") calc(var(--at) * -1 * var(--side)) 0 / calc(15 * var(--side)) var(--side);
+  image-rendering: pixelated;
+}
+
+.app__icon--large {
+  --side: 56px;
+}
+
+/* ── windows ───────────────────────────────────────────────────────── */
+
 .app__window,
-.app__dialog,
-.app__toast {
+.app__dialog {
   display: flex;
   flex-direction: column;
   min-width: 0;
   min-height: 0;
   background: var(--panel) padding-box;
+}
+
+.app__window {
+  flex: 1;
   border: 12px solid var(--ink);
   border-image: var(--img-frame) 12 / 12px round;
 }
 
 .app__window--home {
-  place-self: center;
-  width: min(21rem, 100%);
-  max-height: 100%;
+  flex: none;
+  width: min(35rem, 100%);
 }
 
 .app__window.is-small {
@@ -1053,52 +1094,41 @@ kbd {
 
 .app__bar {
   display: flex;
+  flex: none;
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
   min-height: 22px;
-  padding-left: 0.6rem;
+  padding-left: 0.7rem;
   background: var(--stone);
   white-space: nowrap;
+}
+
+.app__bar > :first-child {
   overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .app__ctls {
   display: flex;
-}
-
-.app__btn {
-  font: inherit;
-  color: var(--text);
-  text-align: center;
-  background: var(--stone);
-  border: 0;
-  border-radius: 0;
-  margin: 0;
-  padding: 0.1rem 0.7rem;
-  cursor: pointer;
-}
-
-.app__btn:hover {
-  background: var(--stone-lit);
-  color: var(--ink);
-}
-
-.app__btn--tall {
-  padding-block: 0.35rem;
-}
-
-.app__btn.is-focused,
-.app__item.is-focused,
-.app__choice.is-focused {
-  color: var(--ink);
-  background: var(--oak);
+  align-self: stretch;
+  margin-top: -5px;
 }
 
 .app__ctl {
-  width: 24px;
-  padding: 0.1rem 0;
+  width: 28px;
+  text-align: center;
+  padding: 3px 0 0;
+  font: inherit;
+  font-weight: 700;
   color: var(--ink);
+  border: 0;
+  box-shadow: 0 3px 0 var(--stone-dark);
+  cursor: pointer;
+}
+
+.app__ctl:hover {
+  filter: brightness(1.12);
 }
 
 .app__ctl--explain { background: var(--sky-lit); }
@@ -1106,342 +1136,838 @@ kbd {
 .app__ctl--max { background: #3FC14A; }
 .app__ctl--close { background: #FF6157; }
 
-.app__page {
+.app__tabs {
   display: flex;
-  flex: 1;
-  min-height: 0;
+  flex: none;
+  gap: 6px;
+  padding: 5px 8px 0;
+  background: var(--stone);
 }
 
-.app__sidebar {
-  display: flex;
-  flex-direction: column;
-  gap: 0.6rem;
-  padding: 0.6rem 0;
-  border-right: 1px solid var(--stone);
-}
-
-.app__section {
-  padding: 0.2rem 0.6rem;
+.app__tab {
+  padding: 0.25rem 0.7rem;
   color: var(--dim);
-  background: none;
-  border-left: 3px solid transparent;
+  background: var(--stone-dark);
+  white-space: nowrap;
+  cursor: pointer;
 }
 
-.app__section.is-open {
+.app__tab.is-open {
+  margin-top: -4px;
+  padding-top: calc(0.25rem + 1px);
+  font-weight: 700;
   color: var(--grass-lit);
-  border-left-color: var(--grass-lit);
+  background: var(--panel);
+  border-top: 3px solid var(--stone-lit);
 }
 
 .app__body {
+  display: flex;
   flex: 1;
+  flex-direction: column;
+  gap: 8px;
   min-width: 0;
-  padding: 0.6rem;
+  min-height: 0;
+  padding: 8px;
   overflow: auto;
   scrollbar-width: thin;
   scrollbar-color: var(--stone-lit) transparent;
 }
 
-.app__body > * + * {
-  margin-top: 0.6rem;
+.app__body > * {
+  flex: none;
 }
 
-.app__subtitle,
-.app__active {
-  text-align: center;
-  color: var(--sky-lit);
+.app__body > .app__columns {
+  flex: 1 1 auto;
 }
 
-.app__active {
-  color: var(--grass-lit);
+.app__hints {
+  flex: none;
+  min-height: 1.5em;
+  padding: 0 0.7rem;
+  background: var(--stone);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.app .app__active {
-  margin-top: 0.1rem;
-}
-
-.app__purpose {
-  text-align: center;
-  color: var(--muted, var(--stone-lit));
-}
-
-.app__menu {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.4rem;
-}
-
-.app__menu > :nth-child(-n + 3) {
-  grid-column: 1 / -1;
-}
-
-.app__tools {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-}
+/* ── what a page is made of ────────────────────────────────────────── */
 
 .app__columns {
   display: grid;
+  grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  gap: 8px;
+  min-height: 0;
+}
+
+.app__columns--even {
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 0.6rem;
-  align-items: start;
 }
 
-.app__panel {
-  position: relative;
-  min-width: 0;
-  padding: 0.7rem 0.5rem 0.5rem;
-  border: 1px solid var(--stone);
+.app__columns > .app__well {
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--stone-lit) transparent;
 }
 
-.app .app__columns,
-.app__panel {
-  margin-top: 0.9rem;
+.app__columns > .app__well:only-child {
+  grid-column: 1 / -1;
 }
 
-.app__columns > .app__panel {
-  margin-top: 0;
-}
-
-.app__panel h4 {
-  position: absolute;
-  top: -0.8em;
-  left: 0.6rem;
-  max-width: calc(100% - 1.2rem);
-  padding: 0 0.4rem;
-  font: inherit;
-  color: var(--sky-lit);
-  background: var(--panel);
-  white-space: nowrap;
-  overflow: hidden;
-}
-
-.app__panel.is-focused {
-  border-color: var(--grass-lit);
-}
-
-.app__panel.is-focused h4 {
-  color: var(--grass-lit);
-}
-
-.app__panel > .app__btn {
-  display: block;
-  width: 100%;
-  margin-top: 0.35rem;
-}
-
-.app__item {
+.app__well {
   display: flex;
-  gap: 0.5rem;
-  padding: 0 0.4rem;
-  cursor: pointer;
-}
-
-.app__item:not(.is-focused):hover,
-.app__item.is-chosen:not(.is-focused) {
-  background: var(--stone);
-}
-
-.app__symbol {
-  flex: none;
-  width: 1.2em;
-  text-align: center;
-}
-
-.app__label {
-  flex: 1;
+  flex-direction: column;
+  gap: 8px;
   min-width: 0;
+  min-height: 0;
+  padding: 8px;
+  background: var(--well);
+}
+
+.app__well > * {
+  flex: none;
+}
+
+.app__well > .app__list,
+.app__well > .app__tiles {
+  flex: 1 1 0;
+  min-height: 5rem;
+}
+
+.app__card {
+  padding: 6px 10px;
+  background: var(--card);
+  overflow-wrap: anywhere;
+}
+
+.app__card p {
+  white-space: pre-line;
+}
+
+.app__space {
+  flex: 1 !important;
+}
+
+.app__row {
+  display: flex;
+  gap: 8px;
+  min-width: 0;
+}
+
+.app__summary {
+  align-items: center;
+  gap: 14px;
+}
+
+.app__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.app__words {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  color: var(--dim);
+}
+
+.app__words > * {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.app__facts {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  column-gap: 1rem;
-  overflow-wrap: anywhere;
+.app__words b {
+  color: var(--text);
 }
 
-.app__facts dt {
-  color: var(--sky-lit);
+.app__words .app__subject,
+.app__subject {
+  color: var(--oak);
 }
 
-.app__tabs {
+.app .is-active {
+  color: var(--grass-lit);
+}
+
+.app__heading {
   display: flex;
-  flex-wrap: wrap;
-  border-bottom: 2px solid var(--stone);
+  justify-content: space-between;
+  gap: 0.5rem;
+  color: var(--dim);
+  white-space: nowrap;
 }
 
-.app__tab {
-  padding: 0.15rem 0.45rem;
-  margin-bottom: -2px;
-  color: var(--dim);
-  border-bottom: 2px solid transparent;
+.app__btn {
+  flex: none;
+  margin: 0 0 3px;
+  padding: 0.3rem 0.8rem;
+  font: inherit;
+  color: var(--text);
+  text-align: center;
+  white-space: nowrap;
+  background: var(--stone);
+  border: 0;
+  border-radius: 0;
+  box-shadow: 0 3px 0 var(--stone-dark);
   cursor: pointer;
 }
 
-.app__tab.is-open {
-  color: var(--grass-lit);
-  border-color: var(--grass-lit);
+.app__btn:hover {
+  background: color-mix(in srgb, var(--stone), #FFF 14%);
 }
 
+.app__btn--main,
+.app__btn--wide {
+  flex: 1;
+}
+
+.app__btn--main {
+  font-weight: 700;
+  color: var(--ink);
+  background: var(--grass-lit);
+}
+
+.app__btn--main:hover {
+  background: color-mix(in srgb, var(--grass-lit), #FFF 25%);
+}
+
+.app__btn--danger,
+.app__entry--danger {
+  color: var(--alert);
+}
+
+.app__header .app__btn--main {
+  flex: none;
+  padding-inline: 1.4rem;
+}
+
+.app__acts--even {
+  flex-wrap: wrap;
+}
+
+.app__acts--even .app__btn {
+  flex: 1 1 auto;
+  padding-inline: 0.4rem;
+}
+
+.app__btn.is-focused,
+.app__entry.is-focused,
+.app__option.is-focused,
 .app__tab.is-focused {
+  font-weight: 700;
   color: var(--ink);
   background: var(--oak);
 }
 
-.app__choice {
+.app__tools {
+  flex-wrap: wrap;
+}
+
+.app__tools > :last-child {
+  margin-left: auto;
+}
+
+.app__tiles {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  padding: 0.15rem 0.4rem;
+  grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+  align-content: start;
+  gap: 8px;
+  overflow: auto;
+}
+
+.app__tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 6px 0;
+  color: var(--dim);
+  background: var(--card);
   cursor: pointer;
 }
 
-.app__choice small {
-  grid-column: 1 / -1;
-  font-size: inherit;
+.app__tile b {
+  align-self: stretch;
+  color: var(--text);
+  text-align: center;
+}
+
+.app__tile:hover,
+.app__tile.is-chosen,
+.app__item:hover,
+.app__item.is-chosen,
+.app__setting:hover {
+  background: var(--lifted);
+}
+
+.app__tile.is-chosen b,
+.app__item.is-chosen b {
+  color: var(--oak);
+}
+
+.app__tile.is-focused b {
+  color: var(--ink);
+  background: var(--oak);
+}
+
+.app__list {
+  overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--stone-lit) transparent;
+}
+
+.app__item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 3px 8px;
+  border-left: 5px solid transparent;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.app__item.is-chosen {
+  border-left-color: var(--stone-lit);
+}
+
+.app__item.is-focused {
+  border-left-color: var(--oak);
+}
+
+.app__facts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   color: var(--dim);
 }
 
-.app__choice.is-focused small {
-  color: inherit;
+.app__facts dd {
+  color: var(--text);
 }
 
-.app__table,
-.app__content {
+.app__tree {
+  margin: 0;
+  font: inherit;
+  white-space: pre-wrap;
+}
+
+.app__search {
+  flex: 1;
+  padding: 0.3rem 0.8rem;
+  color: var(--dim);
+  background: var(--well);
+  cursor: pointer;
+}
+
+.app__search.is-focused,
+.app__target.is-focused {
+  box-shadow: 0 3px 0 var(--oak);
+}
+
+.app__target {
+  display: flex;
+  gap: 1.5rem;
+  justify-content: space-between;
+  padding: 0.3rem 0.8rem;
+  color: var(--dim);
+  background: var(--well);
+  cursor: pointer;
+}
+
+.app__target b {
+  color: var(--text);
+}
+
+.app__select::after {
+  content: " ▾";
+  color: var(--sky-lit);
+}
+
+.app__setting {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 4px 10px 4px 5px;
+  background: var(--card);
+  border-left: 5px solid transparent;
+  cursor: pointer;
+}
+
+.app__setting.is-focused {
+  background: var(--lifted);
+  border-left-color: var(--oak);
+}
+
+.app__setting.is-focused b {
+  color: var(--oak);
+}
+
+.app__setting .app__words span {
+  white-space: normal;
+}
+
+.app__setting .app__select {
+  display: flex;
+  flex: none;
+  justify-content: space-between;
+  gap: 1rem;
+  min-width: 7rem;
+  padding: 0.25rem 0.6rem;
+  font-weight: 700;
+  background: var(--well);
+  box-shadow: 0 3px 0 var(--stone-dark);
+}
+
+.app__setting.is-focused .app__select {
+  box-shadow: 0 3px 0 var(--oak);
+}
+
+.app__switch {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.8rem;
+  color: var(--dim);
+}
+
+.app__switch i {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  width: 56px;
+  height: 22px;
+  background: linear-gradient(90deg, var(--stone-lit) 50%, var(--stone-dark) 50%);
+  box-shadow: 0 3px 0 var(--stone-dark);
+}
+
+.app__switch.is-on {
+  color: var(--grass-lit);
+}
+
+.app__switch.is-on i {
+  background: linear-gradient(90deg, var(--grass-lit) 50%, var(--stone-lit) 50%);
+}
+
+.app__switch.is-on i::before {
+  content: "✓";
+  font-style: normal;
+  line-height: 22px;
+  color: var(--ink);
+  text-align: center;
+}
+
+.app__landscape {
+  display: grid;
+  place-items: center;
+  height: 7rem;
+  background:
+    var(--img-front) 30% 100% / auto 150px repeat-x,
+    var(--img-middle) 30% 100% / auto 150px repeat-x,
+    var(--img-back) 30% 100% / auto 150px repeat-x,
+    linear-gradient(var(--sky-top), var(--sky-bottom));
+  image-rendering: pixelated;
+}
+
+.app__landscape--sign {
+  height: 6.5rem;
+}
+
+.app__landscape .app__sign {
+  width: 132px;
+  height: 80px;
+}
+
+.app__miniature {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 11rem;
+  border: 6px solid var(--ink);
+  border-image: var(--img-frame) 12 / 8px round;
+  background: var(--panel);
+  text-align: center;
+}
+
+.app__miniature span {
+  padding: 0 0.6rem;
+  text-align: left;
+  background: var(--stone);
+}
+
+.app__miniature b {
+  margin: 0 6px 6px;
+  color: var(--ink);
+  background: var(--grass-lit);
+}
+
+.app__well > .app__landscape + .app__card {
+  margin-top: -8px;
+}
+
+.app .app__table,
+.app .app__content,
+.app .app__keys {
   border-collapse: collapse;
 }
 
+.app__table {
+  width: 100%;
+  overflow-wrap: normal;
+}
+
 .app__table td,
-.app__content td {
-  padding: 0 1.2rem 0 0;
+.app__content td,
+.app__keys td {
+  padding: 0 1rem 0 0;
   vertical-align: top;
 }
 
 .app__table tr:first-child {
-  color: var(--dim);
-  border-bottom: 1px solid var(--stone);
+  font-weight: 700;
+  color: var(--sky-lit);
 }
+
+.app__keys td:first-child {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.app__keys td:last-child {
+  color: var(--dim);
+}
+
+/* ── over the page ─────────────────────────────────────────────────── */
 
 .app__shade {
   position: absolute;
   inset: 0;
-  background: rgba(0, 0, 0, 0.45);
+  background: rgba(0, 0, 0, 0.4);
 }
 
 .app__dialog {
   position: absolute;
   inset: 50% auto auto 50%;
-  width: min(30rem, calc(100% - 20px));
+  width: min(33rem, calc(100% - 20px));
   max-height: calc(100% - 12px);
+  border: 4px solid var(--wood);
+  outline: 4px solid var(--ink);
   transform: translate(-50%, -50%);
 }
 
-.app__message {
-  padding: 0.7rem 0.8rem;
-  overflow: auto;
+.app__dialog--wide {
+  width: min(46rem, calc(100% - 20px));
+}
+
+.app__dialog > .app__bar,
+.app__dialog > .app__hints {
+  background: color-mix(in srgb, var(--panel), var(--wood) 25%);
+}
+
+.app__dialog .app__well {
   white-space: pre-line;
-  scrollbar-width: thin;
-  scrollbar-color: var(--stone-lit) transparent;
 }
 
-.app .app__message > * + * {
-  margin-top: 0.6rem;
+.app__groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  align-items: start;
+  gap: 8px;
 }
 
-.app .app__message > .app__item + .app__item {
-  margin-top: 0;
+.app__groups .app__well {
+  gap: 0;
 }
 
-.app__message .app__tip {
+.app__entry,
+.app__option {
+  padding: 0.2rem 0.6rem;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.app__symbol {
+  display: inline-block;
+  width: 1.4em;
+}
+
+.app__entry:not(.is-focused):hover,
+.app__option:not(.is-focused):hover {
+  background: color-mix(in srgb, var(--stone), transparent 40%);
+}
+
+.app__tip {
   min-height: 3em;
   color: var(--dim);
 }
 
-.app__buttons {
-  display: flex;
-  justify-content: center;
-  gap: 0.6rem;
-  padding: 0 0.8rem 0.7rem;
+.app__field {
+  display: grid;
+  grid-template-columns: minmax(6rem, 11rem) minmax(0, 1fr);
+  gap: 0.8rem;
+  padding: 0.3rem 0.8rem;
+  color: var(--dim);
+  background: var(--well);
+  cursor: pointer;
 }
 
-.app__input {
-  min-height: 1.5em;
-  padding: 0 0.5rem;
-  background: var(--stone-dark);
+.app__field b {
+  color: var(--text);
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.app__field .app__select {
+  display: flex;
+  justify-content: space-between;
 }
 
 .app__field.is-focused {
-  color: var(--grass-lit);
+  box-shadow: 0 3px 0 var(--oak);
 }
 
-.app__field.is-focused .app__input {
-  color: var(--ink);
-  background: var(--oak);
-}
-
-.app__field.is-focused.is-typed .app__input {
-  color: var(--text);
-  background: var(--stone);
-}
-
-.app__field.is-focused.is-typed .app__input::after {
+.app__field.is-focused.is-typed b::after {
   content: "█";
   color: var(--grass-lit);
 }
 
-.app__toast {
+.app__menu {
   position: absolute;
-  right: 6px;
-  bottom: 6px;
-  width: min(19rem, calc(100% - 12px));
+  max-height: calc(100% - 8px);
+  padding: 6px 4px;
+  overflow: auto;
+  background: var(--stone);
+  border: 3px solid var(--ink);
 }
 
-.app__toast p {
-  padding: 0.5rem 0.7rem;
+.app__option i {
+  display: inline-block;
+  width: 1.3em;
+  font-style: normal;
+}
+
+.app__toast {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  max-width: min(24rem, calc(100% - 12px));
+  padding: 6px 12px;
+  background: var(--panel);
+  border: 4px solid var(--stone-lit);
+  outline: 4px solid var(--ink);
   overflow-wrap: anywhere;
 }
 
-.app__footer {
+/* ── the hotbar, that a window makes sink ──────────────────────────── */
+
+.app__hotbar {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
   display: flex;
-  gap: 0.8rem;
-  padding: 0.15rem 0.6rem;
+  max-width: 100%;
+  background: var(--stone);
+  border: 3px solid var(--stone);
+  border-bottom: 0;
+  transform: translateX(-50%);
+}
+
+.app__slot {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 84px;
+  white-space: nowrap;
+  padding: 4px 0 2px;
   color: var(--dim);
   background: var(--stone-dark);
-  white-space: nowrap;
-  overflow: hidden;
+  cursor: pointer;
 }
 
-.app__task {
-  margin: -0.15rem 0 -0.15rem -0.6rem;
-  color: var(--ink);
-  background: var(--grass-lit);
+.app__slot + .app__slot {
+  margin-left: 3px;
 }
 
-@container (max-width: 640px) {
-  .app__toolname {
-    display: none;
-  }
-
-  /* As in the program, only the open tab keeps its name where the names do not fit. */
-  .app__tabs.is-long .app__tab:not(.is-open) .app__tabname {
-    display: none;
-  }
+.app__slot i {
+  position: absolute;
+  top: 1px;
+  left: 3px;
+  font-style: normal;
 }
 
-@container (max-width: 430px) {
+.app__slot .app__icon {
+  --side: 40px;
+}
+
+.app__slot.is-open {
+  font-weight: 700;
+  color: var(--text);
+  background: var(--stone);
+  outline: 3px solid var(--text);
+  z-index: 1;
+}
+
+.app__slot.is-focused {
+  outline: 3px solid var(--oak);
+  z-index: 2;
+}
+
+.app__hotbar.is-short .app__slot {
+  width: 56px;
+}
+
+.app__hotbar.is-short .app__slot span:last-child {
+  display: none;
+}
+
+.app__hotbar.is-sunk:not(:hover) .app__slot {
+  display: block;
+  width: auto;
+  padding: 0 8px;
+  outline: 0;
+  text-align: center;
+}
+
+.app__hotbar.is-sunk:not(:hover) .app__slot i {
+  position: static;
+}
+
+.app__hotbar.is-sunk:not(:hover) .app__slot i::after {
+  content: " ";
+}
+
+.app__hotbar.is-sunk:not(:hover) .app__icon {
+  display: none;
+}
+
+@container (max-width: 700px) {
   .app__columns {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  }
+
+  .app__columns--fill {
+    grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr);
+  }
+
+  /* The table needs the whole width. */
+  .app__columns--one {
     grid-template-columns: minmax(0, 1fr);
-    row-gap: 1.1rem;
+  }
+
+  .app__columns--one > .app__well + .app__well {
+    display: none;
+  }
+
+  .app__icon--large {
+    --side: 40px;
+  }
+
+  .app__summary {
+    gap: 10px;
+  }
+
+  .app__header .app__btn {
+    padding-inline: 0.6rem;
+  }
+
+  .app__tab {
+    padding-inline: 0.4rem;
+  }
+
+  .app__item .app__name,
+  .app__tools .app__btn:nth-child(3) .app__name,
+  .app__tools .app__btn:nth-child(4) .app__name {
+    display: none;
+  }
+
+  /* The last group has as many rows as the other two together. */
+  .app__groups {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .app__groups > :last-child:nth-child(3) {
+    grid-area: 1 / 2 / span 2;
+  }
+}
+
+/* One column, that scrolls as a whole. */
+@container (max-width: 520px) {
+  .app__body > .app__columns {
+    flex: none;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: none;
+  }
+
+  .app__columns > .app__well {
+    overflow: visible;
+  }
+
+  .app__well > .app__list,
+  .app__well > .app__tiles {
+    flex: none;
+    max-height: 13rem;
+  }
+
+  .app__groups {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .app__groups > :last-child:nth-child(3) {
+    grid-area: auto;
+  }
+
+  .app__setting {
+    flex-wrap: wrap;
+  }
+
+  .app__setting .app__words {
+    flex: 1 1 8rem;
+  }
+
+  .app__header .app__btn {
+    padding-inline: 0.45rem;
+  }
+
+  .app__table td:nth-child(2) {
+    display: none;
+  }
+
+  .app__tab:not(.is-open) .app__name,
+  .app__tools .app__name {
+    display: none;
+  }
+
+  .app__header {
+    flex-direction: column;
+    align-items: stretch;
   }
 
   .app__window.is-small {
     margin: 0.5rem;
   }
 
-  .app__content td {
-    padding-right: 0.7rem;
+  .app__window--home .app__acts .app__btn:not(.app__btn--main) .app__name,
+  .app__slot span:last-child {
+    display: none;
+  }
+
+  .app__slot,
+  .app__hotbar.is-short .app__slot {
+    width: 48px;
+  }
+
+  .app__content td,
+  .app__table td {
+    padding-right: 0.5rem;
+  }
+
+  .app__field {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
   }
 }
 

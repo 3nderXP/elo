@@ -54,6 +54,7 @@ func (p pack) project() addon.Project {
 		Name:        web.Printable(p.Name),
 		Type:        addon.Modpack,
 		IconAddress: p.icon(),
+		Pictures:    p.screenshots(),
 	}
 }
 
@@ -63,6 +64,17 @@ func (p pack) icon() string {
 		return ""
 	}
 	return p.Pictures[at].Address
+}
+
+// screenshots leaves out what is only for the page, such as a logo.
+func (p pack) screenshots() []addon.Picture {
+	var found []addon.Picture
+	for _, one := range p.Pictures {
+		if one.Kind == "screenshot" {
+			found = append(found, addon.Picture{Address: one.Address, Preview: one.Address})
+		}
+	}
+	return found
 }
 
 // releases returns the newest first.

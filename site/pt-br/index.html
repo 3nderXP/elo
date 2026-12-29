@@ -232,32 +232,39 @@
             </div>
             <div class="tui__screen" data-tui-screen tabindex="0" role="application" data-i18n-aria-label="tui.label" aria-label="Demonstração do Elo em um terminal">
               <div class="app">
-                <div class="app__world">
+                <div class="app__world app__world--home">
+                  <div class="app__sign"></div>
                   <div class="app__window app__window--home">
-                    <div class="app__bar"><span>◆ elo <span data-repo-version>v0.12.0</span></span></div>
+                    <div class="app__bar"><span data-i18n="tui.continue">◆ Continuar jogando</span><span class="app__ctls"><span class="app__ctl app__ctl--close">x</span></span></div>
                     <div class="app__body">
-                <pre class="ascii ascii--sm" data-ascii-logo aria-hidden="true">           /$$          
-          | $$          
-  /$$$$$$ | $$  /$$$$$$ 
- /$$__  $$| $$ /$$__  $$
-| $$$$$$$$| $$| $$  \ $$
-| $$_____/| $$| $$  | $$
-|  $$$$$$$| $$|  $$$$$$/
- \_______/|__/ \______/ 
-                        </pre>
-                      <p class="app__subtitle" data-i18n="tui.subtitle">Gerenciador de instâncias de Minecraft</p>
-                      <p class="app__active" data-i18n="tui.active">● cool-mine está ativa</p>
-                      <div class="app__menu">
-                        <span class="app__btn app__btn--tall is-focused" data-i18n="tui.instances">▦ Instâncias</span>
-                        <span class="app__btn app__btn--tall" data-i18n="tui.addons">◈ Addons</span>
-                        <span class="app__btn app__btn--tall" data-i18n="tui.settings">⚙ Configurações</span>
-                        <span class="app__btn app__btn--tall" data-i18n="tui.help">? Ajuda</span>
-                        <span class="app__btn app__btn--tall" data-i18n="tui.quit">✕ Sair</span>
+                      <div class="app__well">
+                        <div class="app__row app__summary">
+                          <span class="app__icon app__icon--large" style="--at: 7"></span>
+                          <div class="app__words">
+                            <b class="app__subject">cool-mine</b>
+                            <span>1.21.1 · fabric</span>
+                            <span class="is-active" data-i18n="tui.active">● Ativa</span>
+                            <span data-i18n="tui.played">Jogada hoje</span>
+                          </div>
+                        </div>
+                      </div>
+                      <div class="app__row app__acts">
+                        <span class="app__btn app__btn--main is-focused">▷<span class="app__name" data-i18n="tui.play"> Jogar</span></span>
+                        <span class="app__btn">→<span class="app__name" data-i18n="tui.open"> Abrir</span></span>
+                        <span class="app__btn">▦<span class="app__name" data-i18n="tui.switch"> Trocar</span></span>
+                        <span class="app__btn">✦</span>
                       </div>
                     </div>
+                    <div class="app__hints" data-i18n="tui.hint">setas andam · enter escolhe · p joga · i explica</div>
+                  </div>
+                  <div class="app__hotbar">
+                    <div class="app__slot is-open"><i>1</i><span class="app__icon" style="--at: 0"></span><span data-i18n="tui.home">Início</span></div>
+                    <div class="app__slot"><i>2</i><span class="app__icon" style="--at: 3"></span><span data-i18n="tui.instances">Instâncias</span></div>
+                    <div class="app__slot"><i>3</i><span class="app__icon" style="--at: 4"></span><span data-i18n="tui.addons">Addons</span></div>
+                    <div class="app__slot"><i>4</i><span class="app__icon" style="--at: 1"></span><span data-i18n="tui.settings">Ajustes</span></div>
+                    <div class="app__slot"><i>5</i><span class="app__icon" style="--at: 2"></span><span data-i18n="tui.help">Ajuda</span></div>
                   </div>
                 </div>
-                <p class="app__footer" data-i18n="tui.hint">↑↓ escolhe · enter abre · q sai</p>
               </div>
             </div>
           </div>
@@ -750,7 +757,7 @@ options.txt      cool-mine            guardados      ok</pre>
           </details>
           <details class="qa">
             <summary data-i18n="fq.q9">Minhas teclas e ajustes de vídeo mudam com a instância?</summary>
-            <p data-i18n="fq.a9">Cada instância guarda o próprio <code>options.txt</code> e a própria lista de servidores. Em Configurações, Arquivos, você escolhe o que é separado e o que todas compartilham, um arquivo ou pasta por vez.</p>
+            <p data-i18n="fq.a9">Cada instância guarda o próprio <code>options.txt</code> e a própria lista de servidores. Em Ajustes, Arquivos, você escolhe o que é separado e o que todas compartilham, um arquivo ou pasta por vez.</p>
           </details>
           <details class="qa">
             <summary data-i18n="fq.q10">Atualizar pode quebrar minha instância?</summary>

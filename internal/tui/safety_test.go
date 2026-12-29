@@ -3,15 +3,12 @@ package tui
 import (
 	"errors"
 	"fmt"
-	"image"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
-
-	"charm.land/lipgloss/v2"
 
 	"github.com/3nderXP/elo/internal/addon"
 )
@@ -31,50 +28,52 @@ func (u *user) requireNoDownloads(name string) {
 	}
 }
 
-func (u *user) placeOf(text string) image.Point {
-	u.Helper()
-	u.requireSees(text)
-	for y, line := range strings.Split(u.screen(), "\n") {
-		if before, _, found := strings.Cut(line, text); found {
-			return image.Pt(lipgloss.Width(before), y)
-		}
-	}
-	return image.Point{}
-}
-
 func TestTargetRemovedOutsideKeepsAValidButton(t *testing.T) {
 	u := newUserWith(t, "pack")
 	u.shop.publishPack(t, "a.jar")
 	u.openSearch()
-	u.press("shift+tab", "left", "down", "right")
-	u.requireSees("↓ Add to instance")
+	u.choose(kindTab, modpackTab)
+	if !u.offers(addModpackButton) {
+		t.Fatalf("does not offer to add the modpack:\n%s", u.screen())
+	}
+	u.app.focusOn(spot{id: addModpackButton})
 	if err := u.core.Library.Remove("pack"); err != nil {
 		t.Fatal(err)
 	}
 	u.send(tea.FocusMsg{})
-	u.press("enter")
+	if _, isThere := u.find(u.app.focus); !isThere || u.offers(addModpackButton) {
+		t.Errorf("%v has the focus:\n%s", u.app.focus, u.screen())
+	}
+	u.use(fromPackButton)
 	u.requireSees("Continue")
 }
 
+// waiting returns what the last changes asked for, without running it.
+func (u *user) waiting() tea.Cmd { return tea.Batch(u.app.takeCommands()...) }
+
 func TestOnlyTheLastLoadCounts(t *testing.T) {
 	u := newUserWith(t, "big", "small")
-	older := u.app.load()
-	big := u.app.openInstance("big")
-	small := u.app.openInstance("small")
+	u.app.load()
+	older := u.waiting()
+	u.app.openInstance("big", "")
+	big := u.waiting()
+	u.app.openInstance("small", "")
+	small := u.waiting()
 	u.do(small)
 	u.do(big)
 	u.do(older)
-	if u.app.opening.opened.Name != "small" {
-		t.Errorf("the window shows %q", u.app.opening.opened.Name)
+	if u.app.workshop.opened.Name != "small" {
+		t.Errorf("the page shows %q", u.app.workshop.opened.Name)
 	}
-	u.requireSees("Actions")
+	u.requirePage("Instances › small")
 }
 
 func TestNothingActsOnThePreviousInstance(t *testing.T) {
 	u := newUserWith(t, "first", "second")
-	u.do(u.app.openInstance("first"))
-	u.app.openInstance("second")
-	u.press("enter", "tab", "delete")
+	u.press("2", "o")
+	u.app.openInstance("second", "")
+	u.waiting()
+	u.press("enter", "a", "p", "delete")
 	if u.app.overlay != nil || u.active() != "" {
 		t.Errorf("something happened to an instance:\n%s", u.screen())
 	}
@@ -85,7 +84,9 @@ func TestModpackDownloadCanBeCancelled(t *testing.T) {
 		t.Run(key, func(t *testing.T) {
 			u := newUserWith(t)
 			u.shop.publishPack(t, "a.jar")
-			u.press("down", "enter", "shift+tab", "left", "down", "enter")
+			u.press("3")
+			u.choose(kindTab, modpackTab)
+			u.use(fromPackButton)
 			u.shop.isSlow = true
 			u.whileWorking = func() {
 				u.requireSees("Downloading", "ADVENTURE")
@@ -105,8 +106,7 @@ func TestModpackDownloadCanBeCancelled(t *testing.T) {
 func TestLeavingWithAQuestionDeletesTheModpack(t *testing.T) {
 	u := newUserWith(t)
 	u.shop.publishPack(t, "a.jar")
-	u.press("down", "enter", "shift+tab", "left", "down", "enter", "enter", "enter")
-	u.requireSees("Files to download: 1")
+	u.askToImportThePack()
 	u.press("ctrl+c")
 	u.app.run.work.end()
 	u.requireNoLeftovers()
@@ -116,7 +116,8 @@ func TestLeavingWithAQuestionDeletesTheModpack(t *testing.T) {
 func TestLeavingWaitsForWhatJustStarted(t *testing.T) {
 	u := newUserWith(t, "pack")
 	u.openSearch()
-	u.press("enter", "down", "enter")
+	u.useAt(resultRow, 1)
+	u.use(installButton)
 	u.requireSees("Install in pack?")
 	u.shop.isSlow = true
 	u.app.run.work.begin(u.app.overlay.(*question).accept)()
@@ -129,11 +130,11 @@ func TestLeavingWaitsForWhatJustStarted(t *testing.T) {
 
 func TestRepeatedSearchShowsEachResultOnce(t *testing.T) {
 	u := newUserWith(t)
-	first := u.app.browser.open(browseRequested{})
-	second := u.app.browser.search()
+	first := u.app.search.open(browseRequested{})
+	second := u.app.search.search()
 	u.do(second)
 	u.do(first)
-	if found := len(u.app.browser.results); found != 2 {
+	if found := len(u.app.search.results); found != 2 {
 		t.Errorf("%d results, want 2", found)
 	}
 }
@@ -143,22 +144,26 @@ func TestFailedPageKeepsTheResults(t *testing.T) {
 	for i := range 45 {
 		u.shop.publish(addon.ResourcePack, fmt.Sprintf("textures%02d", i), fmt.Sprintf("textures%02d.zip", i))
 	}
-	u.press("down", "enter", "shift+tab", "right", "down")
+	u.press("3")
+	u.choose(kindTab, resourcePackTab)
+	u.choose(resultRow, 0)
 	u.shop.problem = errors.New("no connection")
 	u.press("pgdown", "pgdown")
-	u.requireSees("no connection", "Results (20 of 45)", "TEXTURES19")
+	u.requireSees("no connection", "TEXTURES19")
 	u.shop.problem = nil
 	u.press("down")
-	u.requireSees("Results (40 of 45)")
 	u.requireHides("no connection")
+	if found := len(u.app.search.results); found != 40 {
+		t.Errorf("%d results, want 40", found)
+	}
 }
 
 func TestQuestionsTellWhatIsLost(t *testing.T) {
 	u := newUserWith(t, "pack")
 	u.addByHand("pack", "mods/mine.jar")
 	u.openInstance()
-	u.press("tab", "delete")
-	u.requireSees("Elo cannot download this file again.")
+	u.press("delete")
+	u.requireReads("Elo cannot download this file again.")
 }
 
 func TestMigrationTellsWhetherItRemovesAddons(t *testing.T) {
@@ -183,15 +188,13 @@ func TestMigrationTellsWhetherItRemovesAddons(t *testing.T) {
 
 func TestDoubleClickUsesTheRowUnderTheMouse(t *testing.T) {
 	u := newUserWith(t, "aaa", "bbb", "ccc")
-	u.press("enter")
+	u.press("2")
 	place := u.placeOf("bbb")
 	click := tea.MouseClickMsg{X: place.X, Y: place.Y, Button: tea.MouseLeft}
 	u.send(click)
 	u.send(tea.MouseWheelMsg{X: place.X, Y: place.Y, Button: tea.MouseWheelDown})
 	u.send(click)
-	if u.app.opened != "bbb" {
-		t.Errorf("opened %q", u.app.opened)
-	}
+	u.requirePage("Instances › bbb")
 }
 
 func TestCleanupTellsWhatStays(t *testing.T) {
@@ -199,9 +202,10 @@ func TestCleanupTellsWhatStays(t *testing.T) {
 	u.do(u.app.run.work.begin(u.app.run.install(addon.Order{Instance: "pack", Addon: "sodium"})))
 	u.press("enter")
 	u.openInstance()
-	u.press("tab", "down", "delete")
-	u.clickOn("Only this one")
-	u.requireSees("It came with another addon")
+	u.choose(addonRow, 1)
+	u.press("delete")
+	u.use(anotherButton)
+	u.requireSees("nothing uses it")
 	if err := os.WriteFile(u.path("pack", "mods/api.jar"), []byte("changed"), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -221,10 +225,9 @@ func TestSelectionFollowsTheAddon(t *testing.T) {
 	u := newUserWith(t, "pack")
 	u.addByHand("pack", "mods/mine.jar")
 	u.openInstance()
-	u.press("tab")
 	u.addByHand("pack", "mods/another.jar")
 	u.send(tea.FocusMsg{})
-	if selected, _ := u.app.opening.selected(); selected.File.Name != "mine.jar" {
+	if selected, _ := u.app.workshop.selected(); selected.File.Name != "mine.jar" {
 		t.Errorf("selected %q", selected.File.Name)
 	}
 }
@@ -235,7 +238,7 @@ func TestActivationCanDeleteWhatIsInTheWay(t *testing.T) {
 	if err := errorsOf(os.Mkdir(filepath.Dir(mine), 0o755), os.WriteFile(mine, nil, 0o644)); err != nil {
 		t.Fatal(err)
 	}
-	u.press("enter", "a", "tab", "enter")
+	u.press("2", "a", "tab", "enter")
 	u.requireReads("deleted forever")
 	u.requireReads(filepath.Dir(mine))
 	u.press("enter")
@@ -243,7 +246,7 @@ func TestActivationCanDeleteWhatIsInTheWay(t *testing.T) {
 		t.Fatalf("Cancel must have the focus: %v", err)
 	}
 	u.press("a", "tab", "enter")
-	u.clickOn("Delete mine")
+	u.use(acceptButton)
 	if u.active() != "pack" {
 		t.Error("the instance is not active")
 	}
@@ -254,8 +257,8 @@ func TestActivationCanDeleteWhatIsInTheWay(t *testing.T) {
 
 func TestActivationWithNothingInTheWayHasOneAnswer(t *testing.T) {
 	u := newUserWith(t, "pack")
-	u.press("enter", "a")
-	if strings.Contains(u.screen(), "Delete mine") {
+	u.press("2", "a")
+	if u.offers(anotherButton) {
 		t.Errorf("offers to delete nothing:\n%s", u.screen())
 	}
 }

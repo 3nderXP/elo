@@ -60,7 +60,7 @@ func (u *user) requireIcon(shown bool) {
 
 func TestSearchShowsIcons(t *testing.T) {
 	u := newUserWithIcons(t)
-	u.press("down", "enter")
+	u.press("3")
 	u.requireSees("SODIUM", "All about api")
 	u.requireIcon(true)
 }
@@ -91,7 +91,7 @@ func TestInstalledAddonsShowIconsWithoutTheProvider(t *testing.T) {
 func TestIconsNeedColors(t *testing.T) {
 	u := newUserWithIcons(t)
 	u.send(tea.ColorProfileMsg{Profile: colorprofile.ASCII})
-	u.press("down", "enter")
+	u.press("3")
 	u.requireSees("SODIUM")
 	u.requireIcon(false)
 	if len(u.app.icons.asked)+len(u.app.icons.pictures) > 0 {
@@ -101,25 +101,27 @@ func TestIconsNeedColors(t *testing.T) {
 
 func TestDefaultIconsStayWithoutTheProvider(t *testing.T) {
 	u := newUserWithIcons(t)
-	u.press("enter")
-	if u.app.icons.draw(u.app.look.palette(), portrait{instance: "pack"}, image.Pt(12, 6)).Text == "" {
+	u.press("2")
+	b := u.app.brush()
+	if u.app.large(portrait{instance: "pack"}, 1, b.well).Text == "" {
 		t.Error("the instance has no icon")
 	}
 	u.requireSees("pack", "1.21.1 · fabric")
 }
 
-func TestLongListOfCardsScrolls(t *testing.T) {
+func TestLongListOfResultsScrolls(t *testing.T) {
 	u := newUserWithIcons(t)
 	for name := range strings.SplitSeq("abcdefghij", "") {
 		u.shop.publish(addon.Mod, "mod-"+name, name+".jar")
 	}
-	u.press("down", "enter", "tab", "tab")
+	u.press("3")
+	u.choose(resultRow, 0)
 	for range len(u.shop.projects) - 1 {
 		u.press("down")
 	}
 	u.requireSees("MOD-J")
 	u.clickOn("MOD-I")
-	if clicked, _ := u.app.browser.selected(); clicked.ID != "mod-i" {
+	if clicked, _ := u.app.search.selected(); clicked.ID != "mod-i" {
 		t.Errorf("clicked %q", clicked.ID)
 	}
 }
@@ -137,7 +139,7 @@ func TestInstanceHasTheIconOfItsModpack(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	u.press("enter")
+	u.press("2")
 	u.requireIcon(true)
 }
 
@@ -149,13 +151,13 @@ func TestUserChoosesTheIconOfAnInstance(t *testing.T) {
 	}
 	u.openInstance()
 	u.requireIcon(false)
-	u.clickOn("Change icon")
-	u.send(tea.PasteMsg{Content: "'" + painting + "'"})
+	u.useMore("Change icon")
+	u.paste("'" + painting + "'")
 	u.press("enter", "enter")
 	u.requireSees("'pack' has a new icon.")
 	u.requireIcon(true)
 
-	u.clickOn("Change icon")
+	u.useMore("Change icon")
 	u.requireSees("Choose another image")
 	u.clickOn("Use the default icon")
 	u.requireSees("'pack' has the default icon again.")
@@ -164,10 +166,11 @@ func TestUserChoosesTheIconOfAnInstance(t *testing.T) {
 
 func BenchmarkDrawIcons(b *testing.B) {
 	app := New(Options{Messages: i18n.MessagesIn(i18n.English), Preferences: settings.Preferences{Icons: true}})
-	app.resize(image.Pt(160, 45))
-	app.openPage(browserPage)
+	app.Update(tea.WindowSizeMsg{Width: 160, Height: 45})
+	app.openSection(addonsSection)
+	app.takeCommands()
 	for i := range 40 {
-		app.browser.results = append(app.browser.results, addon.Result{Key: addon.Key("modrinth:" + strconv.Itoa(i)), Description: strings.Repeat("words ", 30)})
+		app.search.results = append(app.search.results, addon.Result{Key: addon.Key("modrinth:" + strconv.Itoa(i)), Description: strings.Repeat("words ", 30)})
 	}
 	for b.Loop() {
 		app.draw()

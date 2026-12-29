@@ -4,10 +4,12 @@ import (
 	"image"
 	"strings"
 	"testing"
+
+	"charm.land/lipgloss/v2"
 )
 
-func longList() (List, image.Point) {
-	return List{ID: "list", Items: make([]Item, 40), Cursor: &Cursor{}}, image.Pt(20, 10)
+func longList() (Tree, image.Point) {
+	return Tree{ID: "list", Branches: make([]Branch, 40), Cursor: &Cursor{}}, image.Pt(20, 10)
 }
 
 func barOf(t *testing.T, block Block) Target {
@@ -61,25 +63,19 @@ func TestViewStaysWhereTheMouseLeftIt(t *testing.T) {
 	}
 }
 
-func TestLongMessageScrolls(t *testing.T) {
-	var scroll Scroll
-	dialog := Dialog{Message: strings.Repeat("line\n", 40) + "end", Buttons: []Button{{ID: "ok", Label: "OK"}}, Scroll: &scroll}
-	size := image.Pt(40, 20)
-	dialog.Draw(palette, size)
-	scroll.By(100)
-	if block := dialog.Draw(palette, size); !strings.Contains(plain(block), "end") {
-		t.Errorf("the end is not visible:\n%s", plain(block))
-	}
-}
-
 func TestLightKeepsWhatIsOutside(t *testing.T) {
-	block := Button{Label: "OK"}.Draw(palette)
-	area := image.Rect(0, 0, 8, 3)
-	dark := Compose(image.Pt(8, 3), nil, image.Rectangle{}, Placed{Block: block, Area: area})
-	if lit := Compose(image.Pt(8, 3), nil, area, Placed{Block: block, Area: area}); lit == dark {
+	const face = "OK "
+	size := image.Pt(8, 3)
+	area := image.Rectangle{Max: size}
+	button := Text(strings.Repeat(lipgloss.NewStyle().Background(palette.Stone).Render(face)+"\n", size.Y))
+	draw := func(lit image.Rectangle) string {
+		return Arrange(size, nil, lit, Placed{Block: button, Area: area}).Render()
+	}
+	dark := draw(image.Rectangle{})
+	if draw(area) == dark {
 		t.Error("nothing got brighter")
 	}
-	if other := Compose(image.Pt(8, 3), nil, image.Rect(20, 20, 30, 30), Placed{Block: block, Area: area}); other != dark {
+	if draw(image.Rect(20, 20, 30, 30)) != dark {
 		t.Error("an area outside of the screen changed it")
 	}
 }

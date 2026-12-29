@@ -64,16 +64,6 @@ func WindowSize(content image.Point) image.Point {
 	return size
 }
 
-// drawAround draws a dialog as tall as its content, which learns the width
-// it has.
-func drawAround(palette theme.Palette, title string, width int, draw func(width int) Block) Block {
-	window := Window{Title: title, Size: image.Pt(width, 0), Focused: true, Controls: OnlyClose, Material: Wood}
-	space := window.ContentSize().X
-	content := draw(space)
-	window.Size = WindowSize(image.Pt(space, lipgloss.Height(content.Text)))
-	return window.Draw(palette, content)
-}
-
 // ContentSize returns the space inside the window.
 func (w Window) ContentSize() image.Point {
 	size := w.Size.Sub(image.Pt(2*(frameWidth+padding), w.rowsAbove()+w.rowsBelow()))

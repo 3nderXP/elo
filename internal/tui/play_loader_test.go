@@ -39,7 +39,7 @@ func TestPlayInstallsTheLoaderInTheSameAnswer(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(u.minecraft, "launcher_profiles.json"), []byte(`{"profiles":{}}`), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	u.press("enter", "p")
+	u.press("2", "p")
 	u.mustShow("Activate 'first'?", "Your launcher does not have Fabric", "so Elo installs it too", "Choose fabric-loader-1.21.1")
 	if len(loader.Installed(u.minecraft)) > 0 {
 		t.Fatal("it was installed before the answer")
@@ -55,7 +55,7 @@ func TestPlayInstallsTheLoaderInTheSameAnswer(t *testing.T) {
 func TestALoaderThatCannotBeInstalledChangesNothing(t *testing.T) {
 	u := newUserWith(t, "first")
 	u.computer.installed, u.fabric.failure = []launcher.Launcher{legacy}, errors.New("no internet")
-	u.press("enter", "p", "enter")
+	u.press("2", "p", "enter")
 	u.mustShow("Fabric was not installed. no internet", "To play anyway, activate the instance")
 	if u.active() != "" || len(u.computer.opened) > 0 {
 		t.Errorf("active: %q, opened: %v", u.active(), u.computer.opened)
@@ -66,7 +66,7 @@ func TestCancellingTheLoaderActivatesNothing(t *testing.T) {
 	u := newUserWith(t, "first")
 	u.computer.installed = []launcher.Launcher{legacy}
 	u.fabric.whilePreparing = func() { u.app.run.work.cancel() }
-	u.press("enter", "p", "enter")
+	u.press("2", "p", "enter")
 	if u.active() != "" || len(u.computer.opened) > 0 {
 		t.Errorf("active: %q, opened: %v", u.active(), u.computer.opened)
 	}

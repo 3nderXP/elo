@@ -2,7 +2,6 @@ package tui
 
 import (
 	"cmp"
-	"image"
 	"slices"
 	"strings"
 
@@ -13,7 +12,6 @@ import (
 	"github.com/3nderXP/elo/internal/i18n"
 	"github.com/3nderXP/elo/internal/settings"
 	"github.com/3nderXP/elo/internal/tui/theme"
-	"github.com/3nderXP/elo/internal/tui/widget"
 )
 
 // preferred has choices that apply at once.
@@ -27,12 +25,16 @@ func prefer(chosen settings.Preferences) response {
 type preference struct {
 	label   string
 	purpose string
+	// tip explains more than the purpose, which has only one line. It may be empty.
+	tip     string
 	options []string
+	// isSwitch is for two opposite options, with the one that is on first.
+	isSwitch bool
 	// chosen is the position of the current option.
 	chosen func(settings.Preferences) int
 	apply  func(chosen *settings.Preferences, position int)
-	// isScenic shows each option on the screen while the user goes through them.
-	isScenic bool
+	// hasThemes shows each option in the preview while the user goes through them.
+	hasThemes bool
 	// limit says why the choice changes nothing now, if that is so. It may be nil.
 	limit func(loaded) string
 	// window is for a choice that needs more than a row, and inUse tells the current one. They take
@@ -55,36 +57,6 @@ func (p preference) describe(data loaded) string {
 	return cmp.Or(p.limit(data), p.purpose)
 }
 
-// preferencesPage changes choices that apply at once.
-type preferencesPage struct {
-	current     func() settings.Preferences
-	preferences []preference
-	explained   tip
-	cursor      widget.Cursor
-	data        loaded
-}
-
-func newAppearancePage(labels i18n.SettingsMessages, themes theme.Catalog, hasShortcuts bool, current func() settings.Preferences) *preferencesPage {
-	created := &preferencesPage{current: current, preferences: []preference{
-		themePreference(labels, themes),
-		languagePreference(labels),
-		switchPreference(labels, labels.Animations, labels.AnimationsPurpose, func(p *settings.Preferences) *bool { return &p.Animated }),
-		switchPreference(labels, labels.Icons, labels.IconsPurpose, func(p *settings.Preferences) *bool { return &p.Icons }),
-	}}
-	if hasShortcuts {
-		created.preferences = append(created.preferences, titleBarPreference(labels))
-	}
-	return created
-}
-
-func newAddonsPage(text i18n.Messages, current func() settings.Preferences) *preferencesPage {
-	return &preferencesPage{
-		current:     current,
-		preferences: []preference{channelPreference(text)},
-		explained:   tip{title: text.Settings.Channel, text: text.Tips.Channels},
-	}
-}
-
 func channelPreference(text i18n.Messages) preference {
 	channels := addon.Channels()
 	names := make([]string, len(channels))
@@ -92,7 +64,7 @@ func channelPreference(text i18n.Messages) preference {
 		names[i] = explain.Channel(channel, text.Updates)
 	}
 	return preference{
-		label: text.Settings.Channel, purpose: text.Settings.ChannelPurpose, options: names,
+		label: text.Settings.Channel, purpose: text.Settings.ChannelPurpose, tip: text.Tips.Channels, options: names,
 		chosen: func(current settings.Preferences) int {
 			return max(0, slices.Index(channels, addon.Channel(current.Channel)))
 		},
@@ -107,7 +79,7 @@ func themePreference(text i18n.SettingsMessages, themes theme.Catalog) preferenc
 		chosen: func(current settings.Preferences) int { return slices.Index(names, themes.Named(current.Theme).Name) },
 		apply:  func(chosen *settings.Preferences, position int) { chosen.Theme = strings.ToLower(names[position]) },
 
-		isScenic: true,
+		hasThemes: true,
 	}
 }
 
@@ -142,9 +114,16 @@ func titleBarPreference(text i18n.SettingsMessages) preference {
 	return created
 }
 
+// namesPreference shows or hides the names of the hotbar.
+func namesPreference(text i18n.Messages) preference {
+	created := switchPreference(text.Settings, text.Pages.HotbarNames, text.Pages.HotbarNamesPurpose, func(p *settings.Preferences) *bool { return &p.HotbarNames })
+	created.tip = text.Pages.HotbarNamesTip
+	return created
+}
+
 func shortcutPreference(text i18n.Messages, run operations) preference {
 	return preference{
-		label: text.Shortcut.Title, purpose: text.Settings.ShortcutPurpose,
+		label: text.Shortcut.Title, purpose: text.Settings.ShortcutPurpose, tip: text.Guide.TerminalPurpose,
 		window: run.changeShortcut,
 		inUse:  func(data loaded) string { return cmp.Or(data.shortcut.terminal, text.Settings.NoShortcut) },
 	}
@@ -166,99 +145,13 @@ func afterPlayPreference(text i18n.SettingsMessages) preference {
 
 func switchPreference(text i18n.SettingsMessages, label, purpose string, choice func(*settings.Preferences) *bool) preference {
 	return preference{
-		label: label, purpose: purpose, options: []string{text.On, text.Off},
+		label: label, purpose: purpose, options: []string{text.On, text.Off}, isSwitch: true,
 		chosen: func(current settings.Preferences) int {
 			if *choice(&current) {
-				return 0
+				return isOn
 			}
-			return 1
+			return isOff
 		},
-		apply: func(chosen *settings.Preferences, position int) { *choice(chosen) = position == 0 },
+		apply: func(chosen *settings.Preferences, position int) { *choice(chosen) = position == isOn },
 	}
-}
-
-func (p *preferencesPage) show(data loaded) { p.data = data }
-
-func (p *preferencesPage) tip() tip { return p.explained }
-
-func (p *preferencesPage) draw(palette theme.Palette, size image.Point, focused bool) widget.Block {
-	options := widget.Options{Cursor: &p.cursor}
-	for _, one := range p.preferences {
-		options.Items = append(options.Items, widget.Option{
-			Label: one.label, Purpose: one.describe(p.data), Value: one.value(p.current(), p.data),
-		})
-	}
-	return options.Draw(palette, size, focused)
-}
-
-func (p *preferencesPage) press(key string) response {
-	if rows, vertical := rowsOf(key); vertical {
-		p.cursor.MoveBy(rows, len(p.preferences))
-		return response{}
-	}
-	switch key {
-	case "left":
-		return p.change(-1)
-	case "right", "space":
-		return p.change(1)
-	case "enter":
-		return p.pick()
-	}
-	return response{}
-}
-
-// height is what every choice takes, when there is space for all.
-func (p *preferencesPage) height() int { return len(p.preferences) * widget.OptionHeight }
-
-func (p *preferencesPage) isAtTheEnd() bool { return p.cursor.Position() == len(p.preferences)-1 }
-
-func (p *preferencesPage) change(delta int) response {
-	focused := p.preferences[p.cursor.Position()]
-	if focused.window != nil {
-		return response{operation: focused.window}
-	}
-	total := len(focused.options)
-	return p.choose((focused.chosen(p.current()) + delta + total) % total)
-}
-
-func (p *preferencesPage) choose(position int) response {
-	chosen := p.current()
-	p.preferences[p.cursor.Position()].apply(&chosen, position)
-	return prefer(chosen)
-}
-
-// pick shows every option when there are more than two.
-func (p *preferencesPage) pick() response {
-	focused := p.preferences[p.cursor.Position()]
-	if focused.window != nil || len(focused.options) == 2 {
-		return p.change(1)
-	}
-	options := newPicker(focused.label, focused.options, focused.chosen(p.current()), p.choose)
-	if focused.isScenic {
-		options.preview, options.cancel = p.previewOf(focused), preview(p.current())
-	}
-	return response{overlay: options}
-}
-
-func (p *preferencesPage) previewOf(focused preference) func(position int) tea.Cmd {
-	return func(position int) tea.Cmd {
-		chosen := p.current()
-		focused.apply(&chosen, position)
-		return preview(chosen)
-	}
-}
-
-func (p *preferencesPage) click(target widget.Target) response {
-	actions := map[string]func() response{
-		widget.OptionPrevious: func() response { return p.change(-1) },
-		widget.OptionNext:     func() response { return p.change(1) },
-		widget.OptionValue:    p.pick,
-	}
-	if target.ID == widget.OptionRow || actions[target.ID] != nil {
-		p.cursor.MoveTo(target.Index, len(p.preferences))
-	}
-	if action, found := actions[target.ID]; found {
-		return action()
-	}
-	return response{}
 }

@@ -1,12 +1,12 @@
 package tui
 
 import (
-	tea "charm.land/bubbletea/v2"
+	"image"
 
 	"charm.land/bubbles/v2/textinput"
-	"charm.land/lipgloss/v2"
+	tea "charm.land/bubbletea/v2"
 
-	"github.com/3nderXP/elo/internal/tui/theme"
+	"github.com/3nderXP/elo/internal/tui/widget"
 )
 
 // description is what a person reads about a field.
@@ -22,13 +22,7 @@ type field interface {
 	label() string
 	tip() string
 	value() string
-	draw(palette theme.Palette, width int) string
-	setFocus(focused bool)
-	update(message tea.Msg) tea.Cmd
 }
-
-// Without blinking there is nothing to redraw while the user thinks.
-var steadyCursor = textinput.CursorStyle{Blink: false}
 
 type textField struct {
 	description
@@ -38,8 +32,10 @@ type textField struct {
 func newTextField(about description, value string) *textField {
 	input := textinput.New()
 	input.Prompt = ""
-	input.SetStyles(textinput.Styles{Cursor: steadyCursor})
+	// The terminal has the cursor. Another one would draw everything again each time that it blinks.
+	input.SetVirtualCursor(false)
 	input.SetValue(value)
+	input.Focus()
 	return &textField{description: about, input: input}
 }
 
@@ -50,29 +46,21 @@ func (f *textField) fill(value string) {
 	f.input.CursorEnd()
 }
 
-func (f *textField) setFocus(focused bool) {
-	if !focused {
-		f.input.Blur()
-		return
-	}
-	f.input.Focus()
-}
-
 func (f *textField) update(message tea.Msg) (next tea.Cmd) {
 	f.input, next = f.input.Update(message)
 	return next
 }
 
-func (f *textField) draw(palette theme.Palette, width int) string {
-	const cursorWidth = 1
-	f.input.SetWidth(max(1, width-cursorWidth))
-	// Moving the cursor to where it is makes the text scroll to the new width.
-	f.input.SetCursor(f.input.Position())
-	style := textinput.StyleState{Text: lipgloss.NewStyle().Foreground(palette.Text)}
-	cursor := steadyCursor
-	cursor.Color = palette.Selection
-	f.input.SetStyles(textinput.Styles{Focused: style, Blurred: style, Cursor: cursor})
-	return f.input.View()
+// shown is the part of the text that fits, with the cursor of the terminal where the user writes.
+func (f *textField) shown(b brush, width int, isFocused bool) string {
+	letters, at := []rune(f.value()), f.input.Position()
+	if !isFocused {
+		return ink(b.Text).Render(string(letters[:min(len(letters), max(0, width))]))
+	}
+	width = max(1, width)
+	first := max(0, at-width+1)
+	end := max(at, min(len(letters), first+width-1))
+	return ink(b.Text).Render(string(letters[first:at])) + b.cursor() + ink(b.Text).Render(string(letters[at:end]))
 }
 
 type choiceField struct {
@@ -82,22 +70,39 @@ type choiceField struct {
 }
 
 func (f *choiceField) value() string { return f.options[f.chosen] }
-func (f *choiceField) setFocus(bool) {}
 
-func (f *choiceField) draw(theme.Palette, int) string { return "◂ " + f.value() + " ▸" }
-
-func (f *choiceField) update(message tea.Msg) tea.Cmd {
-	if key, pressed := message.(tea.KeyPressMsg); pressed {
-		f.move(key.String())
-	}
-	return nil
+func (f *choiceField) choice() choice {
+	return choice{options: f.options, chosen: f.chosen, choose: func(position int) response {
+		f.chosen = position
+		return response{}
+	}}
 }
 
-func (f *choiceField) move(key string) {
-	switch key {
-	case "left":
-		f.chosen = (f.chosen + len(f.options) - 1) % len(f.options)
-	case "right", "space":
-		f.chosen = (f.chosen + 1) % len(f.options)
+// cursor marks where the cursor of the terminal goes.
+func (b brush) cursor() string { return string(cursorMark) }
+
+// field is four pixels tall, with a line of gold below while it has the focus.
+func (b brush) field(at spot, left, right string, width int) widget.Block {
+	line, marker := b.Panel, "  "
+	if b.focus == at {
+		line, marker = b.Selection, "▸ "
 	}
+	content := between(ink(b.Selection).Render(marker)+left, right, width-padding)
+	return widget.Block{
+		Text:    b.edge("▄", width, b.well, b.Panel) + "\n" + paint(content, image.Pt(width, 1), b.Text, b.well) + "\n" + b.edge("▀", width, b.well, line),
+		Targets: []widget.Target{{ID: at.id, Index: at.index, Area: image.Rect(0, 0, width, 1+edges)}},
+	}
+}
+
+// choiceField opens a menu, as its caret tells.
+func (b brush) choiceField(at spot, label, value string, width int) widget.Block {
+	return b.field(at, b.quiet(label), b.title(value)+" "+b.caret(at), width)
+}
+
+func (b brush) caret(at spot) string {
+	style := ink(b.Structure)
+	if b.focus == at {
+		style = ink(b.Selection).Bold(true)
+	}
+	return style.Render("▾")
 }

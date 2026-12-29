@@ -231,32 +231,39 @@
             </div>
             <div class="tui__screen" data-tui-screen tabindex="0" role="application" data-i18n-aria-label="tui.label" aria-label="Demonstration of Elo in a terminal">
               <div class="app">
-                <div class="app__world">
+                <div class="app__world app__world--home">
+                  <div class="app__sign"></div>
                   <div class="app__window app__window--home">
-                    <div class="app__bar"><span>◆ elo <span data-repo-version>v0.12.0</span></span></div>
+                    <div class="app__bar"><span data-i18n="tui.continue">◆ Continue playing</span><span class="app__ctls"><span class="app__ctl app__ctl--close">x</span></span></div>
                     <div class="app__body">
-                <pre class="ascii ascii--sm" data-ascii-logo aria-hidden="true">           /$$          
-          | $$          
-  /$$$$$$ | $$  /$$$$$$ 
- /$$__  $$| $$ /$$__  $$
-| $$$$$$$$| $$| $$  \ $$
-| $$_____/| $$| $$  | $$
-|  $$$$$$$| $$|  $$$$$$/
- \_______/|__/ \______/ 
-                        </pre>
-                      <p class="app__subtitle" data-i18n="tui.subtitle">Minecraft instance manager</p>
-                      <p class="app__active" data-i18n="tui.active">● cool-mine is active</p>
-                      <div class="app__menu">
-                        <span class="app__btn app__btn--tall is-focused" data-i18n="tui.instances">▦ Instances</span>
-                        <span class="app__btn app__btn--tall" data-i18n="tui.addons">◈ Addons</span>
-                        <span class="app__btn app__btn--tall" data-i18n="tui.settings">⚙ Settings</span>
-                        <span class="app__btn app__btn--tall" data-i18n="tui.help">? Help</span>
-                        <span class="app__btn app__btn--tall" data-i18n="tui.quit">✕ Quit</span>
+                      <div class="app__well">
+                        <div class="app__row app__summary">
+                          <span class="app__icon app__icon--large" style="--at: 7"></span>
+                          <div class="app__words">
+                            <b class="app__subject">cool-mine</b>
+                            <span>1.21.1 · fabric</span>
+                            <span class="is-active" data-i18n="tui.active">● Active</span>
+                            <span data-i18n="tui.played">Played today</span>
+                          </div>
+                        </div>
+                      </div>
+                      <div class="app__row app__acts">
+                        <span class="app__btn app__btn--main is-focused">▷<span class="app__name" data-i18n="tui.play"> Play</span></span>
+                        <span class="app__btn">→<span class="app__name" data-i18n="tui.open"> Open</span></span>
+                        <span class="app__btn">▦<span class="app__name" data-i18n="tui.switch"> Switch</span></span>
+                        <span class="app__btn">✦</span>
                       </div>
                     </div>
+                    <div class="app__hints" data-i18n="tui.hint">arrows move · enter chooses · p plays · i explains</div>
+                  </div>
+                  <div class="app__hotbar">
+                    <div class="app__slot is-open"><i>1</i><span class="app__icon" style="--at: 0"></span><span data-i18n="tui.home">Home</span></div>
+                    <div class="app__slot"><i>2</i><span class="app__icon" style="--at: 3"></span><span data-i18n="tui.instances">Instances</span></div>
+                    <div class="app__slot"><i>3</i><span class="app__icon" style="--at: 4"></span><span data-i18n="tui.addons">Addons</span></div>
+                    <div class="app__slot"><i>4</i><span class="app__icon" style="--at: 1"></span><span data-i18n="tui.settings">Settings</span></div>
+                    <div class="app__slot"><i>5</i><span class="app__icon" style="--at: 2"></span><span data-i18n="tui.help">Help</span></div>
                   </div>
                 </div>
-                <p class="app__footer" data-i18n="tui.hint">↑↓ choose · enter open · q quit</p>
               </div>
             </div>
           </div>

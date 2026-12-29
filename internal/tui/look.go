@@ -35,7 +35,7 @@ func (l *look) adaptTo(profile colorprofile.Profile) {
 	l.drawLandscape()
 }
 
-func (l *look) use(chosen theme.Theme) {
+func (l *look) dress(chosen theme.Theme) {
 	l.theme = chosen
 	l.drawLandscape()
 }

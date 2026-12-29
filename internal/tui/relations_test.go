@@ -1,6 +1,8 @@
 package tui
 
 import (
+	"slices"
+	"strings"
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
@@ -19,31 +21,66 @@ func newChain(t *testing.T) *user {
 	return u
 }
 
+// tree has the branches of the chosen addon, with a dash for each level.
+func (u *user) tree() []string {
+	u.app.draw()
+	shown := u.app.list(relationRow).tree
+	if shown == nil {
+		return nil
+	}
+	var branches []string
+	for _, branch := range shown.Branches {
+		branches = append(branches, strings.Repeat("-", branch.Depth)+branch.Title)
+	}
+	return branches
+}
+
+func (u *user) requireTree(want ...string) {
+	u.Helper()
+	if got := u.tree(); !slices.Equal(got, want) {
+		u.Errorf("the tree has %q, want %q:\n%s", got, want, u.screen())
+	}
+}
+
+func (u *user) chooseAddon(name string) {
+	u.Helper()
+	at := slices.IndexFunc(u.app.workshop.opened.addons, func(one addon.Installed) bool { return one.Name == name })
+	u.choose(addonRow, at)
+}
+
+func (u *user) requireChosen(name string) {
+	u.Helper()
+	if chosen, _ := u.app.workshop.selected(); chosen.Name != name {
+		u.Fatalf("%q is chosen, want %q", chosen.Name, name)
+	}
+}
+
 func TestTreeShowsWhatAnAddonNeedsAndItsUsers(t *testing.T) {
 	u := newChain(t)
-	u.press("tab", "down")
-	u.requireSees("─ EXTRA ─", "You installed it.")
-	u.requireOrder("└─ Needs", "   └─ SODIUM", "      └─ API")
-	u.press("down")
-	u.requireSees("─ SODIUM ─", "It came with another addon.")
-	u.requireOrder("├─ Needs", "│  └─ API", "└─ Used by 1", "   └─ EXTRA")
+	u.chooseAddon("EXTRA")
+	u.requireSees("You installed it.")
+	u.requireTree("Needs", "-SODIUM", "--API")
+	u.chooseAddon("SODIUM")
+	u.requireSees("Used by EXTRA")
+	u.requireTree("Needs", "-API", "Used by 1", "-EXTRA")
 }
 
 func TestTreeLeadsToTheOtherAddons(t *testing.T) {
 	u := newChain(t)
-	u.press("tab", "down", "tab")
-	u.requireSees("▸ EXTRA ─", "▸ SODIUM")
+	u.chooseAddon("EXTRA")
+	u.press("right")
+	if u.app.focus != (spot{relationRow, 1}) {
+		t.Fatalf("%v has the focus, want the first branch", u.app.focus)
+	}
 	u.press("i")
-	u.requireSees("Connections", "without these, the addon does not work")
-	u.press("esc", "down")
-	u.requireSees("▸ API")
-	u.press("enter")
-	u.requireSees("─ API ─", "└─ Used by 1")
-	u.clickOn("└─ SODIUM")
-	u.requireSees("─ SODIUM ─", "├─ Needs")
-	u.press("tab", "tab", "tab", "tab")
-	if focused, _ := u.app.opening.areas(); focused != addonsArea {
-		t.Errorf("the focus is on area %d after a turn", focused)
+	u.requireReads("Connections", "without these, the addon does not work")
+	u.press("esc", "down", "enter")
+	u.requireChosen("API")
+	u.requireTree("Used by 1", "-SODIUM")
+	u.useAt(relationRow, 1)
+	u.requireChosen("SODIUM")
+	if u.app.focus.id != addonRow {
+		t.Errorf("%v has the focus, want the list", u.app.focus)
 	}
 }
 
@@ -52,8 +89,8 @@ func TestAddonWithoutRelationsHasNoTree(t *testing.T) {
 	u.install("pack", "api")
 	u.send(tea.WindowSizeMsg{Width: 190, Height: 50})
 	u.openInstance()
-	u.requireHides("─ Needs")
-	if _, areas := u.app.opening.areas(); areas != relationsArea {
-		t.Errorf("the tree takes the focus: %d areas", areas)
+	u.requireHides("Needs")
+	if u.offers(relationRow) {
+		t.Error("the tree takes the focus")
 	}
 }

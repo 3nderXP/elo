@@ -397,7 +397,7 @@ atrás. Sem ele, só a versão registrada muda. Um arquivo modificado nunca é t
 			return "O terminal do atalho não está mais instalado: " + terminal + "."
 		},
 		HowToChoose:   "Para escolher outro, rode: elo shortcut set <terminal>",
-		WhereToChoose: "Escolha outro em Configurações, Sistema, Atalho.",
+		WhereToChoose: "Escolha outro em Ajustes, Sistema, Atalho.",
 		HowToTest:     "Para conferir se ele abre, rode: elo shortcut test",
 
 		Another:    "Outro terminal…",
@@ -488,7 +488,7 @@ atrás. Sem ele, só a versão registrada muda. Um arquivo modificado nunca é t
 		Initialized: func(minecraftPath string) string {
 			return "Elo configurado. .minecraft: " + minecraftPath
 		},
-		WithoutMinecraft: "Elo pronto, por enquanto sem o Minecraft. Você já pode criar, importar e preparar instâncias. Quando tiver o jogo, escolha a pasta dele em Configurações, Minecraft, ou execute 'elo init --minecraft-path <caminho>'.",
+		WithoutMinecraft: "Elo pronto, por enquanto sem o Minecraft. Você já pode criar, importar e preparar instâncias. Quando tiver o jogo, escolha a pasta dele em Ajustes, Minecraft, ou execute 'elo init --minecraft-path <caminho>'.",
 	},
 	Instances: InstanceMessages{
 		NameColumn:    "NOME",
@@ -634,9 +634,6 @@ atrás. Sem ele, só a versão registrada muda. Um arquivo modificado nunca é t
 		},
 		NoOrphans: "Está tudo em uso. Não há nada para remover.",
 		Orphans:   "Addons que ninguém usa mais:",
-		ConfirmOrphans: func(count int) string {
-			return fmt.Sprintf("Remover os addons que ninguém usa mais? Total: %d.", count)
-		},
 		OrphansRemoved: func(count int) string {
 			return fmt.Sprintf("Addons sem uso removidos: %d", count)
 		},
@@ -825,7 +822,6 @@ atrás. Sem ele, só a versão registrada muda. Um arquivo modificado nunca é t
 		PackAdded:    "Entram",
 		PackReplaced: "Mudam",
 		PackRemoved:  "Saem",
-		PackKept:     "Ficam os seus",
 		PackStaysOut: "Você removeu, e continuam fora",
 		PackSettings: func(count int) string {
 			return fmt.Sprintf("ajustes e outros arquivos: %d", count)
@@ -1060,19 +1056,8 @@ atrás. Sem ele, só a versão registrada muda. Um arquivo modificado nunca é t
 	Interface: InterfaceMessages{
 		Instances: "Instâncias",
 		Addons:    "Addons",
-		Settings:  "Configurações",
 		Help:      "Ajuda",
-		Quit:      "Sair",
 
-		HomeHints:      "↑↓ escolhe · enter abre · q sai",
-		InstancesHints: "enter abre · p joga · s ordena",
-		WindowHints:    "enter confirma · esc volta",
-		AreaHints:      "tab muda de área · enter confirma · esc volta",
-		ListHints:      "tab muda de área · s ordena · esc volta",
-		DialogHints:    "tab avança · enter confirma · esc cancela",
-		TipHint:        " · i explica",
-
-		Idle:       "Nenhuma instância ativa",
 		DeleteMine: "Apagar os meus",
 		ConfirmReplacement: func(name string, paths []string) string {
 			return fmt.Sprintf("Estes arquivos seus serão apagados para sempre, e desativar não traz de volta:\n\n%s\n\nAtivar '%s' mesmo assim?", strings.Join(paths, "\n"), name)
@@ -1081,41 +1066,15 @@ atrás. Sem ele, só a versão registrada muda. Um arquivo modificado nunca é t
 		TooSmall: func(neededWidth, neededHeight, width, height int) string {
 			return fmt.Sprintf("Aumente o terminal.\nO Elo precisa de %d×%d, e este tem %d×%d.", neededWidth, neededHeight, width, height)
 		},
-		Playing: func(name string) string {
-			return "● " + name + " está ativa"
-		},
 		Attention: func(name string) string {
-			return "▲ Problema em " + name + ": veja Configurações"
+			return "▲ Problema em " + name + ": veja Ajustes"
 		},
 
 		Working:     "Trabalhando… não feche o Elo.",
 		Downloading: "Baixando",
 		Cancelled:   "Cancelado",
-		HelpText: `Cada instância tem seus próprios mods, configurações e mundos. Todas usam o mesmo Minecraft: o seu.
 
-1. Crie uma, ou copie o que você já tem no Minecraft.
-2. Adicione mods, resource packs e shaders a ela.
-3. Escolha Jogar. O Elo ativa ela e abre seu launcher. Alguns já iniciam o jogo sozinhos.
-4. Desative para ter seus arquivos de volta.
-
-Teclado
-tab e shift+tab mudam de área
-esc volta · x fecha · t tema
-i explica o que está escolhido, quando há um "i" na barra de título
-- minimiza · + maximiza
-shift+setas movem · ctrl+setas redimensionam
-
-Mouse
-Arraste a barra de título, as bordas e a rolagem.
-Clique duas vezes para abrir um item.`,
-
-		InstancesPurpose: "Cada uma tem seus mods e mundos",
-		AddonsPurpose:    "Busque mods, shaders e modpacks",
-		SettingsPurpose:  "Tema, idioma e a pasta do jogo",
-		HelpPurpose:      "Como o Elo funciona, teclas e mouse",
-		QuitPurpose:      "Fecha o Elo. O jogo fica como está.",
-		ActivePurpose:    "Abre a instância que o Minecraft usa",
-		UpdatePurpose:    "Instala e abre o Elo de novo",
+		UpdatePurpose: "Instala e abre o Elo de novo",
 
 		Done:    "Pronto!",
 		Problem: "Não deu certo",
@@ -1139,9 +1098,6 @@ Clique duas vezes para abrir um item.`,
 
 		Active:             "Ativa",
 		Inactive:           "Inativa",
-		SituationLabel:     "Situação",
-		VersionLabel:       "Minecraft",
-		LoaderLabel:        "Loader de mods",
 		ModsLabel:          "Mods",
 		ResourcePacksLabel: "Resource packs",
 		ShadersLabel:       "Shaders",
@@ -1156,9 +1112,8 @@ Clique duas vezes para abrir um item.`,
 		CurrentSettings:   "Os que eu uso agora",
 		DefaultSettings:   "O padrão do jogo",
 
-		Library:      func(count int) string { return fmt.Sprintf("Suas instâncias (%d)", count) },
-		FindModpack:  "Buscar modpack",
-		EmptyLibrary: "Cada instância tem seus próprios mods, mundos e configurações, e todas usam o mesmo Minecraft: o seu. Você ainda não tem nenhuma.\n\nCopie o que você já tem no Minecraft, crie uma vazia ou busque um modpack pronto.",
+		Library:     func(count int) string { return fmt.Sprintf("Suas instâncias (%d)", count) },
+		FindModpack: "Buscar modpack",
 		ConfirmRemoval: func(name string) string {
 			return fmt.Sprintf("Apagar a instância '%s' para sempre?\n\nOs mods, as configurações e os mundos dela vão junto.", name)
 		},
@@ -1172,11 +1127,11 @@ Clique duas vezes para abrir um item.`,
 		Unlock:   "Desbloquear",
 		Unlocked: "Desbloqueado!",
 		NewTheme: func(name string) string { return "O tema " + name + " é seu." },
-		HowToUse: "Para usar, abra o Elo e escolha em Configurações, Aparência.",
+		HowToUse: "Para usar, abra o Elo e escolha em Ajustes, Aparência.",
 	},
 	Tips: TipMessages{
 		SecretCode:     "É parecido com K7QX-9M2D-TR4H. Maiúsculas e hífens não fazem diferença.",
-		Play:           "Ativa esta instância e abre seu launcher.\n\nLegacy Launcher, Prism Launcher, PolyMC, MultiMC e ATLauncher iniciam o jogo sozinhos quando já têm a versão. Nos outros, quem inicia é você. O Elo diz qual é o caso antes de abrir.\n\nPara trocar de launcher, use Configurações, Minecraft.",
+		Play:           "Ativa esta instância e abre seu launcher.\n\nLegacy Launcher, Prism Launcher, PolyMC, MultiMC e ATLauncher iniciam o jogo sozinhos quando já têm a versão. Nos outros, quem inicia é você. O Elo diz qual é o caso antes de abrir.\n\nPara trocar de launcher, use Ajustes, Minecraft.",
 		Activate:       "O Minecraft passa a usar os mods, mundos e configurações desta instância. Os seus ficam guardados e voltam quando você desativar.\n\nNenhum programa abre: você abre o jogo quando quiser.",
 		Deactivate:     "Seus arquivos voltam para o Minecraft. A instância continua com tudo o que tem.",
 		Import:         "Usa um arquivo do seu computador: um modpack .mrpack ou uma instância que o Elo exportou como .elo.",
@@ -1198,7 +1153,7 @@ Clique duas vezes para abrir um item.`,
 		Files:          "O que existe no seu Minecraft além de mods, mundos e das outras pastas de sempre.\n\nSeparado: cada instância tem o seu. A que não tem nenhum começa com uma cópia do que você tinha antes do Elo.\n\nCompartilhado: todas as instâncias usam o que está no seu Minecraft.\n\nA mudança vale a partir da próxima vez que você ativar uma instância.",
 		GameSettings:   "Teclas, vídeo e as outras escolhas do options.txt. Depois disso, cada instância guarda as suas.",
 		FromMinecraft:  "Cria uma instância com os mods, mundos e ajustes que você usa agora.\n\nEles são só copiados: seu Minecraft fica como está.",
-		Unknown:        "Algo no seu Minecraft que o Elo não sabe se é da instância. Você vê a lista antes da cópia.\n\nPara escolher um por um, use Configurações, Arquivos.",
+		Unknown:        "Algo no seu Minecraft que o Elo não sabe se é da instância. Você vê a lista antes da cópia.\n\nPara escolher um por um, use Ajustes, Arquivos.",
 		Duplicate:      "Cria outra instância com tudo o que esta tem, inclusive os mundos. É bom para testar algo novo sem risco.",
 		Export:         "Salva a instância em um arquivo só. O completo é para você. Os outros vão prontos para jogar, sem seus mundos, servidores e mapas.",
 		ExportPath:     "A pasta precisa existir, e nenhum arquivo é sobrescrito.",
@@ -1227,7 +1182,7 @@ Clique duas vezes para abrir um item.`,
 			return "Terminal não encontrado: " + command + ". Confira o comando ou use o caminho completo do programa."
 		},
 		Launcher:         "Qual launcher você usa?",
-		LauncherPurpose:  "É o programa onde você inicia o Minecraft. O Elo abre ele quando você escolhe Jogar. Dá para trocar depois em Configurações.",
+		LauncherPurpose:  "É o programa onde você inicia o Minecraft. O Elo abre ele quando você escolhe Jogar. Dá para trocar depois em Ajustes.",
 		Program:          "Qual programa abre o jogo?",
 		Minecraft:        "Onde fica o seu Minecraft?",
 		MinecraftPurpose: "É a pasta onde o launcher guarda mods, mundos e configurações. Nada muda lá até você ativar uma instância.",
@@ -1283,14 +1238,9 @@ Clique duas vezes para abrir um item.`,
 		NotChosen:        "Sem escolha",
 		NotChosenPurpose: "O Elo não conhece. Por enquanto, todas as instâncias usam o mesmo",
 
-		VersionLabel: "Versão",
-		DataLabel:    "Seus dados",
-		ProjectLabel: "Projeto",
-		AboutText:    "O Elo não é um launcher. Ele cuida dos mods, mundos e configurações, e você joga no launcher que já usa.",
+		AboutText: "O Elo não é um launcher. Ele cuida dos mods, mundos e configurações, e você joga no launcher que já usa.",
 	},
 	Workshop: WorkshopMessages{
-		About:    "Instância",
-		Actions:  "Ações",
 		Selected: "Detalhes",
 		Addons:   func(count int) string { return fmt.Sprintf("Addons (%d)", count) },
 		NoAddons: "Nada por aqui ainda. Escolha Adicionar addons para começar.",
@@ -1312,7 +1262,6 @@ Clique duas vezes para abrir um item.`,
 		DownloadAgain:  "Baixar de novo",
 		Continue:       "Continuar",
 
-		FileLabel:   "Arquivo",
 		AddedByHand: "Você colocou este arquivo. O Elo ainda não cuida dele, então não o atualiza.",
 		ChosenByYou: "Você instalou.",
 		FromModpack: "Veio com o modpack.",
@@ -1342,7 +1291,6 @@ Clique duas vezes para abrir um item.`,
 		CanUndo:         "Desfazer última mudança volta atrás.",
 		OnlyThis:        "Só este",
 		SeeProblems:     "Ver problemas",
-		ProblemColumn:   "PROBLEMA",
 
 		PathField:        "Caminho do arquivo .mrpack",
 		ImportField:      "Caminho do arquivo .mrpack ou .elo",
@@ -1354,7 +1302,6 @@ Clique duas vezes para abrir um item.`,
 	},
 	Browser: BrowserMessages{
 		Search:        "Buscar",
-		Kind:          "Tipo",
 		Provider:      "Provedor",
 		Target:        "Instalar em",
 		PlatformField: "Mod de shaders",
@@ -1368,7 +1315,6 @@ Clique duas vezes para abrir um item.`,
 		Shader:        "Shader",
 		AnyVersion:    "Escolher…",
 
-		Results:      func(shown, total int) string { return fmt.Sprintf("Resultados (%d de %d)", shown, total) },
 		Searching:    "Buscando…",
 		Downloads:    func(count string) string { return count + " downloads" },
 		ChooseTarget: "Para instalar, escolha uma instância em \"Instalar em\", ali em cima.",
@@ -1384,7 +1330,6 @@ Clique duas vezes para abrir um item.`,
 		},
 	},
 	Sorting: SortingMessages{
-		Title: "Ordenar por",
 
 		Name:    BothWays{"Nome: A a Z", "Nome: Z a A"},
 		Used:    BothWays{"Uso: mais recente primeiro", "Uso: mais antigo primeiro"},
@@ -1424,8 +1369,7 @@ Clique duas vezes para abrir um item.`,
 			return launcher + " guarda o jogo em pastas próprias. Qual delas você quer usar?"
 		},
 		Choose:         "Pasta do Minecraft",
-		EmptyLibrary:   "Cada instância tem seus próprios mods, mundos e configurações. Você ainda não tem nenhuma.\n\nCrie uma vazia ou busque um modpack pronto. Quando tiver o Minecraft, escolha a pasta dele aqui para jogar.",
-		Waiting:        "Por enquanto sem o Minecraft",
+		Waiting:        "Ainda sem Minecraft",
 		WaitingPurpose: "Você já pode criar, importar e preparar instâncias. Para jogar, ativar uma instância ou copiar o seu Minecraft, escolha a pasta do jogo.",
 	},
 	Launchers: LauncherMessages{
@@ -1475,7 +1419,7 @@ Clique duas vezes para abrir um item.`,
 		RunningInstaller:  "Rodando o instalador",
 		SavingLoader:      "Salvando no Minecraft",
 		WhatToStart:       func(name string) string { return "Escolha " + name + "." },
-		StillActive:       "A instância está ativa, então você pode abrir o launcher por conta própria. Para usar outro, vá em Configurações, Minecraft.",
+		StillActive:       "A instância está ativa, então você pode abrir o launcher por conta própria. Para usar outro, vá em Ajustes, Minecraft.",
 
 		Permission: "Permissão",
 		CannotSee: func(name, command string) string {
@@ -1610,7 +1554,7 @@ Clique duas vezes para abrir um item.`,
 			return fmt.Sprintf("A instância '%s' está ativa. Execute 'elo instances reset' antes ou use --reset.", name)
 		},
 
-		NoMinecraftPath: "O Elo ainda não sabe onde fica o seu Minecraft. Escolha a pasta em Configurações, Minecraft, ou execute 'elo init --minecraft-path <caminho>'.",
+		NoMinecraftPath: "O Elo ainda não sabe onde fica o seu Minecraft. Escolha a pasta em Ajustes, Minecraft, ou execute 'elo init --minecraft-path <caminho>'.",
 		NotChoosable: func(path string) string {
 			return "'" + path + "' não pode ser separado nem compartilhado. Rode 'elo files' para ver o que pode."
 		},
@@ -1801,12 +1745,12 @@ Clique duas vezes para abrir um item.`,
 			return "Os arquivos de '" + instance + "' mudaram nesse meio tempo. Tente de novo."
 		},
 	},
-	Concept: ConceptMessages{
-		OnlyReal: "Isto só funciona no Elo de verdade.",
-
-		Home:     "Início",
-		Settings: "Ajustes",
-		Continue: "Continuar jogando",
+	Pages: PageMessages{
+		Home:        "Início",
+		Settings:    "Ajustes",
+		Continue:    "Continuar jogando",
+		PlayedToday: "Jogada hoje",
+		NeverPlayed: "Ainda não jogada",
 		Played: func(days int) string {
 			if days == 1 {
 				return "Jogada ontem"
@@ -1834,22 +1778,15 @@ Clique duas vezes para abrir um item.`,
 		Repair:      "Consertar",
 		Organize:    "Organizar",
 
-		Addons:       func(count int) string { return fmt.Sprintf("%d %s", count, plural(count, "addon", "addons")) },
-		SearchHere:   "Buscar pelo nome…",
-		Found:        func(count int) string { return fmt.Sprintf("%d %s", count, plural(count, "resultado", "resultados")) },
-		NothingFound: "Nada com esse nome. Tente outra palavra ou outro tipo.",
-		ComesWith:    "Vem junto",
-		NeedsNothing: "Não precisa de outros.",
-		SeeInstance:  "Ver na instância",
-		Gallery:      "Galeria",
-		PictureOf:    func(position, total int) string { return fmt.Sprintf("%d de %d", position, total) },
-		NewVersion:   func(version string) string { return version + " disponível" },
-		UpdateTo:     func(version string) string { return "Atualizar para " + version },
-		Unpinned:     func(name string) string { return name + " volta a ser atualizado com os outros." },
-		Pinned:       func(name string) string { return name + " fica nesta versão." },
-		Updated:      func(name, version string) string { return name + " agora está na versão " + version + "." },
-		Removed:      func(name string) string { return name + " foi removido." },
-		ConfirmGone:  func(name string) string { return "Remover " + name + " desta instância?" },
+		Addons:         func(count int) string { return fmt.Sprintf("%d %s", count, plural(count, "addon", "addons")) },
+		SearchHere:     "Buscar pelo nome…",
+		Found:          func(count int) string { return fmt.Sprintf("%d %s", count, plural(count, "resultado", "resultados")) },
+		NeedsNothing:   "Não precisa de outros.",
+		SeeInstance:    "Ver na instância",
+		Gallery:        "Galeria",
+		PictureOf:      func(position, total int) string { return fmt.Sprintf("%d de %d", position, total) },
+		PictureComing:  "A imagem está a caminho…",
+		PictureMissing: "Não deu para mostrar esta imagem.",
 
 		HotbarNames:        "Nomes na barra",
 		HotbarNamesPurpose: "O que cada ícone de baixo abre",
@@ -1873,12 +1810,13 @@ Clique duas vezes para abrir um item.`,
 			{"clique", "escolhe"}, {"dois cliques", "abrem"}, {"roda", "rola a lista"}, {"arrastar", "move a janela"},
 		},
 
-		About: ConceptAbout{
+		About: AboutMessages{
 			Code:      "Código",
 			Site:      "Site",
 			News:      "Novidades",
 			Problem:   "Relatar problema",
-			Opens:     func(address string) string { return "No Elo de verdade, abre " + address + "." },
+			Opens:     func(address string) string { return "Aberto no seu navegador: " + address },
+			Address:   "Abra este endereço no seu navegador",
 			People:    "Quem faz",
 			Creator:   "criou o Elo",
 			Highlight: "destaque",
@@ -1886,9 +1824,9 @@ Clique duas vezes para abrir um item.`,
 			Promises:  []string{"Sem conta", "Sem anúncios", "Sem telemetria no programa", "Livre para usar, estudar, mudar e compartilhar"},
 			Notice:    "Não é um produto oficial do Minecraft. Não é aprovado pela Mojang ou pela Microsoft, nem associado a elas.",
 		},
-		Hints: ConceptHints{
+		Hints: HintMessages{
 			Move: "setas andam", Choose: "enter escolhe", Open: "enter abre", Play: "p joga", Change: "◂ ▸ mudam", Type: "digite para buscar",
-			Sort: "s ordena", Explain: "i explica", Back: "esc volta", Quit: "q sai",
+			Sort: "s ordena", Explain: "i explica", Back: "esc volta",
 		},
 	},
 }

@@ -11,7 +11,6 @@ import (
 	"github.com/3nderXP/elo/internal/instance"
 	"github.com/3nderXP/elo/internal/launcher"
 	"github.com/3nderXP/elo/internal/loader"
-	"github.com/3nderXP/elo/internal/tui/widget"
 )
 
 // play activates an instance and opens the launcher, which starts the game when it can.
@@ -110,7 +109,7 @@ func (o operations) askLauncher(after func(launcher.Launcher) tea.Msg) overlay {
 		another.introduction = text.NoneFound + "\n\n" + another.introduction
 		return another
 	}
-	options := append(o.launcherItems(installed), widget.Item{Title: text.Another})
+	options := append(o.launcherOptions(installed), option{title: text.Another})
 	return newDetailedPicker(text.Which, options, 0, func(position int) response {
 		if position == len(installed) {
 			return response{overlay: another}
@@ -119,14 +118,14 @@ func (o operations) askLauncher(after func(launcher.Launcher) tea.Msg) overlay {
 	})
 }
 
-// launcherItems tells where the ones are that the menu of the system does not have, because
+// launcherOptions tells where the ones are that the menu of the system does not have, because
 // there may be more than one copy.
-func (o operations) launcherItems(launchers []launcher.Launcher) []widget.Item {
-	items := make([]widget.Item, len(launchers))
+func (o operations) launcherOptions(launchers []launcher.Launcher) []option {
+	items := make([]option, len(launchers))
 	for i, found := range launchers {
-		items[i].Title = found.Name
+		items[i].title = found.Name
 		if !found.IsInMenu {
-			items[i].Detail = shortPath(found.Path)
+			items[i].detail = shortPath(found.Path)
 		}
 	}
 	return items

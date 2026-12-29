@@ -33,4 +33,9 @@ const (
 	orderSymbol      = "↕"
 	secretSymbol     = "✦"
 	twinkleSymbol    = "✧"
+	warningSymbol    = "▲"
+	homeSymbol       = "⌂"
+	moreSymbol       = "⋯"
+	externalSymbol   = "◇"
+	albumSymbol      = "▨"
 )

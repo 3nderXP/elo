@@ -3,152 +3,130 @@ package tui
 import (
 	"cmp"
 	"image"
+	"strings"
 
 	"charm.land/lipgloss/v2"
+	"github.com/charmbracelet/x/ansi"
 
 	"github.com/3nderXP/elo/internal/explain"
-	"github.com/3nderXP/elo/internal/i18n"
-	"github.com/3nderXP/elo/internal/tui/theme"
 	"github.com/3nderXP/elo/internal/tui/widget"
 )
 
-const (
-	statusTable    = "status"
-	restoreButton  = "restore"
-	folderButton   = "folder"
-	launcherButton = "launcher"
-)
-
-// statusPage tells which files the game uses, and lets the user change that.
-type statusPage struct {
-	text    i18n.Messages
-	heading string
-	problem string
-	table   widget.Table
-	run     operations
-	managed bool // Elo has something to restore
-	waits   bool // for the user to have Minecraft
-	button  int
+// drawMinecraft tells which files the game uses, and lets the user change that.
+func (p *settingsPage) drawMinecraft(b brush, size image.Point) widget.Block {
+	space := inside(size)
+	actions := p.minecraftActions(b, space.X)
+	height := space.Y - sizeOf(actions).Y
+	if p.data.waitsForMinecraft {
+		words := p.text.Folders.Waiting + "\n" + p.launcherInUse() + "\n\n" + p.text.Folders.WaitingPurpose
+		return b.wellOf(apart(b.cardOf(widget.Text(wrap(words, space.X-2*padding, height-edges)), space.X), actions, space.Y), size)
+	}
+	problem, table := p.drawFolderProblem(b, space.X, height), p.drawFolders(b, space.X)
+	facts := func() widget.Block { return p.drawStatus(b, space.X) }
+	above := largest(height,
+		func() widget.Block { return stacked(problem, facts(), table) },
+		func() widget.Block { return stacked(problem, table) },
+		func() widget.Block { return stacked(problem) },
+	)
+	if problem.Text == "" {
+		above = largest(height, func() widget.Block { return widget.Stack(facts(), table) }, func() widget.Block { return table })
+	}
+	return b.wellOf(apart(above, actions, space.Y), size)
 }
 
-func newStatusPage(text i18n.Messages, run operations) *statusPage {
-	columns := text.Status
-	return &statusPage{text: text, run: run, table: widget.Table{Cursor: &widget.Cursor{},
-		ID:      statusTable,
-		Columns: []string{columns.FolderColumn, columns.LinkColumn, columns.OriginalColumn, columns.StateColumn},
-	}}
+// stacked leaves out what is empty.
+func stacked(blocks ...widget.Block) widget.Block {
+	var kept []widget.Block
+	for _, block := range blocks {
+		if block.Text != "" {
+			kept = append(kept, block)
+		}
+	}
+	if len(kept) == 0 {
+		return widget.Text("")
+	}
+	return widget.Stack(kept...)
 }
 
-func (p *statusPage) show(data loaded) {
-	p.heading, p.problem, p.table.Rows = "", "", nil
-	p.managed, p.waits = data.status.Active != "", data.waitsForMinecraft
-	launcher := p.text.Launchers.Current(cmp.Or(data.launcher.Name, p.text.Launchers.NotChosen))
-	if p.waits {
-		p.heading = p.text.Folders.Waiting + "\n" + launcher + "\n\n" + p.text.Folders.WaitingPurpose
-		return
+// isManaged tells whether Elo has something to give back.
+func (p *settingsPage) isManaged() bool {
+	if p.data.status.Active != "" {
+		return true
 	}
-	if data.statusProblem != nil {
-		p.problem = explain.Error(data.statusProblem, p.text)
-		return
+	for _, listed := range p.data.status.Paths {
+		if listed.Instance != "" {
+			return true
+		}
 	}
-	text := p.text.Status
-	p.heading = text.Minecraft(data.status.Minecraft) + "\n" +
-		text.ActiveInstance(cmp.Or(string(data.status.Active), "-")) + "\n" +
-		launcher
-	if !data.status.IsConsistent() {
-		p.problem = p.text.Errors.Inconsistent
-	}
-	for _, listed := range data.status.Paths {
-		p.managed = p.managed || listed.Instance != ""
-		p.table.Rows = append(p.table.Rows, []string{
-			string(listed.Path),
-			cmp.Or(string(listed.Instance), "-"),
-			explain.Original(listed.Original, text.Originals),
-			explain.State(listed.State, text.States),
-		})
-	}
-	p.moveBy(0)
+	return false
 }
 
-func (p *statusPage) buttons() []widget.Button {
-	folder := p.text.Settings.ChangeDirectory
-	if p.waits {
-		folder = p.text.Folders.Choose
+func (p *settingsPage) minecraftActions(b brush, width int) widget.Block {
+	folder := button{id: folderButton, symbol: folderSymbol, label: p.text.Settings.ChangeDirectory}
+	if p.data.waitsForMinecraft {
+		folder.label, folder.weight = p.text.Folders.Choose, primary
 	}
-	choices := []widget.Button{
-		{ID: folderButton, Symbol: folderSymbol, Label: folder},
-		{ID: launcherButton, Symbol: playSymbol, Label: p.text.Launchers.Change},
+	buttons := []button{folder, {id: launcherButton, symbol: playSymbol, label: p.text.Launchers.Change}}
+	short := []string{folder.label, p.text.Launchers.Change}
+	if p.isManaged() {
+		buttons = append(buttons, button{id: giveBackButton, symbol: restoreSymbol, label: p.text.Interface.RestoreOriginals})
+		short = append(short, p.text.Pages.ShortGiveBack)
 	}
-	if !p.managed {
-		return choices
-	}
-	return append([]widget.Button{{ID: restoreButton, Symbol: restoreSymbol, Label: p.text.Interface.RestoreOriginals}}, choices...)
+	return b.actions(width, short, buttons...)
 }
 
-func (p *statusPage) draw(palette theme.Palette, size image.Point, focused bool) widget.Block {
-	above := lipgloss.NewStyle().Width(size.X).Render(p.heading)
-	if p.problem != "" {
-		above += "\n" + lipgloss.NewStyle().Foreground(palette.Alert).Width(size.X).Render(p.problem)
-	}
-	focusedButton := -1
-	if focused {
-		p.focusButton(p.button)
-		focusedButton = p.button
-	}
-	buttons := actionButtons(palette, widget.ShapeFor(size.Y), size.X, focusedButton, p.buttons()...)
-	if p.waits {
-		return aboveButtons(widget.Text(above), buttons, size.Y)
-	}
-	const gaps = 2
-	space := image.Pt(size.X, max(0, size.Y-lipgloss.Height(above)-lipgloss.Height(buttons.Text)-gaps))
-	table := p.table.Draw(palette, space, focused)
-	return aboveButtons(widget.Stack(widget.Text(above), widget.Text(""), table), buttons, size.Y)
+func (p *settingsPage) launcherInUse() string {
+	return p.text.Launchers.Current(cmp.Or(p.data.launcher.Name, p.text.Launchers.NotChosen))
 }
 
-func (p *statusPage) tip() tip {
-	return tip{title: p.text.Settings.Minecraft, text: p.text.Tips.StatusTable}
-}
-
-func (p *statusPage) press(key string) response {
-	if rows, vertical := rowsOf(key); vertical {
-		p.moveBy(rows)
-		return response{}
+func (p *settingsPage) drawFolderProblem(b brush, width, height int) widget.Block {
+	problem := ""
+	switch {
+	case p.data.statusProblem != nil:
+		problem = explain.Error(p.data.statusProblem, p.text)
+	case !p.data.status.IsConsistent():
+		problem = p.text.Errors.Inconsistent
 	}
-	switch key {
-	case "left":
-		p.focusButton(p.button - 1)
-	case "right":
-		p.focusButton(p.button + 1)
-	case "enter":
-		return p.choose(p.buttons()[p.button].ID)
+	if problem == "" {
+		return widget.Text("")
 	}
-	return response{}
+	return b.cardOf(widget.Text(ink(b.Alert).Render(wrap(problem, width-2*padding, max(1, height/2)))), width)
 }
 
-func (p *statusPage) focusButton(position int) {
-	p.button = max(0, min(position, len(p.buttons())-1))
-}
-
-func (p *statusPage) moveBy(rows int) {
-	p.table.Cursor.MoveBy(rows, len(p.table.Rows))
-}
-
-func (p *statusPage) click(target widget.Target) response {
-	if target.ID == statusTable {
-		p.table.Cursor.MoveTo(target.Index, len(p.table.Rows))
-		return response{}
+func (p *settingsPage) drawStatus(b brush, width int) widget.Block {
+	if p.data.statusProblem != nil {
+		return widget.Text("")
 	}
-	return p.choose(target.ID)
+	inner, text := width-2*padding, p.text.Status
+	return b.cardOf(widget.Text(strings.Join([]string{
+		fit(text.Minecraft(p.data.status.Minecraft), inner), fit(text.ActiveInstance(cmp.Or(string(p.data.status.Active), "-")), inner), fit(p.launcherInUse(), inner),
+	}, "\n")), width)
 }
 
-func (p *statusPage) choose(button string) response {
-	switch button {
-	case restoreButton:
-		return response{operation: p.run.deactivate}
-	case folderButton:
-		return response{operation: p.run.changeFolder}
-	case launcherButton:
-		return response{operation: p.run.changeLauncher}
+// drawFolders tells where Minecraft gets each folder from. The last column is the first one to go.
+func (p *settingsPage) drawFolders(b brush, width int) widget.Block {
+	const least, leastWidth, most = 14, 9, 3
+	if len(p.data.status.Paths) == 0 {
+		return widget.Text("")
 	}
-	return response{}
+	text, inner, folderWidth := p.text.Status, width-2*padding, least
+	for _, listed := range p.data.status.Paths {
+		folderWidth = min(max(folderWidth, widget.WidthOf(string(listed.Path))+1), inner/2)
+	}
+	columns := min(most, max(1, (inner-folderWidth)/leastWidth))
+	columnWidth := (inner - folderWidth) / columns
+	row := func(style lipgloss.Style, cells ...string) string {
+		var line strings.Builder
+		line.WriteString(fit(cells[0], folderWidth))
+		for _, cell := range cells[1 : 1+columns] {
+			line.WriteString(fit(ansi.Truncate(cell, columnWidth-1, "…"), columnWidth))
+		}
+		return style.Render(line.String())
+	}
+	lines := []string{row(ink(b.Structure).Bold(true), text.FolderColumn, text.LinkColumn, text.StateColumn, text.OriginalColumn)}
+	for _, listed := range p.data.status.Paths {
+		lines = append(lines, row(ink(b.Text), string(listed.Path), cmp.Or(string(listed.Instance), "-"),
+			explain.State(listed.State, text.States), explain.Original(listed.Original, text.Originals)))
+	}
+	return b.cardOf(widget.Text(strings.Join(lines, "\n")), width)
 }

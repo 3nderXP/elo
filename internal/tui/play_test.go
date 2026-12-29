@@ -8,6 +8,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/charmbracelet/x/ansi"
+
 	"github.com/3nderXP/elo/internal/launcher"
 )
 
@@ -65,12 +67,23 @@ var (
 	prism    = launcher.Launcher{Name: "Prism Launcher", Path: "/menu/prism.desktop", Product: "Prism Launcher", HasProfiles: true, IsInMenu: true}
 )
 
-func (u *user) mustShow(texts ...string) {
+// tells looks for a sentence in the open dialog, or in the last notice.
+func (u *user) tells(sentence string) bool {
+	told := ""
+	if u.app.toast != nil {
+		told = u.app.toast.Heading + u.app.toast.Message
+	}
+	if u.app.overlay != nil {
+		told = ansi.Strip(u.app.drawOverlay().Block.Text)
+	}
+	return strings.Contains(withoutBreaks(told), withoutBreaks(sentence))
+}
+
+func (u *user) mustShow(sentences ...string) {
 	u.Helper()
-	screen := strings.Join(strings.Fields(u.screen()), " ")
-	for _, text := range texts {
-		if !strings.Contains(screen, text) {
-			u.Fatalf("%q is not on the screen:\n%s", text, u.screen())
+	for _, sentence := range sentences {
+		if !u.tells(sentence) {
+			u.Fatalf("%q is not on the screen:\n%s", sentence, u.screen())
 		}
 	}
 }
@@ -89,7 +102,7 @@ func (u *user) addProfile(name string) string {
 func TestPlayActivatesAndOpensTheLauncher(t *testing.T) {
 	u := newUserWith(t, "first", "second")
 	u.computer.installed = []launcher.Launcher{legacy}
-	u.press("enter", "p")
+	u.press("2", "p")
 	u.mustShow("Activate 'first'?", "Play opens Legacy Launcher", "1.21.1 with Fabric")
 	if len(u.computer.opened) > 0 {
 		t.Fatal("the launcher opened before the answer")
@@ -109,10 +122,9 @@ func TestPlayActivatesAndOpensTheLauncher(t *testing.T) {
 func TestPlayClosesEloWhenTheUserChoseIt(t *testing.T) {
 	u := newUserWith(t, "first")
 	u.computer.installed, u.computer.failure = []launcher.Launcher{legacy}, errors.New("exit status 1")
-	u.openSystem()
-	u.press("tab", "enter")
-	u.requireSees("When you play", "◂ Close ▸")
-	u.press("esc", "up", "up", "enter", "p", "enter")
+	u.openGroup(systemGroup)
+	u.change(optionRow, 0, "Close")
+	u.press("2", "p", "enter")
 	u.mustShow("Legacy Launcher did not open")
 	if u.left {
 		t.Fatal("Elo closed, and nobody read the problem")
@@ -127,9 +139,9 @@ func TestPlayClosesEloWhenTheUserChoseIt(t *testing.T) {
 func TestPlayExplainsTheSameWhenTheInstanceIsActive(t *testing.T) {
 	u := newUserWith(t, "first")
 	u.computer.installed = []launcher.Launcher{legacy}
-	u.press("enter", "p", "enter", "p")
+	u.press("2", "p", "enter", "p")
 	u.mustShow("Play opens Legacy Launcher", "1.21.1 with Fabric")
-	if strings.Contains(u.screen(), "Activate 'first'?") || len(u.computer.opened) != 1 {
+	if u.tells("Activate 'first'?") || len(u.computer.opened) != 1 {
 		t.Errorf("opened: %v, with this on the screen:\n%s", u.computer.opened, u.screen())
 	}
 	u.press("esc")
@@ -147,7 +159,7 @@ func TestPlayAsksBeforeLettingALauncherSeeTheInstances(t *testing.T) {
 	sandboxed.Flatpak = "ch.tlaun.TL"
 	u := newUserWith(t, "first")
 	u.computer.installed, u.computer.isHidden = []launcher.Launcher{sandboxed}, true
-	u.press("enter", "p")
+	u.press("2", "p")
 	u.mustShow("Legacy Launcher came from Flatpak", "flatpak override", "Allow it?")
 	u.press("esc")
 	if !u.computer.isHidden || u.active() != "" {
@@ -166,7 +178,7 @@ func TestPlayAsksBeforeLettingALauncherSeeTheInstances(t *testing.T) {
 func TestPlayAsksForTheLauncherOnlyOnce(t *testing.T) {
 	u := newUserWith(t, "first")
 	u.computer.installed = []launcher.Launcher{legacy, official}
-	u.press("enter", "p")
+	u.press("2", "p")
 	u.mustShow("Which launcher do you use?", "Legacy Launcher", "Minecraft Launcher", "Another program")
 	u.press("down", "enter")
 	u.mustShow("Play opens Minecraft Launcher")
@@ -178,13 +190,13 @@ func TestPlayAsksForTheLauncherOnlyOnce(t *testing.T) {
 
 func TestPlayWithoutAKnownLauncherAsksForAProgram(t *testing.T) {
 	u := newUserWith(t, "first")
-	u.press("enter", "p")
+	u.press("2", "p")
 	u.mustShow("Elo found no Minecraft launcher")
 	u.write("/bin/mine")
 	accept := func() {
 		u.press("enter")
 		for range 3 {
-			if strings.Contains(u.screen(), "Launcher not found") || strings.Contains(u.screen(), "Activate 'first'?") {
+			if u.tells("Launcher not found") || u.tells("Activate 'first'?") {
 				return
 			}
 			u.press("enter")
@@ -203,7 +215,7 @@ func TestPlayWithoutAKnownLauncherAsksForAProgram(t *testing.T) {
 func TestALauncherThatFailsLeavesTheInstanceActive(t *testing.T) {
 	u := newUserWith(t, "first")
 	u.computer.installed, u.computer.failure = []launcher.Launcher{legacy}, errors.New("exit status 1")
-	u.press("enter", "p", "enter")
+	u.press("2", "p", "enter")
 	u.mustShow("Legacy Launcher did not open: exit status 1", "The instance is active")
 	if u.active() != "first" {
 		t.Errorf("active: %q", u.active())
@@ -213,8 +225,8 @@ func TestALauncherThatFailsLeavesTheInstanceActive(t *testing.T) {
 func TestTheSettingsChangeTheLauncher(t *testing.T) {
 	u := newUserWith(t, "first")
 	u.computer.installed = []launcher.Launcher{legacy, official}
-	u.do(u.app.load())
-	u.do(u.app.settings.pages[3].content.(*statusPage).choose(launcherButton).operation)
+	u.openGroup(minecraftGroup)
+	u.use(launcherButton)
 	u.mustShow("Which launcher do you use?")
 	u.press("down", "enter")
 	u.mustShow("Play now opens Minecraft Launcher")
@@ -227,7 +239,6 @@ func TestALauncherWithProfilesAsksForTheFolder(t *testing.T) {
 	u := newUserWith(t, "first")
 	u.computer.installed = []launcher.Launcher{prism, legacy}
 	folder := u.addProfile("mine")
-	u.do(u.app.load())
 	u.do(u.app.run.changeLauncher)
 	u.press("down", "enter")
 	u.mustShow("Prism Launcher keeps the game in folders of its own", "▸ Prism Launcher · mine", "Usual folder of Minecraft")
@@ -246,9 +257,9 @@ func TestPlayTellsWhoStartsTheGame(t *testing.T) {
 	direct.StartsGame = true
 	u := newUserWith(t, "first")
 	u.computer.installed = []launcher.Launcher{legacy}
-	u.press("enter", "p")
+	u.press("2", "p")
 	u.mustShow(byUser)
-	if strings.Contains(u.screen(), later) {
+	if u.tells(later) {
 		t.Errorf("it promises what this launcher cannot do:\n%s", u.screen())
 	}
 	u.computer.installed = []launcher.Launcher{direct}

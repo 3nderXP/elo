@@ -3,8 +3,12 @@ package tui
 import (
 	"image"
 	"slices"
+	"strconv"
+	"strings"
 
 	tea "charm.land/bubbletea/v2"
+
+	"github.com/3nderXP/elo/internal/tui/widget"
 )
 
 // isInput tells what a user must not do without seeing the screen. Leaving is allowed.
@@ -18,26 +22,23 @@ func isInput(message tea.Msg) bool {
 	return false
 }
 
-func (a *App) press(key tea.KeyPressMsg) tea.Cmd {
+func (a *App) press(message tea.KeyPressMsg) {
+	key := message.String()
 	// Always available. What is running is cancelled, and deletes its unfinished files.
-	if key.String() == "ctrl+c" {
-		return tea.Quit
+	if key == "ctrl+c" {
+		a.do(tea.Quit)
+		return
 	}
-	if a.working {
-		a.pressWhileWorking(key.String())
-		return nil
+	if a.isWorking {
+		a.pressWhileWorking(key)
+		return
 	}
 	a.toast = nil
-	if a.overlay != nil {
-		return a.follow(a.overlay.update(key))
+	if a.write(message) {
+		return
 	}
-	if field, typing := a.typing(); typing && !slices.Contains(keysWhileTyping, key.String()) {
-		return field.write(key)
-	}
-	if action, found := a.shortcuts()[key.String()]; found {
-		return a.follow(action())
-	}
-	return a.pressInFocused(key.String())
+	a.act(key)
+	a.keepFocus()
 }
 
 func (a *App) pressWhileWorking(key string) {
@@ -46,97 +47,179 @@ func (a *App) pressWhileWorking(key string) {
 	}
 }
 
-// moveFocus goes through the areas of the page and then the sidebar. In the menu, it goes
-// through the buttons.
-func (a *App) moveFocus(delta int) {
-	if a.desktop.IsEmpty() {
-		a.home.step(delta)
+func (a *App) act(key string) {
+	switch key {
+	case "up", "down", "left", "right":
+		a.arrow(key)
+		return
+	case "enter", "space":
+		a.activate(a.focus)
+		return
+	case "esc":
+		a.back()
+		return
+	case "tab":
+		a.walk(1)
+		return
+	case "shift+tab":
+		a.walk(-1)
 		return
 	}
-	if a.desktop.Focused() == "" {
-		a.desktop.FocusNext()
+	if rows := map[string]int{"pgup": -rowsByPage, "pgdown": rowsByPage}[key]; rows != 0 {
+		a.jump(rows)
 		return
 	}
-	position, areas := 0, 1
-	page, isDivided := a.panels[a.trail.current()].(divided)
-	if isDivided {
-		position, areas = page.areas()
-	}
-	if a.sidebar.focused {
-		position = areas
-	}
-	stops := areas + 1
-	next := (position + delta + stops) % stops
-	a.sidebar = sidebar{focused: next == areas, row: a.trail.section()}
-	if isDivided && !a.sidebar.focused {
-		page.focus(next)
+	if a.isOnPage() {
+		a.pressOnPage(key)
 	}
 }
 
-func (a *App) openTip() response { return a.focusedTip().open(a.options.Messages) }
+const rowsByPage = 10
 
-func (a *App) focusedTip() tip {
-	if page, open := a.focusedPage(); open {
-		return page.tip()
+func (a *App) arrow(key string) {
+	if a.flip(key) || a.turnPage(key) {
+		return
 	}
-	return tip{}
+	before := a.focus
+	a.move(key)
+	if a.focus != before {
+		return
+	}
+	// A long text has only its answer below.
+	if long, isLong := a.overlay.(readable); isLong {
+		long.view().By(map[string]int{"up": -1, "down": 1}[key])
+	}
 }
 
-func (a *App) typing() (typist, bool) {
-	page, _ := a.focusedPage()
-	focused, canType := page.(typist)
-	return focused, canType && focused.isTyping()
+// readable is an overlay with a text that may not fit.
+type readable interface{ view() *widget.Scroll }
+
+// pageable is an overlay where the arrows at the sides go to another page.
+type pageable interface{ turn(pages int) tea.Cmd }
+
+func (a *App) turnPage(key string) (turned bool) {
+	pages := map[string]int{"left": -1, "right": 1}[key]
+	open, hasPages := a.overlay.(pageable)
+	if !hasPages || pages == 0 {
+		return false
+	}
+	a.do(open.turn(pages))
+	return true
+}
+
+func (a *App) jump(rows int) {
+	if !a.isList(a.focus.id) {
+		return
+	}
+	shown := a.list(a.focus.id)
+	if shown.tree == nil && shown.total > 0 {
+		a.focusOn(spot{a.focus.id, max(0, min(shown.total-1, a.focus.index+rows*shown.columns))})
+	}
+}
+
+func (a *App) pressOnPage(key string) {
+	if section, err := strconv.Atoi(key); err == nil && section >= 1 && section <= len(a.slots) {
+		a.openSection(section - 1)
+		return
+	}
+	arrows := map[string]image.Point{"up": {0, -1}, "down": {0, 1}, "left": {-2, 0}, "right": {2, 0}}
+	if arrow, isMove := strings.CutPrefix(key, "shift+"); isMove {
+		a.desktop.Move(arrows[arrow])
+		return
+	}
+	if arrow, isResize := strings.CutPrefix(key, "ctrl+"); isResize {
+		a.desktop.ResizeWindow(arrows[arrow])
+		return
+	}
+	if keys, hasKeys := a.page().(keyed); hasKeys {
+		if used, works := keys.keys()[key]; works {
+			a.useFromAnywhere(used)
+			return
+		}
+	}
+	shortcuts := map[string]func(){
+		"q": func() { a.do(tea.Quit) },
+		"?": func() { a.openSection(helpSection) },
+		"t": a.useNextTheme,
+		"i": a.explain,
+		"h": a.flipNames,
+		"x": a.closePage,
+		"-": a.minimize,
+		"+": a.desktop.Maximize,
+	}
+	if change, found := shortcuts[key]; found {
+		change()
+	}
+}
+
+// useFromAnywhere does what a button does, and leaves the focus where it is.
+func (a *App) useFromAnywhere(at spot) {
+	before := a.focus
+	a.activate(at)
+	if a.focus == at {
+		a.focus = before
+	}
+	if a.behind == at {
+		a.behind = before
+	}
+}
+
+func (a *App) flipNames() {
+	chosen := a.preferences
+	chosen.HotbarNames = !chosen.HotbarNames
+	a.prefer(chosen)
+}
+
+// activate is enter, or a click, on something.
+func (a *App) activate(at spot) {
+	a.focus = at
+	if at.id == slotTarget {
+		a.openSection(at.index)
+		return
+	}
+	if at.id == menuRow {
+		a.chooseInMenu(at.index)
+		return
+	}
+	if field, isChoice := a.choiceAt(at); isChoice {
+		a.useChoice(at, field)
+		return
+	}
+	a.follow(a.content().use(at))
+}
+
+func (a *App) fieldAt(at spot) *textField {
+	fields, hasFields := a.content().(typist)
+	if !hasFields || a.menu != nil {
+		return nil
+	}
+	return fields.fieldAt(at)
 }
 
 // Keys that a text field does not use, so they keep their meaning while typing.
 var keysWhileTyping = []string{"esc", "tab", "shift+tab", "enter", "up", "down"}
 
-func (a *App) shortcuts() map[string]func() response {
-	arrange := func(change func()) func() response {
-		return func() response {
-			change()
-			return response{}
-		}
+// write gives a key to the field with the focus. An arrow leaves the field at its end.
+func (a *App) write(message tea.KeyPressMsg) (written bool) {
+	field, key := a.fieldAt(a.focus), message.String()
+	if field == nil || slices.Contains(keysWhileTyping, key) {
+		return false
 	}
-	move := func(x, y int) func() response { return arrange(func() { a.desktop.Move(image.Pt(x, y)) }) }
-	resize := func(x, y int) func() response { return arrange(func() { a.desktop.ResizeWindow(image.Pt(x, y)) }) }
-	return map[string]func() response{
-		"q":         quit,
-		"?":         a.openHelp,
-		"t":         a.useNextTheme,
-		"i":         a.openTip,
-		"tab":       arrange(func() { a.moveFocus(1) }),
-		"shift+tab": arrange(func() { a.moveFocus(-1) }),
-		"esc":       arrange(a.goBack),
-		"x":         arrange(a.desktop.Close),
-		"-":         arrange(a.desktop.Minimize),
-		"+":         arrange(a.desktop.Maximize),
-
-		"shift+left": move(-2, 0), "shift+right": move(2, 0), "shift+up": move(0, -1), "shift+down": move(0, 1),
-		"ctrl+left": resize(-2, 0), "ctrl+right": resize(2, 0), "ctrl+up": resize(0, -1), "ctrl+down": resize(0, 1),
-	}
+	before := field.input.Position()
+	a.do(field.update(message))
+	isSideways := key == "left" || key == "right"
+	return !isSideways || field.input.Position() != before
 }
 
-func (a *App) pressInFocused(key string) tea.Cmd {
-	if page, open := a.focusedPage(); open {
-		return a.follow(page.press(key))
+// passOn delivers pasted text and the answers to commands of a dialog.
+func (a *App) passOn(message tea.Msg) {
+	if a.isWorking {
+		return
 	}
-	if a.sidebar.focused {
-		return a.follow(a.pressInSidebar(key))
+	if field := a.fieldAt(a.focus); field != nil {
+		a.do(field.update(message))
 	}
-	return a.follow(a.home.press(key))
-}
-
-// passToOverlay delivers pasted text and the answers to commands of a text field.
-func (a *App) passToOverlay(message tea.Msg) tea.Cmd {
-	if a.working {
-		return nil
+	if waiting, isWaiting := a.overlay.(listener); isWaiting {
+		a.follow(waiting.receive(message))
 	}
-	if a.overlay != nil {
-		return a.follow(a.overlay.update(message))
-	}
-	if field, typing := a.typing(); typing {
-		return field.write(message)
-	}
-	return nil
 }

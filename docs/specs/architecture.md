@@ -6,6 +6,7 @@ Forge and NeoForge.
 
 ```text
 cmd/elo            creates the real dependencies and starts the program
+cmd/elo-gallery    opens the interface over sample instances, for developers
 cmd/elo-gift       gives exclusive themes, for the author of Elo
 
 internal/cli       commands, arguments, printed output, exit codes
@@ -24,6 +25,7 @@ internal/replica   instances copied from .minecraft or from another instance
 internal/launcher  the program that starts the game and its folders, described in launchers.md
 internal/loader    versions of the game that a launcher has, and the installation of mod loaders
 internal/icon      icons of projects, kept on disk, and safe decoding of images
+internal/album     pictures of the pages of addons, which are not kept
 internal/update    releases, self-update, self-uninstall
 internal/gift      what secret codes open, described in gifts.md
 internal/giftshop  who has each code, and the publishing of the gifts, for the author of Elo
@@ -50,7 +52,7 @@ cmd/elo ──> interfaces (cli, tui) ──> core ──> storage
 ```
 
 - The core (`settings`, `instance`, `link`, `launcher`, `loader`, `addon`, `manifest`, `lineup`, `history`, `modpack`, `replica`,
-  `parcel`, `icon`, `update`, `gift`) MUST NOT import
+  `parcel`, `icon`, `album`, `update`, `gift`) MUST NOT import
   `cli` or `tui`, print, read input, or end the process. It returns data and
   errors, so the CLI, TUI, and future GUI share it.
 - Operations that need confirmation are split in two: the core returns a plan, the

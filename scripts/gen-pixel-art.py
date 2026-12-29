@@ -13,12 +13,14 @@ file names.
 import math
 import pathlib
 import random
+import re
 
 from PIL import Image
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 BRAND = ROOT / "assets" / "branding"
 OUT = ROOT / "site" / "assets" / "img"
+PROGRAM = ROOT / "internal" / "tui"
 
 DIRT = ["#8a6243", "#79553a", "#6b4a31", "#94704f", "#5c3f2a"]
 STONE = ["#7d7a78", "#747170", "#6b6867", "#888482", "#5f5c5b"]
@@ -894,6 +896,61 @@ def sign():
     return art.quantize(192, method=Image.Quantize.FASTOCTREE)
 
 
+INK = re.compile(r"""'(\w)': *rgb\((?:"#|0x)([0-9A-Fa-f]{6})""")
+
+
+def after(path, name):
+    """The part of a file of the program that starts at a name."""
+    source = (PROGRAM / path).read_text(encoding="utf-8")
+    return source[source.index(name):]
+
+
+def rows_after(path, name):
+    return re.findall(r'"([.a-z]{8})"', after(path, name))[:8]
+
+
+def inks_after(path, name):
+    """The colors up to the end of the first list of them."""
+    source = after(path, name)
+    source = source[INK.search(source).start():]
+    return {letter: rgb("#" + color) for letter, color in INK.findall(source[:source.index("}")])}
+
+
+def app_icons():
+    """The icons of the program: its sections, the kinds of addons, and the blocks of the instances."""
+    drawn = [(rows_after("hotbar.go", f"func {name}()"), inks_after("hotbar.go", f"func {name}()")) for name in ("house", "gear", "book")]
+    for kind in ("Modpack", "Mod", "ResourcePack", "Shader"):
+        drawn.append((rows_after("picture/art.go", f"addon.{kind}: {{ //"), inks_after("picture/art.go", f"addon.{kind}: ".ljust(20) + "{'a'")))
+    block = rows_after("picture/art.go", "var blockArt")
+    colors = after("picture/art.go", "var blockColors").split("\n}")[0]
+    for line in colors.split("\n")[1:]:
+        drawn.append((block, {letter: rgb("#" + color) for letter, color in INK.findall(line)}))
+    sheet = Image.new("RGBA", (8 * len(drawn), 8), (0, 0, 0, 0))
+    for index, (rows, inks) in enumerate(drawn):
+        for y, row in enumerate(rows):
+            for x, letter in enumerate(row):
+                if letter in inks:
+                    sheet.putpixel((8 * index + x, y), inks[letter])
+    return sheet
+
+
+def app_sign():
+    """The logo that the program draws in the terminal. The eyes have half of a pixel."""
+    rows = after("signs.go", "largeLetters = `").split("`")[1].strip().split("\n")
+    inks = {letter: rgb("#" + color) for letter, color in INK.findall(after("sign.go", "var signInks"))}
+    img = Image.new("RGBA", (2 * len(rows[0]), 2 * len(rows)), (0, 0, 0, 0))
+    for y, row in enumerate(rows):
+        for x, letter in enumerate(row):
+            if letter in inks:
+                img.paste(inks[letter], (2 * x, 2 * y, 2 * x + 2, 2 * y + 2))
+    column, line = 4, 5
+    for x, quarters in enumerate(("1111", "1101", "", "1110", "1111")):
+        for quarter, light in enumerate(quarters):
+            left, top = 2 * (column + x) + quarter % 2, 4 * line + 2 * (quarter // 2)
+            img.paste(inks["W" if light == "1" else "K"], (left, top, left + 1, top + 2))
+    return img
+
+
 def save(image, name):
     path = OUT / name
     path.parent.mkdir(exist_ok=True)
@@ -937,6 +994,8 @@ def main():
     save(clouds(), "clouds.png")
     save(icons(), "icons.png")
     save(sign(), "sign.png")
+    save(app_icons(), "app-icons.png")
+    save(app_sign(), "app-sign.png")
     save_end()
 
 

@@ -150,6 +150,14 @@ func Centered(width int, block Block) Block {
 	}
 }
 
+// lineAt returns an empty line beyond the last one.
+func lineAt(lines []string, i int) string {
+	if i < 0 || i >= len(lines) {
+		return ""
+	}
+	return lines[i]
+}
+
 // fit makes one line exactly this wide.
 func fit(line string, width int) string {
 	missing := width - WidthOf(line)

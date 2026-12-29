@@ -10,6 +10,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/3nderXP/elo/internal/addon"
+	"github.com/3nderXP/elo/internal/album"
 	"github.com/3nderXP/elo/internal/explain"
 	"github.com/3nderXP/elo/internal/gift"
 	"github.com/3nderXP/elo/internal/i18n"
@@ -38,6 +39,8 @@ type Core struct {
 	Exporter  modpack.Exporter
 	Icons     icon.Cache
 	Portraits icon.Portraits
+	Albums    album.Reader
+	Browser   Browser
 	Program   Program
 	Files     FilePicker
 	Launchers launcher.Manager

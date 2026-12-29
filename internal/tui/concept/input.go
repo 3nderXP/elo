@@ -22,7 +22,7 @@ func (c *Concept) press(message tea.KeyPressMsg) tea.Cmd {
 	if c.isTyping() && c.write(message) {
 		return nil
 	}
-	if key == "q" && c.overlay == noOverlay {
+	if key == "q" && c.isOnPage() {
 		return tea.Quit
 	}
 	if c.isTooSmall() {
@@ -32,6 +32,9 @@ func (c *Concept) press(message tea.KeyPressMsg) tea.Cmd {
 	c.keepFocus()
 	return nil
 }
+
+// isOnPage is when nothing is open over the page.
+func (c *Concept) isOnPage() bool { return c.overlay == noOverlay && c.menu == nil }
 
 func (c *Concept) act(key string) {
 	switch key {
@@ -48,7 +51,7 @@ func (c *Concept) act(key string) {
 	case "i":
 		c.explain()
 	}
-	if c.overlay == noOverlay {
+	if c.isOnPage() {
 		c.pressOnPage(key)
 	}
 }
@@ -87,11 +90,11 @@ func (c *Concept) pressOnPage(key string) {
 func (c *Concept) sortFocused() {
 	switch {
 	case c.section == addonsSection:
-		c.sort(resultOrder)
+		c.openMenu(spot{sortButton, resultOrder})
 	case c.isInOne:
-		c.sort(addonOrder)
+		c.openMenu(spot{sortButton, addonOrder})
 	case c.section == instancesSection:
-		c.sort(instanceOrder)
+		c.openMenu(spot{sortButton, instanceOrder})
 	}
 }
 
@@ -117,29 +120,32 @@ func (c *Concept) write(message tea.KeyPressMsg) (written bool) {
 	return true
 }
 
-// hasArrows are the spots where left and right change the value.
-var hasArrows = []string{optionRow, targetField, providerField, loaderField, gameField}
-
 func (c *Concept) arrow(key string) {
-	delta := map[string]int{"left": -1, "right": 1}[key]
-	if delta != 0 && slices.Contains(hasArrows, c.focus.id) {
-		c.turn(c.focus.id, delta)
-		return
+	if !c.flip(key) {
+		c.move(key)
 	}
-	c.move(key)
 }
 
 // onlyMouse are the targets that never take the focus.
 var onlyMouse = []string{
 	"", widget.TitleBar, widget.MinimizeButton, widget.MaximizeButton, widget.CloseButton, widget.TipButton,
-	widget.ScrollArea, widget.ScrollBar, previousValue, nextValue,
+	widget.ScrollArea, widget.ScrollBar, valueBox,
 }
+
+// oneClick are the rows that a click uses at once. In the other lists, the first one only chooses.
+var oneClick = []string{relationRow, optionRow, menuRow}
+
+// followsMouse are the rows of what is open for a moment, where the mouse already chooses.
+var followsMouse = []string{menuRow, moreRow}
 
 // reachable is everything that can have the focus, where it is on the screen.
 func (c *Concept) reachable() []widget.Target {
 	c.arrangeLayers()
 	layers := c.layers
-	if c.overlay != noOverlay {
+	switch {
+	case c.menu != nil:
+		layers = []widget.Placed{c.menuAtRest()}
+	case c.overlay != noOverlay:
 		layers = []widget.Placed{c.drawOverlay()}
 	}
 	var targets []widget.Target
@@ -262,6 +268,9 @@ func (c *Concept) focusOn(next spot) {
 	if isOther {
 		c.startAgain(next.id)
 	}
+	if next.id == menuRow && c.menu.isTried {
+		c.menu.choose(next.index)
+	}
 }
 
 // startAgain puts at the top what depends on another list.
@@ -341,8 +350,16 @@ func (c *Concept) walk(delta int) {
 	c.focusOn(stops[(max(at, 0)+delta+len(stops))%len(stops)])
 }
 
+// answering are the layers for the mouse. What is open over the page has it alone.
+func (c *Concept) answering() []widget.Placed {
+	if c.isOnPage() || len(c.layers) == 0 {
+		return c.layers
+	}
+	return c.layers[len(c.layers)-1:]
+}
+
 func (c *Concept) targetAt(point image.Point) (widget.Target, bool) {
-	for _, layer := range slices.Backward(c.layers) {
+	for _, layer := range slices.Backward(c.answering()) {
 		if point.In(layer.Area) {
 			return layer.TargetAt(point)
 		}
@@ -352,7 +369,7 @@ func (c *Concept) targetAt(point image.Point) (widget.Target, bool) {
 
 func (c *Concept) litAt(point image.Point) image.Rectangle {
 	target, found := c.targetAt(point)
-	if !found || target.ID == widget.TitleBar || target.ID == widget.ScrollArea {
+	if !found || target.ID == widget.TitleBar || target.ID == widget.ScrollArea || slices.Contains(followsMouse, target.ID) {
 		return image.Rectangle{}
 	}
 	return target.Area
@@ -365,6 +382,11 @@ func (c *Concept) hover(point image.Point) {
 		return
 	}
 	c.desktop.Drag(point)
+	target, found := c.targetAt(point)
+	if at := (spot{target.ID, target.Index}); found && at != c.focus && slices.Contains(followsMouse, at.id) {
+		c.isSteady = false
+		c.focusOn(at)
+	}
 }
 
 func (c *Concept) isDouble(point image.Point) bool {
@@ -383,6 +405,9 @@ func (c *Concept) click(point image.Point) tea.Cmd {
 	c.toast = ""
 	c.arrangeLayers()
 	target, found := c.targetAt(point)
+	if !found && c.menu != nil && !point.In(c.answering()[0].Area) {
+		c.cancelMenu()
+	}
 	if !found {
 		return nil
 	}
@@ -410,15 +435,15 @@ func (c *Concept) clickOn(target widget.Target, point image.Point) {
 	switch {
 	case target.ID == widget.TipButton:
 		c.explain()
-	case target.ID == previousValue || target.ID == nextValue:
-		c.focusOn(spot{optionRow, target.Index})
-		c.turn(optionRow, map[string]int{previousValue: -1, nextValue: 1}[target.ID])
+	case slices.Contains(oneClick, target.ID):
+		c.focusOn(at)
+		c.activate(at)
 	case slices.Contains(onlyMouse, target.ID):
 		if c.overlay == noOverlay {
 			c.desktop.Click(c.palette(), point, c.isDouble(point))
 			c.settle()
 		}
-	case c.isList(target.ID) && at != c.focus && target.ID != relationRow:
+	case c.isList(target.ID) && at != c.focus:
 		c.focusOn(at)
 	default:
 		c.activate(at)
@@ -430,7 +455,7 @@ func (c *Concept) turnWheel(message tea.MouseWheelMsg) {
 	notches := map[tea.MouseButton]int{tea.MouseWheelUp: -1, tea.MouseWheelDown: 1}[message.Button]
 	point := image.Pt(message.X, message.Y)
 	c.arrangeLayers()
-	for _, layer := range slices.Backward(c.layers) {
+	for _, layer := range slices.Backward(c.answering()) {
 		if !point.In(layer.Area) {
 			continue
 		}

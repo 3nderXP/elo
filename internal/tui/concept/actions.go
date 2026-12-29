@@ -7,7 +7,6 @@ import (
 	"strings"
 
 	"github.com/3nderXP/elo/internal/addon"
-	"github.com/3nderXP/elo/internal/i18n"
 )
 
 // Everything that can have the focus.
@@ -65,10 +64,6 @@ const (
 	gameField    = "game"
 	acceptButton = "accept"
 	cancelButton = "cancel"
-
-	// Only the mouse reaches the arrows of an option.
-	previousValue = "previous"
-	nextValue     = "next"
 )
 
 var sampleLoaders = []string{"Fabric", "Forge", "NeoForge", "Quilt", "vanilla"}
@@ -191,9 +186,8 @@ func (c *Concept) focusHome() {
 
 func (c *Concept) back() {
 	switch {
-	case c.overlay == orderOverlay:
-		c.list(orderRow(c.sorting)).choose(c.sorted)
-		c.leaveOverlay()
+	case c.menu != nil:
+		c.cancelMenu()
 	case c.overlay != noOverlay:
 		c.leaveOverlay()
 	case c.isInOne:
@@ -234,31 +228,21 @@ func (c *Concept) explain() {
 	}
 }
 
-func (c *Concept) sort(order int) {
-	c.sorting = order
-	c.sorted = c.list(orderRow(order)).chosen()
-	c.ask(orderOverlay, spot{orderRow(order), c.sorted})
-}
-
 // order starts at the top, where the user sees what comes first.
-func (c *Concept) order(chosen int) {
-	c.sorted = chosen
-	c.list(orderRow(c.sorting)).choose(chosen)
-	if c.sorting == instanceOrder {
+func (c *Concept) order(sorting, chosen int) {
+	c.list(orderRow(sorting)).choose(chosen)
+	if sorting == instanceOrder {
+		target := c.instances[c.target].name
 		c.instances = sorted(c.instances, c.wayOfInstances())
+		c.target = slices.IndexFunc(c.instances, func(one instance) bool { return one.name == target })
 	}
-	id := []string{instanceTile, addonRow, resultRow}[c.sorting]
+	id := []string{instanceTile, addonRow, resultRow}[sorting]
 	c.list(id).choose(0)
-	c.leaveOverlay()
 	c.focus = spot{id: id}
 }
 
 func (c *Concept) activate(at spot) {
 	c.focus = at
-	if strings.HasPrefix(at.id, "order:") {
-		c.order(at.index)
-		return
-	}
 	actions := map[string]func(){
 		slotTarget:     func() { c.open(at.index) },
 		playButton:     c.askToPlay,
@@ -269,7 +253,8 @@ func (c *Concept) activate(at spot) {
 		activateButton: c.toggleActive,
 		moreButton:     func() { c.ask(moreOverlay, spot{id: moreRow}) },
 		moreRow:        func() { c.chooseMore(at.index) },
-		sortButton:     func() { c.sort(at.index) },
+		sortButton:     func() { c.openMenu(at) },
+		menuRow:        func() { c.chooseInMenu(at.index) },
 
 		createButton: func() {
 			c.form = form{version: "1.21.1"}
@@ -287,18 +272,16 @@ func (c *Concept) activate(at spot) {
 		removeButton:  c.askToRemove,
 
 		searchField:   func() { c.focusResults() },
-		targetField:   func() { c.turn(targetField, 1) },
-		providerField: func() { c.turn(providerField, 1) },
+		targetField:   func() { c.openMenu(at) },
+		providerField: func() { c.openMenu(at) },
 		resultRow:     c.goToResult,
 		installButton: c.install,
 		addHereButton: c.install,
 		seeButton:     c.seeInstalled,
 
-		librarySlot: func() { c.openLink(libraries[at.index].address) },
-
-		optionRow:   func() { c.turn(optionRow, 1) },
-		loaderField: func() { c.turn(loaderField, 1) },
-		gameField:   func() { c.turn(gameField, 1) },
+		optionRow:   func() { c.useOption(at.index) },
+		loaderField: func() { c.openMenu(at) },
+		gameField:   func() { c.openMenu(at) },
 		nameField:   func() { c.focus = spot{id: versionField} },
 
 		versionField: func() { c.focus = spot{id: loaderField} },
@@ -543,40 +526,6 @@ func (c *Concept) seeInstalled() {
 	c.focus = spot{addonRow, c.list(addonRow).chosen()}
 }
 
-// turn goes to another value of what has the arrows.
-func (c *Concept) turn(id string, delta int) {
-	next := func(value, total int) int { return ((value+delta)%total + total) % total }
-	switch id {
-	case targetField:
-		c.target = next(c.target, len(c.instances))
-	case providerField:
-		c.values[id] = next(c.values[id], len(providers))
-	case loaderField:
-		c.values[id] = next(c.values[id], len(sampleLoaders))
-	case gameField:
-		c.values[id] = next(c.values[id], 2)
-	case optionRow:
-		c.turnOption(next)
-	}
-}
-
-func (c *Concept) turnOption(next func(value, total int) int) {
-	options := c.settings()
-	if len(options) == 0 {
-		return
-	}
-	option := options[min(c.list(optionRow).chosen(), len(options)-1)]
-	c.values[option.id] = next(c.values[option.id], len(option.values))
-	switch option.id {
-	case themeSetting:
-		c.drawLandscape()
-	case languageSetting:
-		c.speak(i18n.Languages()[c.values[languageSetting]])
-	case animationSetting:
-		c.desktop.Animate(c.values[animationSetting] == 0)
-	}
-}
-
 func (c *Concept) accept() {
 	switch c.overlay {
 	case playOverlay:
@@ -613,6 +562,5 @@ func (c *Concept) create() {
 
 // palettes of the sketch are changed with a key, to compare them fast.
 func (c *Concept) nextTheme() {
-	c.values[themeSetting] = (c.theme() + 1) % len(c.themes)
-	c.drawLandscape()
+	c.set(themeSetting, (c.theme()+1)%len(c.themes))
 }

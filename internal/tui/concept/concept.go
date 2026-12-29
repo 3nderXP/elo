@@ -71,12 +71,16 @@ type Concept struct {
 
 	overlay overlay
 	reveal  motion.Area
+	menu    *menu // the one that is open, over everything else
+	unfold  motion.Area
 	behind  spot // the focus from before the overlay
 	focus   spot
 	lists   map[string]*list
 	layers  []widget.Placed
-	mouse   image.Point
-	bar     *widget.ScrollDrag
+	// belowMenu are the layers without the menu, where its field is.
+	belowMenu []widget.Placed
+	mouse     image.Point
+	bar       *widget.ScrollDrag
 
 	lastClick click
 
@@ -92,8 +96,6 @@ type Concept struct {
 	form     form
 	question question
 	shown    tip
-	sorting  int // the list whose order is being chosen
-	sorted   int // the order that it had
 
 	fetching sampleAddon
 	download int // frames
@@ -147,7 +149,7 @@ func (c *Concept) theme() int { return c.values[themeSetting] }
 
 func (c *Concept) palette() theme.Palette { return c.themes[c.theme()].PaletteFor(c.profile) }
 
-func (c *Concept) brush() brush { return newBrush(c.palette(), c.focus, c.profile) }
+func (c *Concept) brush() brush { return newBrush(c.palette(), c.focused(), c.profile) }
 
 type (
 	frame  struct{ started time.Time }
@@ -238,7 +240,7 @@ func (c *Concept) tellNews() tea.Cmd {
 }
 
 func (c *Concept) isMoving() bool {
-	return c.desktop.IsMoving() || c.reveal.IsMoving() || c.dock.motion.IsMoving() || c.isFetching() || len(c.orbs) > 0
+	return c.desktop.IsMoving() || c.reveal.IsMoving() || c.unfold.IsMoving() || c.dock.motion.IsMoving() || c.isFetching() || len(c.orbs) > 0
 }
 
 // animate asks for frames only while something moves.
@@ -255,6 +257,7 @@ func (c *Concept) step(frames int) {
 	for range frames {
 		c.desktop.Step()
 		c.reveal.Step()
+		c.unfold.Step()
 		c.dock.motion.Step()
 		c.orbs = c.orbs.step(c.size.Y)
 		c.fetch()
@@ -289,6 +292,7 @@ func (c *Concept) arrange() {
 	c.desktop.Resize(c.workspace())
 	c.desktop.Place(pageWindow, c.windowArea())
 	c.reveal.JumpTo(image.Rectangle{})
+	c.unfold.JumpTo(image.Rectangle{})
 	c.placeDock()
 	c.drawLandscape()
 	c.keepFocus()
@@ -424,7 +428,7 @@ func (c *Concept) askForSpace() string {
 func (c *Concept) arrangeLayers() (background *lipgloss.Canvas) {
 	background, screen := c.landscape, []widget.Placed(nil)
 	if c.isTooSmall() {
-		c.layers = nil
+		c.layers, c.belowMenu = nil, nil
 		return background
 	}
 	if c.isHome() || c.desktop.IsMoving() {
@@ -439,6 +443,10 @@ func (c *Concept) arrangeLayers() (background *lipgloss.Canvas) {
 	if c.overlay != noOverlay {
 		screen = append(screen, c.drawMovingOverlay())
 	}
+	c.belowMenu = screen
+	if c.menu != nil {
+		screen = append(screen, c.unfolded(c.drawMenu(screen)))
+	}
 	c.layers = screen
 	return background
 }
@@ -446,7 +454,7 @@ func (c *Concept) arrangeLayers() (background *lipgloss.Canvas) {
 // drawPage is the inside of the window.
 func (c *Concept) drawPage(palette theme.Palette, size image.Point, _ bool) widget.Block {
 	if !c.isSteady || size != c.drawnFor {
-		c.drawn, c.drawnFor = c.drawSection(newBrush(palette, c.focus, c.profile), size), size
+		c.drawn, c.drawnFor = c.drawSection(newBrush(palette, c.focused(), c.profile), size), size
 	}
 	return c.drawn
 }
@@ -500,13 +508,19 @@ func (c *Concept) drawFooter(width int) string {
 func (c *Concept) hints() []string {
 	text := c.text.Concept.Hints
 	first, last := []string{text.Move, text.Choose}, []string{text.Back}
+	if c.menu != nil {
+		return append(first, last...)
+	}
 	switch c.focus.id {
 	case searchField:
 		first = []string{text.Type}
-	case instanceTile:
+	case instanceTile, targetField, providerField:
 		first = []string{text.Move, text.Open}
-	case optionRow, targetField, providerField:
-		first = []string{text.Move, text.Change}
+	case optionRow:
+		first = []string{text.Move, text.Open}
+		if option, _ := c.optionAt(c.focus.index); option.isSwitch {
+			first = []string{text.Move, text.Change}
+		}
 	}
 	if c.isHome() {
 		last = []string{text.Quit}

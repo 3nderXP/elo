@@ -1006,7 +1006,6 @@ type ConceptMessages struct {
 	Updated      func(name, version string) string
 	Removed      func(name string) string
 	ConfirmGone  func(name string) string
-	Choices      string
 
 	HowItWorks string
 	Steps      []string
@@ -1030,10 +1029,8 @@ type ConceptAbout struct {
 	Creator   string
 	Highlight string
 	MadeWith  string
-	// Uses tells what each library is for, in the order of the page.
-	Uses     []string
-	Promises []string
-	Notice   string
+	Promises  []string
+	Notice    string
 }
 
 // ConceptHints are the keys at the bottom of a window, from the most to the least useful.

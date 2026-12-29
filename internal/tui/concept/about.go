@@ -3,6 +3,7 @@ package concept
 import (
 	"image"
 	"image/color"
+	"slices"
 	"strings"
 
 	"charm.land/lipgloss/v2"
@@ -24,26 +25,31 @@ var links = map[string]string{
 }
 
 // library is something that Elo is made with.
-type library struct {
-	symbol, name, license, address string
-}
+type library struct{ name, license, address string }
 
 var libraries = []library{
-	{"●", "Bubble Tea", "MIT", "github.com/charmbracelet/bubbletea"},
-	{"◆", "Lip Gloss", "MIT", "github.com/charmbracelet/lipgloss"},
-	{"○", "Bubbles", "MIT", "github.com/charmbracelet/bubbles"},
-	{"≈", "Harmonica", "MIT", "github.com/charmbracelet/harmonica"},
-	{"≡", "BurntSushi/toml", "MIT", "github.com/BurntSushi/toml"},
-	{"§", "Cobra", "Apache 2.0", "github.com/spf13/cobra"},
-	{"G", "Go", "BSD", "go.dev"},
-}
-
-func (c *Concept) isAbout() bool {
-	return !c.isHome() && c.section == settingsSection && c.list(groupTab).chosen() == aboutGroup
+	{"Go", "BSD", "go.dev"},
+	{"Bubble Tea", "MIT", "github.com/charmbracelet/bubbletea"},
+	{"Lip Gloss", "MIT", "github.com/charmbracelet/lipgloss"},
+	{"Bubbles", "MIT", "github.com/charmbracelet/bubbles"},
+	{"Harmonica", "MIT", "github.com/charmbracelet/harmonica"},
+	{"Cobra", "Apache 2.0", "github.com/spf13/cobra"},
+	{"BurntSushi/toml", "MIT", "github.com/BurntSushi/toml"},
 }
 
 // showsLand is a page with a landscape of its own, where the wind blows too.
-func (c *Concept) showsLand() bool { return c.isAbout() && c.profile >= colorprofile.ANSI256 }
+func (c *Concept) showsLand() bool {
+	isSettings := !c.isHome() && c.section == settingsSection
+	return isSettings && slices.Contains([]int{appearanceGroup, aboutGroup}, c.list(groupTab).chosen()) && c.profile >= colorprofile.ANSI256
+}
+
+func (c *Concept) land(size image.Point) *lipgloss.Canvas {
+	canvas := lipgloss.NewCanvas(size.X, size.Y)
+	if c.showsLand() {
+		scene.Draw(c.themes[c.theme()].Scene, size, c.wind).Draw(canvas, canvas.Bounds())
+	}
+	return canvas
+}
 
 func (c *Concept) drawAbout(b brush, size image.Point) widget.Block {
 	text := c.text.Concept.About
@@ -120,10 +126,7 @@ func (c *Concept) drawView(size image.Point) (view widget.Block, isWhole bool) {
 	if !isWhole {
 		return widget.Block{}, false
 	}
-	canvas := lipgloss.NewCanvas(size.X, size.Y)
-	if c.showsLand() {
-		scene.Draw(c.themes[c.theme()].Scene, size, c.wind).Draw(canvas, canvas.Bounds())
-	}
+	canvas := c.land(size)
 	logo.stamp(canvas, size.Sub(logo.art.cells()).Div(2))
 	return widget.Text(canvas.Render()), true
 }
@@ -132,13 +135,18 @@ func (c *Concept) drawView(size image.Point) (view widget.Block, isWhole bool) {
 func (c *Concept) drawAboutProject(b brush, size image.Point) widget.Block {
 	space := inside(size)
 	notice := c.notice(b, space)
-	left := space.Y - sizeOf(notice).Y
-	made := c.madeWith(b, space.X)
-	with := func(people func(brush, int) widget.Block) func() widget.Block {
-		return func() widget.Block { return widget.Stack(people(b, space.X), made) }
+	type part = func(brush, int) widget.Block
+	with := func(parts ...part) func() widget.Block {
+		return func() widget.Block {
+			var cards []widget.Block
+			for _, draw := range parts {
+				cards = append(cards, draw(b, space.X))
+			}
+			return widget.Stack(cards...)
+		}
 	}
-	return b.wellOf(apart(largest(left, with(c.portraits), with(c.names),
-		func() widget.Block { return c.portraits(b, space.X) }, func() widget.Block { return c.names(b, space.X) },
+	return b.wellOf(apart(largest(space.Y-sizeOf(notice).Y,
+		with(c.portraits, c.madeWith), with(c.names, c.madeWith), with(c.names, c.madeWithInShort), with(c.names),
 	), notice, space.Y), size)
 }
 
@@ -184,44 +192,22 @@ func (c *Concept) portraits(b brush, width int) widget.Block {
 	return b.cardOf(widget.Stack(title, blank, widget.Row(between, drawn...)), width)
 }
 
-const librarySlot = "library"
-
-// madeWith has the libraries as the items of an inventory, and below them which one is chosen.
 func (c *Concept) madeWith(b brush, width int) widget.Block {
-	const slotHeight, gap = 3, 1
-	inner, l, slotWidth := width-2*padding, c.list(librarySlot), 5
-	if len(libraries)*(slotWidth+gap)-gap > inner {
-		slotWidth = 3
+	pairs := make([][2]string, len(libraries))
+	for i, one := range libraries {
+		pairs[i] = [2]string{linked(one.name, one.address), one.license}
 	}
-	columns := min(len(libraries), max(1, (inner+gap)/(slotWidth+gap)))
-	l.show(len(libraries), len(libraries), columns)
-	var rows []widget.Block
-	for first := 0; first < len(libraries); first += columns {
-		var row []widget.Block
-		for i := first; i < min(first+columns, len(libraries)); i++ {
-			row = append(row, b.librarySlot(i, i == l.chosen(), image.Pt(slotWidth, slotHeight)))
-		}
-		rows = append(rows, widget.Row(gap, row...))
-	}
-	about, chosen := c.text.Concept.About, libraries[l.chosen()]
-	name := b.title(linked(chosen.name, chosen.address)) + b.quiet(" · "+chosen.license)
-	rows = append(rows, widget.Text(between(name, b.quiet(about.Uses[l.chosen()]), inner)))
-	return b.cardOf(widget.Stack(append([]widget.Block{widget.Text(b.heading(about.MadeWith))}, rows...)...), width)
+	return b.cardOf(widget.Stack(widget.Text(b.heading(c.text.Concept.About.MadeWith)), b.facts(width-2*padding, pairs...)), width)
 }
 
-func (b brush) librarySlot(index int, isChosen bool, size image.Point) widget.Block {
-	face, style, label := b.well, ink(b.Structure), libraries[index].symbol
-	if isChosen {
-		face, style = b.Stone, ink(b.Text).Bold(true)
+// madeWithInShort leaves out the licenses.
+func (c *Concept) madeWithInShort(b brush, width int) widget.Block {
+	names := make([]string, len(libraries))
+	for i, one := range libraries {
+		names[i] = one.name
 	}
-	if b.has(librarySlot, index) {
-		face, style = b.Selection, ink(b.Ink).Bold(true)
-		label = "▸" + centered(label, size.X-2) + "◂"
-	}
-	return widget.Block{
-		Text:    b.edge("▄", size.X, face, b.card) + "\n" + style.Background(face).Render(centered(label, size.X)) + "\n" + b.edge("▀", size.X, face, b.card),
-		Targets: []widget.Target{{ID: librarySlot, Index: index, Area: image.Rectangle{Max: size}}},
-	}
+	words := wrap(strings.Join(names, ", ")+".", width-2*padding, len(names))
+	return b.cardOf(widget.Text(b.heading(c.text.Concept.About.MadeWith)+"\n"+b.quiet(words)), width)
 }
 
 // linked can be opened by the terminal, which shows it as any other text where it cannot.

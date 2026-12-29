@@ -16,7 +16,6 @@ const (
 	moreOverlay
 	playOverlay
 	questionOverlay
-	orderOverlay
 	formOverlay
 	addonOverlay // the column of an addon, where there is no space for it
 	tipOverlay
@@ -124,8 +123,6 @@ func (c *Concept) drawOverlay() widget.Placed {
 		title, content = c.text.Interface.Play, c.drawPlay(b)
 	case questionOverlay:
 		title, content = c.question.title, c.drawQuestion(b)
-	case orderOverlay:
-		title, content = c.text.Sorting.Title, c.drawOrders(b)
 	case formOverlay:
 		title, content = c.text.Interface.NewInstance, c.drawForm(b)
 	case addonOverlay:
@@ -302,23 +299,6 @@ func (c *Concept) drawQuestion(b brush) widget.Block {
 	return widget.Stack(asked, b.boxOf(widget.Text(detail), width), answers)
 }
 
-func (c *Concept) drawOrders(b brush) widget.Block {
-	width := c.dialogWidth(46)
-	id := orderRow(c.sorting)
-	var items []choice
-	for i, label := range c.orderLabels() {
-		symbol := "○"
-		if i == c.sorted {
-			symbol = "●"
-		}
-		items = append(items, choice{symbol: symbol, label: label})
-	}
-	box := func(isAiry bool) func() widget.Block {
-		return func() widget.Block { return b.boxOf(b.choiceRows(id, 0, items, width-2*padding, isAiry), width) }
-	}
-	return largest(c.dialogHeight(), box(true), box(false))
-}
-
 func (c *Concept) drawTip(b brush) widget.Block {
 	width := c.dialogWidth(60)
 	accept := b.button(button{id: acceptButton, label: c.text.Interface.Accept, width: width})
@@ -338,51 +318,54 @@ func (c *Concept) drawAddonAlone(b brush) widget.Block {
 	return b.wellOf(c.drawSubject(b, described, inside(space)), space)
 }
 
+func (c *Concept) gameSettings() []string {
+	return []string{c.text.Interface.CurrentSettings, c.text.Interface.DefaultSettings}
+}
+
 // drawForm explains the field that has the focus, so nobody has to know the words before.
 func (c *Concept) drawForm(b brush) widget.Block {
-	const explanation, buttons = 2, 3
-	width, text, tips := c.dialogWidth(56), c.text.Interface, c.text.Tips
-	settings := []string{text.CurrentSettings, text.DefaultSettings}
-	loaders := sampleLoaders
-	isRoomy := c.dialogHeight() >= 1+4*3+explanation+edges+buttons
-	field := func(id, label, value string, isChoice bool) widget.Block {
-		name, line := b.quiet("  "+label), b.well
-		if b.has(id, 0) {
-			name, line = b.subject("▸ "+label), b.Selection
-		}
-		shown := ink(b.Text).Render(value)
-		if isChoice {
-			shown = b.heading("◂ ") + b.title(value) + b.heading(" ▸")
-		}
-		if !isChoice && b.has(id, 0) {
-			shown += b.cursor()
-		}
-		lines := []string{fit(name, width), paint("  "+shown, image.Pt(width, 1), b.Text, b.well)}
-		if isRoomy {
-			lines = append(lines, b.edge("▀", width, line, b.Panel))
-		}
-		return widget.Block{
-			Text:    strings.Join(lines, "\n"),
-			Targets: []widget.Target{{ID: id, Area: image.Rect(0, 0, width, 2)}},
-		}
-	}
-	fields := widget.Stack(
-		field(nameField, text.NameField, c.form.name, false),
-		field(versionField, text.VersionField, c.form.version, false),
-		field(loaderField, text.LoaderField, loaders[c.values[loaderField]%len(loaders)], true),
-		field(gameField, text.GameSettingsField, settings[c.values[gameField]%len(settings)], true),
-	)
+	const explanation, fields = 2, 4
+	width, text, tips := c.dialogWidth(60), c.text.Interface, c.text.Tips
 	answers := c.answers(b, width, button{symbol: "✓", label: text.Save, weight: primary})
+	labels := map[string]string{nameField: text.NameField, versionField: text.VersionField, loaderField: text.LoaderField, gameField: text.GameSettingsField}
+	labelWidth := 0
+	for _, label := range labels {
+		labelWidth = max(labelWidth, lipgloss.Width(label)+gutter)
+	}
+	isRoomy := c.dialogHeight() >= (1+edges)*fields+explanation+edges+sizeOf(answers).Y
+	field := func(id, value, end string) widget.Block {
+		if b.has(id, 0) && end == "" {
+			value += b.cursor()
+		}
+		drawn := b.field(id, b.quiet(fit(labels[id], labelWidth))+value, end, width)
+		if !isRoomy {
+			drawn = withoutTop(drawn)
+		}
+		return drawn
+	}
+	drawn := widget.Stack(
+		field(nameField, c.form.name, ""),
+		field(versionField, c.form.version, ""),
+		field(loaderField, b.title(sampleLoaders[c.values[loaderField]]), b.caret(loaderField)),
+		field(gameField, b.title(c.gameSettings()[c.values[gameField]]), b.caret(gameField)),
+	)
+	if !isRoomy {
+		return widget.Stack(drawn, answers)
+	}
 	explained := b.quiet(wrap(map[string]string{
 		nameField: tips.Name, versionField: tips.Version, loaderField: tips.Loader, gameField: tips.GameSettings,
-	}[c.focus.id], width-2*padding, explanation))
+	}[c.focused().id], width-2*padding, explanation))
 	if c.form.problem != "" {
 		explained = ink(b.Alert).Render(wrap(c.form.problem, width-2*padding, explanation))
 	}
-	if !isRoomy {
-		return widget.Stack(fields, answers)
-	}
-	return widget.Stack(widget.Text(""), fields, b.area(widget.Text(explained), image.Pt(width, explanation+edges), b.well, b.Panel), answers)
+	return widget.Stack(drawn, b.area(widget.Text(explained), image.Pt(width, explanation+edges), b.well, b.Panel), answers)
+}
+
+// withoutTop makes a field one row lower, for the smallest terminals.
+func withoutTop(field widget.Block) widget.Block {
+	_, field.Text, _ = strings.Cut(field.Text, "\n")
+	field.Targets[0].Area.Max.Y--
+	return field
 }
 
 func (c *Concept) drawToast() widget.Placed {

@@ -36,7 +36,7 @@ func (c *Concept) drawTabs(palette theme.Palette, width int) widget.Block {
 	if len(parts) == 0 {
 		return widget.Text("")
 	}
-	b, l, height := newBrush(palette, c.focus, c.profile), c.list(id), c.tabHeight()
+	b, l, height := newBrush(palette, c.focused(), c.profile), c.list(id), c.tabHeight()
 	l.show(len(parts), 1, len(parts))
 	pieces, left := [][]string{b.bar(tabGap, height)}, tabGap
 	var block widget.Block

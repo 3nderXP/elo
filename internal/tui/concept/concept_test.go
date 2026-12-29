@@ -552,7 +552,7 @@ func TestTabsArePartOfTheWindow(t *testing.T) {
 	at := slices.IndexFunc(sketch.reachable(), func(target widget.Target) bool { return target.ID == groupTab && target.Index == aboutGroup })
 	corner := sketch.reachable()[at].Area.Min
 	sketch.Update(tea.MouseClickMsg{X: corner.X + 1, Y: corner.Y + 1, Button: tea.MouseLeft})
-	if !sketch.isAbout() {
+	if sketch.list(groupTab).chosen() != aboutGroup {
 		t.Error("a click on the tab did not open it")
 	}
 }
@@ -576,19 +576,125 @@ func cutTo(screen string, area image.Rectangle) string {
 	return strings.Join(lines, "\n")
 }
 
-func TestLibrariesTellWhatTheyAreFor(t *testing.T) {
-	sketch := open(t, i18n.English, 151, 45)
-	sketch.show("about")
-	if got, want := len(sketch.text.Concept.About.Uses), len(libraries); got != want {
-		t.Fatalf("%d uses for %d libraries", got, want)
+// fields has where each menu opens.
+var fields = map[string]struct {
+	screen string
+	at     spot
+}{
+	"theme": {"appearance", spot{optionRow, 0}}, "language": {"appearance", spot{optionRow, 1}}, "folder": {"files", spot{optionRow, 2}},
+	"shortcut": {"system", spot{optionRow, 1}}, "target": {"addons", spot{id: targetField}}, "provider": {"modpacks", spot{id: providerField}},
+	"loader": {"form", spot{id: loaderField}}, "game": {"form", spot{id: gameField}}, "order": {"instances", spot{sortButton, instanceOrder}},
+}
+
+func TestMenusOpenBesideTheirField(t *testing.T) {
+	for _, size := range []tea.WindowSizeMsg{{Width: 48, Height: 16}, {Width: 80, Height: 24}, {Width: 136, Height: 38}, {Width: 200, Height: 60}} {
+		for name, field := range fields {
+			t.Run(fmt.Sprintf("%s %dx%d", name, size.Width, size.Height), func(t *testing.T) {
+				t.Parallel()
+				sketch := open(t, i18n.BrazilianPortuguese, size.Width, size.Height)
+				sketch.show(field.screen)
+				if !slices.Contains(sketch.spots(), field.at) {
+					t.Skip("this terminal has no space for the field")
+				}
+				sketch.focus = field.at
+				sketch.use("enter")
+				requireFits(t, sketch.draw(), size)
+				menu := sketch.menuAtRest().Area
+				beside, found := areaOf(field.at, sketch.belowMenu)
+				if !found || (menu.Min.Y != beside.Max.Y && menu.Max.Y != beside.Min.Y) || menu.Max.X <= beside.Min.X || menu.Min.X >= beside.Max.X {
+					t.Errorf("the menu is at %v and its field at %v", menu, beside)
+				}
+				if !menu.In(image.Rectangle{Max: sketch.size}) {
+					t.Errorf("the menu at %v leaves the screen", menu)
+				}
+				for range sketch.menu.labels {
+					sketch.use("down")
+				}
+				if got, last := sketch.focus.index, len(sketch.menu.labels)-1; got != last {
+					t.Errorf("the arrows end at %d, want %d", got, last)
+				}
+				sketch.use("esc")
+				if sketch.menu != nil || sketch.focus != field.at {
+					t.Errorf("esc leaves the focus at %v", sketch.focus)
+				}
+			})
+		}
 	}
-	sketch.focus = spot{id: librarySlot}
-	sketch.use("right", "right", "right")
-	if !strings.Contains(ansi.Strip(sketch.draw()), "Harmonica · MIT") {
-		t.Error("the page does not name the chosen library")
+}
+
+func TestMenuChooses(t *testing.T) {
+	sketch := open(t, i18n.English, 136, 38)
+	sketch.show("addons")
+	sketch.focus = spot{id: targetField}
+	sketch.use("right")
+	if sketch.target != 0 {
+		t.Error("an arrow changed what has a menu")
+	}
+	sketch.focus = spot{id: targetField}
+	sketch.use("enter", "down", "down", "enter")
+	if sketch.target != 2 || sketch.menu != nil {
+		t.Errorf("chose the instance %d", sketch.target)
+	}
+	sketch.use("enter", "down", "esc")
+	if sketch.target != 2 {
+		t.Error("esc changed the instance")
+	}
+}
+
+func TestMenuFollowsTheMouse(t *testing.T) {
+	sketch := open(t, i18n.English, 136, 38)
+	sketch.show("appearance")
+	sketch.focus = spot{optionRow, 0}
+	sketch.use("enter")
+	sketch.draw()
+	at := slices.IndexFunc(sketch.reachable(), func(target widget.Target) bool { return target.Index == 2 })
+	point := sketch.reachable()[at].Area.Min.Add(image.Pt(3, 1))
+	sketch.Update(tea.MouseMotionMsg{X: point.X, Y: point.Y, Button: tea.MouseNone})
+	if sketch.focus != (spot{menuRow, 2}) || sketch.theme() != 2 {
+		t.Errorf("the mouse is at the third theme, and the focus at %v with the theme %d", sketch.focus, sketch.theme())
+	}
+	sketch.Update(tea.MouseClickMsg{X: 1, Y: 1, Button: tea.MouseLeft})
+	if sketch.menu != nil || sketch.theme() != 0 {
+		t.Error("a click out of the menu did not close it, or kept the theme that was only tried")
 	}
 	sketch.use("enter")
-	if !strings.Contains(sketch.toast, "harmonica") {
-		t.Errorf("enter says %q", sketch.toast)
+	sketch.draw()
+	sketch.Update(tea.MouseClickMsg{X: point.X, Y: point.Y, Button: tea.MouseLeft})
+	if sketch.menu != nil || sketch.theme() != 2 {
+		t.Errorf("a click chose the theme %d", sketch.theme())
+	}
+}
+
+func TestSwitchIsOffOnTheLeftAndOnOnTheRight(t *testing.T) {
+	sketch := open(t, i18n.English, 136, 38)
+	sketch.show("appearance")
+	sketch.focus = spot{optionRow, 3}
+	for _, step := range []struct {
+		key  string
+		want int
+	}{{"left", isOff}, {"left", isOff}, {"right", isOn}, {"right", isOn}, {"enter", isOff}, {"space", isOn}} {
+		sketch.use(step.key)
+		if got := sketch.values[iconSetting]; got != step.want || sketch.menu != nil {
+			t.Errorf("%s leaves the switch at %d, want %d", step.key, got, step.want)
+		}
+	}
+	area := sketch.reachable()[slices.IndexFunc(sketch.reachable(), func(target widget.Target) bool { return spot{target.ID, target.Index} == sketch.focus })].Area
+	sketch.focus = spot{optionRow, 0}
+	sketch.Update(tea.MouseClickMsg{X: area.Min.X + 1, Y: area.Min.Y + 1, Button: tea.MouseLeft})
+	if sketch.values[iconSetting] != isOff {
+		t.Error("one click on the option did not turn it")
+	}
+}
+
+// What is open over the page has the mouse alone.
+func TestDialogKeepsTheMouseFromThePage(t *testing.T) {
+	sketch := open(t, i18n.English, 136, 38)
+	sketch.show("form")
+	at := sketch.focus
+	for y := range sketch.size.Y {
+		sketch.Update(tea.MouseClickMsg{X: 5, Y: y, Button: tea.MouseLeft})
+	}
+	if sketch.overlay != formOverlay || sketch.focus != at || sketch.section != instancesSection {
+		t.Error("a click beside the dialog used the page behind it")
 	}
 }

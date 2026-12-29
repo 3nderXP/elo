@@ -38,7 +38,7 @@ var signInks = map[rune]color.Color{
 // signs go from the largest to the smallest.
 var signs = sync.OnceValue(func() []sign {
 	return []sign{
-		newSign(largeSign, caption{image.Pt(29, 6), "█▜  ▛█", 'W'}, caption{image.Pt(31, 14), "M O D P A C K   M A N A G E R", 'H'}),
+		newSign(largeSign, caption{image.Pt(29, 7), "█▜  ▛█", 'W'}, caption{image.Pt(31, 15), "M O D P A C K   M A N A G E R", 'H'}),
 		newSign(mediumSign, caption{image.Pt(25, 6), "█▜ ▛█", 'W'}, caption{image.Pt(26, 11), "MODPACK MANAGER", 'H'}),
 		newSign(largeLetters, caption{image.Pt(4, 5), "█▜ ▛█", 'W'}),
 		newSign(smallLetters),

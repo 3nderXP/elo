@@ -61,17 +61,21 @@ func (c *Concept) drawFilters(b brush, width int) widget.Block {
 	if width < narrow {
 		return c.drawQuery(b, width)
 	}
-	chosen := c.instances[c.target]
-	name := chosen.name
-	if name == c.active {
-		name = "● " + name
-	}
-	target := b.choiceField(targetField, text.Target, name, targetWidth)
+	target := b.choiceField(targetField, text.Target, c.targetName(c.target), targetWidth)
 	if c.kind() != addon.Modpack || width < leastSearch+targetWidth+providerWidth+2*gutter {
 		return widget.Row(gutter, c.drawQuery(b, width-targetWidth-gutter), target)
 	}
 	provider := b.choiceField(providerField, text.Provider, providers[c.values[providerField]], providerWidth)
 	return widget.Row(gutter, c.drawQuery(b, width-targetWidth-providerWidth-2*gutter), provider, target)
+}
+
+// targetName marks the instance that the game is using.
+func (c *Concept) targetName(index int) string {
+	name := c.instances[index].name
+	if name == c.active {
+		return "● " + name
+	}
+	return name
 }
 
 // drawQuery is the search, with the button that sorts what it finds.
@@ -104,25 +108,30 @@ func (c *Concept) drawField(b brush, width int) widget.Block {
 // cursor marks where the cursor of the terminal goes.
 func (b brush) cursor() string { return string(cursorMark) }
 
-// field has a line of gold below while it has the focus.
+// field is four pixels tall, with a line of gold below while it has the focus.
 func (b brush) field(id, left, right string, width int) widget.Block {
-	line, marker := b.well, "  "
+	line, marker := b.Panel, "  "
 	if b.has(id, 0) {
 		line, marker = b.Selection, "▸ "
 	}
 	content := between(ink(b.Selection).Render(marker)+left, right, width-padding)
 	return widget.Block{
-		Text:    b.edge("▄", width, b.well, b.Panel) + "\n" + paint(content, image.Pt(width, 1), b.Text, b.well) + "\n" + b.edge("▀", width, line, b.Panel),
+		Text:    b.edge("▄", width, b.well, b.Panel) + "\n" + paint(content, image.Pt(width, 1), b.Text, b.well) + "\n" + b.edge("▀", width, b.well, line),
 		Targets: []widget.Target{{ID: id, Area: image.Rect(0, 0, width, 1+edges)}},
 	}
 }
 
+// choiceField opens a menu, as its caret tells.
 func (b brush) choiceField(id, label, value string, width int) widget.Block {
-	arrows := ink(b.Structure)
+	return b.field(id, b.quiet(label), b.title(value)+" "+b.caret(id), width)
+}
+
+func (b brush) caret(id string) string {
+	style := ink(b.Structure)
 	if b.has(id, 0) {
-		arrows = ink(b.Selection).Bold(true)
+		style = ink(b.Selection).Bold(true)
 	}
-	return b.field(id, b.quiet(label), arrows.Render("◂ ")+b.title(value)+arrows.Render(" ▸"), width)
+	return style.Render("▾")
 }
 
 func (c *Concept) drawResults(b brush, size image.Point) widget.Block {

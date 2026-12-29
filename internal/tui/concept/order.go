@@ -95,6 +95,6 @@ func labelsOf[T any](ways []way[T]) []string {
 	return labels
 }
 
-func (c *Concept) orderLabels() []string {
-	return [][]string{labelsOf(c.waysOfInstances()), labelsOf(c.waysOfAddons()), labelsOf(c.waysOfResults())}[c.sorting]
+func (c *Concept) orderLabels(order int) []string {
+	return [][]string{labelsOf(c.waysOfInstances()), labelsOf(c.waysOfAddons()), labelsOf(c.waysOfResults())}[order]
 }

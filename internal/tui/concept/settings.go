@@ -1,7 +1,9 @@
 package concept
 
 import (
+	"cmp"
 	"image"
+	"image/color"
 	"strings"
 
 	"charm.land/lipgloss/v2"
@@ -30,15 +32,23 @@ const (
 	aboutGroup
 )
 
+// The values of a switch.
+const (
+	isOn = iota
+	isOff
+)
+
 type setting struct {
 	id      string
 	label   string
 	purpose string
 	tip     string
 	values  []string
+	// isSwitch is what is only on or off.
+	isSwitch bool
 }
 
-func (c *Concept) hasIcons() bool { return c.values[iconSetting] == 0 && c.brush().hasColor }
+func (c *Concept) hasIcons() bool { return c.values[iconSetting] == isOn && c.brush().hasColor }
 
 // settings are the ones of the chosen group.
 func (c *Concept) settings() []setting {
@@ -55,30 +65,42 @@ func (c *Concept) settings() []setting {
 			languages = append(languages, one.Name())
 		}
 		return []setting{
-			{themeSetting, text.Theme, text.ThemePurpose, "", themes},
-			{languageSetting, text.Language, text.LanguagePurpose, "", languages},
-			{animationSetting, text.Animations, text.AnimationsPurpose, "", onOff},
-			{iconSetting, text.Icons, text.IconsPurpose, "", onOff},
+			{id: themeSetting, label: text.Theme, purpose: text.ThemePurpose, values: themes},
+			{id: languageSetting, label: text.Language, purpose: text.LanguagePurpose, values: languages},
+			{id: animationSetting, label: text.Animations, purpose: text.AnimationsPurpose, values: onOff, isSwitch: true},
+			{id: iconSetting, label: text.Icons, purpose: text.IconsPurpose, values: onOff, isSwitch: true},
 		}
 	case addonsGroup:
 		var channels []string
 		for _, channel := range addon.Channels() {
 			channels = append(channels, explain.Channel(channel, c.text.Updates))
 		}
-		return []setting{{"channel", text.Channel, text.ChannelPurpose, tips.Channels, channels}}
+		return []setting{{id: "channel", label: text.Channel, purpose: text.ChannelPurpose, tip: tips.Channels, values: channels}}
 	case filesGroup:
 		return []setting{
-			{"schematics", "schematics", text.SeparatePurpose, tips.Files, owners},
-			{"journeymap", "journeymap", text.SeparatePurpose, tips.Files, owners},
-			{"screenshots", "screenshots", text.SharedPurpose, tips.Files, []string{text.Shared, text.Separate}},
+			{id: "schematics", label: "schematics", purpose: text.SeparatePurpose, tip: tips.Files, values: owners},
+			{id: "journeymap", label: "journeymap", purpose: text.SeparatePurpose, tip: tips.Files, values: owners},
+			{id: "screenshots", label: "screenshots", purpose: text.SharedPurpose, tip: tips.Files, values: []string{text.Shared, text.Separate}},
 		}
 	case systemGroup:
 		return []setting{
-			{"after", text.AfterPlay, text.AfterPlayPurpose, "", []string{text.StaysOpen, text.Closes}},
-			{"shortcut", c.text.Shortcut.Title, text.ShortcutPurpose, c.text.Guide.TerminalPurpose, []string{"Kitty", "GNOME Terminal", text.NoShortcut}},
+			{id: "after", label: text.AfterPlay, purpose: text.AfterPlayPurpose, values: []string{text.StaysOpen, text.Closes}},
+			{
+				id: "shortcut", label: c.text.Shortcut.Title, purpose: text.ShortcutPurpose, tip: c.text.Guide.TerminalPurpose,
+				values: []string{"Kitty", "GNOME Terminal", text.NoShortcut},
+			},
 		}
 	}
 	return nil
+}
+
+// optionAt finds none in the groups that only tell something.
+func (c *Concept) optionAt(index int) (option setting, found bool) {
+	options := c.settings()
+	if index < 0 || index >= len(options) {
+		return setting{}, false
+	}
+	return options[index], true
 }
 
 func (c *Concept) drawSettings(b brush, size image.Point) widget.Block {
@@ -106,7 +128,11 @@ func (c *Concept) systemActions(b brush, width int) widget.Block {
 	)
 }
 
-const optionHeight = 2 + edges
+// aroundValue is what the menu of an option has beside a value. The option is as wide as its menu.
+const aroundValue = 7
+
+// optionHeight has the three rows of a control, and half of one more.
+const optionHeight = 4
 
 func (c *Concept) drawOptions(b brush, size image.Point) widget.Block {
 	space, options := inside(size), c.settings()
@@ -120,12 +146,12 @@ func (c *Concept) drawOptions(b brush, size image.Point) widget.Block {
 	widest := 0
 	for _, option := range options {
 		for _, value := range option.values {
-			widest = max(widest, sizeOf(widget.Text(value)).X)
+			widest = max(widest, lipgloss.Width(value)+aroundValue)
 		}
 	}
 	var cards []widget.Block
 	for i := first; i < end; i++ {
-		cards = append(cards, c.option(b, i, options[i], space.X, min(widest, space.X/3)))
+		cards = append(cards, c.option(b, i, options[i], space.X, min(widest, space.X/2)))
 	}
 	content := c.scrolled(b, l, widget.Stack(cards...), image.Pt(space.X, height), fitting)
 	if actions.Text != "" {
@@ -134,61 +160,54 @@ func (c *Concept) drawOptions(b brush, size image.Point) widget.Block {
 	return b.wellOf(content, size)
 }
 
-// option has the arrows at the same place in every card.
+// option answers in the whole card, and its value is always at the same side.
 func (c *Concept) option(b brush, index int, option setting, width, valueWidth int) widget.Block {
-	const arrows = 6
-	face, label, chip, marker := b.card, ink(b.Text).Bold(true), ink(b.Text).Background(b.Stone), "  "
+	at, face, name := spot{optionRow, index}, b.card, b.title("  "+option.label)
 	if index == c.list(optionRow).chosen() {
 		face = b.lifted
 	}
-	if b.has(optionRow, index) {
-		label, chip, marker = ink(b.Selection).Bold(true), ink(b.Ink).Background(b.Selection).Bold(true), "▸ "
+	if b.focus == at {
+		name = b.subject("▸ " + option.label)
 	}
-	space := width - 2*padding
-	value := chip.Render(" ◂ " + centered(option.values[c.values[option.id]%len(option.values)], valueWidth) + " ▸ ")
-	left := space - valueWidth - arrows
-	block := b.area(widget.Text(
-		fit(label.Render(marker+option.label), left)+value+"\n"+b.quiet(fit("  "+option.purpose, space)),
-	), image.Pt(width, optionHeight), face, b.well)
-	at := padding + left
-	half := (valueWidth + arrows) / 2
-	block.Targets = []widget.Target{
-		{ID: optionRow, Index: index, Area: image.Rectangle{Max: sizeOf(block)}},
-		{ID: previousValue, Index: index, Area: image.Rect(at, 0, at+half, optionHeight)},
-		{ID: nextValue, Index: index, Area: image.Rect(at+half, 0, width, optionHeight)},
+	value := option.values[c.values[option.id]%len(option.values)]
+	box := b.selector(at, value, valueWidth, face)
+	if option.isSwitch {
+		word := b.quiet(value)
+		if c.values[option.id] == isOn {
+			word = ink(b.Accent).Bold(true).Render(value)
+		}
+		box = widget.Row(gutter, widget.Text("\n"+word), b.toggle(at, c.values[option.id] == isOn, face))
 	}
-	return block
+	space := width - 2*padding - sizeOf(box).X
+	words := widget.Text(fit("", space) + "\n" + fit(name, space) + "\n" + b.quiet(fit("  "+option.purpose, space-1)))
+	card := b.slab(widget.Row(0, words, box), width, face)
+	card.Targets = append(card.Targets, widget.Target{ID: optionRow, Index: index, Area: image.Rectangle{Max: sizeOf(card)}})
+	return card
 }
 
-// drawExplanation tells more about the chosen option, with all of its values.
+// slab is a card that starts at a whole row, so what is beside its text can be four pixels tall.
+func (b brush) slab(content widget.Block, width int, face color.Color) widget.Block {
+	content = widget.Row(0, widget.Text(strings.Repeat(" ", padding)), content)
+	content.Text = paint(content.Text, image.Pt(width, sizeOf(content).Y), b.Text, face)
+	return widget.Stack(content, widget.Text(b.edge("▀", width, face, b.well)))
+}
+
+// drawExplanation tells what the chosen option means. The windows hide the landscape, so the
+// appearance has one of its own.
 func (c *Concept) drawExplanation(b brush, size image.Point) widget.Block {
 	space, options := inside(size), c.settings()
-	inner := space.X - 2*padding
-	if len(options) == 0 {
-		card := b.cardOf(widget.Text(b.subject(c.text.Settings.Minecraft)+"\n\n"+wrap(c.text.Tips.StatusTable, inner, space.Y-edges-2)), space.X)
-		return b.wellOf(card, size)
+	title, text := c.text.Settings.Minecraft, c.text.Tips.StatusTable
+	if len(options) > 0 {
+		option := options[min(c.list(optionRow).chosen(), len(options)-1)]
+		title, text = option.label, cmp.Or(option.tip, option.purpose)
 	}
-	option := options[min(c.list(optionRow).chosen(), len(options)-1)]
-	blocks := []widget.Block{b.cardOf(widget.Text(b.subject(option.label)+"\n"+wrap(option.purpose, inner, 3)), space.X)}
-	left := space.Y - sizeOf(blocks[0]).Y
-	chosen := c.values[option.id] % len(option.values)
-	if most := left - edges - 1; most > 0 {
-		lines := []string{b.heading(c.text.Concept.Choices)}
-		first := max(0, min(chosen-most/2, len(option.values)-most))
-		for i := first; i < min(first+most, len(option.values)); i++ {
-			line := b.quiet("○ " + option.values[i])
-			if i == chosen {
-				line = ink(b.Accent).Bold(true).Render("● " + option.values[i])
-			}
-			lines = append(lines, line)
-		}
-		blocks = append(blocks, b.cardOf(widget.Text(strings.Join(lines, "\n")), space.X))
-		left -= sizeOf(blocks[1]).Y
+	const around = 3
+	words := b.slab(widget.Text("\n"+b.subject(title)+"\n"+wrap(text, space.X-2*padding, space.Y-around)), space.X, b.card)
+	view := image.Pt(space.X, min(space.X/4, space.Y-sizeOf(words).Y))
+	if !c.showsLand() || view.Y < 1 {
+		return b.wellOf(words, size)
 	}
-	if option.tip != "" && left > edges+1 {
-		blocks = append(blocks, b.cardOf(widget.Text(b.quiet(wrap(option.tip, inner, left-edges))), space.X))
-	}
-	return b.wellOf(widget.Stack(blocks...), size)
+	return b.wellOf(widget.Stack(widget.Text(c.land(view).Render()), words), size)
 }
 
 func (c *Concept) drawMinecraft(b brush, size image.Point) widget.Block {

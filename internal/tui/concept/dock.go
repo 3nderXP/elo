@@ -76,7 +76,7 @@ func (c *Concept) wantsDock() bool {
 		return false
 	}
 	isAsked := c.dock.isCalled || c.focus.id == slotTarget
-	return c.restsUp() || (isAsked && c.overlay == noOverlay)
+	return c.restsUp() || (isAsked && c.isOnPage())
 }
 
 // moveDock goes to where the hotbar should be now.

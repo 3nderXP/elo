@@ -182,13 +182,9 @@ func worldOf(location string) string {
 func (m *merging) at(path string) (occupant, error) {
 	location := filepath.Join(m.directory, filepath.FromSlash(path))
 	information, err := os.Lstat(location)
-	// First, because Windows uses the code of ENOTDIR for a folder that is missing.
-	if errors.Is(err, fs.ErrNotExist) {
-		return occupant{}, nil
-	}
-	// A file may be where the modpack needs a folder.
-	if errors.Is(err, syscall.ENOTDIR) {
-		return occupant{isInTheWay: true}, nil
+	if isMissing(err) {
+		isBlocked, err := m.isBlocked(path)
+		return occupant{isInTheWay: isBlocked}, err
 	}
 	if err != nil {
 		return occupant{}, err
@@ -198,4 +194,21 @@ func (m *merging) at(path string) (occupant, error) {
 	}
 	hash, err := hashAt(location)
 	return occupant{hash: hash}, err
+}
+
+// isBlocked is true when a file is where the modpack needs a folder. Windows only says that the
+// path does not exist, so the folders above it have the answer.
+func (m *merging) isBlocked(location string) (bool, error) {
+	for folder := path.Dir(location); folder != "."; folder = path.Dir(folder) {
+		information, err := os.Stat(filepath.Join(m.directory, filepath.FromSlash(folder)))
+		if isMissing(err) {
+			continue
+		}
+		return err == nil && !information.IsDir(), err
+	}
+	return false, nil
+}
+
+func isMissing(err error) bool {
+	return errors.Is(err, fs.ErrNotExist) || errors.Is(err, syscall.ENOTDIR)
 }

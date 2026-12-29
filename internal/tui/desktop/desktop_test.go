@@ -132,6 +132,35 @@ func TestDragging(t *testing.T) {
 	}
 }
 
+func TestArrangedWindowsFollowTheTerminal(t *testing.T) {
+	whole := func(size image.Point) image.Rectangle { return image.Rectangle{Max: size} }
+	inTheMiddle := func(size image.Point) image.Rectangle {
+		return image.Rectangle{Min: size.Div(10), Max: size.Sub(size.Div(10))}
+	}
+	resize := func(desktop *Desktop, size image.Point, place func(image.Point) image.Rectangle) {
+		desktop.Resize(size)
+		desktop.Place("front", place(size))
+	}
+	desktop := newDesktop()
+	resize(desktop, image.Pt(120, 40), inTheMiddle)
+	desktop.Move(image.Pt(2, 1))
+	arranged := desktop.top().Area
+
+	resize(desktop, image.Pt(60, 20), whole)
+	if got := desktop.top().Area; got != whole(image.Pt(60, 20)) {
+		t.Errorf("a small terminal shows it at %v, and not whole", got)
+	}
+	resize(desktop, image.Pt(70, 21), inTheMiddle)
+	resize(desktop, image.Pt(120, 40), inTheMiddle)
+	if got := desktop.top().Area; got != arranged {
+		t.Errorf("came back to %v, want %v", got, arranged)
+	}
+	resize(desktop, image.Pt(240, 80), inTheMiddle)
+	if got, want := desktop.top().Area, (image.Rectangle{Min: arranged.Min.Mul(2), Max: arranged.Max.Mul(2)}); got != want {
+		t.Errorf("a larger terminal has it at %v, want %v", got, want)
+	}
+}
+
 func TestKeyboardArrangesWindowsToo(t *testing.T) {
 	desktop := newDesktop()
 	desktop.Move(image.Pt(-5, -1))

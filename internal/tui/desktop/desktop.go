@@ -33,8 +33,8 @@ type Window struct {
 
 	state     state
 	maximized bool
-	arranged  bool            // by the user, so a new size of the terminal keeps it
-	origin    image.Rectangle // where it grows from and returns to
+	arranged  *placement // by the user, so a new size of the terminal keeps it
+	origin    placement  // where it grows from and returns to
 	motion    motion.Area
 }
 
@@ -59,15 +59,15 @@ func (d *Desktop) Animate(isOn bool) { d.animated = isOn }
 
 func (d *Desktop) Resize(size image.Point) { d.size = size }
 
-// Place suggests an area for a window. One that the user arranged stays where it
-// is, unless it would be outside the desktop.
+// Place suggests an area for a window. One that the user arranged keeps its part of the
+// desktop, unless the suggestion is the whole desktop, where no space can be wasted.
 func (d *Desktop) Place(id string, area image.Rectangle) {
 	window := d.find(id)
 	if window == nil {
 		return
 	}
-	if window.arranged {
-		area = window.Area
+	if window.arranged != nil && area != (image.Rectangle{Max: d.size}) {
+		area = window.arranged.on(d.size)
 	}
 	d.place(window, area)
 }
@@ -138,7 +138,7 @@ func (d *Desktop) Open(id string, origin image.Rectangle) {
 		return
 	}
 	if window.state == closed {
-		window.origin = origin
+		window.origin = placement{origin, d.size}
 		window.motion.JumpTo(origin)
 	}
 	d.show(window)
@@ -199,7 +199,7 @@ func (d *Desktop) Maximize() {
 func (d *Desktop) Close() {
 	if window := d.top(); window != nil {
 		window.state, window.maximized = closed, false
-		d.leave(window, window.origin)
+		d.leave(window, window.origin.on(d.size))
 	}
 }
 
@@ -222,7 +222,7 @@ func (d *Desktop) Rename(id, title string) {
 func (d *Desktop) Dismiss(id string) {
 	if window := d.find(id); window != nil && window.state != closed {
 		window.state, window.maximized = closed, false
-		window.motion.JumpTo(window.origin)
+		window.motion.JumpTo(window.origin.on(d.size))
 	}
 }
 

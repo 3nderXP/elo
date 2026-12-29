@@ -268,8 +268,10 @@ The goal is to feel like a native program, and to guide the future GUI.
   text comes from `internal/i18n`.
 - Focus and selection are also shown with symbols, so `NO_COLOR` hides nothing.
 - Everything that can be clicked can also be done with the keyboard.
-- Window controls are on the right of the title bar and always work. The frame above them belongs to
-  them, because one row is hard to click.
+- Window controls are on the right of the title bar and always work. One row is hard to click, so they
+  take half of the frame above them, and its light goes around them.
+- What answers to the mouse is exactly what is drawn: neither the area of a target nor its brightness
+  goes over what is around it.
 - A widget that reacts to the mouse returns its targets with its text. Containers
   move the targets together with the content.
 - Measure text with `lipgloss.Width`, never `len`.

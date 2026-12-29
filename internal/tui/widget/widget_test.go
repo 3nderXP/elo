@@ -256,14 +256,66 @@ func TestTableDropsColumnsThatDoNotFit(t *testing.T) {
 	}
 }
 
-func TestControlsAreEasyToClick(t *testing.T) {
-	for width, columns := range map[int]int{100: wideControl, 40: controlWidth} {
-		block := Window{Title: "elo", Size: image.Pt(width, 12)}.Draw(palette, Text("content"))
-		for _, id := range []string{MinimizeButton, MaximizeButton, CloseButton} {
+// The frame goes around each control, so the area that answers has no row that looks like the frame.
+func TestControlsAreAsLargeAsTheyLook(t *testing.T) {
+	faces := map[string]color.Color{
+		MinimizeButton: palette.Controls.Minimize, MaximizeButton: palette.Controls.Maximize, CloseButton: palette.Controls.Close,
+	}
+	for _, window := range []Window{
+		{Title: "elo", Size: image.Pt(100, 12)}, {Title: "elo", Size: image.Pt(40, 12)}, {Title: "elo", Size: image.Pt(100, 12), IsTall: true},
+		{Title: "elo", Size: image.Pt(40, 12), IsTall: true, Material: Wood}, {Title: "elo", Size: image.Pt(100, 12), IsTall: true, Header: Text("tabs")},
+	} {
+		block := window.Draw(palette, Text("content"))
+		requireSize(t, block, window.Size)
+		canvas := lipgloss.NewCanvas(window.Size.X, window.Size.Y)
+		canvas.Compose(lipgloss.NewLayer(block.Text))
+		for id, face := range faces {
 			at := slices.IndexFunc(block.Targets, func(target Target) bool { return target.ID == id })
-			if got, want := block.Targets[at].Area.Size(), image.Pt(columns, frameTop); got != want || block.Targets[at].Area.Min.Y != 0 {
-				t.Errorf("%s has %v of a window with %d columns, want %v", id, got, width, want)
+			area := block.Targets[at].Area
+			for y := area.Min.Y; y < area.Max.Y; y++ {
+				for x := area.Min.X; x < area.Max.X; x++ {
+					if style := canvas.CellAt(x, y).Style; style.Bg != face && style.Fg != face {
+						t.Errorf("%s of %+v answers at %d,%d, where it is not drawn", id, window, x, y)
+					}
+				}
+			}
+			if window.IsTall && area.Dy() != frameTop+1 {
+				t.Errorf("%s has %d rows in a tall bar", id, area.Dy())
 			}
 		}
+	}
+}
+
+func TestHeaderIsPartOfTheTitleBar(t *testing.T) {
+	header := Block{Text: "one two\n       ", Targets: []Target{{ID: "one", Area: image.Rect(0, 0, 3, 2)}}}
+	window := Window{Title: "elo", Size: image.Pt(60, 14), IsTall: true, Header: header}
+	block := window.Draw(palette, Text("content"))
+	requireSize(t, block, window.Size)
+	lines := strings.Split(plain(block), "\n")
+	if !strings.Contains(lines[frameTop+1], "one two") || !strings.Contains(lines[frameTop+3], "content") {
+		t.Errorf("the header is not between the title and the content:\n%s", plain(block))
+	}
+	if target, found := block.TargetAt(image.Pt(frameWidth, frameTop+2)); !found || target.ID != "one" {
+		t.Errorf("the header has %v", target)
+	}
+	if got := window.ContentSize().Y; got != 14-frameTop-1-2-bottomOf(14) {
+		t.Errorf("the content has %d rows", got)
+	}
+}
+
+// The half of a cell that is around a button belongs to what is behind it.
+func TestLightStaysInsideOfTheShape(t *testing.T) {
+	behind, face := color.RGBA{10, 10, 10, 255}, color.RGBA{100, 100, 100, 255}
+	style := lipgloss.NewStyle().Foreground(face).Background(behind)
+	block := Text(style.Render("▄▄") + "\n" + lipgloss.NewStyle().Background(face).Render("  ") + "\n" + style.Render("▀▀"))
+	size := image.Pt(2, 3)
+	canvas := Arrange(size, nil, image.Rectangle{Max: size}, Placed{block, image.Rectangle{Max: size}})
+	for _, y := range []int{0, 2} {
+		if cell := canvas.CellAt(0, y); cell.Style.Bg != behind || cell.Style.Fg != brighter(face) {
+			t.Errorf("row %d has %v over %v", y, cell.Style.Fg, cell.Style.Bg)
+		}
+	}
+	if got := canvas.CellAt(0, 1).Style.Bg; got != brighter(face) {
+		t.Errorf("the middle has %v", got)
 	}
 }

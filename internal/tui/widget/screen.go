@@ -51,16 +51,23 @@ func Arrange(size image.Point, background *lipgloss.Canvas, lit image.Rectangle,
 func light(canvas *lipgloss.Canvas, area image.Rectangle) {
 	area = area.Intersect(canvas.Bounds())
 	for y := area.Min.Y; y < area.Max.Y; y++ {
+		outside := map[int]string{area.Min.Y: "▄", area.Max.Y - 1: "▀"}[y]
 		for x := area.Min.X; x < area.Max.X; x++ {
-			cell := canvas.CellAt(x, y)
-			if cell == nil {
-				continue
-			}
-			cell.Style.Bg = brighter(cell.Style.Bg)
-			if isBlock(cell.Content) {
-				cell.Style.Fg = brighter(cell.Style.Fg)
-			}
+			lightCell(canvas.CellAt(x, y), outside)
 		}
+	}
+}
+
+// lightCell leaves out the other half of an edge, which is what is around the area.
+func lightCell(cell *uv.Cell, edge string) {
+	if cell == nil {
+		return
+	}
+	if cell.Content != edge {
+		cell.Style.Bg = brighter(cell.Style.Bg)
+	}
+	if isBlock(cell.Content) {
+		cell.Style.Fg = brighter(cell.Style.Fg)
 	}
 }
 

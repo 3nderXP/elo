@@ -110,11 +110,37 @@ func (f frame) edge(corner, leftEnd, rightEnd string, between func(width int) st
 // halves fills a row with two colors, one above the other.
 func halves(upper, lower color.Color) func(width int) string {
 	style := lipgloss.NewStyle().Foreground(upper).Background(lower)
-	return func(width int) string { return style.Render(strings.Repeat("▀", width)) }
+	return func(width int) string { return style.Render(strings.Repeat("▀", max(0, width))) }
 }
 
-func (f frame) top() Block {
-	return f.edge(f.corner(carving[0], carving[1]), "▗", "▖", halves(f.palette.Ink, f.lit()))
+// top goes up around the controls, as the stone of the banner does around the l.
+func (f frame) top(controls []control) Block {
+	straight := halves(f.palette.Ink, f.lit())
+	return f.edge(f.corner(carving[0], carving[1]), "▗", "▖", func(width int) string {
+		return straight(width-controlsWidth(controls)-padding) + eachControl(controls, func(face color.Color) (upper, lower color.Color) { return f.lit(), face }) +
+			straight(min(width, padding))
+	})
+}
+
+// bottomOfBar is half of a row below the title. The controls have a shadow below them, as every
+// other button.
+func (f frame) bottomOfBar(controls []control, behind color.Color) Block {
+	left, right := f.sides(1)
+	beside := padding
+	if f.hasCorners() {
+		beside += cornerWidth - frameWidth
+	}
+	bar := halves(f.face(), behind)
+	return Row(0, left, Text(bar(f.width-2*frameWidth-controlsWidth(controls)-beside)+
+		eachControl(controls, func(face color.Color) (upper, lower color.Color) { return face, f.palette.StoneDark })+bar(beside)), right)
+}
+
+func eachControl(controls []control, colors func(face color.Color) (upper, lower color.Color)) string {
+	var drawn strings.Builder
+	for _, one := range controls {
+		drawn.WriteString(halves(colors(one.face))(one.width))
+	}
+	return drawn.String()
 }
 
 func (f frame) bottom() Block {

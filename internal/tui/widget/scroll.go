@@ -62,21 +62,32 @@ func (s *Scroll) drawBar(palette theme.Palette, block Block, size image.Point) B
 	if !s.overflows() {
 		return block
 	}
-	start, length := s.thumb(size.Y)
+	bar := s.Bar(palette, size.Y)
+	lines, drawn := strings.Split(block.Text, "\n"), strings.Split(bar.Text, "\n")
+	for i := range drawn {
+		drawn[i] = fit(lineAt(lines, i), size.X-1) + drawn[i]
+	}
+	block.Text = strings.Join(drawn, "\n")
+	block.Targets = append(block.Targets, bar.targetsMovedBy(image.Pt(size.X-1, 0))...)
+	return block
+}
+
+// Bar draws the scroll bar alone, for rows that are not in a widget.
+func (s *Scroll) Bar(palette theme.Palette, height int) Block {
+	start, length := s.thumb(height)
 	track := lipgloss.NewStyle().Foreground(palette.Stone).Render("│")
 	thumb := lipgloss.NewStyle().Foreground(palette.StoneLit).Render("█")
-	lines := strings.Split(block.Text, "\n")
-	bar := make([]string, size.Y)
-	for i := range bar {
-		bar[i] = fit(lineAt(lines, i), size.X-1) + track
+	lines := make([]string, height)
+	for i := range lines {
+		lines[i] = track
 		if i >= start && i < start+length {
-			bar[i] = strings.TrimSuffix(bar[i], track) + thumb
+			lines[i] = thumb
 		}
 	}
-	block.Text = strings.Join(bar, "\n")
-	left := image.Pt(size.X-1, 0)
-	block.Targets = append(block.Targets, Target{ID: ScrollBar, Area: image.Rectangle{Min: left, Max: size}, Scroll: s})
-	return block
+	return Block{
+		Text:    strings.Join(lines, "\n"),
+		Targets: []Target{{ID: ScrollBar, Area: image.Rect(0, 0, 1, height), Scroll: s}},
+	}
 }
 
 // ScrollDrag moves a view while the mouse holds its bar.

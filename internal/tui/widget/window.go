@@ -36,6 +36,9 @@ type Window struct {
 	Controls Controls
 	HasTip   bool
 	Material Material
+	// Footer is optional, for what is always useful there, such as the keys. It mirrors the title
+	// bar, so the four corners are the same.
+	Footer func(width int) string
 }
 
 // Controls are the buttons on the right of the title bar.
@@ -66,13 +69,42 @@ func drawAround(palette theme.Palette, title string, width int, draw func(width 
 
 // ContentSize returns the space inside the window.
 func (w Window) ContentSize() image.Point {
-	size := w.Size.Sub(image.Pt(2*(frameWidth+padding), frameTop+bottomOf(w.Size.Y)))
+	size := w.Size.Sub(image.Pt(2*(frameWidth+padding), frameTop+w.rowsBelow()))
 	return image.Pt(max(0, size.X), max(0, size.Y))
+}
+
+// Around returns the window with the size that it needs for its content.
+func (w Window) Around(content image.Point) Window {
+	w.Size = content.Add(image.Pt(2*(frameWidth+padding), frameTop+cornerHeight))
+	if w.Footer == nil {
+		w.Size = WindowSize(content)
+	}
+	return w
+}
+
+func (w Window) rowsBelow() int {
+	if w.Footer != nil {
+		return cornerHeight
+	}
+	return bottomOf(w.Size.Y)
 }
 
 func (w Window) Draw(palette theme.Palette, content Block) Block {
 	frame := frame{palette: palette, material: w.Material, focused: w.Focused, width: w.Size.X, height: w.Size.Y}
-	return Stack(frame.top(), w.drawBar(palette, frame), frame.body(content, w.ContentSize().Y), frame.bottom())
+	below := frame.bottom()
+	if w.Footer != nil {
+		below = Stack(w.drawFooter(palette, frame), frame.lastRow())
+	}
+	return Stack(frame.top(), w.drawBar(palette, frame), frame.body(content, w.ContentSize().Y), below)
+}
+
+func (w Window) drawFooter(palette theme.Palette, frame frame) Block {
+	style := lipgloss.NewStyle().Foreground(palette.Text).Background(frame.face())
+	left, right := frame.besideFooter()
+	width := max(0, w.Size.X-lipgloss.Width(left.Text)-lipgloss.Width(right.Text)-2*padding)
+	line := paint(w.Footer(width), image.Pt(width, 1), palette.Text, frame.face())
+	margin := Text(style.Render(strings.Repeat(" ", padding)))
+	return Row(0, left, margin, Text(line), margin, right)
 }
 
 func (w Window) drawBar(palette theme.Palette, frame frame) Block {

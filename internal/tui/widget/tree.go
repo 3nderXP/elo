@@ -35,6 +35,15 @@ func (t Tree) heightOf(branch Branch) int {
 	return max(1, t.Picture.Y)
 }
 
+// Height is what the whole tree takes.
+func (t Tree) Height() int {
+	total := 0
+	for _, branch := range t.Branches {
+		total += t.heightOf(branch)
+	}
+	return total
+}
+
 func (t Tree) Draw(palette theme.Palette, size image.Point, focused bool) Block {
 	tops := make([]int, len(t.Branches)+1)
 	for i, branch := range t.Branches {

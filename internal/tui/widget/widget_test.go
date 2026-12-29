@@ -3,6 +3,7 @@ package widget
 import (
 	"fmt"
 	"image"
+	"image/color"
 	"strings"
 	"testing"
 
@@ -43,6 +44,44 @@ func TestWindowKeepsItsSize(t *testing.T) {
 			requireSize(t, window.Draw(palette, Text(content)), window.Size)
 		})
 	}
+}
+
+// Every corner is the same block, with the light from the same side, also in a small window.
+func TestFooterMakesTheFourCornersEqual(t *testing.T) {
+	const cornerWidth = 4
+	for _, height := range []int{8, 14, 40} {
+		size := image.Pt(40, height)
+		window := Window{Title: "elo", Size: size, Controls: OnlyClose, Footer: func(int) string { return "enter opens" }}
+		block := window.Draw(palette, Text("content"))
+		requireSize(t, block, size)
+		canvas := lipgloss.NewCanvas(size.X, size.Y)
+		canvas.Compose(lipgloss.NewLayer(block.Text))
+		for _, corner := range []image.Point{{size.X - cornerWidth, 0}, {0, size.Y - cornerHeight}, {size.X - cornerWidth, size.Y - cornerHeight}} {
+			for i := range cornerWidth * cornerHeight {
+				x, y := i%cornerWidth, i/cornerWidth
+				upper, lower := halvesAt(canvas, x, y)
+				otherUpper, otherLower := halvesAt(canvas, corner.X+x, corner.Y+y)
+				if upper != otherUpper || lower != otherLower {
+					t.Errorf("height %d: the corner at %v is not equal to the first one at %d,%d", height, corner, x, y)
+				}
+			}
+		}
+	}
+}
+
+// halvesAt has the colors of the two halves of a cell.
+func halvesAt(canvas *lipgloss.Canvas, x, y int) (upper, lower color.Color) {
+	cell := canvas.CellAt(x, y)
+	front, behind := cell.Style.Fg, cell.Style.Bg
+	switch cell.Content {
+	case "▀":
+		return front, behind
+	case "▄":
+		return behind, front
+	case "█":
+		return front, front
+	}
+	return behind, behind
 }
 
 func TestWindowControlsAreOnTheRight(t *testing.T) {

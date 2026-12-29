@@ -118,14 +118,14 @@ func (f frame) top() Block {
 }
 
 func (f frame) bottom() Block {
-	outline := halves(f.lit(), f.palette.Ink)
 	if bottomOf(f.height) == 1 {
-		return f.edge(f.corner(lowCarving[0], lowCarving[1]), "▝", "▘", outline)
+		return f.edge(f.corner(lowCarving[0], lowCarving[1]), "▝", "▘", halves(f.lit(), f.palette.Ink))
 	}
-	return Stack(
-		f.edge(f.corner(carving[0], carving[1]), "▐", "▌", halves(f.lit(), f.face())),
-		f.edge(f.corner(carving[2], carving[3]), "▝", "▘", outline),
-	)
+	return Stack(f.edge(f.corner(carving[0], carving[1]), "▐", "▌", halves(f.lit(), f.face())), f.lastRow())
+}
+
+func (f frame) lastRow() Block {
+	return f.edge(f.corner(carving[2], carving[3]), "▝", "▘", halves(f.lit(), f.palette.Ink))
 }
 
 // sides are thinner than the corners, so the wood stands out.
@@ -138,11 +138,15 @@ func (f frame) sides(height int) (left, right Block) {
 }
 
 // besideTitle returns what is on each side of the title bar.
-func (f frame) besideTitle() (left, right Block) {
+func (f frame) besideTitle() (left, right Block) { return f.beside(carving[2], carving[3]) }
+
+func (f frame) besideFooter() (left, right Block) { return f.beside(carving[0], carving[1]) }
+
+func (f frame) beside(upper, lower string) (left, right Block) {
 	if !f.hasCorners() {
 		return f.sides(1)
 	}
-	corner := Text(f.corner(carving[2], carving[3]))
+	corner := Text(f.corner(upper, lower))
 	return corner, corner
 }
 

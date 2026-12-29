@@ -30,6 +30,8 @@ type Window struct {
 	HasTip  func() bool
 	Area    image.Rectangle
 	Content Content
+	// Footer is optional, as the one of a widget.Window.
+	Footer func(width int) string
 
 	state     state
 	maximized bool
@@ -47,6 +49,8 @@ type Desktop struct {
 	windows  []*Window
 	animated bool
 	drag     *drag
+	// Dock is where a minimized window goes. Without it, that is the taskbar.
+	Dock func(id string) image.Rectangle
 }
 
 // New returns a desktop with every window closed.
@@ -185,8 +189,11 @@ func (d *Desktop) Minimize() {
 		return
 	}
 	window.state = minimized
-	taskbar := image.Rect(0, d.size.Y, window.Area.Dx()/4, d.size.Y+1)
-	d.leave(window, taskbar)
+	dock := image.Rect(0, d.size.Y, window.Area.Dx()/4, d.size.Y+1)
+	if d.Dock != nil {
+		dock = d.Dock(window.ID)
+	}
+	d.leave(window, dock)
 }
 
 func (d *Desktop) Maximize() {
@@ -305,11 +312,13 @@ func (d *Desktop) Draw(palette theme.Palette, active bool) []widget.Placed {
 
 func (d *Desktop) draw(palette theme.Palette, window *Window, focused bool) (widget.Block, image.Rectangle) {
 	area := window.motion.Current()
-	frame := widget.Window{Title: window.Title, Size: area.Size(), Focused: focused, HasTip: window.HasTip != nil && window.HasTip()}
+	frame := widget.Window{
+		Title: window.Title, Size: area.Size(), Focused: focused, HasTip: window.HasTip != nil && window.HasTip(), Footer: window.Footer,
+	}
 
 	// Drawn for the full size and then cut, so the text does not move around while
 	// the window grows.
-	full := widget.Window{Size: d.fullArea(window).Size()}
+	full := widget.Window{Size: d.fullArea(window).Size(), Footer: window.Footer}
 	block := frame.Draw(palette, window.Content(palette, full.ContentSize(), focused))
 	area.Max.Y = area.Min.Y + lipgloss.Height(block.Text)
 	return block, area

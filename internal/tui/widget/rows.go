@@ -43,6 +43,13 @@ func (c *Cursor) isVisible() bool { return c.row() >= c.first && c.row() < c.End
 
 func (c *Cursor) fit(total, visible int) { c.fitColumns(total, visible, 1) }
 
+// Show returns the rows that are visible, with the chosen item among them, for rows that are not
+// in a widget.
+func (c *Cursor) Show(total, visible, columns int) (first, end int) {
+	c.fitColumns(total, visible, columns)
+	return c.first, c.End()
+}
+
 // fitColumns is called for every drawing, because only then is the space known.
 func (c *Cursor) fitColumns(total, visible, columns int) {
 	c.isFollowed = c.isFollowed || c.isVisible()

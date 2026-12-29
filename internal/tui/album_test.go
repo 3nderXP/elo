@@ -4,6 +4,7 @@ package tui
 
 import (
 	"image"
+	"slices"
 	"testing"
 	"time"
 
@@ -46,6 +47,39 @@ func TestAlbumGoesAround(t *testing.T) {
 	u.press("esc")
 	if u.app.overlay != nil || u.app.focus.id != albumButton {
 		t.Errorf("esc went to %v", u.app.focus)
+	}
+}
+
+// TestAlbumSendsAPictureOnce is about terminals with real pictures, which forget what leaves the view.
+func TestAlbumSendsAPictureOnce(t *testing.T) {
+	u := newFurnishedUser(t)
+	u.send(tea.WindowSizeMsg{Width: 136, Height: 40})
+	u.send(kitty)
+	screens["album"](u)
+	large := func() (shown, hidden []image.Image) {
+		for _, one := range u.app.View().Images {
+			switch {
+			case one.Width < 60:
+			case one.Clip.Empty():
+				hidden = append(hidden, one.Image)
+			default:
+				shown = append(shown, one.Image)
+			}
+		}
+		return shown, hidden
+	}
+	first, _ := large()
+	u.press("right")
+	second, hidden := large()
+	if len(first) != 1 || len(second) != 1 || first[0] == second[0] {
+		t.Fatalf("the album went from %d pictures to %d", len(first), len(second))
+	}
+	if !slices.Contains(hidden, first[0]) {
+		t.Error("the terminal forgets the picture that was there before")
+	}
+	u.press("esc")
+	if shown, hidden := large(); len(shown)+len(hidden) > 0 {
+		t.Errorf("%d pictures stay after the album", len(shown)+len(hidden))
 	}
 }
 

@@ -73,8 +73,8 @@ of them can be deleted at any time.
 512 pixels wide and tall, so that a graphical interface can show it sharp. It wins over
 the icon of the modpack. A modpack cannot bring this file.
 
-`cache/icons/` has the original image of each project, so that every interface can show
-it in its own way. An empty file means that the project has no icon. Icons older than
+`cache/icons/` has the original image of each project, and of who makes Elo, so that every
+interface can show it in its own way. An empty file means that there is no image. Icons older than
 30 days are downloaded again when they are needed, and the oldest are deleted when the
 cache passes 64 MiB. The directory can be deleted at any time.
 

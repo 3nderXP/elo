@@ -58,7 +58,7 @@ func newUser(t *testing.T) *user {
 		Home:     home, Library: library, Links: links,
 		Replicas: replicas,
 		Addons:   addons, Modpacks: modpack.NewManager(home, library, addons, modpack.Hosts{Archives: shop}, platform.Files{}),
-		Icons:     icon.NewCache(home, icon.Catalogs{"modrinth": shop}, time.Now),
+		Icons:     icon.NewCache(home, icon.Catalogs{"modrinth": shop, "github": shop}, time.Now),
 		Albums:    album.NewReader(icon.Catalogs{"modrinth": shop}),
 		Browser:   &browser{},
 		Portraits: icon.NewPortraits(home, library, platform.Files{}),

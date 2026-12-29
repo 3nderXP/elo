@@ -15,7 +15,7 @@ import (
 
 const (
 	largestPicture  = 16 << 20
-	longestSide     = 1600 // enough for a large terminal
+	longestSide     = 960 // the interface shows fewer pixels than this
 	downloadsAtOnce = 4
 )
 

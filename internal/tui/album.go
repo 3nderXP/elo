@@ -194,7 +194,12 @@ func (p *albumWindow) show(next, direction int) tea.Cmd {
 	return p.fetchShown()
 }
 
-func (p *albumWindow) fetchShown() tea.Cmd { return p.fetch(p.key, p.shots()[p.shown].Address) }
+// fetchShown also brings the ones beside it, so the next one is there when somebody wants it.
+func (p *albumWindow) fetchShown() tea.Cmd {
+	shots := p.shots()
+	next, last := (p.shown+1)%len(shots), (p.shown+len(shots)-1)%len(shots)
+	return p.fetch(p.key, slices.Compact([]string{shots[p.shown].Address, shots[next].Address, shots[last].Address})...)
+}
 
 // receive looks for the best picture again, because the provider only now told where it is.
 func (p *albumWindow) receive(message tea.Msg) response {
@@ -286,6 +291,11 @@ func (p *albumWindow) cellShape() image.Point {
 
 // drawStage has two pictures beside each other while one takes the place of the other.
 func (p *albumWindow) drawStage(b brush, size image.Point) string {
+	for i := range p.shots() {
+		if art := p.photograph(i); art != nil {
+			p.board.gallery.store(nameOfShot(art), size)
+		}
+	}
 	shown := p.drawShot(b, p.shown, size)
 	if !p.slide.IsMoving() {
 		return shown
@@ -310,12 +320,14 @@ func (p *albumWindow) drawShot(b brush, index int, size image.Point) string {
 	if art == nil {
 		return p.drawAbsent(b, index, size)
 	}
-	name, source := fmt.Sprintf("picture %p", art), func() image.Image { return framed(art, size, p.cellShape()) }
+	name, source := nameOfShot(art), func() image.Image { return framed(art, size, p.cellShape()) }
 	if p.board.gallery.isOpen() {
-		return p.board.gallery.hang(name, size, stretched(source))
+		return p.board.gallery.hang(name, size, sketched(source))
 	}
 	return p.board.gallery.hangBlocks(name, size, source)
 }
+
+func nameOfShot(art image.Image) string { return fmt.Sprintf("picture %p", art) }
 
 func (p *albumWindow) drawAbsent(b brush, index int, size image.Point) string {
 	const enough = 20
@@ -342,14 +354,6 @@ func framed(art image.Image, cells, cell image.Point) image.Image {
 	corner := size.Sub(from).Div(2)
 	draw.Draw(whole, image.Rectangle{Min: corner, Max: corner.Add(from)}, art, art.Bounds().Min, draw.Over)
 	return whole
-}
-
-func stretched(source func() image.Image) painter {
-	return func(box image.Point) image.Image {
-		art, drawn := source(), image.NewRGBA(image.Rectangle{Max: box})
-		draw.ApproxBiLinear.Scale(drawn, drawn.Bounds(), art, art.Bounds(), draw.Src, nil)
-		return drawn
-	}
 }
 
 func (p *albumWindow) titleOf(index int) string { return cmp.Or(p.shots()[index].Title, p.name) }

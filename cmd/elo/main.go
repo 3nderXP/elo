@@ -64,7 +64,7 @@ func main() {
 		"neoforge": forge.NewNeoForgeClient(version, cmp.Or(os.Getenv("ELO_NEOFORGE_API"), forge.NeoForgeAddress), platform.NewJava()),
 	}, platform.Files{}, time.Now)
 	gifts := gift.NewManager(home, github.NewGifts(version, githubAddress()), nameOfTheme)
-	catalogs := icon.Catalogs{modrinth.Name: client, ftb.Name: feedTheBeast}
+	catalogs := icon.Catalogs{modrinth.Name: client, ftb.Name: feedTheBeast, github.AccountsName: github.NewAccounts(version, githubAddress())}
 	core := tui.Core{
 		Home:      home,
 		Library:   library,

@@ -76,7 +76,7 @@ func (s *board) icon(name string, scale int, surface color.Color, source func() 
 	case !s.icons.areShown():
 		return widget.Text("")
 	case s.gallery.isOpen():
-		return widget.Text(s.gallery.hang(name, image.Pt(iconSide, iconSide/2).Mul(scale), pixelated(source)))
+		return widget.Text(s.gallery.hang(name, image.Pt(iconSide, iconSide/2).Mul(scale), pixelated(source, texturePixels)))
 	}
 	return s.drawings.sharp(name, scale, surface, source)
 }
@@ -86,7 +86,7 @@ func (s *board) smallIcon(name string, size image.Point, surface color.Color, so
 	case !s.icons.areShown():
 		return widget.Text("")
 	case s.gallery.isOpen():
-		return widget.Text(s.gallery.hang(name, size, pixelated(source)))
+		return widget.Text(s.gallery.hang(name, size, pixelated(source, texturePixels)))
 	}
 	return s.drawings.small(name, size, surface, source)
 }
@@ -102,13 +102,24 @@ func (s *board) slotIconSize() image.Point {
 func (a *App) slotIcon(position int, face color.Color) []string {
 	icon := a.slots[position].icon
 	if a.gallery.isOpen() {
-		return strings.Split(a.gallery.hang("slot"+strconv.Itoa(position), a.slotIconSize(), pixelated(icon.picture)), "\n")
+		return strings.Split(a.gallery.hang("slot"+strconv.Itoa(position), a.slotIconSize(), pixelated(icon.picture, texturePixels)), "\n")
 	}
 	return strings.Split(icon.over(face), "\n")
 }
 
-// large is the icon of an instance or of an addon. One that is not made of a few pixels has all of
-// the detail that fits.
+// photo has more pixels than an icon, because a face needs them.
+func (s *board) photo(name string, size image.Point, surface color.Color, source func() image.Image) widget.Block {
+	if !s.icons.areShown() {
+		return widget.Block{}
+	}
+	if s.gallery.isOpen() {
+		return widget.Text(s.gallery.hang(name, size, pixelated(source, photoPixels)))
+	}
+	return s.drawings.small(name, size, surface, source)
+}
+
+// large is the icon of an instance or of an addon. In blocks, one that is not made of a few pixels has
+// all of the detail that fits.
 func (s *board) large(subject portrait, scale int, surface color.Color) widget.Block {
 	name, source := s.icons.nameOf(subject), func() image.Image { return s.icons.pictureOf(subject) }
 	if source().Bounds().Dx() > iconSide {

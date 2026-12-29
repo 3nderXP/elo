@@ -36,7 +36,7 @@ internal/modrinth  Modrinth API
 internal/ftb       Feed The Beast API, described in providers.md
 internal/fabric    services where Fabric and Quilt publish their loaders
 internal/forge     repositories and installers of Forge and NeoForge
-internal/github    published versions of Elo, and gifts
+internal/github    published versions of Elo, gifts, and the photos of who makes it
 internal/web       downloads, shared by the five above
 internal/storage   Elo's files on disk: paths, parsing, atomic writes
 internal/platform  differences between Linux, macOS, and Windows

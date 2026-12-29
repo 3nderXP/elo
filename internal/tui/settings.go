@@ -116,6 +116,9 @@ func (p *settingsPage) focused(spot) tea.Cmd {
 		p.group = chosen
 		p.list(optionRow).choose(0)
 	}
+	if p.group == aboutGroup {
+		return p.fetchPhotos()
+	}
 	return nil
 }
 

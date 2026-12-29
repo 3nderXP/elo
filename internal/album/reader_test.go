@@ -77,7 +77,7 @@ func TestPictureThatFailsDoesNotStopTheOthers(t *testing.T) {
 			arrived[address] = picture.Bounds().Size()
 		}
 	})
-	want := map[string]image.Point{"small": {X: 30, Y: 20}, "large": {X: 1600, Y: 800}, "text": {}, "endless": {}, "missing": {}}
+	want := map[string]image.Point{"small": {X: 30, Y: 20}, "large": {X: 960, Y: 480}, "text": {}, "endless": {}, "missing": {}}
 	for address, size := range want {
 		if got, isTold := arrived[address]; !isTold || got != size {
 			t.Errorf("%s arrived with %v, want %v", address, got, size)

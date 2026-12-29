@@ -98,7 +98,10 @@ hand in `signs.go`, after the banner, in several sizes. It never touches the win
   defect. A defect prints its details and asks the user to report it.
 - Over SSH and inside tmux, colors follow what the terminal announces.
 - Where the terminal shows real images, as Kitty and Ghostty do, icons and pictures are images. Elsewhere
-  they are drawn with block characters.
+  they are drawn with block characters. An image also looks like the game: an icon is reduced to a texture of
+  about 16 pixels with hard edges, a photo of somebody to about 32, and a picture of the gallery to squares of
+  two pixels or more with fewer colors. The last is for speed too, because Bubble Tea compresses every pixel
+  before it draws anything else.
 
 ## Pages
 
@@ -120,7 +123,8 @@ hand in `signs.go`, after the banner, in several sizes. It never touches the win
 - **Help** has the steps, the keys, the mouse, and the button of the setup guide.
 - **About** has what every open project tells: version, license, code, website, news, how to report a
   problem, who makes it, and what it is made with. The addresses open in the browser, or are shown where
-  there is none.
+  there is none. The photos of who makes it come from GitHub when somebody opens the page, and characters
+  drawn for Elo are in their place until then, or without internet.
 
 ### How it behaves
 
@@ -193,7 +197,8 @@ hand in `signs.go`, after the banner, in several sizes. It never touches the win
 - **The gallery of an addon** shows the pictures that its author put on its page, one at a time and as large as
   they can be, with the others below. Its button is only where there are pictures and the terminal can show
   them. A search already brings the addresses, and the ones of the installed addons are asked for once, in the
-  background, so nothing waits for them. See [providers.md](providers.md#pictures).
+  background, so nothing waits for them. The next and the previous picture are downloaded with the one that is
+  shown, and the terminal keeps the ones that were already there. See [providers.md](providers.md#pictures).
 - **Every long list can be sorted**: instances, addons of an instance, and results. The order is
   a button that is always visible, and the `s` key. It opens one
   menu with every criterion in both directions, and each option says in words what comes first,

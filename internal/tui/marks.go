@@ -33,6 +33,8 @@ type gallery struct {
 	exhibits []exhibit
 	places   map[exhibitKey]int
 	next     rune
+	// stored are hidden in the next frame, and the terminal does not forget them.
+	stored []int
 }
 
 type exhibitKey struct {
@@ -72,6 +74,13 @@ func (g *gallery) hang(name string, cells image.Point, paint painter) string {
 	return g.place(exhibitKey{name, cells}, func(shown *exhibit) {
 		shown.art = paint(image.Pt(cells.X*g.cell.X, cells.Y*g.cell.Y))
 	})
+}
+
+// store keeps a picture that was already shown ready to come back.
+func (g *gallery) store(name string, cells image.Point) {
+	if place, isThere := g.places[exhibitKey{name, cells}]; isThere {
+		g.stored = append(g.stored, place)
+	}
 }
 
 // hangBlocks is for who shows no pictures.
@@ -151,7 +160,18 @@ func (g *gallery) take(canvas *lipgloss.Canvas) (pictures []tea.Image, cursor *i
 			})
 		}
 	}
-	return pictures, cursor
+	return append(pictures, g.hidden(order)...), cursor
+}
+
+func (g *gallery) hidden(visible []placement) (pictures []tea.Image) {
+	for _, place := range g.stored {
+		isVisible := slices.ContainsFunc(visible, func(other placement) bool { return other.exhibit == place })
+		if shown := g.exhibits[place]; !isVisible && shown.art != nil {
+			pictures = append(pictures, tea.Image{Image: shown.art, Width: shown.cells.X, Height: shown.cells.Y, Clip: &image.Rectangle{}})
+		}
+	}
+	g.stored = nil
+	return pictures
 }
 
 func markIn(cell *uv.Cell) (mark rune, isMark bool) {
@@ -197,21 +217,69 @@ func joined(rows []image.Rectangle) []image.Rectangle {
 	return parts
 }
 
+// Pixels on each side of an image that was not made for Elo.
+const (
+	// texturePixels is what an item has in the game.
+	texturePixels = 16
+	// photoPixels is enough to recognize somebody.
+	photoPixels = 32
+)
+
 // pixelated makes every pixel of an icon as large as the others, whatever the shape of a cell is. An
-// image with many pixels is only made smaller.
-func pixelated(source func() image.Image) painter {
+// image with more detail than the art of Elo becomes art with about as many pixels as it asks for.
+func pixelated(source func() image.Image, pixels int) painter {
 	return func(box image.Point) image.Image {
 		art, side := source(), min(box.X, box.Y)
-		if side >= iconSide {
-			side -= side % iconSide
-		}
-		drawn := image.NewRGBA(image.Rectangle{Max: box})
-		corner := box.Sub(image.Pt(side, side)).Div(2)
-		scaler := draw.Interpolator(draw.NearestNeighbor)
+		count := iconSide
+		pixel := max(1, side/count)
 		if art.Bounds().Dx() > iconSide {
-			scaler = draw.CatmullRom
+			pixel = max(1, (side+pixels-1)/pixels)
+			count = max(1, side/pixel)
+			art = textured(art, count)
 		}
-		scaler.Scale(drawn, image.Rectangle{Min: corner, Max: corner.Add(image.Pt(side, side))}, art, art.Bounds(), draw.Src, nil)
+		drawn, side := image.NewRGBA(image.Rectangle{Max: box}), pixel*count
+		corner := box.Sub(image.Pt(side, side)).Div(2)
+		draw.NearestNeighbor.Scale(drawn, image.Rectangle{Min: corner, Max: corner.Add(image.Pt(side, side))}, art, art.Bounds(), draw.Src, nil)
 		return drawn
 	}
+}
+
+// textured has hard edges, because a texture has no pixel that is only half there.
+func textured(art image.Image, side int) image.Image {
+	const half = 0x80
+	reduced := image.NewNRGBA(image.Rect(0, 0, side, side))
+	draw.CatmullRom.Scale(reduced, reduced.Bounds(), art, art.Bounds(), draw.Src, nil)
+	for i := 3; i < len(reduced.Pix); i += 4 {
+		if reduced.Pix[i] < half {
+			reduced.Pix[i] = 0
+			continue
+		}
+		reduced.Pix[i] = 0xff
+	}
+	return reduced
+}
+
+// sketched has fewer pixels and colors than its place, and still shows everything. Bubble Tea compresses
+// and sends all the pixels of a picture before it draws anything else, and at full detail that takes longer
+// than half a second.
+func sketched(source func() image.Image) painter {
+	const finest, widest = 2, 640
+	return func(box image.Point) image.Image {
+		pixel := max(finest, (box.X+widest-1)/widest)
+		size := image.Pt((box.X+pixel-1)/pixel, (box.Y+pixel-1)/pixel)
+		small, art := image.NewRGBA(image.Rectangle{Max: size}), source()
+		draw.CatmullRom.Scale(small, small.Bounds(), art, art.Bounds(), draw.Src, nil)
+		for i := range small.Pix {
+			small.Pix[i] = fewerTones(small.Pix[i])
+		}
+		drawn := image.NewRGBA(image.Rectangle{Max: box})
+		draw.NearestNeighbor.Scale(drawn, image.Rectangle{Max: size.Mul(pixel)}, small, small.Bounds(), draw.Src, nil)
+		return drawn
+	}
+}
+
+// fewerTones keeps black and white as they are.
+func fewerTones(tone uint8) uint8 {
+	const steps, brightest = 31, 255
+	return uint8((int(tone)*steps + brightest/2) / brightest * brightest / steps)
 }

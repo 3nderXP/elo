@@ -65,6 +65,18 @@ func TestSearchShowsIcons(t *testing.T) {
 	u.requireIcon(true)
 }
 
+func TestAboutShowsThePhotosOfPeople(t *testing.T) {
+	u := newUserWithIcons(t)
+	u.shop.publish(addon.Mod, "DaviCostaL", "photo")
+	u.shop.paintIcon(t, "DaviCostaL", color.RGBA{250, 1, 2, 255})
+	u.send(tea.WindowSizeMsg{Width: 180, Height: 50})
+	u.press("4")
+	u.requireIcon(false)
+	u.choose(groupTab, aboutGroup)
+	u.requireSees("Who makes it", "DaviCostaL")
+	u.requireIcon(true)
+}
+
 func TestInstalledAddonsShowIconsWithoutTheProvider(t *testing.T) {
 	u := newUserWithIcons(t)
 	installation, err := u.core.Addons.PlanInstallation(context.Background(), addon.Order{Instance: "pack", Addon: "sodium"})

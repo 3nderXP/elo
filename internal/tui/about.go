@@ -5,9 +5,12 @@ import (
 	"image/color"
 	"strings"
 
+	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
 
+	"github.com/3nderXP/elo/internal/addon"
+	"github.com/3nderXP/elo/internal/github"
 	"github.com/3nderXP/elo/internal/tui/widget"
 )
 
@@ -136,7 +139,7 @@ func (p *settingsPage) drawAboutProject(b brush, size image.Point) widget.Block 
 		}
 	}
 	return b.wellOf(apart(largest(space.Y-sizeOf(notice).Y,
-		with(p.portraits, p.madeWith), with(p.names, p.madeWith), with(p.names, p.madeWithInShort), with(p.names),
+		with(p.portraits, p.madeWith), with(p.portraits, p.madeWithInShort), with(p.smallPortraits, p.madeWithInShort), with(p.names, p.madeWith), with(p.names, p.madeWithInShort), with(p.names),
 	), notice, space.Y), size)
 }
 
@@ -146,7 +149,26 @@ func (p *settingsPage) notice(b brush, space image.Point) widget.Block {
 
 type person struct {
 	name, role string
-	head       func() bitmap
+	// head is shown until the photo arrives, or without internet.
+	head func() bitmap
+}
+
+func (p person) key() addon.Key { return addon.NewKey(github.AccountsName, p.name) }
+
+// fetchPhotos asks for the ones that people show on their accounts.
+func (p *settingsPage) fetchPhotos() tea.Cmd {
+	var keys []addon.Key
+	for _, one := range p.people() {
+		keys = append(keys, one.key())
+	}
+	return p.icons.requestKeys(keys)
+}
+
+func (p *settingsPage) faceOf(b brush, one person, size image.Point) widget.Block {
+	if photo := p.icons.pictures[one.key()]; photo != nil {
+		return p.photo("photo of "+one.name, size, b.card, func() image.Image { return photo })
+	}
+	return p.photo("head of "+one.name, size, b.card, func() image.Image { return one.head().picture() })
 }
 
 func (p *settingsPage) people() []person {
@@ -162,19 +184,29 @@ func (p *settingsPage) names(b brush, width int) widget.Block {
 	return b.cardOf(widget.Stack(widget.Text(b.heading(p.text.Pages.About.People)), b.facts(width-2*padding, pairs...)), width)
 }
 
-// portraits are beside each other where the names fit.
 func (p *settingsPage) portraits(b brush, width int) widget.Block {
+	return p.faces(b, width, image.Pt(iconSide, iconSide/2))
+}
+
+func (p *settingsPage) smallPortraits(b brush, width int) widget.Block {
+	return p.faces(b, width, rowIcon)
+}
+
+// faces are beside each other where the names fit.
+func (p *settingsPage) faces(b brush, width int, size image.Point) widget.Block {
 	const between = 2
 	inner, among := width-2*padding, p.people()
 	each, widest := (inner-between)/len(among), 0
 	drawn := make([]widget.Block, len(among))
 	for i, one := range among {
-		head := p.icon("head of "+one.name, 1, b.card, func() image.Image { return one.head().picture() })
 		words := widget.Text(b.title(linked(one.name, "github.com/"+one.name)) + "\n" + b.quiet(one.role))
-		drawn[i] = widget.Row(gutter-1, head, inTheMiddle(words, iconSide/2))
+		drawn[i] = widget.Row(gutter-1, p.faceOf(b, one, size), inTheMiddle(words, size.Y))
 		widest = max(widest, sizeOf(drawn[i]).X)
 	}
 	title, blank := widget.Text(b.heading(p.text.Pages.About.People)), widget.Text("")
+	if widest > each && size == rowIcon {
+		return b.cardOf(widget.Stack(title, drawn[0], blank, drawn[1]), width)
+	}
 	if widest > each {
 		return b.cardOf(widget.Stack(title, blank, drawn[0], blank, drawn[1]), width)
 	}
@@ -205,7 +237,7 @@ func linked(text, address string) string {
 	return lipgloss.NewStyle().Hyperlink("https://" + address).Render(text)
 }
 
-// The heads are characters made for Elo, and not portraits.
+// The heads are characters made for Elo. They only take the place of the photos.
 func wanderer() bitmap {
 	return paintArt([]string{
 		"kkkkkkkk",

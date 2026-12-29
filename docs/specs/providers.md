@@ -18,8 +18,8 @@ add something and to allow this use.
 
 The page of an addon may have pictures of its author. Both providers send their addresses, a title, and a
 smaller version with the project, so a search already has them. Elo downloads a picture only when somebody
-opens the gallery, up to 16 MiB, and keeps none on the disk. Icons are different: they are
-[kept](storage.md). A provider without pictures only has no gallery.
+opens the gallery, up to 16 MiB, and keeps none on the disk. In memory it reduces each one to 960 pixels.
+Icons are different: they are [kept](storage.md). A provider without pictures only has no gallery.
 
 ### Feed The Beast
 

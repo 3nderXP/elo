@@ -133,7 +133,9 @@ func (c *Concept) drawOverlay() widget.Placed {
 	case tipOverlay:
 		title, content = c.shown.title, c.drawTip(b)
 	}
-	window := widget.Window{Title: title, Focused: true, Controls: widget.OnlyClose, Material: widget.Wood, Footer: c.drawDialogFooter}
+	window := widget.Window{
+		Title: title, Focused: true, Controls: widget.OnlyClose, Material: widget.Wood, Footer: c.drawDialogFooter, IsTall: c.hasTallBars(),
+	}
 	drawn, space := window.Around(sizeOf(content)).Draw(b.Palette, content), c.workspace()
 	if c.isHome() {
 		space = c.homeSpace()
@@ -156,7 +158,13 @@ func (c *Concept) drawDialogFooter(width int) string {
 // dialogWidth leaves the frame out.
 func (c *Concept) dialogWidth(wanted int) int { return min(wanted, c.size.X-4) }
 
-func (c *Concept) dialogHeight() int { return c.size.Y - 4 }
+func (c *Concept) dialogHeight() int {
+	const margins, taller = 4, 5
+	if c.hasTallBars() {
+		return c.size.Y - taller
+	}
+	return c.size.Y - margins
+}
 
 // drawMore has a card for each group, and below them what the chosen one does. The rows are farther
 // from each other where there is space.

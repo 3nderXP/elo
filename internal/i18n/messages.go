@@ -1021,21 +1021,19 @@ type ConceptMessages struct {
 
 // ConceptAbout is what every open project tells about itself.
 type ConceptAbout struct {
-	License     string
-	LicenseText string
-	Code        string
-	Site        string
-	News        string
-	Problem     string
-	Opens       func(address string) string
-	People      string
-	Creator     string
-	Highlight   string
-	MadeWith    string
-	Privacy     string
-	PrivacyText string
-	Notice      string
-	NoticeText  string
+	Code      string
+	Site      string
+	News      string
+	Problem   string
+	Opens     func(address string) string
+	People    string
+	Creator   string
+	Highlight string
+	MadeWith  string
+	// Uses tells what each library is for, in the order of the page.
+	Uses     []string
+	Promises []string
+	Notice   string
 }
 
 // ConceptHints are the keys at the bottom of a window, from the most to the least useful.

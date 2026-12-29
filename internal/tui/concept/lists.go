@@ -119,58 +119,6 @@ func (c *Concept) item(b brush, id string, index, width, height int, isChosen bo
 	return drawn
 }
 
-// areTabsTall leaves the rows to the content of the smallest terminals.
-func areTabsTall(height int) bool {
-	const enough = 17
-	return height >= enough
-}
-
-// tabs are the parts of a page, and the arrows go from one to the other.
-func (c *Concept) tabs(b brush, id string, items []slot, width int, isTall bool) widget.Block {
-	l := c.list(id)
-	l.show(len(items), 1, len(items))
-	margin := "  "
-	named := func(i int) string { return margin + items[i].symbol + " " + items[i].label + margin }
-	fits := func() bool {
-		total := len(items) - 1
-		for i := range items {
-			total += lipgloss.Width(named(i))
-		}
-		return total <= width
-	}
-	if !fits() {
-		margin = " "
-	}
-	isShort := !fits()
-	var blocks []widget.Block
-	for i, item := range items {
-		label := named(i)
-		if isShort && i != l.chosen() {
-			label = " " + item.symbol + " "
-		}
-		blocks = append(blocks, b.tab(spot{id, i}, label, i == l.chosen(), isTall))
-	}
-	return widget.Row(1, blocks...)
-}
-
-// tab is over the area that it changes.
-func (b brush) tab(at spot, label string, isChosen, isTall bool) widget.Block {
-	face, style := b.card, ink(b.Muted)
-	if isChosen {
-		face, style = b.lifted, ink(b.Accent).Bold(true)
-	}
-	if b.focus == at {
-		face, style = b.Selection, ink(b.Ink).Bold(true)
-		label = "▸" + strings.TrimPrefix(label, " ")
-	}
-	width, height := lipgloss.Width(label), 1
-	text := style.Background(face).Render(label)
-	if isTall {
-		text, height = b.edge("▄", width, face, b.Panel)+"\n"+text, 2
-	}
-	return widget.Block{Text: text, Targets: []widget.Target{{ID: at.id, Index: at.index, Area: image.Rect(0, 0, width, height)}}}
-}
-
 // headed is the title of a well, with how it is sorted at the other side.
 func (b brush) headed(title, order string, sorting spot, width int) widget.Block {
 	const least = 14

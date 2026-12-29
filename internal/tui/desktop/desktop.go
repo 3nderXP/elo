@@ -32,6 +32,10 @@ type Window struct {
 	Content Content
 	// Footer is optional, as the one of a widget.Window.
 	Footer func(width int) string
+	// Header is optional, and draws what is part of the title bar. It may be empty.
+	Header func(palette theme.Palette, width int) widget.Block
+	// IsTall is optional, as the one of a widget.Window.
+	IsTall func() bool
 
 	state     state
 	maximized bool
@@ -318,7 +322,11 @@ func (d *Desktop) draw(palette theme.Palette, window *Window, focused bool) (wid
 
 	// Drawn for the full size and then cut, so the text does not move around while
 	// the window grows.
-	full := widget.Window{Size: d.fullArea(window).Size(), Footer: window.Footer}
+	full := widget.Window{Size: d.fullArea(window).Size(), Footer: window.Footer, IsTall: window.IsTall != nil && window.IsTall()}
+	if window.Header != nil {
+		full.Header = window.Header(palette, full.HeaderWidth())
+	}
+	frame.Header, frame.IsTall = full.Header, full.IsTall
 	content := window.Content(palette, full.ContentSize(), focused)
 	if window.motion.IsMoving() {
 		content = widget.CutColumns(content, frame.ContentSize().X)

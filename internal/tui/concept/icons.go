@@ -20,21 +20,16 @@ type (
 		size    image.Point
 		surface color.Color
 	}
-	logoKey struct {
-		name  string
-		cells image.Point
-	}
 )
 
 // icons keeps what was drawn, because a frame has only some milliseconds.
 type icons struct {
-	art   map[artKey]bitmap
-	rows  map[rowKey]string
-	logos map[logoKey]mosaic
+	art  map[artKey]bitmap
+	rows map[rowKey]string
 }
 
 func newIcons() icons {
-	return icons{art: map[artKey]bitmap{}, rows: map[rowKey]string{}, logos: map[logoKey]mosaic{}}
+	return icons{art: map[artKey]bitmap{}, rows: map[rowKey]string{}}
 }
 
 // sharp has eight pixels on each side, times the scale.
@@ -53,23 +48,6 @@ func (i icons) small(name string, size image.Point, surface color.Color, source 
 		i.rows[key] = picture.Draw(source(), size, surface)
 	}
 	return widget.Text(i.rows[key])
-}
-
-func (i icons) mosaic(shown logo) mosaic {
-	key := logoKey{shown.name, shown.cells}
-	if _, isDrawn := i.logos[key]; !isDrawn {
-		i.logos[key] = newMosaic(shown.art, shown.cells)
-	}
-	return i.logos[key]
-}
-
-// mosaicOver is kept as the other icons, by its surface.
-func (i icons) mosaicOver(shown logo, surface color.Color) string {
-	key := rowKey{shown.name, shown.cells, surface}
-	if _, isDrawn := i.rows[key]; !isDrawn {
-		i.rows[key] = i.mosaic(shown).over(surface)
-	}
-	return i.rows[key]
 }
 
 var (

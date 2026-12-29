@@ -294,6 +294,8 @@ func (c *Concept) activate(at spot) {
 		addHereButton: c.install,
 		seeButton:     c.seeInstalled,
 
+		librarySlot: func() { c.openLink(libraries[at.index].address) },
+
 		optionRow:   func() { c.turn(optionRow, 1) },
 		loaderField: func() { c.turn(loaderField, 1) },
 		gameField:   func() { c.turn(gameField, 1) },
@@ -310,7 +312,7 @@ func (c *Concept) activate(at spot) {
 	case at.id == kindTab || at.id == groupTab:
 		// A tab opens as soon as it has the focus.
 	case links[at.id] != "":
-		c.openLink(at.id)
+		c.openLink(links[at.id])
 	default:
 		c.toast = c.text.Concept.OnlyReal
 	}

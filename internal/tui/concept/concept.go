@@ -119,7 +119,8 @@ func New(language i18n.Language, themes theme.Catalog, options Options) *Concept
 	}
 	c.active = c.instances[0].name
 	c.desktop = desktop.New(true, &desktop.Window{
-		ID: pageWindow, Content: c.drawPage, Footer: c.drawFooter, HasTip: func() bool { return c.tip() != tip{} },
+		ID: pageWindow, Content: c.drawPage, Header: c.drawTabs, Footer: c.drawFooter, IsTall: c.hasTallBars,
+		HasTip: func() bool { return c.tip() != tip{} },
 	})
 	c.desktop.Dock = func(string) image.Rectangle { return c.slotArea(c.waiting.section) }
 	c.speak(language)
@@ -207,8 +208,10 @@ func (c *Concept) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 // of a frame.
 func (c *Concept) keepsPage(message tea.Msg) bool {
 	switch message.(type) {
-	case frame, breeze:
+	case frame:
 		return true
+	case breeze:
+		return !c.showsLand()
 	case tea.MouseMotionMsg:
 		return c.bar == nil
 	}
@@ -340,6 +343,12 @@ func (c *Concept) isCompact() bool {
 	return c.size.Y < roomy
 }
 
+// hasTallBars gives a row to the title and to the tabs, where there are enough of them.
+func (c *Concept) hasTallBars() bool {
+	const enough = 32
+	return c.size.Y >= enough
+}
+
 // windowArea is the same for every page, so nothing jumps from one to another.
 func (c *Concept) windowArea() image.Rectangle {
 	const cramped, widest, tall, margin = 100, 176, 40, 2
@@ -419,8 +428,8 @@ func (c *Concept) arrangeLayers() (background *lipgloss.Canvas) {
 		return background
 	}
 	if c.isHome() || c.desktop.IsMoving() {
-		card, sign, corner := c.drawHome()
-		background, screen = c.withLogo(sign, corner), append(screen, card)
+		land, card := c.drawHome()
+		background, screen = land, append(screen, card)
 	}
 	screen = append(screen, c.desktop.Draw(c.palette(), c.overlay == noOverlay)...)
 	screen = append(screen, c.drawHotbar()...)
@@ -454,21 +463,6 @@ func (c *Concept) drawSection(b brush, size image.Point) widget.Block {
 		return c.drawWorkshop(b, size)
 	}
 	return c.drawInstances(b, size)
-}
-
-func (c *Concept) withLogo(sign logo, corner image.Point) *lipgloss.Canvas {
-	canvas := lipgloss.NewCanvas(c.size.X, c.size.Y)
-	if c.landscape != nil {
-		c.landscape.Draw(canvas, canvas.Bounds())
-	}
-	switch {
-	case sign.cells == image.Point{} || c.profile < colorprofile.ANSI:
-	case c.gallery.isOpen():
-		stampMarks(canvas, corner, c.gallery.hang(sign.name, sign.cells, smooth(sign.art)))
-	default:
-		c.icons.mosaic(sign).stamp(canvas, corner)
-	}
-	return canvas
 }
 
 func (c *Concept) drawHotbar() []widget.Placed {

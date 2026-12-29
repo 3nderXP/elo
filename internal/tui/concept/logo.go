@@ -1,201 +1,100 @@
 package concept
 
 import (
-	"bytes"
 	"image"
 	"image/color"
-	"image/png"
 	"strings"
 	"sync"
 
 	"charm.land/lipgloss/v2"
+	"github.com/charmbracelet/colorprofile"
 	uv "github.com/charmbracelet/ultraviolet"
-	"golang.org/x/image/draw"
-
-	"github.com/3nderXP/elo/assets/branding"
-	"github.com/3nderXP/elo/internal/tui/picture"
 )
 
-// The sign is the one of the project: the chest with Tux inside, and Tux behind the first letter.
-// Where it would be too small to be recognized, there are only the letters.
-var (
-	signArt    = sync.OnceValue(func() image.Image { return trimmed(branding.Sign) })
-	lettersArt = sync.OnceValue(func() image.Image { return trimmed(branding.Logo) })
-)
-
-// trimmed leaves out the transparent margins.
-func trimmed(file []byte) image.Image {
-	art, err := png.Decode(bytes.NewReader(file))
-	if err != nil {
-		return image.NewRGBA(image.Rect(0, 0, 1, 1))
-	}
-	var used image.Rectangle
-	bounds := art.Bounds()
-	for y := bounds.Min.Y; y < bounds.Max.Y; y++ {
-		for x := bounds.Min.X; x < bounds.Max.X; x++ {
-			if _, _, _, alpha := art.At(x, y).RGBA(); alpha > 0 {
-				used = used.Union(image.Rect(x, y, x+1, y+1))
-			}
-		}
-	}
-	cut := image.NewRGBA(image.Rectangle{Max: used.Size()})
-	draw.Draw(cut, cut.Bounds(), art, used.Min, draw.Src)
-	return cut
+// sign is the logo in blocks: the chest with Tux inside, and Tux behind the first letter. It is
+// made by hand for each size, because a picture that is made smaller loses its shapes.
+type sign struct {
+	art      bitmap
+	captions []caption
 }
 
-// plainSign has no words below the letters, which are only noise in few pixels.
-var plainSign = sync.OnceValue(func() image.Image {
-	plain := image.NewRGBA(signArt().Bounds())
-	draw.Draw(plain, plain.Bounds(), signArt(), image.Point{}, draw.Src)
-	size := plain.Bounds().Size()
-	words := image.Rect(size.X*345/1000, size.Y*770/1000, size.X*905/1000, size.Y*895/1000)
-	for x := words.Min.X; x < words.Max.X; x++ {
-		// The plank at the left of the words goes on below them.
-		for y := words.Min.Y; y < words.Max.Y; y++ {
-			plain.Set(x, y, plain.At(words.Min.X-1-(x-words.Min.X)%8, y))
-		}
+// caption is what a pixel is too large for: words, and eyes with half of a pixel.
+type caption struct {
+	at   image.Point // in cells
+	text string
+	tone rune
+}
+
+var signInks = map[rune]color.Color{
+	'K': rgb("#0C0907"),                                                                // outline
+	'H': rgb("#CD9E6C"), 'L': rgb("#AA7A4A"), 'D': rgb("#7A5632"), 'S': rgb("#423124"), // letters, from the light to the shadow
+	'V': rgb("#604228"), 'P': rgb("#463426"), 'Q': rgb("#3A2B20"), // corners and planks
+	'A': rgb("#9E8F84"), 'G': rgb("#7A6B62"), 'B': rgb("#584C45"), // stone
+	'E': rgb("#BE843A"), 'C': rgb("#9E6722"), 'F': rgb("#764B19"), 'T': rgb("#58402C"), // chest
+	'I': rgb("#A8A49E"), 'J': rgb("#787470"), 'Z': rgb("#7A5634"), 'R': rgb("#CE1812"), 'M': rgb("#8C1E22"), // what is in it
+	'N': rgb("#282934"), 'W': rgb("#F0F0EC"), 'Y': rgb("#F8BE14"), // Tux
+}
+
+// signs go from the largest to the smallest.
+var signs = sync.OnceValue(func() []sign {
+	return []sign{
+		newSign(largeSign, caption{image.Pt(29, 6), "█▜  ▛█", 'W'}, caption{image.Pt(31, 14), "M O D P A C K   M A N A G E R", 'H'}),
+		newSign(mediumSign, caption{image.Pt(25, 6), "█▜ ▛█", 'W'}, caption{image.Pt(26, 11), "MODPACK MANAGER", 'H'}),
+		newSign(largeLetters, caption{image.Pt(4, 5), "█▜ ▛█", 'W'}),
+		newSign(smallLetters),
 	}
-	return plain
 })
 
-// logo is the art for a height, with the cells that it takes.
-type logo struct {
-	name  string
-	art   image.Image
-	cells image.Point
+func newSign(art string, captions ...caption) sign {
+	return sign{paintArt(strings.Split(strings.TrimSpace(art), "\n"), signInks), captions}
 }
 
-const (
-	leastSign    = 14 // rows of the sign in blocks, below which nobody recognizes it
-	leastWords   = 17 // and below which nobody can read its words
-	leastLetters = 6
-	mostLogo     = 18
-)
-
-// logoFor is empty where there is no space for any.
-func (c *Concept) logoFor(space image.Point) logo {
-	sign, letters := logo{name: "sign", art: signArt()}, logo{name: "letters", art: lettersArt()}
-	least := leastSign
-	if c.gallery.isOpen() {
-		least = leastLetters
+// signFor is the largest one that fits, or none.
+func (c *Concept) signFor(space image.Point) (fitting sign, found bool) {
+	if c.profile < colorprofile.ANSI {
+		return sign{}, false
 	}
-	fitted := sign.in(space)
-	if !c.gallery.isOpen() && fitted.cells.Y < leastWords {
-		fitted.name, fitted.art = "plain", plainSign()
-	}
-	if fitted.cells.Y >= least {
-		return fitted
-	}
-	if fitted := letters.in(space); fitted.cells.Y >= leastLetters {
-		return fitted
-	}
-	return logo{}
-}
-
-// in fits the logo in a space. A cell is twice as tall as it is wide.
-func (l logo) in(space image.Point) logo {
-	size := l.art.Bounds().Size()
-	rows := min(space.Y, mostLogo, space.X*size.Y/(2*size.X))
-	l.cells = image.Pt(2*rows*size.X/size.Y, rows)
-	return l
-}
-
-// mosaic is a picture in quarters of a cell, for the terminals that show none.
-type mosaic struct {
-	cells  image.Point
-	pixels *image.NRGBA
-}
-
-func newMosaic(art image.Image, cells image.Point) mosaic {
-	size := image.Rect(0, 0, 2*cells.X, 2*cells.Y)
-	scaled := image.NewRGBA(size)
-	draw.CatmullRom.Scale(scaled, size, art, art.Bounds(), draw.Src, nil)
-	pixels := image.NewNRGBA(size)
-	draw.Draw(pixels, size, scaled, image.Point{}, draw.Src)
-	return mosaic{cells, sharpened(pixels)}
-}
-
-// sharpened brings back the outlines, which get lost when the art becomes this small.
-func sharpened(source *image.NRGBA) *image.NRGBA {
-	const strength = 60 // of one hundred
-	drawn := image.NewNRGBA(source.Bounds())
-	for y := range source.Bounds().Dy() {
-		for x := range source.Bounds().Dx() {
-			own := source.NRGBAAt(x, y)
-			if own.A < 128 {
-				continue
-			}
-			around := averageAround(source, x, y)
-			lift := func(channel, average uint8) uint8 {
-				return uint8(max(0, min(255, int(channel)+(int(channel)-int(average))*strength/100)))
-			}
-			drawn.SetNRGBA(x, y, color.NRGBA{lift(own.R, around.R), lift(own.G, around.G), lift(own.B, around.B), 255})
+	for _, one := range signs() {
+		if size := one.art.cells(); size.X <= space.X && size.Y <= space.Y {
+			return one, true
 		}
 	}
-	return drawn
+	return sign{}, false
 }
 
-func averageAround(source *image.NRGBA, x, y int) color.NRGBA {
-	var red, green, blue, count int
-	for _, step := range []image.Point{{0, 0}, {-1, 0}, {1, 0}, {0, -1}, {0, 1}, {-1, -1}, {1, -1}, {-1, 1}, {1, 1}} {
-		near := source.NRGBAAt(x+step.X, y+step.Y)
-		if near.A < 128 {
-			continue
-		}
-		red, green, blue, count = red+int(near.R), green+int(near.G), blue+int(near.B), count+1
+// stamp draws on a landscape, which shows through what is transparent.
+func (s sign) stamp(canvas *lipgloss.Canvas, corner image.Point) {
+	size := s.art.cells()
+	for i := range size.X * size.Y {
+		at := image.Pt(i%size.X, i/size.X)
+		s.stampCell(canvas, at, corner.Add(at))
 	}
-	return color.NRGBA{uint8(red / count), uint8(green / count), uint8(blue / count), 255}
-}
-
-// cell has the two colors that are closest to the pixels, over what is behind.
-func (m mosaic) cell(at image.Point, upper, lower color.Color) (block string, lit, unlit color.RGBA, isEmpty bool) {
-	var pixels [picture.Corners]color.RGBA
-	isEmpty = true
-	for i := range pixels {
-		x, y := i%2, i/2
-		pixels[i] = opaque([]color.Color{upper, lower}[y])
-		if own := m.pixels.NRGBAAt(2*at.X+x, 2*at.Y+y); own.A > 0 {
-			pixels[i], isEmpty = color.RGBA(own), false
+	for _, one := range s.captions {
+		for i, letter := range []rune(one.text) {
+			place := corner.Add(one.at).Add(image.Pt(i, 0))
+			canvas.SetCell(place.X, place.Y, &uv.Cell{
+				Content: string(letter), Width: 1, Style: uv.Style{Fg: signInks[one.tone], Bg: signInks['K'], Attrs: uv.AttrBold},
+			})
 		}
 	}
-	block, lit, unlit = picture.Cell(pixels)
-	return block, lit, unlit, isEmpty
 }
 
-func opaque(from color.Color) color.RGBA {
-	if from == nil {
-		return color.RGBA{A: 255}
+func (s sign) stampCell(canvas *lipgloss.Canvas, at, place image.Point) {
+	upper, hasUpper := s.art.pixels[image.Pt(at.X, 2*at.Y)]
+	lower, hasLower := s.art.pixels[image.Pt(at.X, 2*at.Y+1)]
+	if !place.In(canvas.Bounds()) || (!hasUpper && !hasLower) {
+		return
 	}
-	return color.RGBAModel.Convert(from).(color.RGBA)
-}
-
-func (m mosaic) over(surface color.Color) string {
-	lines := make([]string, m.cells.Y)
-	for y := range lines {
-		var line strings.Builder
-		for x := range m.cells.X {
-			block, lit, unlit, _ := m.cell(image.Pt(x, y), surface, surface)
-			line.WriteString(lipgloss.NewStyle().Foreground(lit).Background(unlit).Render(block))
+	drawn := &uv.Cell{Content: "▀", Width: 1, Style: uv.Style{Fg: upper, Bg: lower}}
+	behind := canvas.CellAt(place.X, place.Y)
+	switch {
+	case !hasUpper:
+		drawn.Content, drawn.Style = "▄", uv.Style{Fg: lower}
+		if behind != nil {
+			drawn.Style.Bg = behind.Style.Fg
 		}
-		lines[y] = line.String()
+	case !hasLower && behind != nil:
+		drawn.Style.Bg = behind.Style.Bg
 	}
-	return strings.Join(lines, "\n")
-}
-
-// stamp draws on the landscape, which shows through what is transparent.
-func (m mosaic) stamp(canvas *lipgloss.Canvas, corner image.Point) {
-	for y := range m.cells.Y {
-		for x := range m.cells.X {
-			place := corner.Add(image.Pt(x, y))
-			if !place.In(canvas.Bounds()) {
-				continue
-			}
-			behind := canvas.CellAt(place.X, place.Y).Style
-			block, lit, unlit, isEmpty := m.cell(image.Pt(x, y), behind.Fg, behind.Bg)
-			if isEmpty {
-				continue
-			}
-			canvas.SetCell(place.X, place.Y, &uv.Cell{Content: block, Width: 1, Style: uv.Style{Fg: lit, Bg: unlit}})
-		}
-	}
+	canvas.SetCell(place.X, place.Y, drawn)
 }

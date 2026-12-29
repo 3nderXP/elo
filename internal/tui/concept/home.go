@@ -4,35 +4,45 @@ import (
 	"image"
 	"strings"
 
+	"charm.land/lipgloss/v2"
+
 	"github.com/3nderXP/elo/internal/tui/widget"
 )
 
-// drawHome is the title screen: what was played last, one key away, below the sign of Elo.
-func (c *Concept) drawHome() (card widget.Placed, sign logo, corner image.Point) {
+// drawHome is the title screen: what was played last, one key away, below the sign of Elo, which is
+// part of the landscape.
+func (c *Concept) drawHome() (background *lipgloss.Canvas, card widget.Placed) {
 	const gap, margin = 1, 1
 	b, space := c.brush(), c.homeSpace()
 	window := c.drawFirstWindow(b, space)
 	size := sizeOf(window)
+	background = lipgloss.NewCanvas(c.size.X, c.size.Y)
+	if c.landscape != nil {
+		c.landscape.Draw(background, background.Bounds())
+	}
 
-	sign = c.logoFor(image.Pt(space.X-2*margin, space.Y-size.Y-gap-margin))
 	height := size.Y
-	if sign.cells.Y > 0 {
-		height += sign.cells.Y + gap
+	logo, hasLogo := c.signFor(image.Pt(space.X-2*margin, space.Y-size.Y-gap-margin))
+	if hasLogo {
+		height += logo.art.cells().Y + gap
 	}
 	top := max(0, (space.Y-height)/2)
-	corner = image.Pt((space.X-sign.cells.X)/2, top)
-	return placeAt(window, image.Pt((space.X-size.X)/2, top+height-size.Y)), sign, corner
+	if hasLogo {
+		logo.stamp(background, image.Pt((space.X-logo.art.cells().X)/2, top))
+	}
+	return background, placeAt(window, image.Pt((space.X-size.X)/2, top+height-size.Y))
 }
 
 func (c *Concept) drawFirstWindow(b brush, space image.Point) widget.Block {
-	const widest, frame = 72, 4
-	width := min(widest, space.X-frame)
-	title, content := c.text.Concept.Continue, c.drawLastPlayed(b, width, space.Y-frame)
-	if c.options.IsNew {
-		title, content = c.text.Concept.Start, c.drawStart(b, width, space.Y-frame)
-	}
+	const widest, margins, enoughForTall = 72, 4, 38
 	window := widget.Window{
-		Title: title, Focused: c.isHome() && c.overlay == noOverlay, Controls: widget.OnlyClose, Footer: c.drawFooter,
+		Title: c.text.Concept.Continue, Focused: c.isHome() && c.overlay == noOverlay, Controls: widget.OnlyClose, Footer: c.drawFooter,
+		IsTall: c.size.Y >= enoughForTall,
+	}
+	width, height := min(widest, space.X-margins), space.Y-window.Around(image.Point{}).Size.Y
+	content := c.drawLastPlayed(b, width, height)
+	if c.options.IsNew {
+		window.Title, content = c.text.Concept.Start, c.drawStart(b, width, height)
 	}
 	return window.Around(sizeOf(content)).Draw(b.Palette, content)
 }

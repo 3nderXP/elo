@@ -6,6 +6,8 @@ import (
 	"slices"
 	"strings"
 
+	"charm.land/lipgloss/v2"
+
 	"github.com/3nderXP/elo/internal/addon"
 	"github.com/3nderXP/elo/internal/tui/widget"
 )
@@ -39,7 +41,7 @@ func downloadsOf(thousands int) string {
 }
 
 func (c *Concept) drawSearch(b brush, size image.Point) widget.Block {
-	filters := widget.Stack(c.drawKinds(b, size.X, areTabsTall(size.Y)), c.drawFilters(b, size.X))
+	filters := c.drawFilters(b, size.X)
 	height := size.Y - sizeOf(filters).Y
 	if size.X < narrow {
 		return widget.Stack(filters, c.drawResults(b, image.Pt(size.X, height)))
@@ -51,22 +53,10 @@ func (c *Concept) drawSearch(b brush, size image.Point) widget.Block {
 	))
 }
 
-func (c *Concept) drawKinds(b brush, width int, isTall bool) widget.Block {
-	text := c.text.Browser
-	sorter := b.tab(spot{sortButton, resultOrder}, " ↕ "+c.wayOfResults().label+" ", false, isTall)
-	tabs := c.tabs(b, kindTab, []slot{
-		{symbol: "◈", label: text.Mods}, {symbol: "▧", label: text.ResourcePacks}, {symbol: "☼", label: text.Shaders}, {symbol: "▣", label: text.Modpacks},
-	}, max(narrow, width-sizeOf(sorter).X-gutter), isTall)
-	free := width - sizeOf(tabs).X - sizeOf(sorter).X
-	if free < 1 {
-		return tabs
-	}
-	return widget.Row(free, tabs, sorter)
-}
-
-// drawFilters has fields that look like the wells, because they receive something.
+// drawFilters has fields that look like the wells, because they receive something, and how the results
+// are sorted.
 func (c *Concept) drawFilters(b brush, width int) widget.Block {
-	const targetWidth, providerWidth, leastSearch = 34, 26, 24
+	const targetWidth, providerWidth, leastSearch = 34, 26, 48
 	text := c.text.Browser
 	if width < narrow {
 		return c.drawQuery(b, width)
@@ -84,7 +74,18 @@ func (c *Concept) drawFilters(b brush, width int) widget.Block {
 	return widget.Row(gutter, c.drawQuery(b, width-targetWidth-providerWidth-2*gutter), provider, target)
 }
 
+// drawQuery is the search, with the button that sorts what it finds.
 func (c *Concept) drawQuery(b brush, width int) widget.Block {
+	const leastField = 40
+	sorter := sortButtonFor(resultOrder, c.wayOfResults().label)
+	if width-sorter.natural()-buttonGap < leastField {
+		sorter.label = ""
+	}
+	order := b.button(sorter)
+	return widget.Row(buttonGap, c.drawField(b, width-sizeOf(order).X-buttonGap), order)
+}
+
+func (c *Concept) drawField(b brush, width int) widget.Block {
 	typed, isFocused := ink(b.Text).Render(c.query), b.has(searchField, 0)
 	if isFocused {
 		typed += b.cursor()
@@ -92,7 +93,12 @@ func (c *Concept) drawQuery(b brush, width int) widget.Block {
 	if c.query == "" {
 		typed += b.quiet(c.text.Concept.SearchHere)
 	}
-	return b.field(searchField, "⌕ "+typed, b.quiet(c.text.Concept.Found(len(c.results()))), width)
+	const around = 2 * padding
+	typed, found := "⌕ "+typed, b.quiet(c.text.Concept.Found(len(c.results())))
+	if lipgloss.Width(typed)+lipgloss.Width(found)+around > width {
+		found = ""
+	}
+	return b.field(searchField, typed, found, width)
 }
 
 // cursor marks where the cursor of the terminal goes.

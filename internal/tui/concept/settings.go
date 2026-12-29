@@ -82,25 +82,19 @@ func (c *Concept) settings() []setting {
 }
 
 func (c *Concept) drawSettings(b brush, size image.Point) widget.Block {
-	text := c.text.Settings
-	tabs := c.tabs(b, groupTab, []slot{
-		{symbol: "◐", label: text.Appearance}, {symbol: "◈", label: c.text.Interface.Addons}, {symbol: "▣", label: text.Files},
-		{symbol: "▤", label: text.Minecraft}, {symbol: "◫", label: text.System}, {symbol: "?", label: text.About},
-	}, size.X, areTabsTall(size.Y))
-	size.Y -= sizeOf(tabs).Y
 	group := c.list(groupTab).chosen()
 	if group == aboutGroup {
-		return widget.Stack(tabs, c.drawAbout(b, size))
+		return c.drawAbout(b, size)
 	}
 	draw := c.drawOptions
 	if group == minecraftGroup {
 		draw = c.drawMinecraft
 	}
 	if size.X < narrow {
-		return widget.Stack(tabs, draw(b, size))
+		return draw(b, size)
 	}
 	side := sideWidth(size.X)
-	return widget.Stack(tabs, widget.Row(gutter, draw(b, image.Pt(size.X-side-gutter, size.Y)), c.drawExplanation(b, image.Pt(side, size.Y))))
+	return widget.Row(gutter, draw(b, image.Pt(size.X-side-gutter, size.Y)), c.drawExplanation(b, image.Pt(side, size.Y)))
 }
 
 func (c *Concept) systemActions(b brush, width int) widget.Block {

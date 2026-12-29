@@ -11,6 +11,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/colorprofile"
+	"github.com/charmbracelet/x/ansi"
 
 	"github.com/3nderXP/elo/internal/addon"
 	"github.com/3nderXP/elo/internal/i18n"
@@ -505,5 +506,89 @@ func TestOrbsFallInTheHotbar(t *testing.T) {
 	}
 	if spent := time.Duration(steps) * motion.Frame; spent > 2*time.Second {
 		t.Errorf("they flew for %v", spent)
+	}
+}
+
+func TestSignsAreWhole(t *testing.T) {
+	for i, one := range signs() {
+		size := one.art.size
+		for _, art := range []string{largeSign, mediumSign, largeLetters, smallLetters}[i : i+1] {
+			for y, row := range strings.Split(strings.TrimSpace(art), "\n") {
+				if len(row) != size.X {
+					t.Errorf("row %d of the sign %d has %d pixels, want %d", y, i, len(row), size.X)
+				}
+			}
+		}
+		for _, words := range one.captions {
+			area := image.Rectangle{Min: words.at, Max: words.at.Add(image.Pt(lipgloss.Width(words.text), 1))}
+			if !area.In(image.Rectangle{Max: one.art.cells()}) {
+				t.Errorf("%q goes out of the sign %d", words.text, i)
+			}
+		}
+	}
+}
+
+func TestSignIsAsLargeAsTheSpace(t *testing.T) {
+	sketch := open(t, i18n.English, 136, 36)
+	for _, space := range []image.Point{{100, 30}, {69, 30}, {100, 13}, {100, 9}} {
+		if logo, found := sketch.signFor(space); !found || logo.art.cells().X > space.X || logo.art.cells().Y > space.Y {
+			t.Errorf("%v has a sign with %v", space, logo.art.cells())
+		}
+	}
+	if _, found := sketch.signFor(image.Pt(100, 6)); found {
+		t.Error("there is a sign where none can be recognized")
+	}
+}
+
+func TestTabsArePartOfTheWindow(t *testing.T) {
+	sketch := open(t, i18n.English, 136, 40)
+	sketch.show("appearance")
+	window := sketch.windowArea()
+	for _, target := range sketch.reachable() {
+		if target.ID == groupTab && (target.Area.Min.Y != window.Min.Y+3 || target.Area.Dy() != 3) {
+			t.Errorf("a tab is at %v of the window at %v", target.Area, window)
+		}
+	}
+	at := slices.IndexFunc(sketch.reachable(), func(target widget.Target) bool { return target.ID == groupTab && target.Index == aboutGroup })
+	corner := sketch.reachable()[at].Area.Min
+	sketch.Update(tea.MouseClickMsg{X: corner.X + 1, Y: corner.Y + 1, Button: tea.MouseLeft})
+	if !sketch.isAbout() {
+		t.Error("a click on the tab did not open it")
+	}
+}
+
+func TestWindBlowsInThePageAboutElo(t *testing.T) {
+	sketch := open(t, i18n.English, 151, 45)
+	sketch.show("about")
+	before := sketch.draw()
+	sketch.Update(breeze{})
+	if window := sketch.windowArea(); cutTo(before, window) == cutTo(sketch.draw(), window) {
+		t.Error("the landscape stands still")
+	}
+}
+
+// cutTo leaves out the landscape around a window.
+func cutTo(screen string, area image.Rectangle) string {
+	lines := strings.Split(screen, "\n")[area.Min.Y:area.Max.Y]
+	for i, line := range lines {
+		lines[i] = ansi.Cut(line, area.Min.X, area.Max.X)
+	}
+	return strings.Join(lines, "\n")
+}
+
+func TestLibrariesTellWhatTheyAreFor(t *testing.T) {
+	sketch := open(t, i18n.English, 151, 45)
+	sketch.show("about")
+	if got, want := len(sketch.text.Concept.About.Uses), len(libraries); got != want {
+		t.Fatalf("%d uses for %d libraries", got, want)
+	}
+	sketch.focus = spot{id: librarySlot}
+	sketch.use("right", "right", "right")
+	if !strings.Contains(ansi.Strip(sketch.draw()), "Harmonica · MIT") {
+		t.Error("the page does not name the chosen library")
+	}
+	sketch.use("enter")
+	if !strings.Contains(sketch.toast, "harmonica") {
+		t.Errorf("enter says %q", sketch.toast)
 	}
 }

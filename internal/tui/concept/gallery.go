@@ -2,7 +2,6 @@ package concept
 
 import (
 	"image"
-	"image/color"
 	"slices"
 	"strings"
 	"unicode/utf8"
@@ -179,42 +178,9 @@ func pixelated(source func() image.Image) painter {
 		if side >= iconSide {
 			side -= side % iconSide
 		}
-		return drawnInTheMiddle(draw.NearestNeighbor, art, image.Pt(side, side), box)
-	}
-}
-
-// smooth is for art with more pixels than the box, and keeps its shape.
-func smooth(art image.Image) painter {
-	return func(box image.Point) image.Image {
-		size := art.Bounds().Size()
-		fitted := image.Pt(box.X, box.X*size.Y/size.X)
-		if fitted.Y > box.Y {
-			fitted = image.Pt(box.Y*size.X/size.Y, box.Y)
-		}
-		return drawnInTheMiddle(draw.CatmullRom, art, fitted, box)
-	}
-}
-
-func drawnInTheMiddle(scaler draw.Scaler, art image.Image, size, box image.Point) image.Image {
-	drawn := image.NewRGBA(image.Rectangle{Max: box})
-	corner := box.Sub(size).Div(2)
-	scaler.Scale(drawn, image.Rectangle{Min: corner, Max: corner.Add(size)}, art, art.Bounds(), draw.Src, nil)
-	return drawn
-}
-
-// stampMarks puts a picture on the landscape, whose colors show through what is transparent.
-func stampMarks(canvas *lipgloss.Canvas, corner image.Point, text string) {
-	for y, line := range strings.Split(text, "\n") {
-		for x, mark := range []rune(line) {
-			place := corner.Add(image.Pt(x, y))
-			if !place.In(canvas.Bounds()) {
-				continue
-			}
-			var behind color.Color
-			if cell := canvas.CellAt(place.X, place.Y); cell != nil {
-				behind = cell.Style.Bg
-			}
-			canvas.SetCell(place.X, place.Y, &uv.Cell{Content: string(mark), Width: 1, Style: uv.Style{Bg: behind}})
-		}
+		drawn := image.NewRGBA(image.Rectangle{Max: box})
+		corner := box.Sub(image.Pt(side, side)).Div(2)
+		draw.NearestNeighbor.Scale(drawn, image.Rectangle{Min: corner, Max: corner.Add(image.Pt(side, side))}, art, art.Bounds(), draw.Src, nil)
+		return drawn
 	}
 }

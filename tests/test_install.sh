@@ -7,7 +7,8 @@ PROJECT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)"
 TEMPORARY_ROOT="${TMPDIR:-/tmp}"
 TEST_ROOT="$(mktemp -d "${TEMPORARY_ROOT%/}/elo-install-tests.XXXXXX")"
 TEST_ROOT="$(cd -- "$TEST_ROOT" && pwd -P)"
-trap 'rm -rf -- "$TEST_ROOT"' EXIT
+# A terminal that a test opened stays open, as a real one does.
+trap 'pkill -f -- "$TEST_ROOT" || true; rm -rf -- "$TEST_ROOT"' EXIT
 
 fail() { printf 'not ok - %s\n' "$1" >&2; exit 1; }
 assert_file() { [[ -f "$1" ]] || fail "missing file: $1"; }

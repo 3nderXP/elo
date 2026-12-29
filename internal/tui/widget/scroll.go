@@ -85,8 +85,9 @@ func (s *Scroll) Bar(palette theme.Palette, height int) Block {
 		}
 	}
 	return Block{
-		Text:    strings.Join(lines, "\n"),
-		Targets: []Target{{ID: ScrollBar, Area: image.Rect(0, 0, 1, height), Scroll: s}},
+		Text: strings.Join(lines, "\n"),
+		// The column before it is empty, and makes the bar easier to grab.
+		Targets: []Target{{ID: ScrollBar, Area: image.Rect(-1, 0, 1, height), Scroll: s}},
 	}
 }
 

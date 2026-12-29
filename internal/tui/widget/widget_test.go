@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"image"
 	"image/color"
+	"slices"
 	"strings"
 	"testing"
 
@@ -252,5 +253,17 @@ func TestTableDropsColumnsThatDoNotFit(t *testing.T) {
 	}
 	if strings.Contains(narrow, "STATE") || !strings.Contains(narrow, "0.8.15-") {
 		t.Errorf("the last column should give its space:\n%s", narrow)
+	}
+}
+
+func TestControlsAreEasyToClick(t *testing.T) {
+	for width, columns := range map[int]int{100: wideControl, 40: controlWidth} {
+		block := Window{Title: "elo", Size: image.Pt(width, 12)}.Draw(palette, Text("content"))
+		for _, id := range []string{MinimizeButton, MaximizeButton, CloseButton} {
+			at := slices.IndexFunc(block.Targets, func(target Target) bool { return target.ID == id })
+			if got, want := block.Targets[at].Area.Size(), image.Pt(columns, frameTop); got != want || block.Targets[at].Area.Min.Y != 0 {
+				t.Errorf("%s has %v of a window with %d columns, want %v", id, got, width, want)
+			}
+		}
 	}
 }

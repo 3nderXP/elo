@@ -26,6 +26,8 @@ const (
 	padding    = 1
 
 	controlWidth = 3
+	// wideControl is for windows with space for buttons that are easier to click.
+	wideControl = 5
 )
 
 // Window is a frame with a title bar. Its size includes the frame.
@@ -129,16 +131,29 @@ func (w Window) drawBar(palette theme.Palette, frame frame) Block {
 	)
 }
 
-func drawControl(palette theme.Palette, id, symbol string, face color.Color) Block {
+func drawControl(palette theme.Palette, id, symbol string, face color.Color, width int) Block {
 	style := lipgloss.NewStyle().Foreground(palette.Ink).Background(face).Bold(true)
 	return Block{
-		Text:    style.Render(" " + symbol + " "),
-		Targets: []Target{{ID: id, Area: image.Rect(0, 0, controlWidth, 1)}},
+		Text:    style.Render(lipgloss.PlaceHorizontal(width, lipgloss.Center, symbol)),
+		Targets: []Target{{ID: id, Area: image.Rect(0, 0, width, 1)}},
 	}
 }
 
+func (w Window) controlWidth() int {
+	const roomy = 60
+	if w.Size.X < roomy {
+		return controlWidth
+	}
+	return wideControl
+}
+
 func (w Window) drawControls(palette theme.Palette) Block {
-	control := func(id, symbol string, face color.Color) Block { return drawControl(palette, id, symbol, face) }
+	control := func(id, symbol string, face color.Color) Block {
+		drawn := drawControl(palette, id, symbol, face, w.controlWidth())
+		// The frame above belongs to the button too, because one row is hard to click.
+		drawn.Targets[0].Area.Min.Y--
+		return drawn
+	}
 	tip := Text("")
 	if w.HasTip {
 		tip = control(TipButton, "i", palette.Structure)

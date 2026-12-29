@@ -83,7 +83,7 @@ func TestObviousThingsHaveNoTip(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			u := newUserWith(t, "pack")
 			reach(u)
-			if strings.Contains(u.screen(), "i explain") || strings.Contains(u.screen(), " i  -  +  x ") {
+			if strings.Contains(u.screen(), "i explain") || strings.Contains(u.screen(), "  i    -    +    x  ") {
 				t.Errorf("offers a tip:\n%s", u.screen())
 			}
 			u.press("i")
@@ -107,7 +107,7 @@ func TestTipsWorkWithTheMouse(t *testing.T) {
 	}
 	u.requireSees("Makes another instance with everything")
 	u.press("esc")
-	u.clickOn(" i  -  +  x ")
+	u.clickOn("  i    -    +    x  ")
 	u.requireSees("Makes another instance with everything")
 }
 

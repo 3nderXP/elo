@@ -49,6 +49,7 @@ Do not propose the opposite without a new reason, and never write it as if it ex
 | One `.minecraft`, the one of the user. Elo never downloads the game or Java | [limitations](limitations.md) |
 | Play installs Fabric, Quilt, Forge, and NeoForge where the launcher looks for them, since 2026-12-28. Before, no loader was installed, and the game opened without mods | [launchers](launchers.md#loaders) |
 | The launcher starts the game, never Elo. Play asks it to, since 2026-12-28, only where the launcher has a way and surely has the version | [launchers](launchers.md#starting-the-game) |
+| Elo is made for launchers with only one `.minecraft`, since 2026-12-29. The ones with profiles keep working, and nothing is made only for them. Elo does not become a launcher | [who it is for](#who-it-is-for) |
 | Only links change on a switch. The mods, settings, and worlds of an instance stay in it | [linking](linking.md) |
 | The official launcher is the first suggestion, and the ones of the community are mentions | [launchers](launchers.md#suggested-launchers) |
 | A provider needs terms that allow Elo and a SHA-512 for each file. CurseForge is postponed | [providers](providers.md#rejected) |

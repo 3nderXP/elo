@@ -352,6 +352,8 @@ type ModpackMessages struct {
 	Confirm            func(instance string) string
 	Progress           ProgressText
 	NotEmpty           func(instance string) string
+	// Kept has the names of what the instance and the modpack both have.
+	Kept               func(names string) string
 	Extras             func(paths []string) string
 	Ignored            func(paths []string) string
 	ServerFilesIgnored string

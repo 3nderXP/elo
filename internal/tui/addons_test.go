@@ -153,6 +153,28 @@ func TestImportModpackFromTheSearch(t *testing.T) {
 	u.requireNoLeftovers()
 }
 
+func TestModpackBringsWhatAnInstanceLacks(t *testing.T) {
+	u := newUserWith(t)
+	if err := u.core.Library.Create("mine", "1.20.1", "forge"); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(u.path("mine", "mods/a.jar"), []byte("another version"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	u.shop.publishPack(t, "a.jar", "b.jar")
+	u.press("3")
+	u.choose(kindTab, modpackTab)
+	u.change(targetField, 0, "mine")
+	u.use(addModpackButton)
+	u.requireReads("Files to download: 1", "You already have these, and they stay as they are: a")
+	u.press("enter")
+	u.requireSees("Modpack installed into instance:")
+	u.requireFile("mine", "mods/b.jar", true)
+	if content, err := os.ReadFile(u.path("mine", "mods/a.jar")); err != nil || string(content) != "another version" {
+		t.Errorf("the addon of the user is %q, %v", content, err)
+	}
+}
+
 func (u *user) askToImportThePack() {
 	u.Helper()
 	u.press("3")

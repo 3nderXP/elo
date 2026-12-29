@@ -676,6 +676,9 @@ touched.`,
 		NotEmpty: func(instance string) string {
 			return fmt.Sprintf("Instance '%s' is not empty. A modpack may conflict with what it has; using an empty instance is recommended.", instance)
 		},
+		Kept: func(names string) string {
+			return "You already have these, and they stay as they are: " + names + "."
+		},
 		Extras: func(paths []string) string {
 			return "It also brings: " + strings.Join(paths, ", ") + ".\nYours are kept safe and return when you leave the instance."
 		},

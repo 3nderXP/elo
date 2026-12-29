@@ -75,3 +75,18 @@ func namesOf(changes []modpack.Change) []string {
 	}
 	return names
 }
+
+// KeptByPack is empty where nothing was in the way. A modpack may have hundreds of files, so only
+// the first names are there.
+func KeptByPack(planned modpack.Installation, text i18n.ModpackMessages) string {
+	const most = 8
+	names := planned.Kept()
+	if len(names) == 0 {
+		return ""
+	}
+	listed := strings.Join(names[:min(most, len(names))], ", ")
+	if left := len(names) - most; left > 0 {
+		listed += fmt.Sprintf(", +%d", left)
+	}
+	return text.Kept(listed)
+}

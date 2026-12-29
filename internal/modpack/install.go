@@ -4,10 +4,10 @@ import (
 	"context"
 	"errors"
 	"io/fs"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
-	"syscall"
 
 	"github.com/3nderXP/elo/internal/addon"
 	"github.com/3nderXP/elo/internal/instance"
@@ -21,6 +21,19 @@ type Installation struct {
 	IsEmpty bool
 	isNew   bool
 	manager Manager
+	merged  merge
+	// decidesTarget is true for the first content of an instance, and where nobody said what it is for.
+	decidesTarget bool
+}
+
+// Kept names what the instance has and the modpack has in another way. It stays as it is.
+func (i Installation) Kept() []string { return i.merged.kept }
+
+// Downloads leaves out what the instance already has.
+func (i Installation) Downloads() int { return len(i.coming()) }
+
+func (i Installation) coming() []File {
+	return slices.DeleteFunc(slices.Clone(i.Pack.Files), func(file File) bool { return i.merged.skips(file.Path) })
 }
 
 // PlanImport prepares a new instance with the modpack.
@@ -30,7 +43,7 @@ func (m Manager) PlanImport(name instance.Name, pack Pack) (Installation, error)
 }
 
 // PlanInstallation prepares to add the modpack to an instance. One with something in
-// it must be for the same game.
+// it must be for the same game, and keeps what it has.
 func (m Manager) PlanInstallation(name instance.Name, pack Pack) (Installation, error) {
 	target, err := m.library.Find(name)
 	if err != nil {
@@ -44,7 +57,9 @@ func (m Manager) PlanInstallation(name instance.Name, pack Pack) (Installation, 
 		return Installation{}, IncompatibleError{Name: name, Current: target.Target(), Required: pack.Target}
 	}
 	planned := Installation{Pack: pack, Name: name, IsEmpty: empty, manager: m}
-	return planned, planned.checkFree()
+	planned.decidesTarget = empty || target.MinecraftVersion == instance.UnknownVersion || target.Loader == instance.UnknownLoader
+	planned.merged, err = planned.merge()
+	return planned, err
 }
 
 func (m Manager) isEmpty(name instance.Name) (bool, error) {
@@ -55,35 +70,6 @@ func (m Manager) isEmpty(name instance.Name) (bool, error) {
 	return m.library.HasNoFiles(name)
 }
 
-// checkFree finds everything that the modpack would have to overwrite.
-func (i Installation) checkFree() error {
-	directory := i.manager.home.InstanceDirectory(string(i.Name))
-	var taken []string
-	for _, path := range i.Pack.paths() {
-		if instance.IsGameFile(path) {
-			continue
-		}
-		_, err := os.Lstat(filepath.Join(directory, filepath.FromSlash(path)))
-		if err == nil {
-			taken = append(taken, path)
-			continue
-		}
-		// First, because Windows uses the code of ENOTDIR for a folder that is missing.
-		if errors.Is(err, fs.ErrNotExist) {
-			continue
-		}
-		// A file may be where the modpack needs a folder.
-		if !errors.Is(err, syscall.ENOTDIR) {
-			return err
-		}
-		taken = append(taken, path)
-	}
-	if len(taken) > 0 {
-		return CollisionError{Paths: taken}
-	}
-	return i.manager.addons.CheckUnmanaged(i.Name, i.Pack.records())
-}
-
 // Apply prepares everything in a separate directory, so a failure changes nothing.
 func (i Installation) Apply(ctx context.Context, report func(addon.Progress)) error {
 	staging, err := os.MkdirTemp(i.manager.home.InstancesDirectory(), ".elo-mrpack-*")
@@ -92,10 +78,12 @@ func (i Installation) Apply(ctx context.Context, report func(addon.Progress)) er
 	}
 	defer os.RemoveAll(staging)
 
-	if i.Pack.Files, err = i.Pack.download(ctx, i.Pack.Files, staging, report); err != nil {
+	downloaded, err := i.Pack.download(ctx, i.coming(), staging, report)
+	if err != nil {
 		return err
 	}
-	if err := i.Pack.extractOverrides(staging, func(string) bool { return true }); err != nil {
+	i.Pack = i.Pack.with(downloaded)
+	if err := i.Pack.extractOverrides(staging, func(path string) bool { return !i.merged.skips(path) }); err != nil {
 		return err
 	}
 	brought, err := i.Pack.baseline()
@@ -113,6 +101,18 @@ func (i Installation) Apply(ctx context.Context, report func(addon.Progress)) er
 	}
 	i.manager.nameAddons(ctx, i.Name)
 	return nil
+}
+
+// with has the addresses that were used in the files that were downloaded.
+func (p Pack) with(downloaded []File) Pack {
+	p.Files = slices.Clone(p.Files)
+	for i, file := range p.Files {
+		at := slices.IndexFunc(downloaded, func(other File) bool { return other.Path == file.Path })
+		if at >= 0 {
+			p.Files[i] = downloaded[at]
+		}
+	}
+	return p
 }
 
 func (p Pack) imported() instance.Imported {
@@ -143,6 +143,9 @@ func (i Installation) publishInto(staging string, brought baseline) error {
 	if err != nil {
 		return err
 	}
+	if !maps.Equal(current.merged.skipped, i.merged.skipped) {
+		return ChangedError{Name: i.Name}
+	}
 	directory := i.manager.home.InstanceDirectory(string(i.Name))
 	restore, err := i.manager.addons.Snapshot(i.Name)
 	if err != nil {
@@ -154,14 +157,14 @@ func (i Installation) publishInto(staging string, brought baseline) error {
 	}
 	moved, err := i.moveFiles(staging, directory)
 	if err == nil {
-		err = addon.Register(directory, i.Pack.records())
+		err = addon.Register(directory, current.merged.records)
 	}
 	// The one of another modpack is useless, because the instance follows the last one.
 	if err == nil {
 		err = brought.write(directory)
 	}
 	if err == nil {
-		err = i.manager.library.AddModpack(i.Name, i.Pack.imported(), current.IsEmpty)
+		err = i.manager.library.AddModpack(i.Name, i.Pack.imported(), current.decidesTarget)
 	}
 	if err != nil {
 		return errors.Join(err, removeAll(moved), bringBack(), restore())

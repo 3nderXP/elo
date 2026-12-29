@@ -676,6 +676,9 @@ atrás. Sem ele, só a versão registrada muda. Um arquivo modificado nunca é t
 		NotEmpty: func(instance string) string {
 			return fmt.Sprintf("'%s' já tem coisas dentro, e o modpack pode não combinar com elas. O melhor é usar uma instância vazia.", instance)
 		},
+		Kept: func(names string) string {
+			return "Você já tem estes, e eles continuam como estão: " + names + "."
+		},
 		Extras: func(paths []string) string {
 			return "Ele também traz: " + strings.Join(paths, ", ") + ".\nOs seus ficam guardados e voltam quando você sair da instância."
 		},

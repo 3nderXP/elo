@@ -381,6 +381,11 @@ func (a *App) receive(message tea.Msg) {
 		}
 		a.do(a.icons.requestResults(message.page.Results))
 		a.albums.receiveResults(message.page.Results)
+		a.do(a.search.watch())
+	case prospectWatched:
+		a.do(a.search.foresee(message.prospect))
+	case outlookArrived:
+		a.do(a.icons.request(a.search.keep(message)...))
 	case picturesFound:
 		a.albums.receive(message)
 		a.passOn(message)

@@ -185,6 +185,11 @@ hand in `signs.go`, after the banner, in several sizes. It never touches the win
   `lineup.MainNeeds` shows the library that the others ask for by name, and not every carrier.
   Reading the files takes longer than the list, so the tree arrives later, and only again when
   a file changed.
+- **A result of the search has the same tree** before anything is installed: what the addon needs, or what is
+  inside a modpack, with a mark on what the instance already has. `enter` or a click searches for that addon.
+  It comes from the provider when the user stays at a result, so it goes only three levels down, and a card
+  says when there is nothing, when it is still looking, or why it failed. The plan of the installation is what
+  decides.
 - **The gallery of an addon** shows the pictures that its author put on its page, one at a time and as large as
   they can be, with the others below. Its button is only where there are pictures and the terminal can show
   them. A search already brings the addresses, and the ones of the installed addons are asked for once, in the

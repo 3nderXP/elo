@@ -118,13 +118,18 @@ func (p *workshopPage) branches(selected addon.Installed) (branches []branch, ch
 		})
 	}
 	return branches, func(l *list) {
-		at := l.chosen()
-		if p.rooted == selected.File && at < len(branches) && branches[at].heading == "" {
-			return
-		}
-		p.rooted, l.cursor = selected.File, widget.Cursor{}
-		l.cursor.MoveTo(1, len(branches))
+		l.rootAt(branches, p.rooted == selected.File)
+		p.rooted = selected.File
 	}
+}
+
+// rootAt starts at the first branch, unless the tree is the same one.
+func (l *list) rootAt(branches []branch, isSame bool) {
+	if at := l.chosen(); isSame && at < len(branches) && branches[at].heading == "" {
+		return
+	}
+	l.cursor = widget.Cursor{}
+	l.cursor.MoveTo(1, len(branches))
 }
 
 // openRelation chooses the addon of a branch in the list.

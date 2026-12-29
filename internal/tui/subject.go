@@ -16,8 +16,7 @@ type subject struct {
 	about string
 	// note is quiet, below the text. It may be empty.
 	note string
-	// relations is the title of the tree, with the branches or why there are none. A search has no
-	// title, because it does not know them.
+	// relations is the title of the tree, with the branches or why there are none.
 	relations string
 	branches  []branch
 	alone     string

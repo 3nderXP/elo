@@ -348,10 +348,10 @@ type ModpackMessages struct {
 	DownloadsLabel string
 	OptionalLabel  string
 
-	Fetching           func(name string) string
-	Confirm            func(instance string) string
-	Progress           ProgressText
-	NotEmpty           func(instance string) string
+	Fetching func(name string) string
+	Confirm  func(instance string) string
+	Progress ProgressText
+	NotEmpty func(instance string) string
 	// Kept has the names of what the instance and the modpack both have.
 	Kept               func(names string) string
 	Extras             func(paths []string) string
@@ -641,6 +641,8 @@ type TipMessages struct {
 	ImageFile      string
 	AddonStates    string
 	Relations      string
+	// Companions is about the tree of an addon that is not installed.
+	Companions     string
 	NewInstance    string
 	AddHere        string
 	StatusTable    string
@@ -840,6 +842,10 @@ type BrowserMessages struct {
 	// AlreadyInstalled marks what the instance has, and InPlace explains it.
 	AlreadyInstalled string
 	InPlace          func(kind, name, version, instance string) string
+	// Includes is above what comes inside a modpack.
+	Includes        func(count int) string
+	IncludesUnknown string
+	Foreseeing      string
 }
 
 // LauncherMessages are about the program that starts the game.

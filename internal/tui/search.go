@@ -56,12 +56,14 @@ type searchPage struct {
 
 	order       sorter[addon.Result]
 	preferences func() settings.Preferences
+	prospects   prospects
 }
 
 func newSearchPage(s *board, run operations, preferences func() settings.Preferences) *searchPage {
 	made := &searchPage{
 		board: s, run: run, query: newTextField(description{name: s.text.Browser.Search}, ""), kind: kinds[s.list(kindTab).chosen()],
 		providers: run.core.Addons.Providers().NamesFor(addon.Modpack), order: resultSorter(s.text.Sorting), preferences: preferences,
+		prospects: newProspects(),
 	}
 	preferred, _ := run.core.Addons.PreferredProvider()
 	made.provider = max(0, slices.Index(made.providers, preferred))
@@ -204,12 +206,12 @@ func (p *searchPage) focused(at spot) tea.Cmd {
 		return p.search()
 	}
 	if at.id == resultRow {
-		return p.nextPage()
+		return tea.Batch(p.nextPage(), p.watch())
 	}
 	return nil
 }
 
-func (p *searchPage) wheeled() tea.Cmd { return p.nextPage() }
+func (p *searchPage) wheeled() tea.Cmd { return tea.Batch(p.nextPage(), p.watch()) }
 
 func (p *searchPage) choiceAt(at spot) (choice, bool) {
 	switch at.id {
@@ -287,6 +289,9 @@ func (p *searchPage) buttons() []button {
 }
 
 func (p *searchPage) tip(at spot) tip {
+	if at.id == relationRow {
+		return tip{p.text.Workshop.Relations, p.text.Tips.Companions}
+	}
 	return tipOf(p.buttons(), at, map[string]string{fromPackButton: p.text.Tips.NewInstance, addModpackButton: p.text.Tips.AddHere})
 }
 
@@ -301,6 +306,8 @@ func (p *searchPage) use(at spot) response {
 	switch at.id {
 	case resultRow:
 		return p.goToResult()
+	case relationRow:
+		return p.lookFor(at.index)
 	case seeButton:
 		return response{effect: func() tea.Msg { return instanceChosen{name: p.target, key: selected.Key} }}
 	case installButton:
@@ -484,7 +491,7 @@ func (p *searchPage) subjectOf(b brush, shown addon.Result, space image.Point) s
 		why := widget.Text(ink(b.Structure).Render(wrap(text.ChooseTarget, space.X, lines)))
 		actions = stacked(why, actions)
 	}
-	return subject{portrait: portraitOfResult(shown), name: shown.Name, about: cmp.Or(shown.Description, "-"), lines: lines, actions: actions}
+	return p.relate(subject{portrait: portraitOfResult(shown), name: shown.Name, about: cmp.Or(shown.Description, "-"), lines: lines, actions: actions})
 }
 
 // compact shortens a large number, such as 12.3M.

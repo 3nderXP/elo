@@ -1150,6 +1150,7 @@ touched.`,
 		ImageFile:      "PNG, JPEG, or WebP. You can drag the file to the terminal.",
 		Relations:      "Needs: without these, the addon does not work. Below each one is what it needs too.\n\nUsed by: these stop working without the addon.\n\nEnter or a click goes to one of them in the list.",
 		AddonStates:    "Installed: Elo knows the version and what it needs.\n\nBy hand: you put the file there. Elo does not update it until you let it take care of the file.\n\nChanged: the file is not the one that Elo installed.\n\nMissing: the file is gone, but can be downloaded again.\n\nLocked: it stays at this version when you update the others.",
+		Companions:     "Needs: these come along when you install this addon. Below each one is what it needs too.\n\nComes with: what is inside the modpack.\n\nEnter or a click searches for it.",
 		NewInstance:    "Creates an instance just for this modpack, with the right version and loader.",
 		AddHere:        "Adds the modpack to the instance that you chose, together with what it already has.",
 		StatusTable:    "Comes from: the instance that Minecraft takes the folder from.\n\nYour files: what happened to the ones that you had. They come back when you deactivate the instance, unless you chose to delete them.\n\nState: whether the folder is as Elo left it.",
@@ -1331,6 +1332,14 @@ touched.`,
 		InPlace: func(kind, name, version, instance string) string {
 			return fmt.Sprintf("The %s %s is already in %s, with version %s. Nothing was downloaded.", strings.ToLower(kind), name, instance, version)
 		},
+		Includes: func(count int) string {
+			if count == 1 {
+				return "Comes with 1 addon"
+			}
+			return fmt.Sprintf("Comes with %d addons", count)
+		},
+		IncludesUnknown: "The provider does not show what is inside.",
+		Foreseeing:      "Looking for what comes with it…",
 	},
 	Sorting: SortingMessages{
 

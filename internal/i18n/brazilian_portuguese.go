@@ -1150,6 +1150,7 @@ atrás. Sem ele, só a versão registrada muda. Um arquivo modificado nunca é t
 		ImageFile:      "PNG, JPEG ou WebP. Dá para arrastar o arquivo até o terminal.",
 		Relations:      "Precisa de: sem estes, o addon não funciona. Abaixo de cada um está o que ele também precisa.\n\nUsado por: estes param de funcionar sem o addon.\n\nEnter ou um clique leva até ele na lista.",
 		AddonStates:    "Instalado: o Elo sabe a versão e do que ele precisa.\n\nManual: você colocou o arquivo ali. O Elo só atualiza se você deixar ele cuidar do arquivo.\n\nAlterado: o arquivo não é mais o que o Elo instalou.\n\nFaltando: o arquivo sumiu, mas dá para baixar de novo.\n\nTravado: fica nesta versão quando você atualiza os outros.",
+		Companions:     "Precisa de: vêm junto quando você instala este addon. Abaixo de cada um está o que ele também precisa.\n\nVem com: o que está dentro do modpack.\n\nEnter ou um clique procura por ele.",
 		NewInstance:    "Cria uma instância só para este modpack, com a versão e o loader certos.",
 		AddHere:        "Junta o modpack à instância escolhida, com o que ela já tem.",
 		StatusTable:    "Vem de: a instância de onde o Minecraft tira a pasta.\n\nSeus arquivos: o que aconteceu com os que você tinha. Eles voltam quando você desativa a instância, a não ser que você tenha escolhido apagar.\n\nEstado: se a pasta está como o Elo deixou.",
@@ -1331,6 +1332,14 @@ atrás. Sem ele, só a versão registrada muda. Um arquivo modificado nunca é t
 		InPlace: func(kind, name, version, instance string) string {
 			return fmt.Sprintf("O %s %s já está em %s, na versão %s. Nada foi baixado.", strings.ToLower(kind), name, instance, version)
 		},
+		Includes: func(count int) string {
+			if count == 1 {
+				return "Vem com 1 addon"
+			}
+			return fmt.Sprintf("Vem com %d addons", count)
+		},
+		IncludesUnknown: "O provedor não mostra o que vem dentro.",
+		Foreseeing:      "Procurando o que vem junto…",
 	},
 	Sorting: SortingMessages{
 

@@ -29,7 +29,7 @@
     "Iris Shaders": { needs: ["Sodium"] },
     Lithium: {},
     "Mod Menu": { needs: ["Fabric API"] },
-    Sodium: { isLibrary: true },
+    Sodium: { isLibrary: true, hasPictures: true },
     "Faithful 32x": { kind: 1 },
     "Complementary Reimagined": { kind: 2 }
   };
@@ -220,7 +220,7 @@
 
     const paragraph = (content) => make("p", "", content);
     const heading = (title, end = "") => make("div", "app__heading", make("h4", "", title), make("span", "", end));
-    const well = (...children) => make("section", "app__well", ...children);
+    const well = (...children) => make("section", "app__well", ...children.filter(Boolean));
     const card = (...children) => make("div", "app__card", ...children);
     const row = (className, ...children) => make("div", `app__row ${className}`, ...children);
     const facts = (names, values) => card(make("dl", "app__facts", ...names.flatMap((name, i) => [make("dt", "", name), make("dd", "", String(values[i]))])));
@@ -426,7 +426,7 @@
             well(card(row("app__summary", icon(KIND_ICONS[0], "app__icon--large"), make("div", "app__words",
               make("b", "app__subject", chosen), make("span", "", text().kind[0]), make("span", "is-active", isInstalled(chosen) ? `✓ ${text().alreadyInstalled}` : "")))),
             make("div", "app__space"),
-            row("app__acts", button("gallery", "▨", text().gallery, onlyInProgram, { look: "app__btn--wide" })),
+            ADDONS[chosen].hasPictures ? row("app__acts", button("gallery", "▨", text().gallery, onlyInProgram, { look: "app__btn--wide" })) : null,
             row("app__acts", isInstalled(chosen)
               ? button("see", "→", text().seeInstance, see, { look: "app__btn--wide" })
               : button("install", "↓", text().install, onlyInProgram, { look: "app__btn--main" }))))

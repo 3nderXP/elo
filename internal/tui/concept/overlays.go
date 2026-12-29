@@ -2,8 +2,6 @@ package concept
 
 import (
 	"image"
-	"image/color"
-	"strconv"
 	"strings"
 
 	"charm.land/lipgloss/v2"
@@ -11,15 +9,68 @@ import (
 	"github.com/3nderXP/elo/internal/tui/widget"
 )
 
+type overlay int
+
 const (
-	moreRow      = "more-row"
-	acceptButton = "accept"
-	cancelButton = "cancel"
+	noOverlay overlay = iota
+	moreOverlay
+	playOverlay
+	questionOverlay
+	orderOverlay
+	formOverlay
+	addonOverlay // the column of an addon, where there is no space for it
+	tipOverlay
 )
+
+// question is asked before what cannot be undone.
+type question struct {
+	title  string
+	text   string
+	detail string
+	label  string
+	accept func()
+}
+
+// form creates an instance.
+type form struct {
+	name    string
+	version string
+	problem string
+}
+
+// tip explains what has the focus.
+type tip struct{ title, text string }
+
+func (c *Concept) tip() tip {
+	text, tips := c.text, c.text.Tips
+	switch c.focus.id {
+	case playButton:
+		return tip{text.Interface.Play, tips.Play}
+	case activateButton:
+		if c.selected().name == c.active {
+			return tip{text.Interface.Deactivate, tips.Deactivate}
+		}
+		return tip{text.Interface.Activate, tips.Activate}
+	case captureButton:
+		return tip{text.Replicas.FromMinecraft, tips.FromMinecraft}
+	case importButton:
+		return tip{text.Interface.Import, tips.Import}
+	case addonRow, pinButton, adoptButton, restoreButton:
+		return tip{text.Interface.Addons, tips.AddonStates}
+	case relationRow:
+		return tip{text.Workshop.Relations, tips.Relations}
+	case addHereButton:
+		return tip{text.Browser.AddHere, tips.AddHere}
+	case secretButton:
+		return tip{text.Gifts.Code, text.Gifts.Purpose + "."}
+	}
+	return tip{}
+}
 
 type choice struct {
 	symbol string
 	label  string
+	tip    string
 	// isDangerous is for what cannot be undone, which has another color.
 	isDangerous bool
 }
@@ -29,121 +80,269 @@ type choices struct {
 	items []choice
 }
 
-// moreChoices has everything that is not the main action, by what the user wants to do.
+// moreChoices has everything that is not on the screen, by what the user wants to do.
 func (c *Concept) moreChoices() []choices {
-	text := c.text.Workshop
+	text, tips := c.text.Workshop, c.text.Tips
 	return []choices{
 		{text.Update, []choice{
-			{symbol: "↻", label: text.UpdateAddons}, {symbol: "▥", label: text.UpdateModpack}, {symbol: "▣", label: text.ChangeVersion},
+			{symbol: "↻", label: text.UpdateAddons, tip: tips.UpdateAddons},
+			{symbol: "▥", label: text.UpdateModpack, tip: tips.UpdateModpack},
+			{symbol: "↓", label: text.AddModpackFile, tip: tips.AddModpackFile},
+			{symbol: "▣", label: text.ChangeVersion, tip: tips.ChangeVersion},
 		}},
 		{c.text.Concept.Repair, []choice{
-			{symbol: "⌕", label: text.CheckProblems}, {symbol: "≡", label: text.CleanUp}, {symbol: "↺", label: text.UndoLast},
+			{symbol: "⌕", label: text.CheckProblems, tip: tips.CheckProblems},
+			{symbol: "✓", label: text.Recognize, tip: tips.Recognize},
+			{symbol: "≡", label: text.CleanUp, tip: tips.CleanUp},
+			{symbol: "↺", label: text.UndoLast, tip: tips.UndoLast},
 		}},
 		{c.text.Concept.Organize, []choice{
-			{symbol: "◩", label: text.ChangeIcon}, {symbol: "⧉", label: c.text.Replicas.Duplicate}, {symbol: "↑", label: c.text.Exports.Export},
-			{symbol: "✕", label: c.text.Interface.RemoveInstance, isDangerous: true},
+			{symbol: "◩", label: text.ChangeIcon, tip: tips.ImageFile},
+			{symbol: "⧉", label: c.text.Replicas.Duplicate, tip: tips.Duplicate},
+			{symbol: "↑", label: c.text.Exports.Export, tip: tips.Export},
+			{symbol: "✕", label: c.text.Interface.RemoveInstance, tip: c.text.Interface.ConfirmRemoval(c.selected().name), isDangerous: true},
 		}},
 	}
+}
+
+func (c *Concept) drawMovingOverlay() widget.Placed {
+	placed := c.drawOverlay()
+	if !c.reveal.IsMoving() {
+		return placed
+	}
+	visible := c.reveal.Current()
+	return widget.Placed{Block: widget.Reveal(placed.Block, visible.Dy()), Area: visible}
 }
 
 func (c *Concept) drawOverlay() widget.Placed {
 	b := c.brush()
-	title, content := c.text.Concept.MoreOptions, c.drawMore(b)
-	if c.overlay == playOverlay {
+	title, content := "", widget.Block{}
+	switch c.overlay {
+	case moreOverlay:
+		title, content = c.selected().name+" · "+c.text.Concept.MoreOptions, c.drawMore(b)
+	case playOverlay:
 		title, content = c.text.Interface.Play, c.drawPlay(b)
+	case questionOverlay:
+		title, content = c.question.title, c.drawQuestion(b)
+	case orderOverlay:
+		title, content = c.text.Sorting.Title, c.drawOrders(b)
+	case formOverlay:
+		title, content = c.text.Interface.NewInstance, c.drawForm(b)
+	case addonOverlay:
+		title, content = c.text.Workshop.Selected, c.drawAddonAlone(b)
+	case tipOverlay:
+		title, content = c.shown.title, c.drawTip(b)
 	}
-	content = widget.Stack(widget.Text(""), widget.Row(0, widget.Text(" "), content, widget.Text(" ")), widget.Text(""))
-	window := widget.Window{
-		Title: title, Size: widget.WindowSize(sizeOf(content)), Focused: true,
-		Controls: widget.OnlyClose, Material: widget.Wood,
+	window := widget.Window{Title: title, Focused: true, Controls: widget.OnlyClose, Material: widget.Wood, Footer: c.drawDialogFooter}
+	drawn, space := window.Around(sizeOf(content)).Draw(b.Palette, content), c.workspace()
+	if sizeOf(drawn).Y > space.Y {
+		space = c.size
 	}
-	block := window.Draw(b.Palette, content)
-	corner := c.size.Sub(sizeOf(block)).Div(2)
-	return placeAt(block, image.Pt(max(0, corner.X), max(0, corner.Y)))
+	return placeInTheMiddle(drawn, space)
 }
 
-// drawMore has the groups side by side, or one below the other in a narrow terminal.
+func (c *Concept) drawDialogFooter(width int) string {
+	text := c.text.Concept.Hints
+	hints := text.Move + " · " + text.Choose + " · " + text.Back
+	if lipgloss.Width(hints) > width {
+		hints = text.Choose + " · " + text.Back
+	}
+	return fit(hints, width)
+}
+
+// dialogWidth leaves the frame out.
+func (c *Concept) dialogWidth(wanted int) int { return min(wanted, c.size.X-4) }
+
+func (c *Concept) dialogHeight() int { return c.size.Y - 4 }
+
+// drawMore has a card for each group, and below them what the chosen one does.
 func (c *Concept) drawMore(b brush) widget.Block {
-	const width, isNarrow = 30, 104
-	var columns []widget.Block
+	const columnWidth, explanation = 32, 4
+	groups := c.moreChoices()
+	columns := 1
+	for _, fitting := range []int{2, 3} {
+		if fitting*columnWidth+(fitting-1)*gutter <= c.dialogWidth(c.size.X) {
+			columns = fitting
+		}
+	}
+	var cards []widget.Block
+	var chosen choice
 	index := 0
-	for _, group := range c.moreChoices() {
-		lines := []widget.Block{widget.Text(b.heading(fit(group.title, width))), widget.Text(b.quiet(strings.Repeat("─", width)))}
+	for _, group := range groups {
+		inner := columnWidth - 2*padding
+		lines := []widget.Block{widget.Text(b.heading(fit(group.title, inner)))}
 		for _, item := range group.items {
-			lines = append(lines, b.choice(index, item, width))
+			if b.has(moreRow, index) {
+				chosen = item
+			}
+			lines = append(lines, b.choiceRow(moreRow, index, item, inner))
 			index++
 		}
-		columns = append(columns, widget.Stack(lines...))
+		cards = append(cards, b.boxOf(widget.Stack(lines...), columnWidth))
 	}
-	if c.size.X < isNarrow {
-		return widget.Stack(columns...)
+	if columns == 1 {
+		return c.drawMoreInOneColumn(b)
 	}
-	return widget.Row(gapX+1, columns...)
+	content := widget.Row(gutter, cards[:columns]...)
+	if columns < len(cards) {
+		content = widget.Stack(content, cards[columns])
+	}
+	width := sizeOf(content).X
+	if sizeOf(content).Y+explanation+edges > c.dialogHeight() {
+		return content
+	}
+	words := wrap(strings.ReplaceAll(chosen.tip, "\n\n", " "), width-2*padding, explanation)
+	return widget.Stack(content, b.wellOf(widget.Text(b.quiet(words)), image.Pt(width, explanation+edges)))
 }
 
-func (b brush) choice(index int, item choice, width int) widget.Block {
+func (c *Concept) drawMoreInOneColumn(b brush) widget.Block {
+	width := c.dialogWidth(40)
+	var rows []widget.Block
+	for _, group := range c.moreChoices() {
+		for _, item := range group.items {
+			rows = append(rows, b.choiceRow(moreRow, len(rows), item, width))
+		}
+	}
+	fitting := c.dialogHeight()
+	first := max(0, min(c.focus.index-fitting/2, len(rows)-fitting))
+	return widget.Stack(rows[first:min(first+fitting, len(rows))]...)
+}
+
+func (b brush) choiceRow(id string, index int, item choice, width int) widget.Block {
 	style, marker := ink(b.Text), "  "
 	if item.isDangerous {
 		style = ink(b.Alert)
 	}
-	if b.has(moreRow, index) {
+	if b.has(id, index) {
 		style, marker = ink(b.Ink).Background(b.Selection).Bold(true), "▸ "
 	}
 	return widget.Block{
 		Text:    style.Render(fit(marker+item.symbol+" "+item.label, width)),
-		Targets: []widget.Target{{ID: moreRow, Index: index, Area: image.Rect(0, 0, width, 1)}},
+		Targets: []widget.Target{{ID: id, Index: index, Area: image.Rect(0, 0, width, 1)}},
 	}
+}
+
+func (c *Concept) answers(b brush, width int, accept button) widget.Block {
+	accept.id = acceptButton
+	return b.row(width, accept, button{id: cancelButton, label: c.text.Interface.Cancel})
 }
 
 func (c *Concept) drawPlay(b brush) widget.Block {
-	const width = 50
-	shown := c.selected()
-	words := widget.Stack(
-		widget.Text(ink(b.Selection).Bold(true).Render(shown.name)),
-		widget.Text(b.quiet(c.describe(shown))),
-		widget.Text(""),
-		widget.Text(wrap(c.text.Concept.PlayAnswer, width-iconSide-gapX-1, 5)),
-	)
-	return widget.Stack(
-		widget.Row(gapX+1, c.icons.ofInstance(shown, 1, b.Panel), words),
-		widget.Text(""),
-		widget.Row(gapX,
-			b.button(button{id: acceptButton, symbol: "▷", label: c.text.Interface.Play, weight: primary, width: 30}),
-			b.button(button{id: cancelButton, label: c.text.Interface.Cancel, width: width - 30 - gapX}),
-		),
-	)
+	width, shown := c.dialogWidth(60), c.playing()
+	inner := width - 2*padding
+	answers := c.answers(b, width, button{symbol: "▷", label: c.text.Interface.Play, weight: primary})
+	facts := strings.Join(c.describe(b, shown), "\n")
+	who := b.boxOf(widget.Row(gutter, c.icon(shown.name, 1, b.well, shown.picture), widget.Text(facts)), width)
+	starts := c.text.Launchers.Starts("Legacy Launcher", c.text.Launchers.WithLoader(shown.version, shown.loader))
+	left := c.dialogHeight() - sizeOf(answers).Y - sizeOf(who).Y - edges
+	if left < 2 {
+		return widget.Stack(who, answers)
+	}
+	return widget.Stack(who, b.boxOf(widget.Text(wrap(starts, inner, left)), width), answers)
 }
 
-// drawDownload is the experience bar of the game. It never covers what the user does.
-func (c *Concept) drawDownload() widget.Placed {
-	b, area := c.brush(), c.hotbarArea()
-	width := min(c.size.X, max(60, area.Dx()))
-	label := " " + c.text.Interface.Downloading + " " + sampleAddons[5].name + " "
-	amount := " " + strconv.Itoa(c.percent()) + "% "
-	space := max(1, width-lipgloss.Width(label)-lipgloss.Width(amount))
-	filled := space * c.percent() / 100
-	bar := func(face color.Color, count int) string {
-		return ink(face).Background(b.Ink).Render(strings.Repeat("▬", count))
+func (c *Concept) drawQuestion(b brush) widget.Block {
+	width := c.dialogWidth(56)
+	inner := width - 2*padding
+	asked := b.boxOf(widget.Text(wrap(c.question.text, inner, 6)), width)
+	answers := c.answers(b, width, button{symbol: "✕", label: c.question.label, weight: danger})
+	if c.question.detail == "" {
+		return widget.Stack(asked, answers)
 	}
-	words := ink(b.Text).Background(b.Ink)
-	line := words.Render(label) + bar(b.Accent, filled) + bar(b.Stone, space-filled) + ink(b.Accent).Background(b.Ink).Bold(true).Render(amount)
-	return placeAt(widget.Text(line), image.Pt((c.size.X-width)/2, max(0, area.Min.Y-1)))
+	detail := ink(b.Alert).Render(wrap(c.question.detail, inner, 3))
+	return widget.Stack(asked, b.boxOf(widget.Text(detail), width), answers)
+}
+
+func (c *Concept) drawOrders(b brush) widget.Block {
+	width := c.dialogWidth(46)
+	id := orderRow(c.sorting)
+	var rows []widget.Block
+	for i, label := range c.orderLabels() {
+		symbol := "○"
+		if i == c.sorted {
+			symbol = "●"
+		}
+		rows = append(rows, b.choiceRow(id, i, choice{symbol: symbol, label: label}, width-2*padding))
+	}
+	return b.boxOf(widget.Stack(rows...), width)
+}
+
+func (c *Concept) drawTip(b brush) widget.Block {
+	width := c.dialogWidth(60)
+	accept := b.button(button{id: acceptButton, label: c.text.Interface.Accept, width: width})
+	text := wrap(c.shown.text, width-2*padding, c.dialogHeight()-sizeOf(accept).Y-edges)
+	return widget.Stack(b.boxOf(widget.Text(text), width), accept)
+}
+
+func (c *Concept) drawAddonAlone(b brush) widget.Block {
+	const highest = 22
+	shown, _ := c.selectedAddon()
+	space := image.Pt(c.dialogWidth(56), min(highest, c.dialogHeight()))
+	described := c.installedSubject(b, shown, inside(space).X)
+	if c.section == addonsSection {
+		shown, _ = c.selectedResult()
+		described = c.foundSubject(b, shown, inside(space).X)
+	}
+	return b.wellOf(c.drawSubject(b, described, inside(space)), space)
+}
+
+// drawForm explains the field that has the focus, so nobody has to know the words before.
+func (c *Concept) drawForm(b brush) widget.Block {
+	const explanation, buttons = 2, 3
+	width, text, tips := c.dialogWidth(56), c.text.Interface, c.text.Tips
+	settings := []string{text.CurrentSettings, text.DefaultSettings}
+	loaders := sampleLoaders
+	isRoomy := c.dialogHeight() >= 1+4*3+explanation+edges+buttons
+	field := func(id, label, value string, isChoice bool) widget.Block {
+		name, line := b.quiet("  "+label), b.well
+		if b.has(id, 0) {
+			name, line = b.subject("▸ "+label), b.Selection
+		}
+		shown := ink(b.Text).Render(value)
+		if isChoice {
+			shown = b.heading("◂ ") + b.title(value) + b.heading(" ▸")
+		}
+		if !isChoice && b.has(id, 0) {
+			shown += b.cursor()
+		}
+		lines := []string{fit(name, width), paint("  "+shown, image.Pt(width, 1), b.Text, b.well)}
+		if isRoomy {
+			lines = append(lines, b.edge("▀", width, line, b.Panel))
+		}
+		return widget.Block{
+			Text:    strings.Join(lines, "\n"),
+			Targets: []widget.Target{{ID: id, Area: image.Rect(0, 0, width, 2)}},
+		}
+	}
+	fields := widget.Stack(
+		field(nameField, text.NameField, c.form.name, false),
+		field(versionField, text.VersionField, c.form.version, false),
+		field(loaderField, text.LoaderField, loaders[c.values[loaderField]%len(loaders)], true),
+		field(gameField, text.GameSettingsField, settings[c.values[gameField]%len(settings)], true),
+	)
+	answers := c.answers(b, width, button{symbol: "✓", label: text.Save, weight: primary})
+	explained := b.quiet(wrap(map[string]string{
+		nameField: tips.Name, versionField: tips.Version, loaderField: tips.Loader, gameField: tips.GameSettings,
+	}[c.focus.id], width-2*padding, explanation))
+	if c.form.problem != "" {
+		explained = ink(b.Alert).Render(wrap(c.form.problem, width-2*padding, explanation))
+	}
+	if !isRoomy {
+		return widget.Stack(fields, b.row(width, flat([]button{
+			{id: acceptButton, symbol: "✓", label: text.Save, weight: primary}, {id: cancelButton, label: text.Cancel},
+		})...))
+	}
+	return widget.Stack(widget.Text(""), fields, b.area(widget.Text(explained), image.Pt(width, explanation+edges), b.well, b.Panel), answers)
 }
 
 func (c *Concept) drawToast() widget.Placed {
-	const width = 44
-	toast := widget.Toast{
-		Heading: c.text.Interface.Done,
-		Message: c.text.Browser.Installed(sampleAddons[5].name, sampleInstances[0].name),
-	}.Draw(c.palette(), min(width, c.size.X))
-	return placeAt(toast, image.Pt(max(0, c.size.X-sizeOf(toast).X-1), 1))
+	const width, margin = 44, 2
+	toast := widget.Toast{Heading: c.text.Interface.Done, Message: c.toast}.Draw(c.palette(), min(width, c.size.X))
+	return placeAt(toast, image.Pt(max(0, c.size.X-sizeOf(toast).X-margin), 1))
 }
 
-// drawKeys says what can be compared. It is of the sketch, and not of the design.
+// drawKeys is only of the sketch.
 func (c *Concept) drawKeys() widget.Placed {
 	b := c.brush()
-	text := " " + c.text.Concept.Keys + " "
-	return placeAt(widget.Text(ink(b.Ink).Background(b.Structure).Render(fit(text, min(c.size.X, lipgloss.Width(text))))), image.Point{})
+	return placeAt(widget.Text(ink(b.Text).Background(b.Ink).Render(fit(" "+c.text.Concept.Keys+" ", min(c.size.X, lipgloss.Width(c.text.Concept.Keys)+2)))), image.Point{})
 }
-
-func number(value int) string { return strconv.Itoa(value) }

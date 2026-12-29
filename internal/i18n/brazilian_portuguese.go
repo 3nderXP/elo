@@ -1802,25 +1802,75 @@ Clique duas vezes para abrir um item.`,
 		},
 	},
 	Concept: ConceptMessages{
-		Keys:     "v tela inicial · h hotbar · n usuário novo · b download · t tema · c esconde isto · q sai",
-		Language: "Português (Brasil)",
+		Keys: "h hotbar · n usuário novo · b download · t tema · c esconde isto · q sai",
 
-		Home:         "Início",
-		Continue:     "Continuar jogando",
-		Yesterday:    "jogada ontem",
-		Switch:       "Trocar",
-		Start:        "Comece por aqui",
-		StartPurpose: "Cada instância tem seus próprios mods, mundos e configurações. Todas usam o seu Minecraft.",
+		Home:     "Início",
+		Settings: "Ajustes",
+		Continue: "Continuar jogando",
+		Played: func(days int) string {
+			if days == 1 {
+				return "Jogada ontem"
+			}
+			return fmt.Sprintf("Jogada há %d dias", days)
+		},
+		Switch: "Trocar",
+
+		Start:          "Comece por aqui",
+		StartPurpose:   "Cada instância tem seus próprios mods, mundos e configurações. Todas usam o seu Minecraft.",
+		PackPurpose:    "Um pacote pronto, com mods que já combinam",
+		CapturePurpose: "Os mods, mundos e ajustes que você usa agora",
+		CreatePurpose:  "Vazia, para você escolher cada mod",
+
+		ShortCreate:   "Nova",
+		ShortPack:     "Modpack",
+		ShortCapture:  "Copiar",
+		ShortImport:   "Importar",
+		ShortGiveBack: "Devolver arquivos",
+		Activate:      "Ativar",
+		Deactivate:    "Desativar",
 
 		More:        "Mais",
 		MoreOptions: "Mais opções",
 		Repair:      "Consertar",
 		Organize:    "Organizar",
 
-		Addons:     func(count int) string { return fmt.Sprintf("%d %s", count, plural(count, "addon", "addons")) },
-		SearchHere: "Buscar pelo nome…",
-		PlayAnswer: "O Elo prepara esta instância, e o Legacy Launcher inicia o jogo sozinho.",
-		Hints:      "setas andam · enter escolhe · esc volta",
-		PlayHints:  "setas andam · enter escolhe · p joga · esc volta",
+		Addons:       func(count int) string { return fmt.Sprintf("%d %s", count, plural(count, "addon", "addons")) },
+		SearchHere:   "Buscar pelo nome…",
+		Found:        func(count int) string { return fmt.Sprintf("%d %s", count, plural(count, "resultado", "resultados")) },
+		NothingFound: "Nada com esse nome. Tente outra palavra ou outro tipo.",
+		ComesWith:    "Vem junto",
+		NeedsNothing: "Não precisa de outros.",
+		SeeInstance:  "Ver na instância",
+		NewVersion:   func(version string) string { return version + " disponível" },
+		UpdateTo:     func(version string) string { return "Atualizar para " + version },
+		Unpinned:     func(name string) string { return name + " volta a ser atualizado com os outros." },
+		Pinned:       func(name string) string { return name + " fica nesta versão." },
+		Updated:      func(name, version string) string { return name + " agora está na versão " + version + "." },
+		Removed:      func(name string) string { return name + " foi removido." },
+		ConfirmGone:  func(name string) string { return "Remover " + name + " desta instância?" },
+		Choices:      "Opções",
+
+		HowItWorks: "Como funciona",
+		Steps: []string{
+			"Crie uma instância, ou copie o que você já tem no Minecraft.",
+			"Adicione mods, resource packs e shaders a ela.",
+			"Escolha Jogar. O Elo prepara tudo e abre o seu launcher.",
+			"Para ter seus arquivos de volta, desative a instância.",
+		},
+		Keyboard: "Teclado",
+		KeyUses: [][2]string{
+			{"setas", "andam por tudo"}, {"enter", "escolhe"}, {"esc", "volta"}, {"1 a 5", "abrem as páginas"},
+			{"p", "joga"}, {"s", "ordena a lista"}, {"i", "explica o item"}, {"+", "maximiza"},
+			{"shift+setas", "movem a janela"}, {"ctrl+setas", "redimensionam"},
+		},
+		Mouse: "Mouse",
+		MouseUses: [][2]string{
+			{"clique", "escolhe"}, {"dois cliques", "abrem"}, {"roda", "rola a lista"}, {"arrastar", "move a janela"},
+		},
+
+		Hints: ConceptHints{
+			Move: "setas andam", Choose: "enter escolhe", Open: "enter abre", Play: "p joga", Change: "◂ ▸ mudam", Type: "digite para buscar",
+			Sort: "s ordena", Explain: "i explica", Back: "esc volta", Quit: "q sai",
+		},
 	},
 }

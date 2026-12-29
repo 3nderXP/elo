@@ -963,26 +963,73 @@ type BothWays struct{ Natural, Reversed string }
 // internal/tui/concept. They go to InterfaceMessages with the parts that are chosen.
 type ConceptMessages struct {
 	// Keys is of the sketch: what can be compared in it.
-	Keys     string
-	Language string
+	Keys string
 
-	Home         string
-	Continue     string
-	Yesterday    string
-	Switch       string
-	Start        string
-	StartPurpose string
+	Home     string
+	Settings string
+	Continue string
+	Played   func(days int) string
+	Switch   string
+
+	Start          string
+	StartPurpose   string
+	PackPurpose    string
+	CapturePurpose string
+	CreatePurpose  string
+
+	// The short names are for buttons in narrow terminals.
+	ShortCreate  string
+	ShortPack    string
+	ShortCapture string
+	ShortImport  string
+	// ShortGiveBack is to have the original files again.
+	ShortGiveBack string
+	Activate      string
+	Deactivate    string
 
 	More        string
 	MoreOptions string
 	Repair      string
 	Organize    string
 
-	Addons     func(count int) string
-	SearchHere string
-	PlayAnswer string
-	Hints      string
-	PlayHints  string
+	Addons       func(count int) string
+	SearchHere   string
+	Found        func(count int) string
+	NothingFound string
+	ComesWith    string
+	NeedsNothing string
+	SeeInstance  string
+	NewVersion   func(version string) string
+	UpdateTo     func(version string) string
+	Unpinned     func(name string) string
+	Pinned       func(name string) string
+	Updated      func(name, version string) string
+	Removed      func(name string) string
+	ConfirmGone  func(name string) string
+	Choices      string
+
+	HowItWorks string
+	Steps      []string
+	Keyboard   string
+	KeyUses    [][2]string
+	Mouse      string
+	MouseUses  [][2]string
+
+	Hints ConceptHints
+}
+
+// ConceptHints are the keys at the bottom of a window, from the most to the least useful.
+type ConceptHints struct {
+	Move    string
+	Choose  string
+	Open    string
+	Play    string
+	Change  string
+	Type    string
+	Sort    string
+	Explain string
+	Back    string
+	Quit    string
 }
 
 // InterfaceMessages has the text that only the interactive interface shows.

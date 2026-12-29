@@ -1800,25 +1800,75 @@ Double click opens an item.`,
 		},
 	},
 	Concept: ConceptMessages{
-		Keys:     "v first screen · h hotbar · n new user · b download · t theme · c hide this · q quit",
-		Language: "English",
+		Keys: "h hotbar · n new user · b download · t theme · c hide this · q quit",
 
-		Home:         "Home",
-		Continue:     "Continue playing",
-		Yesterday:    "played yesterday",
-		Switch:       "Switch",
-		Start:        "Start here",
-		StartPurpose: "Each instance has its own mods, worlds, and settings. All of them use your Minecraft.",
+		Home:     "Home",
+		Settings: "Settings",
+		Continue: "Continue playing",
+		Played: func(days int) string {
+			if days == 1 {
+				return "Played yesterday"
+			}
+			return fmt.Sprintf("Played %d days ago", days)
+		},
+		Switch: "Switch",
+
+		Start:          "Start here",
+		StartPurpose:   "Each instance has its own mods, worlds, and settings. All of them use your Minecraft.",
+		PackPurpose:    "A ready pack, with mods that go together",
+		CapturePurpose: "The mods, worlds, and settings that you use now",
+		CreatePurpose:  "An empty one, to choose each mod yourself",
+
+		ShortCreate:   "New",
+		ShortPack:     "Modpack",
+		ShortCapture:  "Copy",
+		ShortImport:   "Import",
+		ShortGiveBack: "Give files back",
+		Activate:      "Activate",
+		Deactivate:    "Deactivate",
 
 		More:        "More",
 		MoreOptions: "More options",
 		Repair:      "Repair",
 		Organize:    "Organize",
 
-		Addons:     func(count int) string { return fmt.Sprintf("%d %s", count, plural(count, "addon", "addons")) },
-		SearchHere: "Search by name…",
-		PlayAnswer: "Elo gets this instance ready, and Legacy Launcher starts the game by itself.",
-		Hints:      "arrows move · enter chooses · esc goes back",
-		PlayHints:  "arrows move · enter chooses · p plays · esc goes back",
+		Addons:       func(count int) string { return fmt.Sprintf("%d %s", count, plural(count, "addon", "addons")) },
+		SearchHere:   "Search by name…",
+		Found:        func(count int) string { return fmt.Sprintf("%d %s", count, plural(count, "result", "results")) },
+		NothingFound: "Nothing with this name. Try another word or another kind.",
+		ComesWith:    "Comes with it",
+		NeedsNothing: "Does not need others.",
+		SeeInstance:  "See in the instance",
+		NewVersion:   func(version string) string { return version + " available" },
+		UpdateTo:     func(version string) string { return "Update to " + version },
+		Unpinned:     func(name string) string { return name + " is updated with the others again." },
+		Pinned:       func(name string) string { return name + " stays in this version." },
+		Updated:      func(name, version string) string { return name + " is now in version " + version + "." },
+		Removed:      func(name string) string { return name + " was removed." },
+		ConfirmGone:  func(name string) string { return "Remove " + name + " from this instance?" },
+		Choices:      "Options",
+
+		HowItWorks: "How it works",
+		Steps: []string{
+			"Create an instance, or copy what you already have in Minecraft.",
+			"Add mods, resource packs, and shaders to it.",
+			"Choose Play. Elo gets everything ready and opens your launcher.",
+			"To have your own files back, deactivate the instance.",
+		},
+		Keyboard: "Keyboard",
+		KeyUses: [][2]string{
+			{"arrows", "go everywhere"}, {"enter", "chooses"}, {"esc", "goes back"}, {"1 to 5", "open the pages"},
+			{"p", "plays"}, {"s", "sorts the list"}, {"i", "explains it"}, {"+", "maximizes"},
+			{"shift+arrows", "move the window"}, {"ctrl+arrows", "resize it"},
+		},
+		Mouse: "Mouse",
+		MouseUses: [][2]string{
+			{"click", "chooses"}, {"double click", "opens"}, {"wheel", "scrolls the list"}, {"drag", "moves the window"},
+		},
+
+		Hints: ConceptHints{
+			Move: "arrows move", Choose: "enter chooses", Open: "enter opens", Play: "p plays", Change: "◂ ▸ change", Type: "type to search",
+			Sort: "s sorts", Explain: "i explains", Back: "esc goes back", Quit: "q quits",
+		},
 	},
 }

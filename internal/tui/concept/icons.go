@@ -33,29 +33,20 @@ func newIcons() icons {
 	return icons{art: map[artKey]bitmap{}, rows: map[rowKey]string{}, logos: map[logoKey]bitmap{}}
 }
 
-func (i icons) copied(name string, scale int, source func() image.Image) bitmap {
+// sharp has eight pixels on each side, times the scale.
+func (i icons) sharp(name string, scale int, surface color.Color, source func() image.Image) widget.Block {
 	key := artKey{name, scale}
 	if _, isDrawn := i.art[key]; !isDrawn {
 		i.art[key] = copyOf(source(), scale)
 	}
-	return i.art[key]
+	return widget.Text(i.art[key].over(surface))
 }
 
-// ofInstance has eight pixels on each side, times the scale.
-func (i icons) ofInstance(shown instance, scale int, surface color.Color) widget.Block {
-	art := i.copied(shown.name, scale, func() image.Image { return picture.ForInstance(shown.name) })
-	return widget.Text(art.over(surface))
-}
-
-func (i icons) ofAddon(shown sampleAddon, scale int, surface color.Color) widget.Block {
-	return widget.Text(i.copied(shown.name, scale, shown.icon).over(surface))
-}
-
-// ofRow has any size, as the icons of real addons need.
-func (i icons) ofRow(shown sampleAddon, size image.Point, surface color.Color) widget.Block {
-	key := rowKey{shown.name, size, surface}
+// small has any size, for where the pixels do not fit.
+func (i icons) small(name string, size image.Point, surface color.Color, source func() image.Image) widget.Block {
+	key := rowKey{name, size, surface}
 	if _, isDrawn := i.rows[key]; !isDrawn {
-		i.rows[key] = picture.Draw(shown.icon(), size, surface)
+		i.rows[key] = picture.Draw(source(), size, surface)
 	}
 	return widget.Text(i.rows[key])
 }
@@ -67,3 +58,8 @@ func (i icons) logo(palette theme.Palette, position, scale int) bitmap {
 	}
 	return i.logos[key]
 }
+
+// rowIcon is the smallest icon that can still be recognized.
+var rowIcon = image.Pt(6, 3)
+
+func (one instance) picture() image.Image { return picture.ForInstance(one.name) }

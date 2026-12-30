@@ -34,6 +34,9 @@
   ([#59](https://github.com/3nderXP/elo/issues/59))
 - On Windows, the program has no signature, so SmartScreen warns about a file that a browser downloaded, and
   Smart App Control may block Elo; see [infrastructure.md](infrastructure.md#signature-on-windows)
+- On Windows, the program is in a folder of the user, who can change it, and it opens as an administrator. A
+  malicious program that already runs in that account could take its place and wait for the yes to the question of
+  Windows. With the Developer Mode, Elo can open without an administrator, and this does not exist
 - On Windows, a file that opens in the middle of an activation, or that is in use more than two folders deep,
   stops it halfway. Repeating it continues
 - On Windows, a Warp that was already open without the rights of an administrator opens Elo without them

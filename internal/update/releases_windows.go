@@ -151,9 +151,12 @@ func (i Installation) prune(previous string) {
 	}
 }
 
-// owns tells whether a command is the program in use.
+// owns tells whether a command is the program in use. One path may be written in more than one way, such as
+// C:\Users\RUNNER~1.
 func (i Installation) owns(command string) bool {
-	return strings.EqualFold(command, i.Program()) && i.isInstalled()
+	program, problem := os.Stat(i.Program())
+	found, err := os.Stat(command)
+	return errors.Join(problem, err) == nil && os.SameFile(program, found) && i.isInstalled()
 }
 
 func (i Installation) remove(command string) error {

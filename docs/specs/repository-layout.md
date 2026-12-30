@@ -32,7 +32,7 @@ never a part of the installed program. Runtime data must never be created in the
 vanilla JavaScript with no build step and no bundler. Its only external runtime dependency is
 PostHog, which counts visits without cookies, profiles, or recordings, loads after the page, and
 MUST NOT be needed by anything on it. The only other exception is the player of YouTube, which comes after a click
-in [the button of the video](website.md#video), and never before. The program itself MUST NOT send telemetry. The site MUST
+in [the video](website.md#video), and never before. The program itself MUST NOT send telemetry. The site MUST
 resolve every asset through relative
 paths, because Netlify serves nothing above the selected root, so brand
 artwork used by the website is copied into `site/assets/img/`. The website terminal

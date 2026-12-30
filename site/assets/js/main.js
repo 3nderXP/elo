@@ -165,17 +165,17 @@
     });
   }
 
-  // Nothing is asked from YouTube before the click. Without this script, or in a browser without
-  // dialogs, the button is a link to the video.
+  // Nothing is asked from YouTube before the click. Without this script, the picture is a link to the video.
   function initVideo() {
-    var cinema = $("[data-cinema]");
-    if (!cinema || !cinema.showModal) return;
-    var screen = $("[data-cinema-screen]", cinema);
+    var reel = $("[data-reel]");
+    if (!reel) return;
+    var screen = $("[data-reel-screen]", reel);
+    var poster = $("[data-video]", reel);
 
-    function player(address) {
+    function player() {
       var frame = document.createElement("iframe");
-      var id = new URL(address).searchParams.get("v");
-      frame.title = $("[data-cinema-title]", cinema).textContent;
+      var id = new URL(poster.href).searchParams.get("v");
+      frame.title = $("[data-reel-title]", reel).textContent;
       frame.allow = "autoplay; encrypted-media; fullscreen; picture-in-picture";
       // YouTube refuses to play when it does not know which site asks.
       frame.referrerPolicy = "strict-origin-when-cross-origin";
@@ -183,22 +183,27 @@
       return frame;
     }
 
+    function play() {
+      if (reel.classList.contains("is-playing")) return;
+      var frame = player();
+      screen.appendChild(frame);
+      reel.classList.add("is-playing");
+      frame.focus({ preventScroll: true });
+    }
+
     document.addEventListener("click", function (event) {
-      var link = event.target.closest && event.target.closest("[data-video]");
+      var link = event.target.closest && event.target.closest("[data-video], [data-video-go]");
       if (!link || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-      event.preventDefault();
-      $("[data-cinema-link]", cinema).href = link.href;
-      screen.appendChild(player(link.href));
-      // Safari does not focus a link that is clicked, and the window gives the focus back to what had it.
-      link.focus();
-      cinema.showModal();
+      // The button of the hero is a link to the window, and still goes there.
+      if (link === poster) event.preventDefault();
+      play();
     });
 
     // Taking the player out is what stops the video.
-    cinema.addEventListener("close", function () { screen.textContent = ""; });
-
-    cinema.addEventListener("click", function (event) {
-      if (event.target === cinema || event.target.closest("[data-cinema-close], [data-cinema-link]")) cinema.close();
+    $("[data-reel-stop]", reel).addEventListener("click", function () {
+      $("iframe", screen).remove();
+      reel.classList.remove("is-playing");
+      poster.focus({ preventScroll: true });
     });
   }
 
@@ -236,7 +241,7 @@
     document.addEventListener("keydown", function (event) {
       if (event.metaKey || event.ctrlKey || event.altKey || event.defaultPrevented) return;
       if ($("dialog[open]")) return;
-      if (event.target.closest && event.target.closest("[data-tui-screen], input, textarea, select")) return;
+      if (event.target.closest && event.target.closest("input, textarea, select")) return;
       var slot = /^[1-9]$/.test(event.key) ? slots[Number(event.key) - 1] : null;
       if (slot) slot.click();
     });

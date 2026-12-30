@@ -84,9 +84,9 @@
       track("install_open", { place: placeOf(install), asked: install.dataset.install || "own" });
       return;
     }
-    const video = target.closest("[data-video], [data-cinema-link]");
+    const video = target.closest("[data-video], [data-video-go]");
     if (video) {
-      track("video_open", { place: placeOf(video) });
+      track("video_open", { way: video.matches("[data-video]") ? "window" : "button" });
       return;
     }
     const language = target.closest("[data-lang]");
@@ -114,18 +114,6 @@
     });
   }
 
-  // The tour of the terminal plays by itself, and only counts when somebody takes over.
-  function trackTerminal() {
-    const screen = document.querySelector("[data-tui-screen]");
-    const using = new AbortController();
-    const onUse = (event) => {
-      if (!event.isTrusted || event.key === "Tab") return;
-      using.abort();
-      track("terminal_use");
-    };
-    ["click", "keydown"].forEach((type) => screen.addEventListener(type, onUse, { signal: using.signal }));
-  }
-
   function trackSections() {
     const timers = new Map();
     const observer = new IntersectionObserver((entries) => {
@@ -146,7 +134,6 @@
   document.addEventListener("click", onClick, true);
   document.addEventListener("copy", onCopy);
   trackQuestions();
-  trackTerminal();
   trackSections();
   // After everything on the screen, so it never competes with the page.
   window.addEventListener("load", () => (window.requestIdleCallback || setTimeout)(load), { once: true });

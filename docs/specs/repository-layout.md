@@ -8,8 +8,9 @@ elo/
 ├── internal/           Go packages, listed in architecture.md
 ├── go.mod, go.sum
 ├── .goreleaser.yaml    files of each release
-├── install.sh          installer
-├── tests/              shell suites that test the executable
+├── install.sh          installer of Linux and macOS
+├── install.ps1         installer of Windows
+├── tests/              suites of shell and PowerShell that test the executable
 ├── assets/branding/    brand artwork
 ├── site/               website
 ├── scripts/            website build tools and checks of release files

@@ -74,7 +74,7 @@ A new module needs a reason in the pull request. Accepted:
 | `github.com/BurntSushi/toml` | The files where Forge and NeoForge mods describe themselves, and the ones of themes |
 | `golang.org/x/sync` | Several downloads at a time that stop when one fails |
 | `golang.org/x/image` | WebP, the format of most icons, and good scaling |
-| `golang.org/x/sys` | File locks on Windows |
+| `golang.org/x/sys` | What only Windows has: locks, rights, the registry, and shortcuts |
 | `golang.org/x/mod` | Order of versions, with pre-releases |
 | `golang.org/x/term` | Tells whether a person can answer a question |
 | `charm.land/bubbletea/v2`, `lipgloss/v2` | Interactive interface |
@@ -102,16 +102,33 @@ A new module needs a reason in the pull request. Accepted:
 
 The program and the user data never share a directory: updating or removing Elo
 cannot touch an instance. The active and the previous release are kept; older ones
-are removed. #39 defines the Windows equivalents.
+are removed.
+
+On Windows, only some users can make links, so nothing depends on them, and the program in use is always in
+the same place:
+
+```text
+%LOCALAPPDATA%\Programs\elo\   the program
+├── install.conf               the same choices
+├── elo.ico                    icon of the shortcut
+├── bin\elo.exe                in use. This folder is in the PATH of the user
+└── releases\<id>\elo.exe      previous version, kept for recovery
+
+%USERPROFILE%\.elo\            user data
+```
+
+Windows does not replace or delete a program that is running, but it renames one. An update renames `elo.exe`
+to its place in `releases`, and puts the new one there. A removal moves the one that is running to the
+temporary folder.
 
 ## Installation and update
 
-`install.sh` only downloads the archive of a release, checks it against
-`checksums.txt`, and runs `elo setup` from it. Everything else is in Go:
+`install.sh`, and `install.ps1` on Windows, only download the archive of a release, check it against
+`checksums.txt`, and run `elo setup` from it. Everything else is in Go:
 
 1. `elo setup` checks the paths, chooses the terminal of the shortcut, copies itself to
    a new release directory, and switches `current`. A failure restores `install.conf` and
-   `current`, so the previous release stays in use.
+   `current`, so the previous release stays in use. On Windows, it does the same by renaming the program.
 2. `elo update` downloads and checks the archive as the script does, and runs the
    `setup` of the new version, which knows its own layout.
 3. A version from before the archives installs itself with its own `install.sh`. This is

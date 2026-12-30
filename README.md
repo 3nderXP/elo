@@ -94,12 +94,17 @@ Already use Prism? Use both: Elo opens it too, and takes care of the profile tha
 
 ## Supported systems and requirements
 
-Elo runs on Linux and macOS, on 64-bit Intel, AMD, and ARM processors. Native Windows is
-not supported yet.
+Elo runs on Linux, macOS, and Windows 10 and 11, on 64-bit Intel, AMD, and ARM processors.
 
 You need an existing Minecraft directory. Elo is a single program and needs nothing
-else. The installer uses `curl`, `tar`, `awk`, and `sha256sum` or `shasum`, which these
-systems usually have.
+else. The installer uses `curl`, `tar`, `awk`, and `sha256sum` or `shasum`, which Linux and macOS
+usually have, or the PowerShell that comes with Windows.
+
+On Windows, Elo needs to be opened as an administrator, because Windows lets only administrators make the
+symbolic links that show an instance to the game. The shortcut in the Start menu already asks for it. Your
+launcher and the game open without these rights. Who turned on the
+[Developer Mode](https://learn.microsoft.com/en-us/windows/advanced-settings/developer-mode) of Windows can
+make links without an administrator.
 
 Elo does not install Minecraft or Java. When your launcher does not have the loader of an instance,
 **Play** installs it: Fabric, Quilt, Forge, or NeoForge. Launchers with profiles, such as Prism, install
@@ -109,6 +114,8 @@ Forge lives from the ads of its download page, which Elo does not open. If you u
 [supporting its authors](https://www.patreon.com/LexManos/).
 
 ## Install Elo
+
+### Linux and macOS
 
 ```bash
 curl -fsSL https://github.com/3nderXP/elo/releases/latest/download/install.sh | bash
@@ -136,6 +143,30 @@ your shell configuration (`~/.bashrc`, `~/.zshrc`, or equivalent) and open a new
 ```bash
 export PATH="$HOME/.local/bin:$PATH"
 ```
+
+### Windows
+
+Open PowerShell from the Start menu, without an administrator, and paste:
+
+```powershell
+irm https://github.com/3nderXP/elo/releases/latest/download/install.ps1 | iex
+```
+
+The installer:
+
+- downloads Elo for your processor and refuses a file that does not match its checksum;
+- installs it for your user, in `%LOCALAPPDATA%\Programs\elo`, and adds the `elo` command to your `PATH`,
+  which the terminals that you open after it can use;
+- creates **Elo** in the Start menu, which asks for an administrator and opens in Windows Terminal, or in
+  another terminal that you have;
+- opens the setup guide the first time, and does not touch `.minecraft`.
+
+To choose something else, set it before the command: `$env:ELO_TERMINAL = "wezterm"` for the terminal,
+`$env:ELO_INSTALL_DIR` for the folder, or `$env:ELO_REF` for a version.
+
+Elo has no digital signature yet. The command above shows no warning because of it, but a `.zip` that you
+download with the browser does: choose **More info** and **Run anyway**. When Smart App Control is on, Windows
+may block Elo.
 
 ### Coming from v0.6 or earlier
 
@@ -200,7 +231,9 @@ elo status
 Do you already have mods and worlds? `elo instances capture my-minecraft` copies them to an
 instance, and leaves the originals where they are.
 
-On macOS, the directory is usually `~/Library/Application Support/minecraft`.
+On macOS, the directory is usually `~/Library/Application Support/minecraft`, and on Windows
+`%APPDATA%\.minecraft`, or `$env:APPDATA\.minecraft` in PowerShell. The data of Elo is in `.elo`, in your user
+folder.
 
 ## How instances work
 
@@ -353,6 +386,19 @@ Ensure `~/.local/bin` is in `PATH`:
 export PATH="$HOME/.local/bin:$PATH"
 ```
 
+On Windows, open a new terminal: the ones that were open before the installation do not know the command.
+
+### Windows does not let Elo make links
+
+Open **Elo** from the Start menu, or run the command in a terminal opened with **Run as administrator**. When
+your account is not an administrator, Windows asks for the password of one, and Elo still uses the Minecraft and
+the instances of your account.
+
+### Elo says that a file is in use
+
+Windows does not let a file move while a program has it open. Close Minecraft, and any window that shows
+the folder, and try again. Nothing was changed.
+
 ### An addon has a collision
 
 There is a file with the same name and different content. Look at it with
@@ -407,7 +453,10 @@ saves the one that works. For a terminal that needs something else, write its co
   known way to be asked, so Elo opens them and you start the game there.
 - Minecraft and Java are not installed. Play does not install the loader in launchers with profiles, such
   as Prism, nor a Forge for Minecraft older than 1.7.10.
-- Native Windows is not supported.
+- On Windows, activating an instance needs an administrator or the Developer Mode, and the program has no
+  digital signature.
+- The launcher from the Microsoft Store is not found on Windows. Choose another one, or open it by hand after
+  **Activate**.
 - There is no JSON output.
 
 ## Contributing and development

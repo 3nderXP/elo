@@ -15,7 +15,8 @@ What Elo uses outside of this repository, and what runs by itself.
 
 | Service | Use |
 | --- | --- |
-| [GitHub Releases](https://github.com/3nderXP/elo/releases) | the files that `install.sh` and `elo update` download |
+| [GitHub Releases](https://github.com/3nderXP/elo/releases) | the files that `install.sh`, `install.ps1`, and `elo update` download |
+| winget | the catalog of programs of Microsoft. Each release prepares the package, and [a person sends it](../skills/release.md#winget). It was not sent yet |
 | Netlify | publishes <https://elomc.netlify.app/>. Its settings are in its own panel, and the repository has no file for it. A pull request into `main` gets a preview at `deploy-preview-<number>--elomc.netlify.app` |
 | `elo-cli.netlify.app` | the old address. It only redirects to the new one, and stays, because people still have links to it |
 | PostHog | counts the visits of the site, as [telemetry](website.md#telemetry) says. The project also has other sites, so filter by the domain |
@@ -30,12 +31,30 @@ telemetry.
 
 | File | When | What |
 | --- | --- | --- |
-| `ci.yml` | each pull request, and each push to `develop` and `main` | the Go checks on Linux and Windows, and on macOS only after a merge; the shell suites on Linux and macOS. Windows takes about ten minutes, and the others about one |
+| `ci.yml` | each pull request, and each push to `develop` and `main` | the Go checks on Linux and Windows, and on macOS only after a merge; the shell suites on Linux and macOS, and `test_install.ps1` on Windows, in both versions of PowerShell. Windows takes about ten minutes, and the others about one |
 | `labels.yml` | an issue or a pull request opens or changes | labels, from the answers of the form and from the files that changed |
 | `contributors.yml` | every Monday | writes the wall of the site, and opens a pull request when somebody is new |
 | `og-banner.yml` | a stable version is published, or the template of the banner changes in `develop` | writes the version and the banner into the site, and opens a pull request |
 | `discord.yml` | a stable version is published, or by hand with the tag of one | tells Discord about it, with the introduction of the notes and the name of each thing that changed |
-| `release.yml` | a tag `v*` | builds the files, and leaves them in a draft of the release |
+| `release.yml` | a tag `v*` | builds the files, and leaves them in a draft of the release, and the package for winget in the page of the run |
+
+## Signature on Windows
+
+The program has no signature. What that means, checked on 2026-12-30:
+
+- **The command of the installation shows no warning of SmartScreen**, because only browsers and programs of
+  mail mark a file as coming from the internet. Who downloads the `.zip` by hand sees one, and goes on with
+  **More info** and **Run anyway**.
+- **Smart App Control**, when it is on, blocks a program that has no signature and that Microsoft does not know
+  yet. It has no exception for one program.
+
+| Way to sign | What it needs |
+| --- | --- |
+| [SignPath Foundation](https://signpath.org/terms) | free for open source. The publisher on the screen is SignPath Foundation. It asks for two-factor authentication, a person who approves each release, the name and the version in the program, and a page with the policy of signatures |
+| [Azure Artifact Signing](https://learn.microsoft.com/en-us/azure/artifact-signing/quickstart) | paid. For a person, only in the United States and Canada; for a company, in some countries |
+
+The recommendation is SignPath Foundation, after the first version for Windows. Asking for it is up to who
+maintains Elo, because it is an agreement in the name of a person.
 
 ## Protection
 

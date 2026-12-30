@@ -15,9 +15,10 @@ terminal that does not declare how it opens a program, or that is not on Linux.
    | Where it is | Entry |
    | --- | --- |
    | a command, on any system | `knownTerminals`, in `internal/platform/terminals.go` |
+   | a program of Windows | `windowsTerminals`, in `internal/platform/windows_terminals.go`, and `windowsPlaces` when its folder is not in the `PATH`. It has to open a new window with the rights of who opened it, and not a tab of one that already exists |
    | an application of macOS | `macTerminals`, in `internal/platform/mac_terminals.go`. Prefer the program inside of the application, such as `WezTerm.app/Contents/MacOS/wezterm`, unless its documentation says to use `open` |
 
-   The same terminal has the same `ID` in both.
+   The same terminal has the same `ID` in all of them.
 3. Choose a mode that exists. For another one:
    - what only needs other arguments is one line in `argumentsOf`, in
      `internal/platform/open_terminal.go`, with `{cmd}` in the place of the program. Add it to
@@ -31,7 +32,7 @@ terminal that does not declare how it opens a program, or that is not on Linux.
 5. If its documentation has an option that hides the title bar of one window, add it to
    `withoutTitleBar`, in `internal/platform/title_bars.go`. An option that changes the settings of the
    terminal does not serve.
-6. Test the command in `internal/platform/terminals_test.go`.
+6. Test the command in `internal/platform/terminals_test.go`, or in `windows_terminals_test.go`.
 7. Try it with the real terminal: `elo shortcut set <terminal>`, then `elo shortcut test`, then the icon in
    the menu. Try it also with the terminal already open, because some of them ignore the arguments then.
    Say in the pull request in which system and version you tried it.

@@ -78,6 +78,9 @@ Read in the source code and in the documentation of each one on 2026-12-28.
   the version in `mmc-pack.json`, or in `instance.json` of ATLauncher. A profile of Prism Launcher that
   goes to the newest version of the game by itself is not certain.
 - On Windows, what opens a program of the menu takes no arguments, so Elo only opens the launcher.
+- On Windows, Elo runs as an administrator, and the launcher does not. It opens as a child of the Explorer of
+  the person at the computer, with the rights of that person, and so does a page in the browser. If that is not
+  possible, nothing opens, and Elo asks to open it by hand: a game with mods must never receive these rights.
 
 ## Launchers from Flatpak
 

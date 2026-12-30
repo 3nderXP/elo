@@ -4,16 +4,17 @@
 - Linux, macOS, and Windows on amd64 and arm64
 - One executable with embedded assets, built without cgo
 - No external programs: it does not call `curl`, `jq`, `unzip`, `tar`, or Gum. Only the
-  shortcut and its test run others: the terminal that the user chose, `open` on macOS, and
-  `update-desktop-database` when it exists
+  shortcut and its test run others: the terminal that the user chose, `open` on macOS, `conhost` on Windows,
+  and `update-desktop-database` when it exists
 - `install.sh` needs `curl`, `tar`, `awk`, and `sha256sum` or `shasum`; with
   `--source`, only Go
+- `install.ps1` needs only the PowerShell that comes with Windows, 5.1, and also works in PowerShell 7
 - The build sets the version with `-ldflags "-X main.version=<tag>"`; other
   builds report `development`
 - No authentication required for public Modrinth API access
 
-Windows builds and tests run in CI, but Windows is not supported yet. The decision and what is missing
-are in [#39](https://github.com/3nderXP/elo/issues/39).
+On Windows, Elo needs the right to make links: an administrator, or the Developer Mode. Why, and what it does
+with it, is in [linking](linking.md#on-windows). Installing, updating, and uninstalling do not need it.
 
 ## Variables
 
@@ -23,7 +24,7 @@ are in [#39](https://github.com/3nderXP/elo/issues/39).
 | `ELO_LANG` | the language of one run, such as `en` or `pt-BR`; see [localization](localization.md) |
 | `ELO_MOTION=off`, `ELO_ICONS=off` | the interface without animations, or without icons, for one run |
 | `NO_COLOR` | the interface without colors |
-| `ELO_REF`, `ELO_TERMINAL`, `ELO_INSTALL_DIR`, `ELO_BIN_DIR`, `ELO_REPOSITORY` | the same as the options of `install.sh` |
+| `ELO_REF`, `ELO_TERMINAL`, `ELO_INSTALL_DIR`, `ELO_BIN_DIR`, `ELO_REPOSITORY` | the same as the options of `install.sh`, and of `install.ps1`, which has no `ELO_BIN_DIR` |
 | `ELO_MODRINTH_API`, `ELO_FTB_API` | another address for the catalogs, for tests |
 | `ELO_FABRIC_API`, `ELO_QUILT_API`, `ELO_FORGE_API`, `ELO_NEOFORGE_API` | another address for the loaders, for tests |
 | `ELO_GITHUB` | another address instead of `https://github.com`, in `elo update`, `elo unlock`, and the photos in About, for tests |
@@ -33,8 +34,10 @@ are in [#39](https://github.com/3nderXP/elo/issues/39).
 ## Terminals of the shortcut
 
 The Linux shortcut is `elo.desktop`, under `${XDG_DATA_HOME:-$HOME/.local/share}/applications`. On
-macOS it is `Elo.app`, under `~/Applications`. `ELO_APPLICATIONS_DIR` changes the directory on both.
-Both run `elo launch`, which opens Elo in the chosen terminal.
+macOS it is `Elo.app`, under `~/Applications`. On Windows it is `Elo.lnk`, in the Start menu of the user.
+`ELO_APPLICATIONS_DIR` changes the directory on all of them.
+They run `elo launch`, which opens Elo in the chosen terminal. The one of Windows has the choice "Run as
+administrator", so the terminal and Elo receive the rights that the links need, after the question of Windows.
 
 ### What Elo finds
 
@@ -47,8 +50,13 @@ Both run `elo launch`, which opens Elo in the chosen terminal.
   slide from the edge of the screen, such as Guake, are left out, because they are not made to open a
   program.
 
+- On Windows, the ones that it knows by their command or by their place in the folders of programs:
+  `windowsTerminals`, in `internal/platform/windows_terminals.go`. Windows Terminal is the first one, and the
+  Command Prompt is the last, because it always exists.
+
 The terminal in use is the first suggestion, and XTerm the last. Elo recognizes the one in use
-by a variable that only it sets, because most terminals say in `TERM` that they are XTerm.
+by a variable that only it sets, because most terminals say in `TERM` that they are XTerm. Windows Terminal
+gives its variable also to the terminals that open from it, so any other one wins over it.
 
 ### How a terminal opens Elo
 
@@ -59,6 +67,9 @@ Each terminal has a mode, which is saved in `install.conf`, so its name never ch
 | `direct`, `double-dash`, `dash-e`, `dash-x`, `xfce`, `wezterm` | the program, after nothing, `--`, `-e`, `-x`, `--command=`, or `start --` |
 | `mac-terminal` | the program as a file to open, in Apple Terminal |
 | `warp` | the address of a launch configuration, because Warp does not accept a program |
+| `windows-terminal` | the program, after `-w new`, so that it never becomes a tab of a window without the rights |
+| `wezterm-alone` | the program, after `start --always-new-process --`, for the same reason |
+| `powershell`, `console` | the program, in a window of `conhost`: inside of PowerShell, or alone |
 | `written` | what the user wrote, with the program in the place of `{cmd}`; saved in `TERMINAL_ARGUMENTS` |
 | `by-hand` | nothing: the user types `elo` there |
 
@@ -67,6 +78,10 @@ place in each system and its content. The file is created with the shortcut, and
 
 A complete command, such as `myterm --run {cmd}`, is separated in words as a shell does, but no shell
 runs it, and nothing in it is expanded.
+
+The launch configuration of Warp on Windows runs only `elo`, which is in the `PATH`, because Warp runs it in
+the shell of the user, and each one has its own way to write a path. The terminals of Windows follow their
+documentation, and nobody tried them on a real Windows yet ([#59](https://github.com/3nderXP/elo/issues/59)).
 
 An application of macOS opens with `open`. It receives the program as a file, or as arguments of a
 new copy (`open -n --args`), because one that is already open ignores them. iTerm2 asks before it
@@ -78,7 +93,8 @@ on macOS 26. Kitty and Warp follow their documentation, and nobody tried them on
 The shortcut opens the terminal without its title bar, because the interface has its own controls and
 its own way to leave. The preference is `TITLE_BAR`, in [storage](storage.md), and `elo launch` reads it
 each time. `withoutTitleBar`, in `internal/platform/title_bars.go`, has the arguments of each terminal
-that can do it: Kitty, Alacritty, Ghostty, WezTerm, foot, Xfce Terminal, Terminator, and Tilix.
+that can do it: Kitty, Alacritty, Ghostty, WezTerm, foot, Xfce Terminal, Terminator, Tilix, and Windows
+Terminal, whose focus mode also hides the tabs.
 
 - The arguments are for one window. Elo never changes the settings of a terminal.
 - The others have no such option, so their title bar stays, and the interface says so.

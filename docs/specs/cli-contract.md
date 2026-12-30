@@ -136,8 +136,9 @@ deletes the shortcut without a question, because `set` brings it back. All of th
 the installer did not install.
 
 Three commands are hidden from the help. `elo setup` installs the program
-that runs it, and is called by `install.sh` and `elo update`; its options are the ones of
-`install.sh`, except `--source`. `elo launch` opens Elo in the terminal of the shortcut, or
+that runs it, and is called by `install.sh`, `install.ps1`, and `elo update`; its options are the ones of
+`install.sh`, except `--source`. On Windows it knows its folder without `--install-dir`, and `--bin-dir`
+changes nothing. `elo launch` opens Elo in the terminal of the shortcut, or
 in another one when it is gone.
 `elo look` asks which version is the newest, remembers it, and prints nothing.
 `setup` asks nothing: the shortcut opens the terminal in use, or is not created when Elo
@@ -158,7 +159,7 @@ the ones that need its directory: `activate`, `play`, `reset`, `capture`, `files
 fail and say how to choose it. After that, `elo init --minecraft-path` finishes the setup; with a
 directory already chosen, it is refused.
 
-`install.sh` opens it after a first installation in a terminal, never in an update, without
+`install.sh` and `install.ps1` open it after a first installation in a terminal, never in an update, without
 a terminal, or when Elo already has a configuration.
 
 `elo unlock` opens what a secret code gives, and keeps it, as [gifts.md](gifts.md) says. The code
@@ -334,7 +335,7 @@ nested paths are refused.
 
 `elo uninstall` works only from an installer-managed active release. It first
 restores original Minecraft directories, removes only installer-owned command
-links and installation data, and preserves `ELO_HOME` by default. `--purge`
+links, or its folder in the `PATH` of Windows, and installation data, and preserves `ELO_HOME` by default. `--purge`
 also permanently removes `ELO_HOME`. It deletes only what Elo creates, and
 warns about a directory that still has other files. An installation that comes from the
 Bash version may have a private Gum, which leaves with the last release that uses it. If a

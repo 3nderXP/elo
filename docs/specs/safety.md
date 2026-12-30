@@ -8,6 +8,8 @@
 - Never execute `.conf` files.
 - Never run a program that was downloaded without checking its hash, nor let the installer of a loader
   write in the folder of the game.
+- On Windows, never give the rights of an administrator to the launcher, the game, or the browser.
+- Test the links, and look for files in use, before the first change of an activation.
 - Never change a permission of another program without showing it and having a yes. `--yes` is not enough.
 - Require confirmation for replace mode and instance removal.
 - Keep recovery state after reset failures.

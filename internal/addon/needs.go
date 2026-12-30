@@ -72,7 +72,7 @@ func (m Manager) Needs(name instance.Name) (map[File][]File, error) {
 		files[memberID(record)] = record.File
 	}
 	found := map[File][]File{}
-	for id, required := range needsWith(state.registered, state.mods.MainNeeds()).required {
+	for id, required := range needsWith(state.registered, state.everyone.MainNeeds()).required {
 		slices.Sort(required)
 		for _, other := range slices.Compact(required) {
 			found[files[id]] = append(found[files[id]], files[other])
@@ -88,7 +88,7 @@ func (m Manager) Users(name instance.Name) (map[Key][]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	needed, users := needsIn(state.registered, state.mods), map[Key][]string{}
+	needed, users := needsIn(state.registered, state.everyone), map[Key][]string{}
 	for _, record := range state.registered.records {
 		users[record.Key] = needed.usersOf(record)
 	}

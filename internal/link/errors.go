@@ -102,6 +102,21 @@ func (e LinksUnsupportedError) Error() string {
 }
 func (e LinksUnsupportedError) Unwrap() error { return e.Cause }
 
+// LinksForbiddenError reports that the system lets only some users make links. Windows lets
+// administrators, and everybody in Developer Mode.
+type LinksForbiddenError struct {
+	Directory string
+}
+
+func (e LinksForbiddenError) Error() string { return "not allowed to make links in " + e.Directory }
+
+// InUseError reports a file that another program has open, where the system does not let it change.
+type InUseError struct {
+	Path string
+}
+
+func (e InUseError) Error() string { return "in use by another program: " + e.Path }
+
 // BusyError reports that another Elo process is changing something.
 type BusyError struct{}
 

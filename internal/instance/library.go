@@ -43,6 +43,9 @@ func (l Library) Create(name Name, version MinecraftVersion, loader Loader) erro
 	if _, err := settings.Load(l.home); err != nil {
 		return err
 	}
+	if err := name.requireFolderName(); err != nil {
+		return err
+	}
 	metadata, err := l.newMetadata(name, version, loader)
 	if err != nil {
 		return err
@@ -211,12 +214,18 @@ type Contents struct {
 	Worlds        int
 }
 
-// Contents counts what can be read, because it only informs the user.
+// OffEnding is in the name of a file that stays in the instance without the game opening it. The
+// game reads only .jar and .zip, and other launchers use the same ending.
+const OffEnding = ".disabled"
+
+// Contents counts what the game opens and can be read, because it only informs the user.
 func (l Library) Contents(name Name) Contents {
 	count := func(folder string) int {
 		entries, _ := os.ReadDir(filepath.Join(l.home.InstanceDirectory(string(name)), folder))
-		visible := slices.DeleteFunc(entries, func(entry fs.DirEntry) bool { return strings.HasPrefix(entry.Name(), ".") })
-		return len(visible)
+		opened := slices.DeleteFunc(entries, func(entry fs.DirEntry) bool {
+			return strings.HasPrefix(entry.Name(), ".") || strings.EqualFold(filepath.Ext(entry.Name()), OffEnding)
+		})
+		return len(opened)
 	}
 	return Contents{
 		Mods:          count("mods"),

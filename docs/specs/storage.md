@@ -19,8 +19,9 @@ line and are parsed as data. Values cannot contain newlines.
 
 `config.conf` stores `MINECRAFT_PATH`, `ACTIVE_INSTANCE`, `MANAGED_FOLDERS`,
 `PREFERRED_PROVIDER`, and `PREFERRED_CHANNEL`, and the preferences `LANGUAGE` (a code, empty for the
-language of the system), `THEME`, `ANIMATIONS`, `ICONS`, `HOTBAR_NAMES`, `TITLE_BAR`, and
-`CLOSE_AFTER_PLAY`. The last five are `on` or `off`, and the last two are off until the user chooses them.
+language of the system), `THEME`, `ANIMATIONS`, `ICONS`, `HOTBAR_NAMES`, `TITLE_BAR`,
+`CLOSE_AFTER_PLAY`, and `TEST_VERSIONS`. The last six are `on` or `off`, and the last three are off until the
+user chooses them.
 `INSTANCE_ORDER`,
 `ADDON_ORDER`, and `SEARCH_ORDER` are how the lists are sorted, such as `size` or
 `size-reversed`. `LAUNCHER` is the
@@ -36,6 +37,11 @@ active; see "What each instance has for itself" in [linking](linking.md).
 version, filename, SHA-512, addon type, who asked for it (`origin`), whether it is pinned, and
 its relations with other addons: required, optional, incompatible, and embedded. It is parsed
 as data. External files are discovered by scanning and are not persisted.
+
+An addon that is off has the name of its file with `.disabled` at the end, on the disk and in the
+record. `off_for` is the version of the game where it did not work, and is empty when the user turned
+it off; see [addons.md](addons.md#turning-off-instead-of-removing). An older Elo sees a managed file
+with another name, and leaves it there.
 
 `addons_format=2` marks this format, from v0.9.0. The first change of an older file keeps it as
 `addons.conf.before-v0.9.0`, and finds the origin of each addon by what it had. The keys of the

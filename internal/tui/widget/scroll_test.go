@@ -68,8 +68,10 @@ func TestLightKeepsWhatIsOutside(t *testing.T) {
 	size := image.Pt(8, 3)
 	area := image.Rectangle{Max: size}
 	button := Text(strings.Repeat(lipgloss.NewStyle().Background(palette.Stone).Render(face)+"\n", size.Y))
+	var screen Screen
 	draw := func(lit image.Rectangle) string {
-		return Arrange(size, nil, lit, Placed{Block: button, Area: area}).Render()
+		text, _ := screen.Draw(Frame{Size: size, Lit: lit, Blocks: []Placed{{Block: button, Area: area}}})
+		return text
 	}
 	dark := draw(image.Rectangle{})
 	if draw(area) == dark {

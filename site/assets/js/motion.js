@@ -164,6 +164,10 @@
     }
   });
 
+  // How much of the scroll the video took without moving the hero.
+  function neverHeld() { return 0; }
+  var heldBy = neverHeld;
+
   var media = gsap.matchMedia();
 
   media.add("(prefers-reduced-motion: no-preference)", function () {
@@ -206,12 +210,16 @@
     }
     document.addEventListener("click", onAnchor);
 
-    // Hero: far layers trail behind the ground, the sign lifts away.
-    var hero = { trigger: ".hero", start: "top top", end: "bottom top", scrub: true };
+    // Hero: far layers trail behind the ground, the sign lifts away. They wait while the video holds it.
+    var depth = gsap.timeline({ paused: true, defaults: { ease: "none", duration: 1 } });
     $$("[data-depth]").forEach(function (layer) {
-      gsap.to(layer, { y: 420 * Number(layer.getAttribute("data-depth")), ease: "none", scrollTrigger: hero });
+      depth.to(layer, { y: 420 * Number(layer.getAttribute("data-depth")) }, 0);
     });
-    gsap.to(".sign", { y: 90, ease: "none", scrollTrigger: hero });
+    depth.to(".sign", { y: 90 }, 0);
+    function sink(trigger) {
+      depth.progress(gsap.utils.clamp(0, 1, (trigger.scroll() - heldBy(trigger.scroll())) / $(".hero").offsetHeight));
+    }
+    ScrollTrigger.create({ trigger: "#top", start: "top top", end: "bottom top", onUpdate: sink, onRefresh: sink });
 
     // Compare: one row after the other.
     gsap.from("#compare tbody tr", {
@@ -264,6 +272,96 @@
       section.classList.remove("is-pinned");
     };
   }
+
+  // Video: the scroll takes the window out of its place in the hero, makes it the screen of a cinema, and
+  // takes it back. It changes the width and not the scale, because the player chooses its quality by its size.
+  var CINEMA = { open: 480, stay: 420, back: 320 };
+
+  media.add("(prefers-reduced-motion: no-preference) and (min-width: 1001px) and (min-height: 600px)", function () {
+    var hero = $(".hero");
+    var reel = $("[data-reel]", hero);
+    var show = $("[data-reel-window]", reel);
+    var screen = $("[data-reel-screen]", reel);
+    var floor = 0;
+    var place = { top: 0, start: 0, x: 0, y: 0, small: 0, large: 0 };
+
+    // Without the scroll, which moves what is sticky.
+    function middleOf(element) {
+      var middle = { x: element.offsetWidth / 2, y: element.offsetHeight / 2 };
+      for (var at = element; at !== hero; at = at.offsetParent) {
+        middle.x += at.offsetLeft;
+        middle.y += at.offsetTop;
+      }
+      return middle;
+    }
+
+    function measure() {
+      var frame = { width: show.offsetWidth - screen.offsetWidth, height: show.offsetHeight - screen.offsetHeight };
+      var room = { width: root.clientWidth - 64, height: window.innerHeight - BAR - HOTBAR - 24 };
+      place.small = reel.offsetWidth;
+      place.large = Math.round(Math.max(place.small, Math.min(room.width, (room.height - frame.height) * 16 / 9 + frame.width)));
+      reel.style.height = Math.round((place.small - frame.width) * 9 / 16 + frame.height) + "px";
+
+      var middle = middleOf(reel);
+      var target = BAR + (window.innerHeight - BAR - HOTBAR) / 2;
+      place.top = Math.round(Math.min(BAR, target - middle.y));
+      place.x = root.clientWidth / 2 - middle.x;
+      place.y = target - middle.y - place.top;
+      // The ground goes down to the end of the screen, or the page would show below the hero.
+      floor = Math.max(0, window.innerHeight - place.top - (hero.offsetHeight - floor));
+      hero.style.setProperty("--floor", floor + "px");
+      return { top: place.top, scroll: CINEMA.open + CINEMA.stay + CINEMA.back };
+    }
+
+    hero.classList.add("is-pinned");
+    gsap.set(show, { xPercent: -50, yPercent: -50 });
+    var release = hold(hero, measure);
+    var film = gsap.timeline({
+      scrollTrigger: {
+        trigger: hero.parentNode,
+        start: function () { return hero.parentNode.offsetTop - place.top; },
+        end: function () { return "+=" + (CINEMA.open + CINEMA.stay + CINEMA.back); },
+        scrub: true, invalidateOnRefresh: true
+      }
+    });
+    function resize(size) {
+      return {
+        width: function () { return place[size]; },
+        x: function () { return size === "large" ? place.x : 0; },
+        y: function () { return size === "large" ? place.y : 0; }
+      };
+    }
+    film.fromTo(show, resize("small"), Object.assign(resize("large"), { duration: CINEMA.open, ease: "power2.inOut" }), 0)
+      .fromTo("[data-dark]", { opacity: 0 }, { opacity: 0.88, duration: CINEMA.open, ease: "power1.in" }, 0)
+      .fromTo(show, { "--lit": 0 }, { "--lit": 1, duration: CINEMA.open * 0.7, ease: "none" }, CINEMA.open * 0.3)
+      .fromTo("[data-reel-play]", { scale: 0.8 }, { scale: 1.25, duration: CINEMA.open * 0.5, ease: "back.out(3)" }, CINEMA.open * 0.6)
+      .to(show, Object.assign(resize("small"), { duration: CINEMA.back, ease: "power2.inOut" }), CINEMA.open + CINEMA.stay)
+      .to("[data-dark]", { opacity: 0, duration: CINEMA.back, ease: "power1.out" }, "<")
+      .to(show, { "--lit": 0, duration: CINEMA.back, ease: "none" }, "<")
+      .to("[data-reel-play]", { scale: 0.8, duration: CINEMA.back, ease: "none" }, "<");
+
+    heldBy = function (scroll) {
+      return gsap.utils.clamp(0, film.scrollTrigger.end - film.scrollTrigger.start, scroll - film.scrollTrigger.start);
+    };
+    pins.video = { get start() { return film.scrollTrigger.start + CINEMA.open + CINEMA.stay / 3; } };
+
+    // Who presses play in the small window also gets the large one. main.js prevented the link, unless
+    // it opens in another tab.
+    function onPlay(event) {
+      if (!lenis || !event.defaultPrevented || !event.target.closest("[data-video]")) return;
+      lenis.scrollTo(pins.video.start, { duration: 1.1 });
+    }
+    document.addEventListener("click", onPlay);
+
+    return function () {
+      document.removeEventListener("click", onPlay);
+      delete pins.video;
+      heldBy = neverHeld;
+      release();
+      hero.style.removeProperty("--floor");
+      reel.style.height = "";
+    };
+  });
 
   // Tunnel: vertical scroll drives the track sideways. Smaller screens swipe it.
   media.add("(prefers-reduced-motion: no-preference) and (min-width: 861px) and (min-height: 600px)", function () {

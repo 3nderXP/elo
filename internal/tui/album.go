@@ -212,7 +212,7 @@ func (p *albumWindow) receive(message tea.Msg) response {
 
 func (p *albumWindow) isMoving() bool { return p.slide.IsMoving() }
 
-func (p *albumWindow) step() { p.slide.Step() }
+func (p *albumWindow) step() (hasMoved bool) { return p.slide.Step() }
 
 // photograph is the best one that arrived, or nil.
 func (p *albumWindow) photograph(index int) image.Image {
@@ -267,7 +267,7 @@ func (b brush) pictureArrow(symbol string, index int, hasOther bool, size image.
 		above := widget.Text(strings.TrimSuffix(strings.Repeat(" \n", max(1, (size.Y-buttonHeight)/2)), "\n"))
 		side = widget.Stack(above, widget.Row(0, widget.Text(" "), arrow))
 	}
-	side.Text = paint(side.Text, size, b.Text, b.well)
+	side.Text = widget.Paint(side.Text, size, b.Text, b.well)
 	return side
 }
 
@@ -339,7 +339,7 @@ func (p *albumWindow) drawAbsent(b brush, index int, size image.Point) string {
 		words = "·"
 	}
 	above := strings.Repeat("\n", max(0, (size.Y-1)/2))
-	return paint(above+centered(b.quiet(words), size.X), size, b.Muted, b.StoneDark)
+	return widget.Paint(above+centered(b.quiet(words), size.X), size, b.Muted, b.StoneDark)
 }
 
 // framed has the shape of its place, with a dark margin where the picture has another one.
@@ -392,7 +392,7 @@ func (p *albumWindow) film(b brush, width, words int) widget.Block {
 		case i == p.shown:
 			frame = b.Text
 		}
-		side := widget.Text(paint("", image.Pt(1, thumb.Y), b.Text, frame))
+		side := widget.Text(widget.Paint("", image.Pt(1, thumb.Y), b.Text, frame))
 		whole := image.Pt(thumb.X+sides, thumb.Y+edges)
 		slot := widget.Stack(
 			widget.Text(b.edge("▄", whole.X, frame, b.Panel)),

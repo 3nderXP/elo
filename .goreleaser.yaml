@@ -22,6 +22,24 @@ archives:
         formats: [zip]
     files: [LICENSE, README.md]
 
+# The package for winget is prepared here, and a person sends it. See docs/skills/release.md.
+winget:
+  - name: Elo
+    publisher: 3nderXP
+    package_identifier: 3nderXP.Elo
+    publisher_url: https://github.com/3nderXP
+    publisher_support_url: https://github.com/3nderXP/elo/issues
+    homepage: https://elomc.netlify.app/
+    short_description: Manage Minecraft modpacks, with separate mods, settings, and worlds, in the launcher you already use.
+    license: GPL-3.0
+    license_url: https://github.com/3nderXP/elo/blob/{{ .Tag }}/LICENSE
+    release_notes_url: https://github.com/3nderXP/elo/releases/tag/{{ .Tag }}
+    tags: [minecraft, modpack, mods, tui]
+    skip_upload: true
+    repository:
+      owner: 3nderXP
+      name: winget-pkgs
+
 checksum:
   name_template: checksums.txt
 
@@ -36,3 +54,4 @@ release:
   prerelease: auto
   extra_files:
     - glob: ./install.sh
+    - glob: ./install.ps1

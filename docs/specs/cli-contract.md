@@ -26,6 +26,10 @@ elo addons undo <instance> [--dry-run] [--yes]
 elo addons adopt <instance> [<mods|resourcepacks|shaderpacks>/<filename>] [--yes]
 elo addons pin <instance> <id-or-slug> [--provider <provider>]
 elo addons unpin <instance> <id-or-slug> [--provider <provider>]
+elo addons disable <instance> <id-or-slug...> [--provider <provider>] [--force] [--yes]
+elo addons disable <instance> --file <mods|resourcepacks|shaderpacks>/<filename> [--force] [--yes]
+elo addons enable <instance> <id-or-slug...> [--provider <provider>] [--force] [--yes]
+elo addons enable <instance> --file <mods|resourcepacks|shaderpacks>/<filename> [--force] [--yes]
 elo addons channel [release|beta|alpha]
 elo addons remove <instance> <id-or-slug> [--provider <provider>] [--keep-dependencies] [--force] [--yes]
 elo addons remove <instance> --file <mods|resourcepacks|shaderpacks>/<filename> [--keep-dependencies] [--force] [--yes]
@@ -102,7 +106,8 @@ others, explains each problem, keeps the instance active, and exits with `1`.
 `elo version` (aliases `--version` and `-v`) prints the installed Elo version
 and takes no options. Outside an installed release it prints `development`.
 
-Elo tells about a newer stable release without being asked, and never makes the user wait for it:
+Without being asked, Elo tells about a newer release that `elo update` would install, and never makes the user
+wait for it:
 
 - The interactive interface asks GitHub every time that it opens, in the background, and shows
   the answer as [tui.md](tui.md) says. Until it arrives, and without internet, the last answer
@@ -132,8 +137,9 @@ deletes the shortcut without a question, because `set` brings it back. All of th
 the installer did not install.
 
 Three commands are hidden from the help. `elo setup` installs the program
-that runs it, and is called by `install.sh` and `elo update`; its options are the ones of
-`install.sh`, except `--source`. `elo launch` opens Elo in the terminal of the shortcut, or
+that runs it, and is called by `install.sh`, `install.ps1`, and `elo update`; its options are the ones of
+`install.sh`, except `--source`. On Windows it knows its folder without `--install-dir`, and `--bin-dir`
+changes nothing. `elo launch` opens Elo in the terminal of the shortcut, or
 in another one when it is gone.
 `elo look` asks which version is the newest, remembers it, and prints nothing.
 `setup` asks nothing: the shortcut opens the terminal in use, or is not created when Elo
@@ -154,13 +160,16 @@ the ones that need its directory: `activate`, `play`, `reset`, `capture`, `files
 fail and say how to choose it. After that, `elo init --minecraft-path` finishes the setup; with a
 directory already chosen, it is refused.
 
-`install.sh` opens it after a first installation in a terminal, never in an update, without
+`install.sh` and `install.ps1` open it after a first installation in a terminal, never in an update, without
 a terminal, or when Elo already has a configuration.
 
 `elo unlock` opens what a secret code gives, and keeps it, as [gifts.md](gifts.md) says. The code
 may have spaces, and running it again brings the newest version. It never changes the theme in use.
 
-`elo update` resolves GitHub's latest stable release by default. `--version`
+`elo update` resolves GitHub's latest stable release by default. Who turned on the test versions, in
+**Settings, System**, gets the newest release, stable or not, and never a tag whose files are still being
+made. Turning them off changes nothing by itself: the next offer is a stable release that is newer than the
+one in use. `--version`
 selects an exact SemVer release, including pre-releases; a missing leading `v`
 is added. Updates work only from installer-managed releases and activate the
 new release only after validation.
@@ -180,7 +189,9 @@ How changes are planned, checked, and undone is in [addons.md](addons.md). In th
   stop working, which needs `--force`.
 - `update` without addons only lists what is available, with the verdict of each one.
   `--all` installs what works together. Names and `--all` exclude each other.
-- `check` reads only files, works offline, and exits with `1` when it finds a problem.
+- `check` reads only files, works offline, and exits with `1` when it finds a problem. Below each one are its
+  [ways out](addons.md#solving-a-problem), the best first, and at the end the commands that turn off and remove a
+  file. It does not know whether an update exists, so it never says that there is none.
 - `undo` goes back one change, and repeating it goes further. `history` shows what each one
   was and how much disk it takes.
 - `channel` saves the preferred channel, and `--channel` replaces it once.
@@ -220,12 +231,13 @@ provider metadata, emits a warning, and records it as managed. A different or
 unverifiable file remains a blocking collision; symlinks are never reused.
 Before confirmation, install displays the root addon and recursively resolved
 required dependencies with `download`, `update`, `already installed`, `already there`, or
-`name taken` actions, and what would stop working. `--dry-run` prints this plan without filesystem changes.
+`name taken` actions, or `turn on` for what was off, and what would stop working. `--dry-run` prints this plan without filesystem changes.
 `--yes` skips confirmation but does not hide the plan.
 
 `elo addons list` scans addon directories on demand. Registered files are
 `installed`, `changed`, or `missing` based on their stored SHA-512, or `locked` when pinned;
-unregistered regular files are `by hand`. Identifier-based removal refuses modified
+unregistered regular files are `by hand`. What the game does not open is `off`, or `off in 26.4`
+when it did not work in that version. Identifier-based removal refuses modified
 files. `--file` explicitly authorizes one direct relative addon path and also
 clears its registry entry when present. Symlinks and nested paths are refused.
 Output uses a fixed 160-character table; values exceeding column widths end in
@@ -290,9 +302,11 @@ message. An active instance that receives such files must be activated again, an
 so.
 
 `instances version` gives each addon one of these states: `update`, `restore`, `download`,
-`keep`, `no version`, `needs another`, `unknown origin`, `changed`, `name taken`, or `by hand`.
-An addon needs another when one that it requires will not work. `--remove-incompatible` requires
-`--migrate` and also takes out the ones with `no version`, `needs another`, or
+`keep`, `no version`, `needs another`, `unknown origin`, `changed`, `name taken`, `by hand`,
+`turn on`, or `off`, which is what the user turned off.
+An addon needs another when one that it requires will not work. `--migrate` turns off the ones with
+`no version` or `needs another`, and the plan names them. `--remove-incompatible` requires
+`--migrate` and takes out the ones with `no version`, `needs another`, or
 `unknown origin`, never the changed ones. If anything fails, every file, the registry, and the version go back
 to what they were. A modpack with
 two paths that differ only in letter case is refused, because many disks cannot have both.
@@ -311,6 +325,12 @@ with exit code `1`; only `--force` skips this check, and it does not replace
 The interactive interface offers the Minecraft directories that exist in this computer; see
 [launchers.md](launchers.md). Its `.mrpack` pickers refuse other file types and offer another choice.
 
+`addons disable` names what does not work without the addon and is turned off too, and
+`addons enable` shows the plan of what changes, which may download a version that works. Both follow
+[the same rules](addons.md#turning-off-instead-of-removing) as the interface, and accept a file that
+Elo does not manage with `--file`. When nothing would change they say so and exit with `0`.
+`enable` needs `--force` for what has no version for the Minecraft of the instance.
+
 `elo addons adopt` manages external files without moving or copying them. Without a path, it
 looks for all of them at the provider, by their SHA-512, and lists the ones that were not
 recognized. With a path, a file that the provider does not have becomes a local addon, which
@@ -319,7 +339,7 @@ nested paths are refused.
 
 `elo uninstall` works only from an installer-managed active release. It first
 restores original Minecraft directories, removes only installer-owned command
-links and installation data, and preserves `ELO_HOME` by default. `--purge`
+links, or its folder in the `PATH` of Windows, and installation data, and preserves `ELO_HOME` by default. `--purge`
 also permanently removes `ELO_HOME`. It deletes only what Elo creates, and
 warns about a directory that still has other files. An installation that comes from the
 Bash version may have a private Gum, which leaves with the last release that uses it. If a

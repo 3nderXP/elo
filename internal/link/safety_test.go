@@ -278,6 +278,35 @@ func TestNothingIsDeletedWhenLinksDoNotWork(t *testing.T) {
 	w.requireOriginal()
 }
 
+type filesInUse struct {
+	platform.Files
+	held string
+}
+
+func (f filesInUse) CheckUnused(path string) error {
+	if filepath.Base(path) == f.held {
+		return link.InUseError{Path: path}
+	}
+	return nil
+}
+
+func TestNothingChangesWhileAFileIsInUse(t *testing.T) {
+	w := newWorld(t)
+	w.files = filesInUse{held: "saves"}
+	if err := w.activate("alpha", link.Replace); !is[link.InUseError](err) || is[link.IncompleteError](err) {
+		t.Errorf("got %v, want only InUseError", err)
+	}
+	w.requireOriginal()
+
+	w.files = platform.Files{}
+	w.must(w.activate("alpha", link.Backup))
+	w.files = filesInUse{held: "saves"}
+	if err := w.reset(); !is[link.InUseError](err) || is[link.IncompleteError](err) {
+		t.Errorf("got %v, want only InUseError", err)
+	}
+	w.requireActive("alpha")
+}
+
 func TestSimultaneousActivationsNeverMix(t *testing.T) {
 	w := newWorld(t)
 	first, err := w.manager().PlanActivation("alpha", link.Backup)

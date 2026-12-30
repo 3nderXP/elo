@@ -10,7 +10,7 @@ import (
 func (p *planner) completeNeeds(ctx context.Context, changes []Change) ([]Change, error) {
 	// What is added may need something too, so the list grows while it is read.
 	for i := 0; i < len(changes); i++ {
-		if !changes[i].works() {
+		if !changes[i].works() || len(changes[i].needs) == 0 {
 			continue
 		}
 		source, err := p.sources.find(changes[i].Current.Key.Provider())

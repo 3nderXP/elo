@@ -38,9 +38,11 @@ type About struct {
 func (a About) has(kind Type) bool { return slices.Contains(a.Types, kind) }
 
 type Query struct {
-	Text   string
-	Type   Type
-	Needs  Needs
+	Text  string
+	Type  Type
+	Needs Needs
+	// Only has the projects that may be found. Empty is all of them.
+	Only   []string
 	Order  SearchOrder
 	Limit  int
 	Offset int

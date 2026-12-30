@@ -38,8 +38,11 @@ func NewDesktop() Desktop {
 
 func (d Desktop) shortcutPath() string {
 	folder := d.getenv("ELO_APPLICATIONS_DIR")
-	if d.system == "darwin" {
+	switch d.system {
+	case "darwin":
 		return filepath.Join(cmp.Or(folder, filepath.Join(d.home(), "Applications")), "Elo.app")
+	case "windows":
+		return filepath.Join(cmp.Or(folder, filepath.Join(d.programData(), filepath.FromSlash(startMenu))), "Elo"+linkExtension)
 	}
 	return filepath.Join(cmp.Or(folder, filepath.Join(d.data(), "applications")), "elo.desktop")
 }
@@ -66,7 +69,7 @@ func requireFreeOrOwn(path string, isOwn func(string) bool) error {
 }
 
 func isOwnShortcut(path string) bool {
-	return hasLine(path, desktopEntryMark) || hasLine(filepath.Join(path, bundleMarkFile), bundleMark)
+	return hasLine(path, desktopEntryMark) || hasLine(filepath.Join(path, bundleMarkFile), bundleMark) || isOwnMenuLink(path)
 }
 
 // hasLine never follows a link, because a file of Elo is never one.
@@ -89,12 +92,15 @@ func (d Desktop) Create(shortcut update.Shortcut, installed update.Installation,
 	if !isNeeded {
 		return nil
 	}
-	return writeNew(shortcut.LaunchFile, needed.content(d.home(), command))
+	return writeNew(shortcut.LaunchFile, needed.content(d.home(), d.commandForWarp(command)))
 }
 
 func (d Desktop) createShortcut(path string, installed update.Installation) error {
-	if d.system == "darwin" {
+	switch d.system {
+	case "darwin":
 		return createBundle(path, installed)
+	case "windows":
+		return createMenuLink(path, installed)
 	}
 	if err := writeNew(path, desktopEntry(installed)); err != nil {
 		return err

@@ -188,7 +188,7 @@ func (u Update) placed() map[string]bool {
 	needed := map[string]bool{}
 	for _, change := range u.Changes {
 		if change.places() {
-			needed[change.Path] = true
+			needed[change.source()] = true
 		}
 	}
 	return needed

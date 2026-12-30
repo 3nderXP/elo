@@ -2,6 +2,7 @@ package addon
 
 import (
 	"context"
+	"errors"
 	"os"
 
 	"github.com/3nderXP/elo/internal/history"
@@ -21,14 +22,18 @@ func (m Manager) ChangeVersion(name instance.Name, version instance.MinecraftVer
 	})
 }
 
-// Apply downloads and checks every new file before it changes the instance.
+// Apply downloads and checks every new file before it changes the instance. What does not work in
+// the new version is turned off, or leaves with what no provider knows.
 func (g Migration) Apply(ctx context.Context, removeIncompatible bool, report func(Progress)) error {
+	steps := g.steps(removeIncompatible)
+	if err := g.checkNames(steps); err != nil {
+		return err
+	}
 	staging, err := os.MkdirTemp(g.manager.directory(g.Instance), ".elo-download-*")
 	if err != nil {
 		return err
 	}
 	defer os.RemoveAll(staging)
-	steps := g.steps(removeIncompatible)
 	if err := g.manager.download(ctx, steps, staging, report); err != nil {
 		return err
 	}
@@ -41,11 +46,38 @@ func (g Migration) steps(removeIncompatible bool) []Step {
 		if change.isDownloaded() {
 			steps = append(steps, g.download(change))
 		}
+		if change.Fate == Returning && change.keepsRelease() {
+			steps = append(steps, Step{Record: change.Current.turnedOn(), Previous: change.Current, Action: TurnOn})
+		}
 		if removeIncompatible && change.IsIncompatible() {
 			steps = append(steps, Step{Record: change.Current, Action: Remove})
 		}
+		if !removeIncompatible && change.hasNothing() {
+			steps = append(steps, Step{Record: change.Current.turnedOff(g.To), Previous: change.Current, Action: TurnOff})
+		}
 	}
 	return steps
+}
+
+// checkNames finds another file with the name that an addon gets when it is turned off or on.
+func (g Migration) checkNames(steps []Step) error {
+	var taken []File
+	for _, step := range steps {
+		if !step.isSwitch() {
+			continue
+		}
+		free, err := step.hasFreeName(g.manager.directory(g.Instance))
+		if err != nil {
+			return err
+		}
+		if !free {
+			taken = append(taken, step.File)
+		}
+	}
+	if len(taken) > 0 {
+		return CollisionError{Files: taken}
+	}
+	return nil
 }
 
 func (g Migration) download(change Change) Step {
@@ -63,7 +95,7 @@ func (g Migration) publish(steps []Step, staging string, removeIncompatible bool
 		return err
 	}
 	directory := g.manager.directory(g.Instance)
-	if err := g.checkUnchanged(registered, directory, removeIncompatible); err != nil {
+	if err := errors.Join(g.checkUnchanged(registered, directory, removeIncompatible), g.checkNames(steps)); err != nil {
 		return err
 	}
 	metadata, err := g.manager.library.WithVersion(g.Instance, g.To)
@@ -100,7 +132,7 @@ func (g Migration) checkUnchanged(registered registry, directory string, removeI
 		if !found || record.File != change.Current.File || record.SHA512 != change.Current.SHA512 {
 			return ChangedError{File: change.Current.File}
 		}
-		if !change.isDownloaded() && !(removeIncompatible && change.IsIncompatible()) {
+		if !change.arrives() && !change.hasNothing() && !(removeIncompatible && change.IsIncompatible()) {
 			continue
 		}
 		if err := change.checkFile(directory); err != nil {
@@ -116,7 +148,7 @@ func (c Change) checkFile(directory string) error {
 	if err != nil {
 		return err
 	}
-	if state == Modified || (c.isDownloaded() && (state == Missing) != (c.Fate == Restore)) {
+	if state == Modified || (c.arrives() && (state == Missing) != (c.Fate == Restore)) {
 		return ChangedError{File: c.Current.File}
 	}
 	return nil

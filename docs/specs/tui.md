@@ -123,8 +123,11 @@ hand in `signs.go`, after the banner, in several sizes. It never touches the win
 - **Help** has the steps, the keys, the mouse, and the button of the setup guide.
 - **About** has what every open project tells: version, license, code, website, news, how to report a
   problem, who makes it, and what it is made with. The addresses open in the browser, or are shown where
-  there is none. The photos of who makes it come from GitHub when somebody opens the page, and characters
-  drawn for Elo are in their place until then, or without internet.
+  there is none. Who makes it is written in the program, and is [the same as on the
+  site](website.md#wall-of-contributors). Who is in the podium there has the place
+  here. Everyone has a face while they are at most twelve and fit; otherwise only who created Elo and the podium do, and
+  the others are names. The photos come from GitHub when somebody opens the page, and
+  characters drawn for Elo are in their place until then, or without internet.
 
 ### How it behaves
 
@@ -143,6 +146,11 @@ hand in `signs.go`, after the banner, in several sizes. It never touches the win
 - **Lists of results**, such as updates and problems, are dialogs with the rows, the details of
   the selected one, and the buttons that work for it. In a list where several rows
   can be chosen, `space` or a click marks one, and the button counts them.
+- **The window of problems** has every [way out](addons.md#solving-a-problem) of the row, the best first. Each
+  button names the addon or the file that it acts on, because a problem may be about two. Turning off is the main
+  one when nothing can be installed. With something marked, the buttons act on it together, with one question, and
+  the first row marks everything. The window comes back after an answer or a failure, with what is left after a
+  change, and closes when nothing is.
 - **Setup guide** is a dialog with one question at a time. A choice shows at once, such as
   a theme, but leaving the guide undoes it. It offers the launchers and the folders that Elo
   found, then another one, and then none; see [launchers.md](launchers.md). Who chooses another
@@ -151,7 +159,8 @@ hand in `signs.go`, after the banner, in several sizes. It never touches the win
   [title bar of the terminal](runtime.md#the-title-bar) only when the chosen terminal can hide it.
 - **The menu of themes** in the settings shows each one only in the small landscape beside it, and Elo changes
   when the user chooses. In the guide each one shows in the whole screen, and `esc` goes back.
-- **System**, in the settings, has what Elo does after Play and the terminal of the shortcut, and the
+- **System**, in the settings, has what Elo does after Play, the terminal of the shortcut, and if Elo offers
+  its [test versions](cli-contract.md) too, which it looks for as soon as they are turned on. Below are the
   buttons that update Elo, open the setup guide, and uninstall. Who has no installation to change sees
   only the first choice and the guide. A terminal that Elo does not know, there or in the guide, is
   [tested](runtime.md#terminals-that-elo-does-not-know): a progress window while it opens, and a question
@@ -179,6 +188,8 @@ hand in `signs.go`, after the banner, in several sizes. It never touches the win
 - An instance can also start as a copy of the current Minecraft, which shows what it found, or
   of another instance, from **More**. That dialog also exports the instance, and first asks who the
   file is for, because that decides what goes in it.
+- **What is off** stays in the list of the instance, in muted text and with `○`, and its details say why: the user
+  turned it off, or it does not work in that version of the game. The button that turned it off turns it on.
 - **The details of an addon** have a tree with icons: what it needs,
   with what those need below them, and who uses it. Each needed addon appears once, as near the
   top as possible, because most mods need the same libraries. `enter` or a click goes to that
@@ -210,6 +221,9 @@ hand in `signs.go`, after the banner, in several sizes. It never touches the win
   today are the modpacks.
 - The search shows what is popular before anything is typed, and loads more results
   while the user goes down. A page that failed is asked for again in the same way.
+- What [Elo recommends](addons.md#recommended-addons) comes first, with a ★ in the place of the downloads and a
+  tip that says who chose it. It is only there while nothing is typed and the order is the default one, and it
+  does not repeat below. If asking for it fails, the search goes on without it and says nothing.
 - The search marks what the chosen instance already has. Installing it again downloads
   nothing, and the notice says so.
 - Long downloads show their progress in a dialog and can be cancelled, which changes nothing.
@@ -268,6 +282,13 @@ leaves at its ends.
   one.
 - The program draws only when something changed. Mouse movements over the same target are
   ignored.
+- Keys and the mouse never wait for frames in a line. `pace` draws at once after a pause, and otherwise
+  leaves as much time for messages as the last frame took, in the program and in the terminal. Then a held
+  key stops when the user lets it go, also on an old computer.
+- A key arranges the screen only once: the focus uses the arrangement, and the next frame draws it. What
+  changes the screen after that MUST call `disarrange`.
+- `widget.Screen` keeps what each row was made of, and makes again only the rows that changed. The tests
+  compare every frame with one made from nothing, so something old cannot stay on the screen.
 - Only the files that end with `operations.go` call the core. Each operation is a Bubble
   Tea command, so it runs outside the main loop, and answers with a message:
   `asked` waits for the user, `finished` and `failed` tell the result.
@@ -287,9 +308,10 @@ leaves at its ends.
 - The lists are read again when the terminal gets the focus, because files change
   outside of Elo.
 - Animations use the springs of Harmonica in `motion`. There are frames only while
-  something moves, and they follow the clock, so a slow terminal skips frames.
-- A frame must take less than 16 ms. Check with
-  `go test ./internal/tui -run XXX -bench Draw`. While a window moves, its inside is not drawn again.
+  something gets to another cell, and they follow the clock, so a slow terminal skips frames.
+- A whole screen must take less than 16 ms, and a held arrow less than 5 ms. Check with
+  `go test ./internal/tui -run XXX -bench 'Draw|Arrow'`. While a window moves, its inside is not drawn
+  again.
 - Tests press keys and click on the real application over the real core, in
   temporary directories. They look for text on the screen and for files on disk. `screens_test.go` opens
   every screen in many terminals: a new page or dialog goes in its table.
@@ -335,6 +357,8 @@ leaves at its ends.
 - Whatever reacts to the mouse returns its targets with its text. Containers
   move the targets together with the content.
 - Measure text with `widget.WidthOf` or `lipgloss.Width`, never `len`.
+- Color text with `widget.Ink`. A style of Lip Gloss also measures and wraps, which takes much longer, so it
+  is only for who needs that.
 
 Before a pull request that changes the look, check the gallery in every theme, in
 an 80 by 24 terminal, and with `NO_COLOR=1`.

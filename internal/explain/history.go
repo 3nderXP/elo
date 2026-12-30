@@ -15,6 +15,10 @@ func ChangeSummary(summary history.Summary, text i18n.HistoryMessages) string {
 		return text.Updated(subjects)
 	case history.Remove:
 		return text.Removed(subjects)
+	case history.TurnOff:
+		return text.TurnedOff(subjects)
+	case history.TurnOn:
+		return text.TurnedOn(subjects)
 	case history.ChangeVersion:
 		return text.VersionChanged(at(subjects, 0), at(subjects, 1))
 	case history.UpdateModpack:
@@ -32,7 +36,7 @@ func Reversal(reversal history.Reversal, text i18n.HistoryMessages) []string {
 	if len(reversal.Aside) > 0 {
 		warnings = append(warnings, text.Aside(reversal.Aside))
 	}
-	if reversal.Action != history.Remove {
+	if reversal.Action != history.Remove && reversal.Action != history.TurnOff {
 		warnings = append(warnings, text.Worlds)
 	}
 	return warnings

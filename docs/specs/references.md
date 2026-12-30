@@ -53,6 +53,7 @@ How each one opens a program, and hides its title bar where it can. The entries 
 | Tilix | `tilix --help`, from [its options](https://raw.githubusercontent.com/gnunn1/tilix/master/source/gx/tilix/application.d) |
 | Warp | [launch configurations](https://docs.warp.dev/terminal/sessions/launch-configurations) and [where its files are](https://docs.warp.dev/terminal/settings/file-locations) |
 | WezTerm | [`wezterm start`](https://wezterm.org/cli/start.html), [`--config`](https://wezterm.org/cli/general.html), and [`window_decorations`](https://wezterm.org/config/lua/config/window_decorations.html) |
+| Windows Terminal | [command line](https://learn.microsoft.com/en-us/windows/terminal/command-line-arguments), with `--window new` and `--focus` |
 | Xfce Terminal | [options](https://docs.xfce.org/apps/xfce4-terminal/command-line) |
 | Any, on Linux | [`xdg-terminal-exec`](https://github.com/Vladimir-csp/xdg-terminal-exec) and the [desktop entry](https://specifications.freedesktop.org/desktop-entry/latest/) |
 
@@ -65,6 +66,16 @@ How each one opens a program, and hides its title bar where it can. The entries 
 | Forge | [installer](https://github.com/MinecraftForge/Installer), and [recommended releases](https://files.minecraftforge.net/net/minecraftforge/forge/promotions_slim.json) |
 | NeoForge | [installer](https://github.com/neoforged/LegacyInstaller), and [numbers of the versions](https://docs.neoforged.net/docs/gettingstarted/versioning) |
 | Flatpak | [permissions of a sandbox](https://docs.flatpak.org/en/latest/sandbox-permissions.html), and `flatpak override` and `flatpak run` in the [commands](https://docs.flatpak.org/en/latest/flatpak-command-reference.html) |
+
+## Windows
+
+- [Symbolic links](https://learn.microsoft.com/en-us/windows/win32/api/winbase/nf-winbase-createsymboliclinkw), and
+  the [Developer Mode](https://learn.microsoft.com/en-us/windows/advanced-settings/developer-mode)
+- [Names of files](https://learn.microsoft.com/en-us/windows/win32/fileio/naming-a-file), with the reserved ones
+- [Format of a shortcut](https://learn.microsoft.com/en-us/openspecs/windows_protocols/ms-shllink/16cb4ca1-9339-4d0c-a68d-bf1d6cc0f943)
+- Smart App Control: [what it blocks](https://learn.microsoft.com/en-us/windows/apps/develop/smart-app-control/overview)
+- Signature: [terms of SignPath Foundation](https://signpath.org/terms) and
+  [who can use Azure Artifact Signing](https://learn.microsoft.com/en-us/azure/artifact-signing/quickstart)
 
 ## Command line
 
@@ -110,6 +121,8 @@ How each one opens a program, and hides its title bar where it can. The entries 
 - GitHub Actions: [checkout](https://raw.githubusercontent.com/actions/checkout/main/README.md),
   [setup-go](https://raw.githubusercontent.com/actions/setup-go/main/README.md)
 - GoReleaser: [index for LLMs](https://goreleaser.com/llms.txt),
-  [action](https://raw.githubusercontent.com/goreleaser/goreleaser-action/master/README.md)
+  [action](https://raw.githubusercontent.com/goreleaser/goreleaser-action/master/README.md),
+  [winget](https://goreleaser.com/customization/publish/winget/)
+- winget: [sending a package](https://learn.microsoft.com/en-us/windows/package-manager/package/repository)
 - [Conventional Commits](https://raw.githubusercontent.com/conventional-commits/conventionalcommits.org/master/content/v1.0.0/index.md)
 - [Semantic Versioning](https://raw.githubusercontent.com/semver/semver/master/semver.md)

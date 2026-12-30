@@ -2,7 +2,7 @@
 """Write one version string into every data-repo-version slot.
 
 The version shown on the page is the release the page documents, not a number
-typed by hand. It comes from the highest version tag in the repo, which is the
+typed by hand. It comes from the highest stable version tag in the repo, which is the
 same release the runtime check asks GitHub for, so the slots can never drift
 apart. Pass a version to override the lookup:
 
@@ -25,15 +25,16 @@ def resolve(argument):
         candidate = argument.strip()
     else:
         try:
-            candidate = subprocess.run(
+            tags = subprocess.run(
                 ["git", "tag", "--list", "v*", "--sort=-v:refname"],
                 cwd=ROOT,
                 capture_output=True,
                 text=True,
                 check=True,
-            ).stdout.split("\n")[0].strip()
+            ).stdout.split()
         except (OSError, subprocess.CalledProcessError):
             sys.exit("cannot read the tags; pass the version explicitly")
+        candidate = next((tag for tag in tags if "-" not in tag), "")
     if not TAG.match(candidate):
         sys.exit(f"not a version tag: {candidate!r}")
     return candidate if candidate.startswith("v") else "v" + candidate

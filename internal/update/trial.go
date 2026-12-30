@@ -14,16 +14,6 @@ const (
 	trialPrefix = ".trial-"
 	wordsFile   = "words"
 	openedFile  = "opened"
-
-	// trialProgram leaves a file only when a person can see it, and waits so that the window
-	// stays open.
-	trialProgram = `#!/bin/sh
-here="$(dirname "$0")"
-[ -t 1 ] || exit 1
-: >"$here/` + openedFile + `"
-cat "$here/` + wordsFile + `"
-read -r answer
-`
 )
 
 const (
@@ -147,7 +137,7 @@ func (t *Trial) timeFor(way Terminal) time.Duration {
 }
 
 func (a attempt) prepare(words string) (program string, err error) {
-	program = filepath.Join(a.folder, ProgramName)
+	program = filepath.Join(a.folder, trialName)
 	return program, errors.Join(
 		os.Mkdir(a.folder, 0o755),
 		os.WriteFile(filepath.Join(a.folder, wordsFile), []byte(words+"\n"), 0o644),

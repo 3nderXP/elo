@@ -32,6 +32,11 @@ type offline struct{ update.Releases }
 func (offline) Latest(context.Context, string) (string, error) {
 	return "", update.ReleasesError{Cause: errors.New("offline")}
 }
+
+func (offline) Recent(context.Context, string) ([]string, error) {
+	return nil, update.ReleasesError{Cause: errors.New("offline")}
+}
+
 func (releases) Download(context.Context, string, update.Version, string, io.Writer) error {
 	return update.ReleasesError{Cause: errors.New("offline")}
 }
@@ -170,13 +175,43 @@ func TestFailedUpdateIsExplained(t *testing.T) {
 
 func TestSystemIsUsedWithoutTheMouse(t *testing.T) {
 	u, _ := newInstalledUser(t)
-	u.press("4", "right", "right", "right", "right", "down", "down", "down", "enter")
+	u.press("4", "right", "right", "right", "right", "down", "down", "down", "down", "enter")
 	u.requireSees("Setup guide · 1/")
-	u.press("esc", "up", "up", "enter", "down", "enter")
+	u.press("esc", "up", "up", "up", "enter", "down", "enter")
 	if !settings.PreferencesIn(u.core.Home).ClosesAfterPlay {
 		t.Errorf("the arrows do not come back from the buttons to the first choice:\n%s", u.screen())
 	}
 	u.requireSees("When you play", "Close")
+}
+
+// testedReleases also has a newer version for tests.
+type testedReleases struct{ releases }
+
+func (testedReleases) Recent(context.Context, string) ([]string, error) {
+	return []string{"v2.1.0-beta.1", "v2.0.0"}, nil
+}
+
+func (testedReleases) Download(context.Context, string, update.Version, string, io.Writer) error {
+	return nil
+}
+
+func TestVersionsForTestsAreAChoice(t *testing.T) {
+	const testVersions = 2
+	u, _ := newInstalledUser(t)
+	u.app.run.core.Program.Updater.Releases = testedReleases{}
+	u.reopen()
+	u.openGroup(systemGroup)
+	u.requireSees("Update to v2.0.0")
+	u.useAt(optionRow, testVersions)
+	u.requireSees("Update to v2.1.0-beta.1", "Elo v2.1.0-beta.1 is out")
+	u.use(lookForNewerButton)
+	u.requireReads("Update Elo from v1 to v2.1.0-beta.1?")
+	u.press("esc")
+	u.useAt(optionRow, testVersions)
+	u.requireSees("Update to v2.0.0")
+	u.app.run.core.Program.Updater.Releases = offline{}
+	u.useAt(optionRow, testVersions)
+	u.requireSees("Update to v2.0.0")
 }
 
 func TestAboutTellsWhatEloIsAndOpensItsPages(t *testing.T) {
@@ -278,6 +313,8 @@ func (fakeDesktop) Place(terminal update.Terminal) (update.Shortcut, error) {
 }
 func (fakeDesktop) Create(update.Shortcut, update.Installation, string) error { return nil }
 func (fakeDesktop) Remove(update.Shortcut) error                              { return nil }
+func (fakeDesktop) AddCommands(string) (bool, error)                          { return false, nil }
+func (fakeDesktop) RemoveCommands(string) error                               { return nil }
 
 func TestRestartsAfterTheUpdate(t *testing.T) {
 	u, _ := newInstalledUser(t)

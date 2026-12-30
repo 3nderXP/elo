@@ -19,7 +19,7 @@ func (t Toast) Draw(palette theme.Palette, width int) Block {
 	// A row is as tall as two columns are wide, so this margin looks the same on every side.
 	const margin = 1
 	inside := max(0, width-2*(frameWidth+padding+margin))
-	heading := lipgloss.NewStyle().Foreground(palette.Alert).Bold(true)
+	heading := Ink{}.Foreground(palette.Alert).Bold(true)
 	content := Stack(
 		Row(0,
 			Text(heading.Render(fit(t.Heading, max(0, inside-controlWidth)))),

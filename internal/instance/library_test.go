@@ -43,6 +43,20 @@ func TestParseName(t *testing.T) {
 	}
 }
 
+func TestNewInstancesNeverHaveANameOfWindows(t *testing.T) {
+	library, _ := newLibrary(t)
+	for _, reserved := range []Name{"con", "NUL", "Aux", "com1", "LPT9"} {
+		for _, err := range []error{library.Create(reserved, "", ""), library.CheckAvailable(reserved)} {
+			if refused, ok := errors.AsType[ReservedNameError](err); !ok || refused.Name != reserved {
+				t.Errorf("%s: got %v, want ReservedNameError", reserved, err)
+			}
+		}
+	}
+	for _, usual := range []Name{"console", "com", "com10", "null"} {
+		create(t, library, usual)
+	}
+}
+
 func TestCreateWritesTheMetadataAndFolders(t *testing.T) {
 	library, home := newLibrary(t)
 	create(t, library, "alpha")

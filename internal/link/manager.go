@@ -27,9 +27,11 @@ type Links interface {
 // Files changes files. Move must never overwrite, and SettleMove must finish or
 // undo a Move that was interrupted. Copy follows links, never overwrites, and never shows
 // half of a file. Lock fails with BusyError when another process
-// has the lock.
+// has the lock. CheckUnused fails with InUseError where a program that has a file open
+// would stop a change in the middle.
 type Files interface {
 	Links
+	CheckUnused(path string) error
 	Move(source, destination string) error
 	SettleMove(source, destination string) error
 	Copy(source, destination string) error

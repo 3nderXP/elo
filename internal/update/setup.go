@@ -9,18 +9,6 @@ import (
 	"path/filepath"
 	"regexp"
 	"time"
-
-	"github.com/3nderXP/elo/internal/storage"
-)
-
-const (
-	iconFile     = "assets/branding/shortcut-icon.png"
-	launcherFile = "lib/launcher.sh"
-
-	// launcher is what the shortcuts of the Bash version run.
-	launcher = `#!/usr/bin/env bash
-exec "$(dirname -- "$0")/../elo" launch
-`
 )
 
 var repositoryFormat = regexp.MustCompile("^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$")
@@ -61,9 +49,10 @@ type Setup struct {
 
 // Installed tells what a setup did.
 type Installed struct {
-	Program  string
-	Command  string
-	Shortcut Shortcut
+	Command string
+	// IsCommandFound is false where the user has to tell the terminals about the folder of the command.
+	IsCommandFound bool
+	Shortcut       Shortcut
 	// ShortcutProblem does not undo the installation, which works without a shortcut.
 	ShortcutProblem error
 }
@@ -76,19 +65,17 @@ func (i Installer) Plan(request Request) (Setup, error) {
 	if err != nil {
 		return Setup{}, err
 	}
-	commandFolder, err := filepath.Abs(request.CommandFolder)
+	setup := Setup{installer: i, installation: Installation{root: root}}
+	commandFolder, err := setup.installation.commandFolder(request.CommandFolder)
 	if err != nil {
 		return Setup{}, err
 	}
-	setup := Setup{installer: i, installation: Installation{root: root}}
 	saved, err := setup.installation.readManifest()
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return Setup{}, err
 	}
-	for _, link := range []string{setup.installation.current(), filepath.Join(commandFolder, ProgramName)} {
-		if err := requireLinkOrNothing(link); err != nil {
-			return Setup{}, err
-		}
+	if err := setup.installation.requireFree(commandFolder); err != nil {
+		return Setup{}, err
 	}
 	setup.previous = saved.shortcut
 	setup.next = saved
@@ -135,38 +122,25 @@ func (s *Setup) UseTerminal(chosen Terminal) error {
 	return err
 }
 
-// Apply installs the program beside the others and then switches to it. When it fails,
-// the previous release stays in use.
+// Apply installs the program and then puts it in use. When it fails, the previous one stays in use.
 func (s Setup) Apply() (Installed, error) {
-	release := filepath.Join(s.installation.releases(), fmt.Sprintf("%s-%d", s.installer.Now().UTC().Format("20060102150405"), os.Getpid()))
-	if err := s.installer.fill(release); err != nil {
-		return Installed{}, errors.Join(err, os.RemoveAll(release))
+	clean, err := s.putInUse()
+	if err != nil {
+		return Installed{}, err
 	}
-	previous, _ := os.Readlink(s.installation.current())
-	command := filepath.Join(s.next.commandFolder, ProgramName)
-	if err := s.activate(release, previous, command); err != nil {
-		return Installed{}, errors.Join(err, os.RemoveAll(release))
-	}
+	desktop, command := s.installer.Desktop, filepath.Join(s.next.commandFolder, ProgramName)
+	isFound, commandProblem := desktop.AddCommands(s.next.commandFolder)
 	return Installed{
-		Program:         release,
 		Command:         command,
+		IsCommandFound:  isFound,
 		Shortcut:        s.next.shortcut,
-		ShortcutProblem: errors.Join(s.replaceShortcut(command), s.installation.prune(release, previous), s.installation.dropGum(s.next.commandFolder)),
+		ShortcutProblem: errors.Join(s.replaceShortcut(command), commandProblem, clean()),
 	}, nil
 }
 
-func (i Installer) fill(release string) error {
-	for _, file := range []string{iconFile, launcherFile} {
-		if err := os.MkdirAll(filepath.Join(release, filepath.Dir(file)), 0o755); err != nil {
-			return err
-		}
-	}
-	return errors.Join(
-		copyProgram(i.Program, filepath.Join(release, ProgramName)),
-		os.WriteFile(filepath.Join(release, iconFile), i.Icon, 0o644),
-		os.WriteFile(filepath.Join(release, launcherFile), []byte(launcher), 0o755),
-		os.Symlink(ProgramName, filepath.Join(release, legacyProgramName)),
-	)
+// newRelease is a folder that no other installation uses.
+func (s Setup) newRelease() string {
+	return filepath.Join(s.installation.releases(), fmt.Sprintf("%s-%d", s.installer.Now().UTC().Format("20060102150405"), os.Getpid()))
 }
 
 func copyProgram(source, destination string) error {
@@ -183,31 +157,6 @@ func copyProgram(source, destination string) error {
 	return errors.Join(err, writer.Sync(), writer.Close())
 }
 
-// activate undoes its steps when one of them fails.
-func (s Setup) activate(release, previous, command string) error {
-	restoreManifest, err := storage.Snapshot(s.installation.manifestFile())
-	if err != nil {
-		return err
-	}
-	if err := s.next.write(s.installation.manifestFile()); err != nil {
-		return errors.Join(err, restoreManifest())
-	}
-	if err := replaceLink(release, s.installation.current()); err != nil {
-		return errors.Join(err, restoreManifest())
-	}
-	if err := errors.Join(os.MkdirAll(filepath.Dir(command), 0o755), replaceLink(s.installation.Program(), command)); err != nil {
-		return errors.Join(err, restoreManifest(), s.restoreCurrent(previous))
-	}
-	return nil
-}
-
-func (s Setup) restoreCurrent(previous string) error {
-	if previous == "" {
-		return os.Remove(s.installation.current())
-	}
-	return replaceLink(previous, s.installation.current())
-}
-
 func (s Setup) replaceShortcut(command string) error {
 	desktop, next := s.installer.Desktop, s.next.shortcut
 	abandoned := s.previous
@@ -222,82 +171,4 @@ func (s Setup) replaceShortcut(command string) error {
 		return err
 	}
 	return errors.Join(err, desktop.Create(next, s.installation, command))
-}
-
-func requireLinkOrNothing(path string) error {
-	description, err := os.Lstat(path)
-	if errors.Is(err, fs.ErrNotExist) {
-		return nil
-	}
-	if err != nil {
-		return err
-	}
-	if description.Mode().Type() != fs.ModeSymlink {
-		return OccupiedPathError{Path: path}
-	}
-	return nil
-}
-
-// replaceLink never leaves a moment without the link, because another terminal may start
-// Elo at any time.
-func replaceLink(target, path string) error {
-	temporary := fmt.Sprintf("%s.new-%d", path, os.Getpid())
-	if err := os.Remove(temporary); err != nil && !errors.Is(err, fs.ErrNotExist) {
-		return err
-	}
-	if err := os.Symlink(target, temporary); err != nil {
-		return err
-	}
-	if err := os.Rename(temporary, path); err != nil {
-		return errors.Join(err, os.Remove(temporary))
-	}
-	return nil
-}
-
-// prune keeps the release in use and the previous one, and whatever it does not
-// recognize.
-func (i Installation) prune(active, previous string) error {
-	entries, err := os.ReadDir(i.releases())
-	if err != nil {
-		return err
-	}
-	var problems []error
-	for _, entry := range entries {
-		path := filepath.Join(i.releases(), entry.Name())
-		if entry.Name() != filepath.Base(active) && entry.Name() != filepath.Base(previous) && isRelease(path) {
-			problems = append(problems, os.RemoveAll(path))
-		}
-	}
-	return errors.Join(problems...)
-}
-
-// dropGum deletes what only the Bash version uses, once none of its releases is left to go
-// back to.
-func (i Installation) dropGum(commandFolder string) error {
-	interfaces, err := filepath.Glob(filepath.Join(i.releases(), "*", bashInterfaceFile))
-	if err != nil || len(interfaces) > 0 {
-		return err
-	}
-	tools, err := i.gum()
-	if err != nil || len(tools) == 0 {
-		return err
-	}
-	if err := i.preserveGum(commandFolder); err != nil {
-		return err
-	}
-	if err := removeAll(tools); err != nil {
-		return err
-	}
-	wasEmpty(i.tools())
-	return nil
-}
-
-// isRelease recognizes what an installer created, of either version of Elo.
-func isRelease(path string) bool {
-	description, err := os.Lstat(path)
-	if err != nil || !description.IsDir() || !releaseName.MatchString(filepath.Base(path)) {
-		return false
-	}
-	_, err = os.Lstat(filepath.Join(path, legacyProgramName))
-	return err == nil
 }

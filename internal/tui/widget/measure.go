@@ -60,10 +60,12 @@ func endOfStyle(line string, at int) int {
 }
 
 // takesOneColumn accepts ASCII, the letters of European languages, what draws frames and
-// pictures, and the private characters that keep the place of something else.
+// pictures, the symbols of Elo, and the private characters that keep the place of something else.
 func takesOneColumn(character rune) bool {
 	return character >= ' ' && character <= '~' ||
-		character >= 'À' && character <= 'ɏ' ||
-		character >= '─' && character <= '▟' ||
-		character >= '\U000F0000' && character <= '\U000FFFFD'
+		character >= '─' && character <= '◼' ||
+		character >= '®' && character <= 'ɏ' ||
+		character >= '‐' && character <= '‧' ||
+		character >= '←' && character <= '⌙' ||
+		isPrivate(character)
 }

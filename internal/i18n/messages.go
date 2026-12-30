@@ -12,6 +12,7 @@ type Messages struct {
 	Instances    InstanceMessages
 	Addons       AddonMessages
 	Modpacks     ModpackMessages
+	Switch       SwitchMessages
 	Migration    MigrationMessages
 	Updates      UpdateMessages
 	Problems     ProblemMessages
@@ -63,6 +64,8 @@ type CommandMessages struct {
 	UpdateAddons      CommandHelp
 	PinAddon          CommandHelp
 	UnpinAddon        CommandHelp
+	DisableAddon      CommandHelp
+	EnableAddon       CommandHelp
 	CheckAddons       CommandHelp
 	UndoChange        CommandHelp
 	ListChanges       CommandHelp
@@ -208,6 +211,8 @@ type ProgramMessages struct {
 	ShortcutCreated func(path string) string
 	ShortcutFailed  func(cause string) string
 	NotInSearchPath func(folder string) string
+	// NewTerminalNeeded is for the terminals that were open before the installation.
+	NewTerminalNeeded string
 
 	UpToDate        func(version string) string
 	ConfirmUpdate   func(current, version string) string
@@ -318,6 +323,9 @@ type AddonMessages struct {
 	ConfirmRemoval    func(name string) string
 	RemovalCancelled  string
 	Removed           func(name string) string
+	ConfirmRemovalOf  func(names []string) string
+	OnlyCopies        func(names []string) string
+	RemovedAll        func(names []string) string
 	RemovedTogether   func(names []string) string
 	AlsoLeave         func(names []string) string
 	StillUsed         func(name string, users []string) string
@@ -364,6 +372,33 @@ type ModpackMessages struct {
 	LoaderWithPlay func(loader string) string
 }
 
+// SwitchMessages is about turning addons off and on, without removing them.
+type SwitchMessages struct {
+	TurnOff string
+	TurnOn  string
+
+	Off string
+	// OffFor is the state of an addon that Elo turned off, because of a version of the game.
+	OffFor       func(version string) string
+	OffByYou     string
+	WaitsForGame func(version string) string
+	ActionOff    string
+	ActionOn     string
+
+	ConfirmOff   func(names []string) string
+	AlsoOff      func(names []string) string
+	WorldWarning string
+	TurnedOff    func(names []string) string
+	AlreadyOff   func(names []string) string
+
+	Plan        func(instance string) string
+	ConfirmOn   func(names []string) string
+	Unsupported func(names []string) string
+	TurnedOn    func(names []string) string
+	AlreadyOn   func(names []string) string
+	Cancelled   string
+}
+
 type MigrationMessages struct {
 	Upgrade   string
 	Downgrade string
@@ -379,6 +414,8 @@ type MigrationMessages struct {
 	Modified    string
 	Collision   string
 	External    string
+	TurnOn      string
+	Off         string
 
 	StateColumn   string
 	CurrentColumn string
@@ -392,6 +429,8 @@ type MigrationMessages struct {
 	OnlyVersionChanged         func(version string) string
 	ConfirmMigration           func(instance, version string) string
 	ConfirmMigrationAndRemoval func(instance, version string) string
+	ConfirmMigrationTurningOff func(instance, version string) string
+	TurnsOff                   func(names []string, version string) string
 	MigrationCancelled         string
 	Migrated                   func(version string) string
 }
@@ -415,6 +454,8 @@ type UpdateMessages struct {
 	With         func(name string, others []string) string
 	Pinned       func(names []string) string
 	Modified     func(names []string) string
+	Off          func(names []string) string
+	TurnsOn      func(name string) string
 	LeftToPack   func(names []string) string
 	LeftOut      func(names []string) string
 	Unverified   func(names []string) string
@@ -442,6 +483,7 @@ type UpdateMessages struct {
 	PackReplaced  string
 	PackRemoved   string
 	PackStaysOut  string
+	PackTurnedOn  string
 	PackSettings  func(count int) string
 	PackUnknown   string
 	PackKeepsAll  string
@@ -462,6 +504,7 @@ type ProblemMessages struct {
 	WrongLoader  func(name string) string
 	WrongGame    func(name, accepts string) string
 	Missing      func(name, needed, accepts string) string
+	IsOff        func(name, needed, accepts string) string
 	WrongVersion func(name, needed, accepts, found string) string
 	Incompatible func(name, other, found string) string
 	Repeated     func(name, first, second string) string
@@ -479,6 +522,25 @@ type ProblemMessages struct {
 	Install func(name string) string
 	Remove  func(file string) string
 	Restore func(name string) string
+	TurnOn  func(name string) string
+	// Newest is for an update that does not exist.
+	Newest func(name string) string
+	// TurnOffOrRemove is the only way out, and the other two come after another one.
+	TurnOffOrRemove   func(file string) string
+	OrTurnOffOrRemove func(file string) string
+	OrRemove          func(name string) string
+	HowToLeave        func(instance string) string
+
+	// The buttons name what they act on, because a problem may be about two addons.
+	UpdateButton   func(name string) string
+	InstallButton  func(name string) string
+	DownloadButton func(name string) string
+	TurnOnButton   func(name string) string
+	TurnOffButton  func(names []string) string
+	RemoveButton   func(names []string) string
+	All            string
+	MarkAll        string
+	NoneLeft       string
 
 	ConfirmAnyway string
 	BeforeOpening func(count int, instance string) string
@@ -508,6 +570,8 @@ type HistoryMessages struct {
 	Installed      func(names []string) string
 	Updated        func(names []string) string
 	Removed        func(names []string) string
+	TurnedOff      func(names []string) string
+	TurnedOn       func(names []string) string
 	VersionChanged func(from, to string) string
 	ModpackUpdated func(modpack, from, to string) string
 
@@ -638,11 +702,13 @@ type TipMessages struct {
 	Recognize      string
 	UndoLast       string
 	Channels       string
+	TestVersions   string
 	ImageFile      string
 	AddonStates    string
 	Relations      string
 	// Companions is about the tree of an addon that is not installed.
 	Companions     string
+	Recommended    string
 	NewInstance    string
 	AddHere        string
 	StatusTable    string
@@ -703,6 +769,9 @@ type SettingsMessages struct {
 	Closes            string
 	ShortcutPurpose   string
 	NoShortcut        string
+	TestVersions      string
+	// TestVersionsPurpose is about versions of Elo, and not of addons.
+	TestVersionsPurpose string
 	// OpenAgainQuestion comes after a choice that this window cannot follow.
 	OpenAgainQuestion string
 	OpenAgain         string
@@ -841,6 +910,9 @@ type BrowserMessages struct {
 	Installed      func(name, instance string) string
 	// AlreadyInstalled marks what the instance has, and InPlace explains it.
 	AlreadyInstalled string
+	// Recommended marks a row, and RecommendedByElo says by whom where there is space.
+	Recommended      string
+	RecommendedByElo string
 	InPlace          func(kind, name, version, instance string) string
 	// Includes is above what comes inside a modpack.
 	Includes        func(count int) string
@@ -1020,13 +1092,14 @@ type AboutMessages struct {
 	Problem string
 	Opens   func(address string) string
 	// Address is the title of an address that Elo could not open.
-	Address   string
-	People    string
-	Creator   string
-	Highlight string
-	MadeWith  string
-	Promises  []string
-	Notice    string
+	Address string
+	People  string
+	Creator string
+	// Places are the ones of the podium of the site, from the first.
+	Places   [3]string
+	MadeWith string
+	Promises []string
+	Notice   string
 }
 
 // HintMessages are the keys at the bottom of a window, from the most to the least useful.
@@ -1104,7 +1177,6 @@ type InterfaceMessages struct {
 
 type ErrorMessages struct {
 	NotInstalled          string
-	SystemUnsupported     string
 	OccupiedPath          func(path string) string
 	TerminalNotFound      func(command string) string
 	WindowNotOpened       func(terminal string) string
@@ -1123,6 +1195,7 @@ type ErrorMessages struct {
 	InvalidLoaderFile func(loader string) string
 	LauncherNeeded    string
 	JavaMissing       string
+	RightsKept        string
 	InvalidVersion    func(text string) string
 	InvalidRepository func(text string) string
 	ReleaseNotFound   func(version string) string
@@ -1153,6 +1226,7 @@ type ErrorMessages struct {
 	DirectoryNotFound       func(path string) string
 	InvalidInstanceName     string
 	InvalidMinecraftVersion string
+	ReservedInstanceName    func(name string) string
 	InstanceExists          func(name string) string
 	InstanceNotFound        func(name string) string
 	InstanceActive          func(name string) string
@@ -1185,6 +1259,8 @@ type ErrorMessages struct {
 	MinecraftChanged   func(recorded, configured string) string
 	InterruptedMove    func(path, aside string) string
 	LinksUnsupported   func(directory, cause string) string
+	LinksForbidden     string
+	InUse              func(path string) string
 	StillManaging      string
 	Busy               string
 	PartialReset       string

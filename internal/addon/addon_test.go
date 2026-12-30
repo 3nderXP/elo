@@ -38,6 +38,7 @@ type catalog struct {
 	beforeDownload func(address string) error
 	asked          []string // hashes
 	isOffline      bool
+	hasNoReleases  bool
 }
 
 func (c *catalog) About() addon.About {
@@ -60,6 +61,9 @@ func (c *catalog) Project(_ context.Context, id string) (addon.Project, error) {
 func (c *catalog) CompatibleReleases(_ context.Context, project addon.Project, needs addon.Needs) ([]addon.Release, error) {
 	if project.ID == c.deleted {
 		return nil, addon.ProjectNotFoundError{Text: project.ID}
+	}
+	if c.hasNoReleases {
+		return nil, addon.ProviderError{Provider: "Modrinth", Cause: errors.New("no internet")}
 	}
 	c.mutex.Lock()
 	defer c.mutex.Unlock()

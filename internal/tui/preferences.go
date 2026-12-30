@@ -129,6 +129,12 @@ func shortcutPreference(text i18n.Messages, run operations) preference {
 	}
 }
 
+func testVersionsPreference(text i18n.Messages) preference {
+	created := switchPreference(text.Settings, text.Settings.TestVersions, text.Settings.TestVersionsPurpose, func(p *settings.Preferences) *bool { return &p.TestVersions })
+	created.tip = text.Tips.TestVersions
+	return created
+}
+
 func afterPlayPreference(text i18n.SettingsMessages) preference {
 	const closes = 1
 	return preference{

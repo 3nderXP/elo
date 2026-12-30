@@ -126,14 +126,14 @@ func (h hotbar) draw(b brush) widget.Block {
 func (h hotbar) strip(b brush) string {
 	var line strings.Builder
 	filled, column := h.width()*h.percent/100, 0
-	write := func(text string, style lipgloss.Style) {
+	write := func(text string, style widget.Ink) {
 		width := widget.WidthOf(text)
 		done := max(0, min(filled-column, width))
 		line.WriteString(ink(b.Ink).Background(b.Accent).Bold(true).Render(ansi.Cut(text, 0, done)))
 		line.WriteString(style.Render(ansi.Cut(text, done, width)))
 		column += width
 	}
-	edge := lipgloss.NewStyle().Background(b.Stone)
+	edge := widget.Ink{}.Background(b.Stone)
 	for i, item := range h.slots {
 		width := h.slotWidth(i)
 		label := strconv.Itoa(i+1) + " " + item.label
@@ -155,7 +155,7 @@ func (h hotbar) strip(b brush) string {
 
 func (h hotbar) line(b brush, inside func(b brush, position int) string) string {
 	var line strings.Builder
-	column := func(edge color.Color) string { return lipgloss.NewStyle().Background(edge).Render(" ") }
+	column := func(edge color.Color) string { return widget.Ink{}.Background(edge).Render(" ") }
 	for i := range h.slots {
 		line.WriteString(column(h.side(b, i)) + inside(b, i))
 	}
@@ -212,7 +212,7 @@ func (h hotbar) border(b brush, half string) string {
 	return line.String()
 }
 
-func (h hotbar) nameStyle(b brush, position int) lipgloss.Style {
+func (h hotbar) nameStyle(b brush, position int) widget.Ink {
 	style := ink(b.Muted)
 	if position == h.chosen {
 		style = ink(b.Text).Bold(true)

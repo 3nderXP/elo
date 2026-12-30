@@ -112,10 +112,10 @@ func (w Window) Draw(palette theme.Palette, content Block) Block {
 }
 
 func (w Window) drawFooter(palette theme.Palette, frame frame) Block {
-	style := lipgloss.NewStyle().Foreground(palette.Text).Background(frame.face())
+	style := Ink{}.Foreground(palette.Text).Background(frame.face())
 	left, right := frame.besideFooter()
 	width := max(0, w.Size.X-lipgloss.Width(left.Text)-lipgloss.Width(right.Text)-2*padding)
-	line := paint(w.Footer(width), image.Pt(width, 1), palette.Text, frame.face())
+	line := Paint(w.Footer(width), image.Pt(width, 1), palette.Text, frame.face())
 	margin := Text(style.Render(strings.Repeat(" ", padding)))
 	return Row(0, left, margin, Text(line), margin, right)
 }
@@ -141,7 +141,7 @@ func (w Window) drawTitle(palette theme.Palette, frame frame, controls []control
 	left, right := frame.besideTitle()
 	titleWidth := w.Size.X - lipgloss.Width(left.Text) - lipgloss.Width(right.Text) - controlsWidth(controls) - padding
 	title := " ◇ " + w.Title
-	style := lipgloss.NewStyle().Foreground(palette.Text).Background(frame.face())
+	style := Ink{}.Foreground(palette.Text).Background(frame.face())
 	if w.Focused {
 		title = " ◆ " + w.Title
 		style = style.Bold(true)
@@ -163,7 +163,7 @@ func (w Window) drawHeader(palette theme.Palette, frame frame) Block {
 	size := image.Pt(w.HeaderWidth(), lipgloss.Height(w.Header.Text))
 	left, right := frame.sides(size.Y)
 	header := CutColumns(w.Header, size.X)
-	header.Text = paint(header.Text, size, palette.Text, frame.face())
+	header.Text = Paint(header.Text, size, palette.Text, frame.face())
 	return Row(0, left, header, right)
 }
 
@@ -220,7 +220,7 @@ func (w Window) drawControls(palette theme.Palette, controls []control) Block {
 }
 
 func drawControl(palette theme.Palette, shown control) Block {
-	style := lipgloss.NewStyle().Foreground(palette.Ink).Background(shown.face).Bold(true)
+	style := Ink{}.Foreground(palette.Ink).Background(shown.face).Bold(true)
 	return Block{
 		Text:    style.Render(lipgloss.PlaceHorizontal(shown.width, lipgloss.Center, shown.symbol)),
 		Targets: []Target{{ID: shown.id, Area: image.Rect(0, 0, shown.width, 1)}},

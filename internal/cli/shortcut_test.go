@@ -61,6 +61,8 @@ func (d *fakeDesktop) Place(terminal update.Terminal) (update.Shortcut, error) {
 }
 func (*fakeDesktop) Create(update.Shortcut, update.Installation, string) error { return nil }
 func (*fakeDesktop) Remove(update.Shortcut) error                              { return nil }
+func (*fakeDesktop) AddCommands(string) (bool, error)                          { return false, nil }
+func (*fakeDesktop) RemoveCommands(string) error                               { return nil }
 
 func newShortcutUser(t *testing.T) (*installedUser, *fakeDesktop) {
 	t.Helper()

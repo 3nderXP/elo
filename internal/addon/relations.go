@@ -28,7 +28,7 @@ func (m Manager) CompleteRecords(ctx context.Context, name instance.Name) error 
 			if !found || existing.ReleaseID != record.ReleaseID {
 				continue
 			}
-			record.Origin, record.IsPinned = existing.Origin, existing.IsPinned
+			record.Origin, record.IsPinned, record.OffFor = existing.Origin, existing.IsPinned, existing.OffFor
 			if err := registered.put(record); err != nil {
 				return err
 			}

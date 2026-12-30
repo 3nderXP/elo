@@ -185,6 +185,8 @@ func BenchmarkDrawIcons(b *testing.B) {
 		app.search.results = append(app.search.results, addon.Result{Key: addon.Key("modrinth:" + strconv.Itoa(i)), Description: strings.Repeat("words ", 30)})
 	}
 	for b.Loop() {
+		app.disarrange()
+		app.screen.Forget()
 		app.draw()
 	}
 }

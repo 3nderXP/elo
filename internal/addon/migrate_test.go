@@ -159,12 +159,13 @@ func TestMigrationRemovesOnlyWhatIsIncompatible(t *testing.T) {
 	requireFile(t, w.path("mods/old.jar"), "old.jar")
 }
 
-func TestMigrationKeepsIncompatibleAddonsByDefault(t *testing.T) {
+func TestMigrationTurnsOffIncompatibleAddonsByDefault(t *testing.T) {
 	w := newWorld(t)
 	w.catalog.publishFor(oldVersion, addon.Mod, "old", "old.jar")
 	w.install("old")
 	w.migrate(false)
 	w.requireStates("OLD managed")
+	w.requireFiles("old.jar.disabled")
 	w.requireVersion(newVersion)
 }
 

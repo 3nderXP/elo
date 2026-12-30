@@ -37,7 +37,7 @@ feat/* fix/* docs/* chore/* ── squash ──> develop ── merge commit �
   `chore/og-banner`, so do not use these two.
 - `release/vX.Y.Z` is optional, to stabilize a version.
 - `hotfix/*` starts from `origin/main` and goes into `main` as a PATCH, and then also into `develop`.
-- Only `main`, and `develop` for a release candidate, receive tags.
+- Only `main`, and `develop` for a pre-release, receive tags.
 
 ## Before changing files
 

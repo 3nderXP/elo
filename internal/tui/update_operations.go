@@ -53,6 +53,9 @@ func (o operations) whatStays(updates addon.Updates) string {
 	if len(updates.Modified) > 0 {
 		lines = append(lines, o.text.Updates.Modified(explain.Names(updates.Modified)))
 	}
+	if len(updates.Off) > 0 {
+		lines = append(lines, o.text.Updates.Off(explain.Names(updates.Off)))
+	}
 	return strings.Join(lines, "\n")
 }
 

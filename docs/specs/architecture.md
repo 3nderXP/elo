@@ -5,41 +5,42 @@ asset it needs. It requires no other program at run time, except for the Java th
 Forge and NeoForge.
 
 ```text
-cmd/elo            creates the real dependencies and starts the program
-cmd/elo-gallery    opens the interface over sample instances, for developers
-cmd/elo-gift       gives exclusive themes, for the author of Elo
+cmd/elo               creates the real dependencies and starts the program
+cmd/elo-gallery       opens the interface over sample instances, for developers
+cmd/elo-gift          gives exclusive themes, for the author of Elo
 
-internal/cli       commands, arguments, printed output, exit codes
-internal/tui       interactive interface, described in tui.md
+internal/cli          commands, arguments, printed output, exit codes
+internal/tui          interactive interface, described in tui.md
 
-internal/settings  initialization and choices that apply to all of Elo
-internal/instance  instance lifecycle and metadata
-internal/link      links, backups, activation, reset, status
-internal/addon     registry and plans of every change of addons, described in addons.md
-internal/manifest  what mod files say about themselves, and the versions that they accept
-internal/lineup    which mods of an instance do not work together
-internal/history   changes of files that can be undone
-internal/modpack   modpack files: their checks, installation, update, and export
-internal/parcel    complete instances in one .elo file
-internal/replica   instances copied from .minecraft or from another instance
-internal/launcher  the program that starts the game and its folders, described in launchers.md
-internal/loader    versions of the game that a launcher has, and the installation of mod loaders
-internal/icon      icons of projects, kept on disk, and safe decoding of images
-internal/album     pictures of the pages of addons, which are not kept
-internal/update    releases, self-update, self-uninstall
-internal/gift      what secret codes open, described in gifts.md
-internal/giftshop  who has each code, and the publishing of the gifts, for the author of Elo
+internal/settings     initialization and choices that apply to all of Elo
+internal/instance     instance lifecycle and metadata
+internal/link         links, backups, activation, reset, status
+internal/addon        registry and plans of every change of addons, described in addons.md
+internal/manifest     what mod files say about themselves, and the versions that they accept
+internal/lineup       which mods of an instance do not work together
+internal/history      changes of files that can be undone
+internal/modpack      modpack files: their checks, installation, update, and export
+internal/recommended  addons that Elo recommends, the same as on the site
+internal/parcel       complete instances in one .elo file
+internal/replica      instances copied from .minecraft or from another instance
+internal/launcher     the program that starts the game and its folders, described in launchers.md
+internal/loader       versions of the game that a launcher has, and the installation of mod loaders
+internal/icon         icons of projects, kept on disk, and safe decoding of images
+internal/album        pictures of the pages of addons, which are not kept
+internal/update       releases, self-update, self-uninstall
+internal/gift         what secret codes open, described in gifts.md
+internal/giftshop     who has each code, and the publishing of the gifts, for the author of Elo
 
-internal/explain   errors and data of the core in the user's language, for cli and tui
-internal/i18n      every text shown to the user, in each language
-internal/modrinth  Modrinth API
-internal/ftb       Feed The Beast API, described in providers.md
-internal/fabric    services where Fabric and Quilt publish their loaders
-internal/forge     repositories and installers of Forge and NeoForge
-internal/github    published versions of Elo, gifts, and the photos of who makes it
-internal/web       downloads, shared by the five above
-internal/storage   Elo's files on disk: paths, parsing, atomic writes
-internal/platform  differences between Linux, macOS, and Windows
+internal/explain      errors and data of the core in the user's language, for cli and tui
+internal/i18n         every text shown to the user, in each language
+internal/modrinth     Modrinth API
+internal/ftb          Feed The Beast API, described in providers.md
+internal/fabric       services where Fabric and Quilt publish their loaders
+internal/forge        repositories and installers of Forge and NeoForge
+internal/github       published versions of Elo, gifts, and the photos of who makes it
+internal/web          downloads, shared by the five above
+internal/storage      Elo's files on disk: paths, parsing, atomic writes
+internal/platform     differences between Linux, macOS, and Windows
 ```
 
 A package is created together with its first real code, never empty.
@@ -74,7 +75,7 @@ A new module needs a reason in the pull request. Accepted:
 | `github.com/BurntSushi/toml` | The files where Forge and NeoForge mods describe themselves, and the ones of themes |
 | `golang.org/x/sync` | Several downloads at a time that stop when one fails |
 | `golang.org/x/image` | WebP, the format of most icons, and good scaling |
-| `golang.org/x/sys` | File locks on Windows |
+| `golang.org/x/sys` | What only Windows has: locks, rights, the registry, and shortcuts |
 | `golang.org/x/mod` | Order of versions, with pre-releases |
 | `golang.org/x/term` | Tells whether a person can answer a question |
 | `charm.land/bubbletea/v2`, `lipgloss/v2` | Interactive interface |
@@ -102,16 +103,33 @@ A new module needs a reason in the pull request. Accepted:
 
 The program and the user data never share a directory: updating or removing Elo
 cannot touch an instance. The active and the previous release are kept; older ones
-are removed. #39 defines the Windows equivalents.
+are removed.
+
+On Windows, only some users can make links, so nothing depends on them, and the program in use is always in
+the same place:
+
+```text
+%LOCALAPPDATA%\Programs\elo\   the program
+├── install.conf               the same choices
+├── elo.ico                    icon of the shortcut
+├── bin\elo.exe                in use. This folder is in the PATH of the user
+└── releases\<id>\elo.exe      previous version, kept for recovery
+
+%USERPROFILE%\.elo\            user data
+```
+
+Windows does not replace or delete a program that is running, but it renames one. An update renames `elo.exe`
+to its place in `releases`, and puts the new one there. A removal moves the one that is running to the
+temporary folder.
 
 ## Installation and update
 
-`install.sh` only downloads the archive of a release, checks it against
-`checksums.txt`, and runs `elo setup` from it. Everything else is in Go:
+`install.sh`, and `install.ps1` on Windows, only download the archive of a release, check it against
+`checksums.txt`, and run `elo setup` from it. Everything else is in Go:
 
 1. `elo setup` checks the paths, chooses the terminal of the shortcut, copies itself to
    a new release directory, and switches `current`. A failure restores `install.conf` and
-   `current`, so the previous release stays in use.
+   `current`, so the previous release stays in use. On Windows, it does the same by renaming the program.
 2. `elo update` downloads and checks the archive as the script does, and runs the
    `setup` of the new version, which knows its own layout.
 3. A version from before the archives installs itself with its own `install.sh`. This is

@@ -91,7 +91,7 @@ func (b brush) reading(text string, cursor *widget.Cursor, width, highest int) w
 		}
 	}
 	shown := widget.Block{
-		Text:    paint(strings.Join(lines[first:end], "\n"), inner, b.Text, b.well),
+		Text:    widget.Paint(strings.Join(lines[first:end], "\n"), inner, b.Text, b.well),
 		Targets: []widget.Target{{ID: widget.ScrollArea, Area: image.Rectangle{Max: inner}, Scroll: &cursor.Scroll}},
 	}
 	if len(lines) > inner.Y {
@@ -118,6 +118,7 @@ func (a *App) drawOverlay() widget.Placed {
 
 func (a *App) drawMovingOverlay() widget.Placed {
 	placed := a.drawOverlay()
+	a.dialogAtRest = placed
 	if !a.reveal.IsMoving() {
 		return placed
 	}

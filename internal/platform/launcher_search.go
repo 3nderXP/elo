@@ -120,9 +120,8 @@ func (l Launchers) menu() []string {
 		shared, _ := filepath.Glob("/Applications/*.app")
 		return append(mine, shared...)
 	case "windows":
-		const menu = "Microsoft/Windows/Start Menu/Programs"
-		return append(filesInside(filepath.Join(l.desktop.getenv("APPDATA"), menu), ".lnk"),
-			filesInside(filepath.Join(l.desktop.getenv("PROGRAMDATA"), menu), ".lnk")...)
+		return append(filesInside(filepath.Join(l.desktop.getenv("APPDATA"), startMenu), linkExtension),
+			filesInside(filepath.Join(l.desktop.getenv("PROGRAMDATA"), startMenu), linkExtension)...)
 	}
 	var entries []string
 	for _, folder := range l.desktop.dataFolders() {

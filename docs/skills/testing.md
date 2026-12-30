@@ -3,7 +3,7 @@
 Read before writing a test, and before saying that a change is ready.
 
 `.github/workflows/ci.yml` runs the checks on Linux and Windows for every pull
-request, and the shell suites on Linux. After a merge into `develop` or `main`,
+request, the shell suites on Linux, and the test of `install.ps1` on Windows. After a merge into `develop` or `main`,
 the Go checks also run on macOS; look at that result before a release.
 
 ## Go
@@ -17,6 +17,17 @@ go test ./...
 ```
 
 Tests use `t.TempDir()`, never the network or real user data.
+
+What is only for Windows is in files `*_windows.go`, which `GOOS=windows go vet ./...` checks from any system.
+[Wine](https://www.winehq.org/) runs their tests on Linux before CI does. It gives every right and has no
+question of an administrator, so it does not replace a real Windows:
+
+```bash
+export WINEPREFIX="$(mktemp -d)" WINEDEBUG=-all
+export WINEDLLOVERRIDES=winemenubuilder.exe=d   # or a shortcut of a test goes to the menu of this computer
+wine wineboot >/dev/null 2>&1   # or the first test waits for what Wine leaves running
+GOOS=windows go test -exec wine ./internal/link ./internal/platform ./internal/update
+```
 
 ## By hand
 
@@ -42,6 +53,29 @@ go run ./cmd/elo-gallery        # the interface over sample instances, in every 
   printed. A test of the loaders makes its own.
 - To ask the user for a test, say exactly what to open, what to press, and what should happen.
 
+### On Windows
+
+What no other test shows: the question of Windows, the rights of the launcher, and the game reading the links.
+Use a computer or a virtual machine whose Minecraft has nothing to lose, or copy `%APPDATA%\.minecraft` first.
+Repeat it in Windows 10 and 11, and in an account of an administrator and in a standard one.
+
+| Step | What should happen |
+| --- | --- |
+| Paste the command of the README in PowerShell, without an administrator | the checksum is accepted, and the guide opens |
+| Open a new terminal, and run `elo version` | the version |
+| In that terminal, without an administrator, activate an instance: `elo instances activate <name>` | with the Developer Mode off, it says how to open Elo, and `elo status` shows that nothing changed |
+| Open **Elo** in the Start menu | Windows asks for an administrator, and Elo opens in Windows Terminal. In a standard account, with the password of another one, the instances are the same |
+| Create two instances with a mod in each one, and choose **Play** in the first | the launcher opens. In the Task Manager, tab Details, column Elevated, it says No |
+| Start the game | it has the mod, the settings, and the worlds of the first instance |
+| With the game open, activate the second instance | it says which file is in use, and nothing changes |
+| Close the game, and choose **Play** in the second | the game has the other mod and other worlds |
+| Repeat with another launcher, such as Legacy Launcher | the same |
+| `elo shortcut set` for each terminal of `elo shortcut list`, and then the Start menu | the interface has its colors and symbols, and the keys and the mouse work |
+| Deactivate the instance | the original files are back in `.minecraft` |
+| `elo uninstall` | the Start menu, the `PATH`, and `%LOCALAPPDATA%\Programs\elo` have nothing of Elo, and `%USERPROFILE%\.elo` stays |
+
+Write the result in the issue, with the version of Windows, of the launcher, and of the terminal.
+
 ## Shell suites
 
 They test the real executable from the outside, with commands and files:
@@ -52,6 +86,7 @@ They test the real executable from the outside, with commands and files:
 | `test_provider.sh` | search, installation with dependencies, adoption, updates, check, undo, removal, and version migration |
 | `test_mrpack.sh` | modpacks from a file and from the provider, their update, and refused archives |
 | `test_ftb.sh` | modpacks of Feed The Beast: search, import, update, and undo |
+| `test_install.ps1` | `install.ps1`, on Windows: installation, Start menu, `PATH`, update, corrupt download, links, and removal. It changes the `PATH` of the user for a moment, so it is for CI |
 | `test_install.sh` | `install.sh`: first installation, shortcuts, corrupt downloads, foreign files, removal, and the update from the last Bash version |
 
 ```bash

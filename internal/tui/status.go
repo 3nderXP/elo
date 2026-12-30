@@ -5,7 +5,6 @@ import (
 	"image"
 	"strings"
 
-	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
 
 	"github.com/3nderXP/elo/internal/explain"
@@ -115,7 +114,7 @@ func (p *settingsPage) drawFolders(b brush, width int) widget.Block {
 	}
 	columns := min(most, max(1, (inner-folderWidth)/leastWidth))
 	columnWidth := (inner - folderWidth) / columns
-	row := func(style lipgloss.Style, cells ...string) string {
+	row := func(style widget.Ink, cells ...string) string {
 		var line strings.Builder
 		line.WriteString(fit(cells[0], folderWidth))
 		for _, cell := range cells[1 : 1+columns] {

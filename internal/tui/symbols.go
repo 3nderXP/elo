@@ -38,4 +38,6 @@ const (
 	moreSymbol       = "⋯"
 	externalSymbol   = "◇"
 	albumSymbol      = "▨"
+
+	recommendedSymbol = "★"
 )

@@ -58,8 +58,10 @@ have read the page and still asked what makes it better, so:
   Never "a separate Minecraft" or "a separate game": the game is only one, and is not in the instance.
 - **Never** "content layer", "lock-in", "relink", "setup", or "handler". A link appears only from
   section 03 on, where the drawing shows it. Commands are in the FAQ, for who writes scripts.
-- **The systems come at the top.** Who uses Windows finds out before reading the page. The guide says that
-  it is in the plans, and nothing on the page suggests that it works there.
+- **The systems come at the top.** Who arrives finds out before reading the page that Elo works in their system.
+- **Windows asks for an administrator, and the page says it.** The installation does not need one, and opening Elo
+  does, because of the links. Never say "without an administrator" about all of Elo. The launcher and the game do not
+  receive these rights.
 - **A step says what to press.** The guide is for who never opened a terminal, so each step names the keys of
   that system, and only what is true for most of its users.
 - **Humor is welcome, and never explains.** A joke may close a text, as in the card of the hardcore
@@ -118,7 +120,7 @@ verbatim.
 
 | Block | Source of truth |
 | --- | --- |
-| Texts of the live terminal | `internal/i18n`, compared by a test there |
+| Texts of the `elo status` that breaks | `internal/i18n`, compared by a test there |
 | `elo status` output and its columns | the output of the command, in each language |
 | What `status.js` shows when a link breaks | the output of `elo status` and `elo instances activate`, with the same problem made by hand in a temporary folder |
 | Names of the folders | [storage](storage.md) |
@@ -169,6 +171,8 @@ up while writing the copy, and each one is a trap:
 - **Do not say that an update never breaks anything.** Elo shows what the mods say about
   themselves, and some say nothing.
 - **Do not promise output for other programs.** What the commands print is for people. There is no JSON.
+- **Do not call a recommended addon a partner**, and say when who makes Elo also helps to make it
+  ([recommended addons](addons.md#recommended-addons)).
 - **Elo does not replace a launcher, and must not say it does.** It never
   touches Java, accounts or the game, and in the list of installations of a launcher it only adds the
   loader. It relinks five folders

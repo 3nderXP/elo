@@ -76,6 +76,8 @@ var screens = map[string]func(u *user){
 	"minecraft":      func(u *user) { u.openGroup(minecraftGroup) },
 	"system":         func(u *user) { u.openGroup(systemGroup) },
 	"about":          func(u *user) { u.openGroup(aboutGroup) },
+	"about crowd":    func(u *user) { u.app.settings.contributors = crowded(40); u.openGroup(aboutGroup) },
+	"about few":      func(u *user) { u.app.settings.contributors = crowded(9); u.openGroup(aboutGroup) },
 	"code":           func(u *user) { u.use(secretButton) },
 	"help":           func(u *user) { u.press("5") },
 	"guide":          func(u *user) { u.app.openGuide(nil) },
@@ -184,7 +186,7 @@ func TestEveryActionIsAlwaysOnTheScreen(t *testing.T) {
 	wanted := map[string][]spot{
 		"home":      {{id: playButton}, {id: openButton}, {id: switchButton}, {id: updateButton}, {slotTarget, 1}, {slotTarget, 4}},
 		"instances": {{id: createButton}, {id: packButton}, {id: captureButton}, {id: importButton}, {id: playButton}, {id: moreButton}},
-		"instance":  {{id: playButton}, {id: activateButton}, {id: moreButton}, {id: addButton}, {addonRow, 0}, {id: removeButton}},
+		"instance":  {{id: playButton}, {id: activateButton}, {id: moreButton}, {id: addButton}, {addonRow, 0}, {id: turnButton}, {id: removeButton}},
 		"addons":    {{id: searchField}, {id: targetField}, {kindTab, 0}, {kindTab, 3}, {resultRow, 1}, {id: installButton}, {id: albumButton}},
 		"modpacks":  {{id: fromPackButton}, {id: addModpackButton}, {id: sortButton}},
 		"system":    {{id: lookForNewerButton}, {id: guideButton}, {id: uninstallButton}, {optionRow, 0}},
@@ -387,6 +389,24 @@ func TestNamesFitInEveryLanguage(t *testing.T) {
 	}
 }
 
+// BenchmarkArrow is a held arrow, from the key to the text of the screen.
+func BenchmarkArrow(b *testing.B) {
+	for _, size := range []tea.WindowSizeMsg{{Width: 120, Height: 30}, {Width: 200, Height: 60}} {
+		for _, key := range []string{"1", "2", "3", "4"} {
+			app := New(Options{Version: "v1", Messages: i18n.MessagesIn(i18n.English), MessagesIn: messagesIn, WithoutMotion: true})
+			app.Update(size)
+			app.Update(tea.KeyPressMsg{Code: rune(key[0]), Text: key})
+			b.Run(fmt.Sprintf("%dx%d section %s", size.Width, size.Height, key), func(b *testing.B) {
+				for step := 0; b.Loop(); step++ {
+					app.Update(tea.KeyPressMsg{Code: []rune{tea.KeyDown, tea.KeyUp}[step/3%2]})
+					app.View()
+				}
+			})
+		}
+	}
+}
+
+// BenchmarkDraw makes every row, as when a window opens.
 func BenchmarkDraw(b *testing.B) {
 	for _, size := range []tea.WindowSizeMsg{{Width: 120, Height: 36}, {Width: 200, Height: 60}} {
 		for _, key := range []string{"1", "2", "3", "4"} {
@@ -396,12 +416,15 @@ func BenchmarkDraw(b *testing.B) {
 			app.takeCommands()
 			b.Run(fmt.Sprintf("%dx%d section %s", size.Width, size.Height, key), func(b *testing.B) {
 				for b.Loop() {
+					app.disarrange()
+					app.screen.Forget()
 					app.draw()
 				}
 			})
 			b.Run(fmt.Sprintf("%dx%d section %s moving", size.Width, size.Height, key), func(b *testing.B) {
 				for b.Loop() {
-					app.isSteady = true
+					app.isArranged = false
+					app.screen.Forget()
 					app.draw()
 				}
 			})

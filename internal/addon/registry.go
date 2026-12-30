@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/3nderXP/elo/internal/history"
+	"github.com/3nderXP/elo/internal/instance"
 	"github.com/3nderXP/elo/internal/storage"
 )
 
@@ -40,6 +41,7 @@ const (
 	suffixEmbedded     = "_embedded"
 	suffixIsLibrary    = "_is_library"
 	suffixIsPinned     = "_is_pinned"
+	suffixOffFor       = "_off_for"
 )
 
 // Origin tells why an addon is in the instance.
@@ -76,6 +78,9 @@ type Record struct {
 	IsPinned bool
 	// IsLibrary tells that it only serves other addons.
 	IsLibrary bool
+	// OffFor is the version of the game that has nothing for an addon that is off. It is empty
+	// when the user turned it off.
+	OffFor instance.MinecraftVersion
 }
 
 // Relations are what a provider says about other addons.
@@ -132,6 +137,7 @@ func recordFrom(values map[string]string, key Key) Record {
 		Origin:        Origin(value(suffixOrigin)),
 		IsPinned:      value(suffixIsPinned) == "true",
 		IsLibrary:     value(suffixIsLibrary) == "true",
+		OffFor:        instance.MinecraftVersion(value(suffixOffFor)),
 		Relations: Relations{
 			Dependencies: keys(suffixDependencies), Optional: keys(suffixOptional),
 			Incompatible: keys(suffixIncompatible), Embedded: keys(suffixEmbedded),
@@ -230,6 +236,7 @@ func suffixes() []string {
 		suffixSlug, suffixName, suffixReleaseID, suffixReleaseNumber, suffixFileName,
 		suffixSHA512, suffixType, suffixIsDependency, suffixOrigin, suffixIsPinned,
 		suffixDependencies, suffixOptional, suffixIncompatible, suffixEmbedded, suffixIsLibrary,
+		suffixOffFor,
 	}
 }
 
@@ -245,6 +252,9 @@ func (r Record) values() map[string]string {
 		suffixIsDependency:  strconv.FormatBool(r.Origin == Needed),
 		suffixOrigin:        string(r.Origin),
 		suffixIsPinned:      strconv.FormatBool(r.IsPinned),
+	}
+	if r.OffFor != "" {
+		values[suffixOffFor] = string(r.OffFor)
 	}
 	if r.knowsDependencies {
 		values[suffixDependencies] = joinKeys(r.Dependencies)

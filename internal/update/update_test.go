@@ -2,6 +2,7 @@ package update_test
 
 import (
 	"archive/tar"
+	"archive/zip"
 	"bytes"
 	"compress/gzip"
 	"context"
@@ -31,6 +32,8 @@ type published struct {
 }
 
 func (p published) Latest(context.Context, string) (string, error) { return "v2.0.0", nil }
+
+func (p published) Recent(context.Context, string) ([]string, error) { return []string{"v2.0.0"}, nil }
 
 func (p published) Download(_ context.Context, _ string, version update.Version, file string, destination io.Writer) error {
 	content, exists := p.files[file]
@@ -92,28 +95,6 @@ func publish(t *testing.T, name, content string) published {
 	}}
 }
 
-// installed returns an installation whose version in use is v1.0.0.
-func installed(t *testing.T) update.Installation {
-	t.Helper()
-	root := t.TempDir()
-	release := filepath.Join(root, "releases", "20260101000000-1")
-	manifest := "REPOSITORY=3nderXP/elo\nBIN_DIR=/bin/dir\nCURRENT_VERSION=v1.0.0\n"
-	program := filepath.Join(release, update.ProgramName)
-	if err := errors.Join(
-		os.MkdirAll(release, 0o755),
-		os.WriteFile(program, []byte("old"), 0o755),
-		os.WriteFile(filepath.Join(root, "install.conf"), []byte(manifest), 0o600),
-		os.Symlink(release, filepath.Join(root, "current")),
-	); err != nil {
-		t.Fatal(err)
-	}
-	found, err := update.Locate(program)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return found
-}
-
 func apply(t *testing.T, releases update.Releases, runner update.Runner, version string) error {
 	t.Helper()
 	updater := update.Updater{Installation: installed(t), Releases: releases, Runner: runner, System: system}
@@ -136,6 +117,48 @@ func TestUpdateRunsTheSetupOfTheNewVersion(t *testing.T) {
 		if !slices.Contains(runner.arguments, expected) {
 			t.Errorf("%v does not have %s", runner.arguments, expected)
 		}
+	}
+}
+
+func TestUpdateOnWindowsReadsTheZip(t *testing.T) {
+	var file bytes.Buffer
+	files := zip.NewWriter(&file)
+	for name, content := range map[string]string{"README.md": "text", "elo.exe": "new program"} {
+		entry, err := files.Create(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := io.WriteString(entry, content); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := files.Close(); err != nil {
+		t.Fatal(err)
+	}
+	runner := &recordingRunner{}
+	updater := update.Updater{Installation: installed(t), Runner: runner, System: "windows_amd64", Releases: published{files: map[string][]byte{
+		"elo_windows_amd64.zip": file.Bytes(),
+		"checksums.txt":         fmt.Appendf(nil, "%x  elo_windows_amd64.zip\n", sha256.Sum256(file.Bytes())),
+	}}}
+	planned, err := updater.Plan(t.Context(), "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := planned.Apply(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if runner.program != "elo.exe" || runner.content != "new program" || runner.arguments[0] != "setup" {
+		t.Errorf("ran %s, which is %q, with %v", runner.program, runner.content, runner.arguments)
+	}
+
+	// The script of the first versions is only for the other systems.
+	updater.Releases = published{script: "old script"}
+	planned, err = updater.Plan(t.Context(), "v0.6.3")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := planned.Apply(t.Context()); !errors.As(err, new(update.ReleaseNotFoundError)) {
+		t.Errorf("got %v", err)
 	}
 }
 
@@ -237,6 +260,70 @@ func TestLookFindsAVersionRightAfterTheLastAnswer(t *testing.T) {
 			t.Errorf("after %q it knows %q, %v, want %q", step.latest, newer, err, step.expected)
 		}
 		now = now.Add(time.Minute)
+	}
+}
+
+// testedReleases has versions for tests. The ones that are not ready have a tag, and no files yet.
+type testedReleases struct {
+	published
+	recent, ready []string
+	problem       error
+}
+
+func (r testedReleases) Recent(context.Context, string) ([]string, error) { return r.recent, r.problem }
+
+func (r testedReleases) Download(_ context.Context, _ string, version update.Version, file string, _ io.Writer) error {
+	if slices.Contains(r.ready, string(version)) {
+		return nil
+	}
+	return update.FileMissingError{Version: version, File: file}
+}
+
+func TestVersionsForTestsAreOnlyForWhoTakesThem(t *testing.T) {
+	const test, ready = "v2.1.0-beta.10", "v2.1.0-beta.9"
+	tests := map[string]struct {
+		releases   testedReleases
+		takesTests bool
+		expected   update.Version
+	}{
+		"who does not take them":     {releases: testedReleases{recent: []string{test}, ready: []string{test}}, expected: "v2.0.0"},
+		"the newest one":             {releases: testedReleases{recent: []string{"v2.0.0", ready, "nightly", test}, ready: []string{"v2.0.0", ready, test}}, takesTests: true, expected: test},
+		"files still being made":     {releases: testedReleases{recent: []string{test, ready}, ready: []string{ready}}, takesTests: true, expected: ready},
+		"a stable one that is newer": {releases: testedReleases{recent: []string{test, "v2.1.0"}, ready: []string{test, "v2.1.0"}}, takesTests: true, expected: "v2.1.0"},
+		"nothing recent":             {takesTests: true, expected: "v2.0.0"},
+	}
+	for name, test := range tests {
+		t.Run(name, func(t *testing.T) {
+			updater := update.Updater{Installation: installed(t), Releases: test.releases, TakesTests: test.takesTests}
+			if planned, err := updater.Plan(t.Context(), ""); err != nil || planned.Version != test.expected {
+				t.Errorf("planned %q, %v, want %q", planned.Version, err, test.expected)
+			}
+			if err := updater.Look(t.Context(), time.Now()); err != nil {
+				t.Fatal(err)
+			}
+			if newer, err := updater.Newer(); err != nil || newer != test.expected {
+				t.Errorf("knows %q, %v, want %q", newer, err, test.expected)
+			}
+		})
+	}
+}
+
+func TestVersionsForTestsWithoutInternet(t *testing.T) {
+	updater := update.Updater{Installation: installed(t), TakesTests: true, Releases: testedReleases{problem: update.ReleasesError{Cause: errors.New("offline")}}}
+	if _, err := updater.Plan(t.Context(), ""); err == nil {
+		t.Error("nothing says that there is no internet")
+	}
+}
+
+func TestVersionForTestsIsForgottenByWhoStopsTakingThem(t *testing.T) {
+	releases := testedReleases{recent: []string{"v2.1.0-beta.1"}, ready: []string{"v2.1.0-beta.1"}}
+	updater := update.Updater{Installation: installed(t), Releases: releases, TakesTests: true}
+	if err := updater.Look(t.Context(), time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	updater.TakesTests = false
+	if newer, err := updater.Newer(); err != nil || newer != "" {
+		t.Errorf("still offers %q, %v", newer, err)
 	}
 }
 

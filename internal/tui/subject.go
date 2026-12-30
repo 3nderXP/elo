@@ -178,6 +178,16 @@ func (b brush) withAlbum(hasPictures bool, space image.Point, buttons ...button)
 	return widget.Stack(b.row(space.X, album), b.row(space.X, buttons...))
 }
 
+// addonActions has two rows where the names would not fit in one, because a symbol alone does not
+// tell turning off from removing.
+func (b brush) addonActions(hasPictures bool, space image.Point, buttons ...button) widget.Block {
+	const mostTogether, enoughForRows = 2, 14
+	if len(buttons) <= mostTogether || hasAllNames(buttons, space.X) || space.Y < enoughForRows {
+		return b.withAlbum(hasPictures, space, buttons...)
+	}
+	return widget.Stack(b.withAlbum(hasPictures, image.Pt(space.X, 0), buttons[0]), b.row(space.X, buttons[1:]...))
+}
+
 // aloneWindow has the column of an addon, where there is no space for it.
 type aloneWindow struct {
 	heading string

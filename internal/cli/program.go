@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"errors"
 	"path/filepath"
 	"slices"
 
@@ -15,15 +16,17 @@ type Program struct {
 	Executable func() (string, error)
 	Icon       []byte
 	// System is the name of the published archives for this computer.
-	System     string
-	CanInstall bool
+	System string
+	// Folder is where Elo installs itself without another choice. It is empty where the installer
+	// chooses.
+	Folder     string
 	SearchPath string
 	Releases   update.Releases
 	Runner     update.Runner
 	Desktop    update.Desktop
 	// Leave starts a program that goes on alone, after this one ends.
 	Leave func(program string, arguments ...string) error
-	// OpenIn puts a terminal running a program in the place of this process.
+	// OpenIn leaves a terminal running a program, and this process ends.
 	OpenIn func(terminal update.Terminal, program string) error
 }
 
@@ -41,6 +44,13 @@ func (p Program) updater() (update.Updater, error) {
 		return update.Updater{}, err
 	}
 	return update.Updater{Installation: installed, Releases: p.Releases, Runner: p.Runner, System: p.System}, nil
+}
+
+// updater follows what the user chose about the versions for tests.
+func (a App) updater() (update.Updater, error) {
+	updater, err := a.Program.updater()
+	updater.TakesTests = settings.PreferencesIn(a.Home).TestVersions
+	return updater, err
 }
 
 func (p Program) isInSearchPath(folder string) bool {
@@ -68,10 +78,18 @@ func (a App) launch() error {
 	if err != nil {
 		return err
 	}
-	terminal, err := installed.TerminalToOpen(a.Program.Desktop)
+	terminals, err := installed.TerminalsToOpen(a.Program.Desktop)
 	if err != nil {
 		return err
 	}
-	terminal.HidesTitleBar = a.hidesTitleBar()
-	return a.Program.OpenIn(terminal, installed.Program())
+	var problems []error
+	for _, terminal := range terminals {
+		terminal.HidesTitleBar = a.hidesTitleBar()
+		err := a.Program.OpenIn(terminal, installed.Program())
+		if err == nil {
+			return nil
+		}
+		problems = append(problems, err)
+	}
+	return errors.Join(problems...)
 }

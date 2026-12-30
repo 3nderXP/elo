@@ -184,6 +184,11 @@ const timeToFail = time.Second
 // startAlone keeps the program open after Elo and its terminal close.
 func startAlone(command *exec.Cmd) error {
 	detach(command)
+	done, err := dropRights(command)
+	if err != nil {
+		return err
+	}
+	defer done()
 	if err := command.Start(); err != nil {
 		return err
 	}

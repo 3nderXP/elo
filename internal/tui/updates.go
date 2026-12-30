@@ -59,6 +59,9 @@ func (u *updatesList) selected() []addon.Upgrade {
 func (u *updatesList) details(position int) string {
 	update, text := u.found.Available[position], u.text.Updates
 	var lines []string
+	if update.TurnsOn() {
+		lines = append(lines, text.TurnsOn(update.Current.Name))
+	}
 	if update.Current.Origin == addon.FromModpack {
 		lines = append(lines, u.text.Workshop.WaitsForModpack)
 	}

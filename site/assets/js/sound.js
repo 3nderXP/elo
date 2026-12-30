@@ -138,11 +138,6 @@
     click: function (ac, out, at, p) {
       knock(ac, out, at, [[505, 0.5, 0.13], [965, 0.42, 0.09], [1730, 0.2, 0.05]], p);
     },
-    // Typing: footsteps on gravel, one grain at a time.
-    tick: function (ac, out, at, p) {
-      knock(ac, out, at, [[390, 0.35, 0.05], [1240, 0.16, 0.03]], p);
-      noise(ac, out, at + 0.008, "bandpass", 1700 * p, 0.03, 0.25);
-    },
     // Picking up an item. slot is its lower, shorter sibling for the hotbar.
     pop: function (ac, out, at, p) {
       tone(ac, out, at, "sine", 380 * p, 1250 * p, 0.09, 0.6);
@@ -211,7 +206,7 @@
   };
 
   // Loudness match between effects, measured rather than guessed.
-  var LEVEL = { click: 0.63, tick: 1.2, pop: 1.2, slot: 1.2, open: 1.2, shut: 0.4, hurt: 0.66, fail: 1.1, level: 1, xp: 1.2, boardOpen: 1.21, boardTurn: 0.74, boardShut: 0.76 };
+  var LEVEL = { click: 0.63, pop: 1.2, slot: 1.2, open: 1.2, shut: 0.4, hurt: 0.66, fail: 1.1, level: 1, xp: 1.2, boardOpen: 1.21, boardTurn: 0.74, boardShut: 0.76 };
 
   function perform(ac, out, name, at, p) {
     var gain = ac.createGain();
@@ -255,7 +250,7 @@
     // A click on a label repeats on its option.
     if (target.closest("label")) return target.localName === "input" ? "slot" : null;
     if (target.closest(".hotbar__slot, .system")) return "slot";
-    if (target.closest("button, .btn, .links a, .brand, .app__item, .app__tab, .app__tile, .app__entry, .app__option, .app__setting, .app__search, .app__target, .app__field, .app__slot")) return "click";
+    if (target.closest("button, .btn, .links a, .brand, .reel__poster")) return "click";
     return null;
   }
 
@@ -267,13 +262,6 @@
       var name = event.target.closest ? soundFor(event.target) : null;
       if (name) play(name);
     }, true);
-
-    document.addEventListener("keydown", function (event) {
-      if (event.metaKey || event.ctrlKey || event.altKey) return;
-      if (!event.target.closest || !event.target.closest("[data-tui-screen]")) return;
-      if (event.key === "Enter") play("click");
-      else if (event.key.length === 1 || /^(Arrow(Up|Down)|Backspace|Escape|Home|End)$/.test(event.key)) play("tick");
-    });
 
     if (!toggle) return;
     if (!Context) {

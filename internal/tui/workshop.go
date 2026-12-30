@@ -23,6 +23,7 @@ const (
 	pinButton     = "pin"
 	restoreButton = "download-again"
 	adoptButton   = "adopt"
+	turnButton    = "turn"
 	albumButton   = "album"
 )
 
@@ -138,7 +139,7 @@ func (p *workshopPage) use(at spot) response {
 			return response{}
 		}
 		return response{overlay: newMoreWindow(p.run, p.opened, p.data.waitsForMinecraft)}
-	case pinButton, restoreButton, adoptButton, removeButton, albumButton:
+	case pinButton, restoreButton, adoptButton, turnButton, removeButton, albumButton:
 		return p.useAddon(at.id)
 	}
 	return p.useInstance(p.opened.listedInstance, at.id)
@@ -153,6 +154,8 @@ func (p *workshopPage) useAddon(id string) response {
 	switch id {
 	case removeButton:
 		return response{operation: p.run.removeAddon(name, selected)}
+	case turnButton:
+		return p.turnAddon(selected)
 	case pinButton:
 		return response{operation: p.run.pin(name, selected)}
 	case adoptButton:
@@ -163,6 +166,13 @@ func (p *workshopPage) useAddon(id string) response {
 		return p.albums.open(selected.Key, selected.Name)
 	}
 	return response{}
+}
+
+func (p *workshopPage) turnAddon(selected addon.Installed) response {
+	if selected.File.IsOff() {
+		return response{operation: p.run.turnOn(p.opened.Name, selected.File)}
+	}
+	return response{operation: p.run.turnOff(p.opened.Name, selected.File)}
 }
 
 // goToAddon goes on to what can be done with the addon.
@@ -182,7 +192,7 @@ func (p *workshopPage) goToAddon() response {
 
 func (p *workshopPage) tip(at spot) tip {
 	switch at.id {
-	case addonRow, pinButton, adoptButton, restoreButton:
+	case addonRow, pinButton, adoptButton, turnButton, restoreButton:
 		return tip{p.text.Interface.Addons, p.text.Tips.AddonStates}
 	case relationRow:
 		return tip{p.text.Workshop.Relations, p.text.Tips.Relations}
@@ -252,6 +262,9 @@ func (p *workshopPage) drawRows(b brush, space image.Point) widget.Block {
 func (p *workshopPage) addonRow(b brush, iconSize image.Point) rowDrawing {
 	return func(index, width int, isChosen bool) []string {
 		shown, face, name := p.opened.addons[index], b.well, b.title
+		if shown.File.IsOff() {
+			name = b.quiet
+		}
 		if isChosen {
 			face, name = b.lifted, b.subject
 		}
@@ -270,8 +283,10 @@ func portraitOfAddon(shown addon.Installed) portrait {
 
 // badge is what the user should notice about an installed addon, or empty.
 func (p *workshopPage) badge(b brush, shown addon.Installed) string {
-	state := explain.InstalledState(shown, p.text.Addons)
+	state := explain.InstalledState(shown, p.text)
 	switch {
+	case shown.State != addon.Missing && shown.File.IsOff():
+		return b.quiet(deactivateSymbol + " " + state)
 	case shown.State == addon.Missing, shown.State == addon.Modified:
 		return ink(b.Alert).Bold(true).Render(warningSymbol + " " + state)
 	case shown.State == addon.External:
@@ -293,7 +308,7 @@ func (p *workshopPage) drawAddon(b brush, size image.Point) widget.Block {
 
 // subjectOf has the details of the chosen addon, in the same order as the column of the instance.
 func (p *workshopPage) subjectOf(b brush, selected addon.Installed, space image.Point) subject {
-	state := cmp.Or(p.badge(b, selected), b.quiet(acceptSymbol+" "+explain.InstalledState(selected, p.text.Addons)))
+	state := cmp.Or(p.badge(b, selected), b.quiet(acceptSymbol+" "+explain.InstalledState(selected, p.text)))
 	lines := []string{b.quiet(cmp.Or(selected.ReleaseNumber, "-") + " · " + kindName(selected.File.Type, p.text)), state}
 	if selected.State != addon.Missing {
 		lines = append(lines, b.quiet(p.text.Replicas.Size(selected.Size)))
@@ -303,31 +318,37 @@ func (p *workshopPage) subjectOf(b brush, selected addon.Installed, space image.
 		portrait: portraitOfAddon(selected), name: selected.Name, lines: lines,
 		about: p.reason(selected), note: selected.File.Name,
 		relations: p.text.Workshop.Relations, branches: branches, alone: p.text.Pages.NeedsNothing, chooseBranch: choose,
-		actions: b.withAlbum(p.albums.has(selected.Key), space, p.addonButtons()...),
+		actions: b.addonActions(p.albums.has(selected.Key), space, p.addonButtons()...),
 	}
 }
 
 func (p *workshopPage) addonButtons() []button {
 	selected, _ := p.selected()
 	remove := button{id: removeButton, symbol: closeSymbol, label: p.text.Interface.Remove, weight: danger}
-	first := button{id: pinButton, symbol: pinSymbol, label: p.text.Workshop.Pin}
+	turnOff := button{id: turnButton, symbol: deactivateSymbol, label: p.text.Switch.TurnOff}
+	first := button{id: pinButton, symbol: pinSymbol, label: p.text.Workshop.Pin, isExtra: true}
 	switch {
-	case selected.State == addon.External:
-		first = button{id: adoptButton, symbol: acceptSymbol, label: p.text.Workshop.Adopt}
-	case selected.Key.IsLocal():
+	case selected.State == addon.Missing && selected.Key.IsLocal():
 		return []button{remove}
 	case selected.State == addon.Missing:
-		first = button{id: restoreButton, symbol: fileSymbol, label: p.text.Workshop.DownloadAgain}
-	case selected.State != addon.Managed:
-		return []button{remove}
+		return []button{{id: restoreButton, symbol: fileSymbol, label: p.text.Workshop.DownloadAgain}, remove}
+	case selected.File.IsOff():
+		return []button{{id: turnButton, symbol: activateSymbol, label: p.text.Switch.TurnOn}, remove}
+	case selected.State == addon.External:
+		first = button{id: adoptButton, symbol: acceptSymbol, label: p.text.Workshop.Adopt}
+	case selected.Key.IsLocal(), selected.State != addon.Managed:
+		return []button{turnOff, remove}
 	case selected.IsPinned:
 		first.label = p.text.Workshop.Unpin
 	}
-	return []button{first, remove}
+	return []button{first, turnOff, remove}
 }
 
 // reason tells why an addon is there, which matters before removing it.
 func (p *workshopPage) reason(selected addon.Installed) string {
+	if why := explain.WhyOff(selected.Record, p.text.Switch); why != "" {
+		return why
+	}
 	var users []string
 	for _, user := range p.usersOf(selected.File) {
 		users = append(users, p.addonIn(user).Name)

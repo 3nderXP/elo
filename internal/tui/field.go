@@ -89,7 +89,7 @@ func (b brush) field(at spot, left, right string, width int) widget.Block {
 	}
 	content := between(ink(b.Selection).Render(marker)+left, right, width-padding)
 	return widget.Block{
-		Text:    b.edge("▄", width, b.well, b.Panel) + "\n" + paint(content, image.Pt(width, 1), b.Text, b.well) + "\n" + b.edge("▀", width, b.well, line),
+		Text:    b.edge("▄", width, b.well, b.Panel) + "\n" + widget.Paint(content, image.Pt(width, 1), b.Text, b.well) + "\n" + b.edge("▀", width, b.well, line),
 		Targets: []widget.Target{{ID: at.id, Index: at.index, Area: image.Rect(0, 0, width, 1+edges)}},
 	}
 }

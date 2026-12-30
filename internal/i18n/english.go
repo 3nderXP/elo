@@ -51,8 +51,8 @@ launcher does not have them. The game is installed in the launcher.`,
 		},
 		Update: CommandHelp{
 			Summary: "Update Elo",
-			Details: `Installs the newest stable version, or the one in --version. If something fails, the
-current version stays in use.`,
+			Details: `Installs the newest version, or the one in --version. It is a stable one, unless you turned on the
+test versions in Settings, System. If something fails, the current version stays in use.`,
 		},
 		Uninstall: CommandHelp{
 			Summary: "Remove Elo from the computer",
@@ -203,8 +203,10 @@ A shader requires --platform iris or --platform optifine.`,
 		},
 		ListAddons: CommandHelp{
 			Summary: "List the addons of an instance",
-			Details: `List the addons of an instance. The state is installed, changed, missing, or
-by hand, which is a file that you put there. A locked addon stays at its version.`,
+			Details: `List the addons of an instance. The state is installed, changed, missing, by
+hand, which is a file that you put there, or off, which the game does not open. "off in 26.4"
+is what does not work in 26.4, and comes back in a version where it works. A locked addon
+stays at its version.`,
 		},
 		AdoptAddon: CommandHelp{
 			Summary: "Let Elo take care of a file that you added",
@@ -241,6 +243,24 @@ are copied before, and 'elo addons undo' goes back.`,
 		UnpinAddon: CommandHelp{
 			Summary: "Let an addon be updated again",
 			Details: `Let an addon be updated again.`,
+		},
+		DisableAddon: CommandHelp{
+			Summary: "Turn off addons without removing them",
+			Details: `The files stay in the instance with .disabled at the end of the name, and the game does not
+open them. What does not work without them is turned off too. The settings stay.
+
+A world that you open without a mod may lose the blocks and items of that mod.
+
+--file turns off one exact file, even one that Elo does not take care of. 'elo addons undo'
+goes back.`,
+		},
+		EnableAddon: CommandHelp{
+			Summary: "Turn on addons that are off",
+			Details: `Turn on addons that are off, and what they need. One that did not work in the Minecraft
+version of the instance is updated, when there is a version for it now.
+
+When something would still not work, Elo shows it and asks again. --yes does not accept
+this question; --force does.`,
 		},
 		CheckAddons: CommandHelp{
 			Summary: "Find what may keep the game from opening",
@@ -308,9 +328,12 @@ Elo records the loader of the modpack. Play installs it when the launcher does n
 			Details: `Change the Minecraft version of an instance. Elo shows first what the change means for
 every addon.
 
-With --migrate, the addons are replaced by the ones for the new version, and 'elo addons
-undo' goes back. Without it, only the recorded version changes. A modified file is never
-touched.`,
+With --migrate, the addons are replaced by the ones for the new version. The ones that do
+not work in it are turned off, and come back by themselves in a version where they work.
+'elo addons undo' goes back.
+
+Without --migrate, only the recorded version changes. The content of a modified file is
+never touched.`,
 		},
 	},
 	Help: HelpMessages{
@@ -360,7 +383,7 @@ touched.`,
 		RemoveIcon:         "Go back to the default icon",
 		Force:              "Remove it even though other addons require it",
 		Migrate:            "Replace the addons by the ones for the new version",
-		RemoveIncompatible: "With --migrate, also remove the incompatible addons",
+		RemoveIncompatible: "With --migrate, remove the incompatible addons instead of turning them off",
 		ReleaseVersion:     "exact `version`, such as v0.7.0",
 		Purge:              "Also delete every instance, forever",
 		InstallFolder:      "`folder` where Elo is installed",
@@ -435,6 +458,7 @@ touched.`,
 		ShortcutFailed: func(cause string) string {
 			return "Elo works, but the shortcut could not be finished: " + cause
 		},
+		NewTerminalNeeded: "To use the 'elo' command, open a new terminal.",
 		NotInSearchPath: func(folder string) string {
 			return folder + " is not in your PATH. Add it to run elo from any folder."
 		},
@@ -620,6 +644,11 @@ touched.`,
 		Removed: func(name string) string {
 			return "Removed: " + name
 		},
+		ConfirmRemovalOf: func(names []string) string { return "Remove " + strings.Join(names, ", ") + "?" },
+		OnlyCopies: func(names []string) string {
+			return "Elo cannot download these files again. You can undo this only while it is one of the last changes:" + listed(names)
+		},
+		RemovedAll: func(names []string) string { return "Removed: " + strings.Join(names, ", ") },
 		RemovedTogether: func(names []string) string {
 			return "Removed together: " + strings.Join(names, ", ")
 		},
@@ -699,6 +728,41 @@ touched.`,
 			return "If your launcher does not have " + loader + ", Play installs it or says what to do there."
 		},
 	},
+	Switch: SwitchMessages{
+		TurnOff: "Turn off",
+		TurnOn:  "Turn on",
+
+		Off:      "off",
+		OffFor:   func(version string) string { return "off in " + version },
+		OffByYou: "You turned it off. It comes back only when you turn it on.",
+		WaitsForGame: func(version string) string {
+			return "It does not work in Minecraft " + version + ". It comes back by itself in a version where it works."
+		},
+		ActionOff: "turn off",
+		ActionOn:  "turn on",
+
+		ConfirmOff: func(names []string) string {
+			if len(names) == 1 {
+				return "Turn off " + names[0] + "? It stays in the instance, but the game does not open it."
+			}
+			return "Turn off " + strings.Join(names, ", ") + "? They stay in the instance, but the game does not open them."
+		},
+		AlsoOff: func(names []string) string {
+			return "These do not work without that, so they are turned off too:" + listed(names)
+		},
+		WorldWarning: "A world that you open without a mod may lose the blocks and items of that mod.",
+		TurnedOff:    func(names []string) string { return "Turned off: " + strings.Join(names, ", ") },
+		AlreadyOff:   func(names []string) string { return "Already off: " + strings.Join(names, ", ") },
+
+		Plan:      func(instance string) string { return "What changes in " + instance + ":" },
+		ConfirmOn: func(names []string) string { return "Turn on " + strings.Join(names, ", ") + "?" },
+		Unsupported: func(names []string) string {
+			return "These have no version for your Minecraft, and may keep the game from opening:" + listed(names)
+		},
+		TurnedOn:  func(names []string) string { return "Turned on: " + strings.Join(names, ", ") },
+		AlreadyOn: func(names []string) string { return "Already on: " + strings.Join(names, ", ") },
+		Cancelled: "Nothing changed.",
+	},
 	Migration: MigrationMessages{
 		Upgrade:   "upgrade",
 		Downgrade: "downgrade",
@@ -714,6 +778,8 @@ touched.`,
 		Modified:    "changed",
 		Collision:   "name taken",
 		External:    "by hand",
+		TurnOn:      "turn on",
+		Off:         "off",
 
 		StateColumn:   "STATE",
 		CurrentColumn: "CURRENT",
@@ -738,6 +804,12 @@ touched.`,
 		},
 		ConfirmMigrationAndRemoval: func(instance, version string) string {
 			return fmt.Sprintf("Change '%s' to Minecraft %s, update the addons that have a version for it, and remove the ones that do not?", instance, version)
+		},
+		ConfirmMigrationTurningOff: func(instance, version string) string {
+			return fmt.Sprintf("Change '%s' to Minecraft %s, update the addons that have a version for it, and turn off the ones that do not?", instance, version)
+		},
+		TurnsOff: func(names []string, version string) string {
+			return "These do not work in " + version + ", so they are turned off. They come back by themselves in a version where they work:" + listed(names)
 		},
 		MigrationCancelled: "Nothing changed.",
 		Migrated: func(version string) string {
@@ -770,6 +842,12 @@ touched.`,
 		},
 		Modified: func(names []string) string {
 			return "Changed by you, so they stay: " + strings.Join(names, ", ")
+		},
+		Off: func(names []string) string {
+			return "Turned off, so they stay: " + strings.Join(names, ", ")
+		},
+		TurnsOn: func(name string) string {
+			return name + " is off, and this version works in your Minecraft. Updating turns it on."
 		},
 		LeftToPack: func(names []string) string {
 			return "They came from the modpack and wait for its next version. Use --include-modpack to update them now:" + listed(names)
@@ -826,6 +904,7 @@ touched.`,
 		PackReplaced: "Changed",
 		PackRemoved:  "Removed",
 		PackStaysOut: "You removed, and stay out",
+		PackTurnedOn: "Turned on",
 		PackSettings: func(count int) string {
 			return fmt.Sprintf("settings and other files: %d", count)
 		},
@@ -862,6 +941,9 @@ touched.`,
 		Missing: func(name, needed, accepts string) string {
 			return strings.TrimSpace(fmt.Sprintf("%s needs %s %s", name, needed, accepts)) + ", which is not installed."
 		},
+		IsOff: func(name, needed, accepts string) string {
+			return strings.TrimSpace(fmt.Sprintf("%s needs %s %s", name, needed, accepts)) + ", which is off."
+		},
 		WrongVersion: func(name, needed, accepts, found string) string {
 			return fmt.Sprintf("%s needs %s %s, but the installed version is %s.", name, needed, accepts, found)
 		},
@@ -888,6 +970,37 @@ touched.`,
 		Install: func(name string) string { return "Install " + name + "." },
 		Remove:  func(file string) string { return "Remove " + file + "." },
 		Restore: func(name string) string { return "Install " + name + " again." },
+		TurnOn:  func(name string) string { return "Turn on " + name + "." },
+
+		Newest: func(name string) string {
+			return "There is no newer version of " + name + " for this Minecraft."
+		},
+		TurnOffOrRemove:   func(file string) string { return "Turn off or remove " + file + "." },
+		OrTurnOffOrRemove: func(file string) string { return "Or turn off or remove " + file + "." },
+		OrRemove:          func(name string) string { return "Or remove " + name + "." },
+		HowToLeave: func(instance string) string {
+			return fmt.Sprintf("'elo addons disable %s --file <file>' turns one off, and 'elo addons remove %s --file <file>' removes it.", instance, instance)
+		},
+
+		UpdateButton:   func(name string) string { return "Update " + name },
+		InstallButton:  func(name string) string { return "Install " + name },
+		DownloadButton: func(name string) string { return "Download " + name },
+		TurnOnButton:   func(name string) string { return "Turn on " + name },
+		TurnOffButton: func(names []string) string {
+			if len(names) == 1 {
+				return "Turn off " + names[0]
+			}
+			return fmt.Sprintf("Turn off %d", len(names))
+		},
+		RemoveButton: func(names []string) string {
+			if len(names) == 1 {
+				return "Remove " + names[0]
+			}
+			return fmt.Sprintf("Remove %d", len(names))
+		},
+		All:      "All of them",
+		MarkAll:  "Mark all of them, or only some, to turn off or remove them together.",
+		NoneLeft: "There are no more problems.",
 
 		ConfirmAnyway: "Continue anyway?",
 		BeforeOpening: func(count int, instance string) string {
@@ -916,6 +1029,8 @@ touched.`,
 		Installed: func(names []string) string { return "installed " + few(names, "and %d more") },
 		Updated:   func(names []string) string { return "updated " + few(names, "and %d more") },
 		Removed:   func(names []string) string { return "removed " + few(names, "and %d more") },
+		TurnedOff: func(names []string) string { return "turned off " + few(names, "and %d more") },
+		TurnedOn:  func(names []string) string { return "turned on " + few(names, "and %d more") },
 		VersionChanged: func(from, to string) string {
 			return fmt.Sprintf("Minecraft %s to %s", from, to)
 		},
@@ -1147,10 +1262,12 @@ touched.`,
 		Recognize:      "Finds out which addons the files that you put there are, so that Elo can update them.\n\nOnly a code of each file is sent, never the file.",
 		UndoLast:       "Goes back to how the addons were before the last change. Elo keeps the last 5 changes of each instance.",
 		Channels:       "Stable: only finished versions, when the addon has one.\n\nBeta: also versions that are still being tested.\n\nAlpha: everything, even the first tests of the author.",
+		TestVersions:   "Elo also offers the versions that are still being tested. What is new arrives earlier, and may have problems.\n\nWhen you turn it off, you stay in the version that you have until a newer stable one is out.",
 		ImageFile:      "PNG, JPEG, or WebP. You can drag the file to the terminal.",
 		Relations:      "Needs: without these, the addon does not work. Below each one is what it needs too.\n\nUsed by: these stop working without the addon.\n\nEnter or a click goes to one of them in the list.",
-		AddonStates:    "Installed: Elo knows the version and what it needs.\n\nBy hand: you put the file there. Elo does not update it until you let it take care of the file.\n\nChanged: the file is not the one that Elo installed.\n\nMissing: the file is gone, but can be downloaded again.\n\nLocked: it stays at this version when you update the others.",
+		AddonStates:    "Installed: Elo knows the version and what it needs.\n\nBy hand: you put the file there. Elo does not update it until you let it take care of the file.\n\nChanged: the file is not the one that Elo installed.\n\nMissing: the file is gone, but can be downloaded again.\n\nLocked: it stays at this version when you update the others.\n\nOff: the file stays here, but the game does not open it.",
 		Companions:     "Needs: these come along when you install this addon. Below each one is what it needs too.\n\nComes with: what is inside the modpack.\n\nEnter or a click searches for it.",
+		Recommended:    "Who makes Elo chose this one, and sometimes also helps to make it. Nobody pays to be recommended.",
 		NewInstance:    "Creates an instance just for this modpack, with the right version and loader.",
 		AddHere:        "Adds the modpack to the instance that you chose, together with what it already has.",
 		StatusTable:    "Comes from: the instance that Minecraft takes the folder from.\n\nYour files: what happened to the ones that you had. They come back when you deactivate the instance, unless you chose to delete them.\n\nState: whether the folder is as Elo left it.",
@@ -1170,7 +1287,7 @@ touched.`,
 		Loader:         "What makes mods work. Play installs it if your launcher does not have it. For a game without mods, use vanilla.",
 		PackFile:       "You can drag the file to the terminal.",
 		Platform:       "The mod that shows shaders. Iris works with Fabric, Quilt, and NeoForge. OptiFine is an older option.",
-		Policy:         "Addons made for one version almost never work in another.",
+		Policy:         "Addons made for one version almost never work in another.\n\nWhat is turned off stays in the instance, and comes back by itself in a version where it works.",
 		MinecraftPath:  "Where your launcher keeps the game.",
 	},
 	Guide: GuideMessages{
@@ -1205,31 +1322,33 @@ touched.`,
 		System:     "System",
 		About:      "About",
 
-		Theme:             "Theme",
-		ThemePurpose:      "Colors and landscape",
-		Language:          "Language",
-		LanguagePurpose:   "Used here and in the commands",
-		SystemLanguage:    "Same as system",
-		Animations:        "Animations",
-		AnimationsPurpose: "Windows and clouds that move",
-		Icons:             "Icons",
-		IconsPurpose:      "Pictures of addons and instances",
-		TitleBar:          "Terminal title bar",
-		TitleBarPurpose:   "From the next time that the shortcut opens Elo",
-		TitleBarStays:     func(terminal string) string { return "The shortcut cannot hide it in " + terminal },
-		AfterPlay:         "When you play",
-		AfterPlayPurpose:  "What Elo does after it opens your launcher",
-		StaysOpen:         "Stay open",
-		Closes:            "Close",
-		ShortcutPurpose:   "The terminal where it opens Elo",
-		NoShortcut:        "None",
-		OpenAgainQuestion: "The title bar only changes when a window opens. Open Elo again now, in a new window?",
-		OpenAgain:         "Open again",
-		Later:             "Later",
-		On:                "On",
-		Off:               "Off",
-		Channel:           "Addon versions",
-		ChannelPurpose:    "What Elo offers when you install or update an addon.",
+		Theme:               "Theme",
+		ThemePurpose:        "Colors and landscape",
+		Language:            "Language",
+		LanguagePurpose:     "Used here and in the commands",
+		SystemLanguage:      "Same as system",
+		Animations:          "Animations",
+		AnimationsPurpose:   "Windows and clouds that move",
+		Icons:               "Icons",
+		IconsPurpose:        "Pictures of addons and instances",
+		TitleBar:            "Terminal title bar",
+		TitleBarPurpose:     "From the next time that the shortcut opens Elo",
+		TitleBarStays:       func(terminal string) string { return "The shortcut cannot hide it in " + terminal },
+		AfterPlay:           "When you play",
+		AfterPlayPurpose:    "What Elo does after it opens your launcher",
+		StaysOpen:           "Stay open",
+		Closes:              "Close",
+		ShortcutPurpose:     "The terminal where it opens Elo",
+		NoShortcut:          "None",
+		TestVersions:        "Test versions of Elo",
+		TestVersionsPurpose: "What is new, before it is ready",
+		OpenAgainQuestion:   "The title bar only changes when a window opens. Open Elo again now, in a new window?",
+		OpenAgain:           "Open again",
+		Later:               "Later",
+		On:                  "On",
+		Off:                 "Off",
+		Channel:             "Addon versions",
+		ChannelPurpose:      "What Elo offers when you install or update an addon.",
 
 		ChangeDirectory:  "Change folder",
 		DirectoryField:   ".minecraft folder",
@@ -1300,7 +1419,7 @@ touched.`,
 		ImportField:      "Path of the .mrpack or .elo file",
 		NewVersionField:  "New Minecraft version",
 		PolicyField:      "And the addons?",
-		MigrateAddons:    "Update the ones that work",
+		MigrateAddons:    "Update, and turn off the others",
 		MigrateAndRemove: "Update, and remove the others",
 		KeepAddons:       "Leave them as they are",
 	},
@@ -1329,6 +1448,8 @@ touched.`,
 		ConfirmInstall:   func(instance string) string { return "Install in " + instance + "?" },
 		Installed:        func(name, instance string) string { return name + " is installed in " + instance + "." },
 		AlreadyInstalled: "Already installed",
+		Recommended:      "Recommended",
+		RecommendedByElo: "Recommended by Elo",
 		InPlace: func(kind, name, version, instance string) string {
 			return fmt.Sprintf("The %s %s is already in %s, with version %s. Nothing was downloaded.", strings.ToLower(kind), name, instance, version)
 		},
@@ -1441,8 +1562,7 @@ touched.`,
 		NotAllowed: "Nothing changed.",
 	},
 	Errors: ErrorMessages{
-		NotInstalled:      "This Elo did not come from the installer, so it cannot update or uninstall itself.",
-		SystemUnsupported: "The installer does not support this system yet.",
+		NotInstalled: "This Elo did not come from the installer, so it cannot update or uninstall itself.",
 		OccupiedPath: func(path string) string {
 			return "Elo did not create this, so it will not replace it: " + path
 		},
@@ -1487,6 +1607,7 @@ touched.`,
 			return "What " + loader + " sent is not what Elo asked for. Try again later."
 		},
 		LauncherNeeded: "Elo does not know which launcher to open. Say it with --launcher, such as --launcher minecraft-launcher.",
+		RightsKept:     "Elo is open as administrator and could not open this without the same rights, so it opened nothing. Open it outside of Elo.",
 		JavaMissing:    "This launcher is a .jar file and needs Java, which was not found. Install Java, or choose another launcher.",
 		InvalidVersion: func(text string) string {
 			return "Invalid version: " + text + ". Use a version such as v0.7.0."
@@ -1556,6 +1677,9 @@ touched.`,
 		},
 		InvalidMinecraftVersion: "Invalid Minecraft version. Use one such as 1.21.4.",
 		InvalidInstanceName:     "Invalid instance name: use only letters, numbers, '_' and '-'.",
+		ReservedInstanceName: func(name string) string {
+			return fmt.Sprintf("Windows does not accept a folder called '%s'. Choose another name.", name)
+		},
 		InstanceExists: func(name string) string {
 			return fmt.Sprintf("Instance '%s' already exists.", name)
 		},
@@ -1627,6 +1751,10 @@ touched.`,
 		},
 		LinksUnsupported: func(directory, cause string) string {
 			return fmt.Sprintf("Links cannot be created in %s, so nothing was changed. %s", directory, cause)
+		},
+		LinksForbidden: "Windows only lets administrators create the links that Elo uses, so nothing was changed. Close Elo and open it from the Start menu, or in a terminal opened with 'Run as administrator'.",
+		InUse: func(path string) string {
+			return fmt.Sprintf("Another program is using %s. Close Minecraft and try again.", path)
 		},
 		StillManaging: "Deactivate the instance first, so your files go back to the right folder.",
 		Busy:          "Another Elo command is running. Wait for it to finish and try again.",
@@ -1821,18 +1949,18 @@ touched.`,
 		},
 
 		About: AboutMessages{
-			Code:      "Code",
-			Site:      "Website",
-			News:      "What's new",
-			Problem:   "Report a problem",
-			Opens:     func(address string) string { return "Opened in your browser: " + address },
-			Address:   "Open this address in your browser",
-			People:    "Who makes it",
-			Creator:   "created Elo",
-			Highlight: "contributor",
-			MadeWith:  "Made with",
-			Promises:  []string{"No account", "No ads", "No telemetry in the program", "Free to use, study, change, and share"},
-			Notice:    "Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.",
+			Code:     "Code",
+			Site:     "Website",
+			News:     "What's new",
+			Problem:  "Report a problem",
+			Opens:    func(address string) string { return "Opened in your browser: " + address },
+			Address:  "Open this address in your browser",
+			People:   "Who makes it",
+			Creator:  "created Elo",
+			Places:   [3]string{"1st place", "2nd place", "3rd place"},
+			MadeWith: "Made with",
+			Promises: []string{"No account", "No ads", "No telemetry in the program", "Free to use, study, change, and share"},
+			Notice:   "Not an official Minecraft product. Not approved by or associated with Mojang or Microsoft.",
 		},
 		Hints: HintMessages{
 			Move: "arrows move", Choose: "enter chooses", Open: "enter opens", Play: "p plays", Change: "◂ ▸ change", Type: "type to search",

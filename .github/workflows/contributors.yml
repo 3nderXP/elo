@@ -1,15 +1,22 @@
-name: Wall of contributors
+name: Contributors
 
-# develop is protected, so new faces arrive as a pull request.
+# Writes who helps into the site and into the program. A merge brings who wrote code, and the clock brings
+# who opened an issue or a pull request. develop is protected, so new faces arrive as a pull request.
 on:
+  push:
+    branches: [develop]
   schedule:
-    - cron: "0 9 * * 1"
+    - cron: "17 * * * *"
   workflow_dispatch:
 
 permissions:
   contents: write
   issues: read
   pull-requests: write
+
+concurrency:
+  group: contributors
+  cancel-in-progress: false
 
 jobs:
   wall:
@@ -24,24 +31,28 @@ jobs:
           ref: develop
       - name: Install Pillow
         run: python3 -m pip install --quiet --break-system-packages pillow
-      - name: Write the wall
+      - name: Write the people
         run: |
           python3 scripts/gen-contributors.py
           python3 scripts/gen-translations.py
       - name: Open a pull request
         run: |
-          git add -A site/assets/img/people site/index.html site/pt-br
+          files=(site/assets/img/people site/index.html site/pt-br internal/tui/contributors.go)
+          git add -A "${files[@]}"
           if git diff --cached --quiet; then
             echo "Nobody new."
             exit 0
           fi
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git switch -C "$BRANCH"
-          git commit -m "chore(site): update the wall of contributors"
-          git push --force origin "$BRANCH"
+          # The clock must not push the same thing again while the pull request waits.
+          if ! git fetch --quiet --depth 1 origin "$BRANCH" || ! git diff --cached --quiet FETCH_HEAD -- "${files[@]}"; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git switch -C "$BRANCH"
+            git commit -m "chore: update the contributors"
+            git push --force origin "$BRANCH"
+          fi
           if [ -z "$(gh pr list --head "$BRANCH" --base develop --state open --json number --jq '.[].number')" ]; then
             gh pr create --base develop --head "$BRANCH" \
-              --title "chore(site): update the wall of contributors" \
+              --title "chore: update the contributors" \
               --body "Written by scripts/gen-contributors.py."
           fi

@@ -6,11 +6,11 @@ import (
 	"crypto/sha512"
 	"encoding/hex"
 	"encoding/json"
-	"fmt"
 	"io"
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -25,7 +25,9 @@ type shop struct {
 	// published has every release.
 	published []addon.Release
 	contents  map[string]string
-	searches  []addon.Query
+	// asking protects the searches, because two may arrive together.
+	asking   sync.Mutex
+	searches []addon.Query
 	// packVersion is the version of the next modpack.
 	packVersion string
 	// isSlow makes downloads wait until they are cancelled.
@@ -45,21 +47,27 @@ func newShop() *shop {
 }
 
 func (s *shop) publish(kind addon.Type, id, file string, needed ...string) {
-	s.contents[file] = contentOf(file)
+	s.contents[file] = contentOf(file, needed...)
 	s.add(kind, id, file, needed...)
 }
 
 // contentOf makes a mod with the name of its file. Other files have only their name.
-func contentOf(file string) string {
+func contentOf(file string, needed ...string) string {
 	name, isMod := strings.CutSuffix(filepath.Base(file), ".jar")
 	if !isMod {
 		return file
 	}
 	var archive strings.Builder
 	writer := zip.NewWriter(&archive)
+	depends := map[string]string{}
+	for _, id := range needed {
+		depends[id] = "*"
+	}
 	content, err := writer.Create("fabric.mod.json")
 	if err == nil {
-		_, err = fmt.Fprintf(content, `{"schemaVersion": 1, "id": %q, "version": "1.0.0"}`, strings.TrimSuffix(name, "-2"))
+		err = json.NewEncoder(content).Encode(map[string]any{
+			"schemaVersion": 1, "id": strings.TrimSuffix(name, "-2"), "version": "1.0.0", "depends": depends,
+		})
 	}
 	if err := errorsOf(err, writer.Close()); err != nil {
 		panic(err)
@@ -129,13 +137,16 @@ func (s *shop) About() addon.About {
 }
 
 func (s *shop) Search(_ context.Context, query addon.Query) (addon.Page, error) {
+	s.asking.Lock()
 	s.searches = append(s.searches, query)
+	s.asking.Unlock()
 	if s.problem != nil {
 		return addon.Page{}, s.problem
 	}
 	var matches []addon.Result
 	for _, result := range s.projects {
-		if result.Type == query.Type && strings.Contains(result.ID, query.Text) {
+		isAsked := len(query.Only) == 0 || slices.Contains(query.Only, result.ID)
+		if isAsked && result.Type == query.Type && strings.Contains(result.ID, query.Text) {
 			matches = append(matches, result)
 		}
 	}
@@ -151,8 +162,8 @@ func (s *shop) Project(_ context.Context, id string) (addon.Project, error) {
 	return s.projects[at].Project, nil
 }
 
-func (s *shop) CompatibleReleases(_ context.Context, project addon.Project, _ addon.Needs) ([]addon.Release, error) {
-	if s.isOutdated {
+func (s *shop) CompatibleReleases(_ context.Context, project addon.Project, needs addon.Needs) ([]addon.Release, error) {
+	if s.isOutdated && needs != (addon.Needs{}) {
 		return nil, nil
 	}
 	return []addon.Release{s.releases[project.ID]}, nil

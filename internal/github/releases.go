@@ -3,9 +3,11 @@ package github
 
 import (
 	"context"
+	"encoding/xml"
 	"errors"
 	"io"
 	"net/http"
+	"net/url"
 	"strings"
 
 	"github.com/3nderXP/elo/internal/update"
@@ -16,6 +18,9 @@ const (
 	Address = "https://github.com"
 
 	installScript = "install.sh"
+	// tagPage comes before the tag in the address of a release.
+	tagPage     = "/releases/tag/"
+	largestFeed = 8 << 20
 )
 
 var errNoRelease = errors.New("there is no published release")
@@ -42,11 +47,45 @@ func (r Releases) Latest(ctx context.Context, repository string) (string, error)
 	if response.StatusCode != http.StatusOK {
 		return "", update.ReleasesError{Cause: web.StatusError{Code: response.StatusCode}}
 	}
-	_, tag, isRelease := strings.Cut(response.Request.URL.Path, "/releases/tag/")
+	_, tag, isRelease := strings.Cut(response.Request.URL.Path, tagPage)
 	if !isRelease {
 		return "", update.ReleasesError{Cause: errNoRelease}
 	}
 	return tag, nil
+}
+
+// feed is the page of the last releases for programs that follow news. It also has tags without a
+// release, and nothing tells them apart.
+type feed struct {
+	Entries []struct {
+		Link struct {
+			Address string `xml:"href,attr"`
+		} `xml:"link"`
+	} `xml:"entry"`
+}
+
+func (f feed) tags() []string {
+	var tags []string
+	for _, entry := range f.Entries {
+		_, escaped, _ := strings.Cut(entry.Link.Address, tagPage)
+		if tag, err := url.PathUnescape(escaped); err == nil && tag != "" {
+			tags = append(tags, tag)
+		}
+	}
+	return tags
+}
+
+func (r Releases) Recent(ctx context.Context, repository string) ([]string, error) {
+	body, err := r.web.Open(ctx, r.address+"/"+repository+"/releases.atom")
+	if err != nil {
+		return nil, update.ReleasesError{Cause: err}
+	}
+	defer body.Close()
+	var last feed
+	if err := xml.NewDecoder(io.LimitReader(body, largestFeed)).Decode(&last); err != nil {
+		return nil, update.ReleasesError{Cause: err}
+	}
+	return last.tags(), nil
 }
 
 func (r Releases) Download(ctx context.Context, repository string, version update.Version, file string, destination io.Writer) error {

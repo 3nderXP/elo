@@ -30,7 +30,7 @@ func (a App) newUpdateCommand() *cobra.Command {
 }
 
 func (a App) update(ctx context.Context, version string, assumeYes bool) error {
-	updater, err := a.Program.updater()
+	updater, err := a.updater()
 	if err != nil {
 		return err
 	}
@@ -40,7 +40,7 @@ func (a App) update(ctx context.Context, version string, assumeYes bool) error {
 	}
 	text, chosen := a.Messages.Program, string(planned.Version)
 	if planned.IsInUse {
-		a.inform(text.UpToDate(chosen))
+		a.inform(text.UpToDate(a.Version))
 		return nil
 	}
 	err = unlessStopped(ctx, func() error {

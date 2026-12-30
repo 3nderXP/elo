@@ -2,67 +2,20 @@
 package update
 
 import (
-	"os"
 	"path/filepath"
 	"regexp"
 
 	"github.com/3nderXP/elo/internal/storage"
 )
 
-const (
-	// ProgramName is the executable inside a release.
-	ProgramName = "elo"
-	// legacyProgramName is how the Bash version calls it. Its links and shortcuts may
-	// still exist.
-	legacyProgramName = "elo.sh"
-	// bashInterfaceFile exists only in releases of the Bash version.
-	bashInterfaceFile = "lib/interactive.sh"
-)
-
 var releaseName = regexp.MustCompile(`^[0-9]{14}-[0-9]+$`)
 
-// Installation is a directory with releases side by side, one of them in use:
-//
-//	install.conf
-//	current -> releases/<id>
-//	releases/<id>/elo
-//
-// The Bash version uses the same one, so each version can replace the other.
+// Installation is a directory with the program in use, the one before it, and install.conf, which has
+// the choices of the user. Each system keeps the programs in its own way.
 type Installation struct{ root string }
 
 func (i Installation) manifestFile() string { return filepath.Join(i.root, "install.conf") }
-func (i Installation) current() string      { return filepath.Join(i.root, "current") }
 func (i Installation) releases() string     { return filepath.Join(i.root, "releases") }
-func (i Installation) tools() string        { return filepath.Join(i.root, "tools") }
-
-// gum returns the private copies that the installer of the Bash version downloaded.
-func (i Installation) gum() ([]string, error) {
-	return filepath.Glob(filepath.Join(i.tools(), "gum-*"))
-}
-
-// Program is the path of the release in use, whichever it is.
-func (i Installation) Program() string { return filepath.Join(i.current(), ProgramName) }
-
-// Icon is the image of the shortcut.
-func (i Installation) Icon() string { return filepath.Join(i.current(), iconFile) }
-
-// Locate finds the installation that a running program belongs to.
-func Locate(executable string) (Installation, error) {
-	resolved, err := filepath.EvalSymlinks(executable)
-	if err != nil {
-		return Installation{}, err
-	}
-	release := filepath.Dir(resolved)
-	found := Installation{root: filepath.Dir(filepath.Dir(release))}
-	active, err := filepath.EvalSymlinks(found.current())
-	if err != nil || active != release || filepath.Dir(release) != found.releases() {
-		return Installation{}, NotInstalledError{}
-	}
-	if _, err := os.Stat(found.manifestFile()); err != nil {
-		return Installation{}, NotInstalledError{}
-	}
-	return found, nil
-}
 
 // Shortcut is the last choice of the user.
 func (i Installation) Shortcut() (Shortcut, error) {

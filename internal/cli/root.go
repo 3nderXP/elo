@@ -2,6 +2,9 @@ package cli
 
 import "github.com/spf13/cobra"
 
+// Cobra refuses a program that starts from a window of Windows, and the shortcut of Elo does.
+func init() { cobra.MousetrapHelpText = "" }
+
 func (a App) newRootCommand() *cobra.Command {
 	root := &cobra.Command{
 		Use:           "elo",

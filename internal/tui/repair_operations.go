@@ -2,6 +2,7 @@ package tui
 
 import (
 	"cmp"
+	"context"
 	"strings"
 
 	tea "charm.land/bubbletea/v2"
@@ -11,9 +12,31 @@ import (
 	"github.com/3nderXP/elo/internal/instance"
 )
 
+// findProblems does not wait long to know which updates exist.
+func (o operations) findProblems(name instance.Name) ([]addon.Finding, error) {
+	ctx, cancel := context.WithTimeout(o.work.context, patienceForDependencies)
+	defer cancel()
+	return o.core.Addons.CheckUpdates(ctx, name)
+}
+
+// withProblemsLeft checks again after a change, and opens the window while there is something to solve.
+func (o operations) withProblemsLeft(name instance.Name, done finished) finished {
+	findings, err := o.findProblems(name)
+	switch {
+	case err != nil:
+		// It must not hide what was just done.
+		return done
+	case len(findings) == 0:
+		done.notice += "\n" + o.text.Problems.NoneLeft
+		return done
+	}
+	done.window = newProblemsWindow(o, name, findings)
+	return done
+}
+
 func (o operations) check(name instance.Name) tea.Cmd {
 	return func() tea.Msg {
-		findings, err := o.core.Addons.Check(name)
+		findings, err := o.findProblems(name)
 		if err != nil {
 			return failed{problem: err}
 		}

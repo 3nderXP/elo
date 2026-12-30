@@ -6,7 +6,6 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
-	"slices"
 	"strings"
 
 	"golang.org/x/sync/errgroup"
@@ -18,26 +17,41 @@ import (
 
 const modExtension = ".jar"
 
+// roster has the mods of an instance, read once.
+type roster struct {
+	// playing has what the game opens, and everyone also has what is off.
+	playing  lineup.Lineup
+	everyone lineup.Lineup
+	// resting has the mods that are off, by their identifiers.
+	resting map[string]lineup.Member
+	// external has the mods that Elo does not manage.
+	external []Record
+}
+
 // modsIn reads what the mods of an instance say about themselves. Files with another
 // extension are not loaded by the game.
-func modsIn(directory string, registered registry) ([]lineup.Member, error) {
+func modsIn(directory string, registered registry) ([]File, []lineup.Member, error) {
 	entries, err := os.ReadDir(filepath.Join(directory, Mod.folder()))
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
-		return nil, err
+		return nil, nil, err
 	}
-	entries = slices.DeleteFunc(entries, func(entry fs.DirEntry) bool {
-		return !strings.EqualFold(filepath.Ext(entry.Name()), modExtension) || entry.IsDir()
-	})
-	members := make([]lineup.Member, len(entries))
+	var files []File
+	for _, entry := range entries {
+		file := File{Type: Mod, Name: entry.Name()}
+		if strings.EqualFold(filepath.Ext(file.On().Name), modExtension) && !entry.IsDir() {
+			files = append(files, file)
+		}
+	}
+	members := make([]lineup.Member, len(files))
 	var group errgroup.Group
 	group.SetLimit(runtime.NumCPU())
-	for i, entry := range entries {
+	for i, file := range files {
 		group.Go(func() (err error) {
-			members[i], err = readMod(directory, File{Type: Mod, Name: entry.Name()}, registered)
+			members[i], err = readMod(directory, file, registered)
 			return err
 		})
 	}
-	return members, group.Wait()
+	return files, members, group.Wait()
 }
 
 func readMod(directory string, file File, registered registry) (lineup.Member, error) {
@@ -96,17 +110,23 @@ func gameOf(target instance.Instance) lineup.Game {
 	return lineup.Game{Version: needs.MinecraftVersion, Loader: needs.Loader}
 }
 
-// lineupOf also returns the mods that Elo does not manage.
-func (m Manager) lineupOf(target instance.Instance, registered registry) (lineup.Lineup, []Record, error) {
-	members, err := modsIn(m.directory(target.Name), registered)
+func (m Manager) rosterOf(target instance.Instance, registered registry) (roster, error) {
+	files, members, err := modsIn(m.directory(target.Name), registered)
 	if err != nil {
-		return lineup.Lineup{}, nil, err
+		return roster{}, err
 	}
-	var external []Record
-	for _, member := range members {
-		if file, err := ParseFile(member.ID); err == nil {
-			external = append(external, externalRecord(file, member.Contents))
+	found := roster{resting: map[string]lineup.Member{}}
+	var playing []lineup.Member
+	for i, member := range members {
+		if _, managed := registered.findByFile(files[i]); !managed {
+			found.external = append(found.external, externalRecord(files[i], member.Contents))
 		}
+		if files[i].IsOff() {
+			found.resting[member.ID] = member
+			continue
+		}
+		playing = append(playing, member)
 	}
-	return lineup.New(gameOf(target), members), external, nil
+	found.playing, found.everyone = lineup.New(gameOf(target), playing), lineup.New(gameOf(target), members)
+	return found, nil
 }

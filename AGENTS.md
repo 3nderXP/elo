@@ -47,7 +47,7 @@ A rule of this repository wins over the default of a tool.
 | Providers | [`providers.md`](docs/specs/providers.md) | `internal/modrinth`, `internal/ftb` |
 | Launchers, folders of the game, and loaders | [`launchers.md`](docs/specs/launchers.md) | `internal/launcher`, `internal/loader`, `internal/fabric`, `internal/forge`, `internal/platform` |
 | Settings, files in `~/.elo` | [`storage.md`](docs/specs/storage.md) | `internal/settings`, `internal/storage` |
-| Installation, update, removal, shortcuts | [`runtime.md`](docs/specs/runtime.md), [`architecture.md`](docs/specs/architecture.md) | `install.sh`, `internal/update`, `internal/platform` |
+| Installation, update, removal, shortcuts | [`runtime.md`](docs/specs/runtime.md), [`architecture.md`](docs/specs/architecture.md) | `install.sh`, `install.ps1`, `internal/update`, `internal/platform` |
 | Gifts and secret codes | [`gifts.md`](docs/specs/gifts.md) | `internal/gift`, `internal/giftshop`, `cmd/elo-gift` |
 
 ## Always

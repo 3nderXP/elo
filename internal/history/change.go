@@ -35,6 +35,8 @@ const (
 	Remove        Action = "remove"
 	ChangeVersion Action = "change-version"
 	UpdateModpack Action = "update-modpack"
+	TurnOff       Action = "turn-off"
+	TurnOn        Action = "turn-on"
 )
 
 // Summary tells the user what a change was.

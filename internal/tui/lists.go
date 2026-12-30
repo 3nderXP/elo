@@ -5,8 +5,6 @@ import (
 	"image/color"
 	"strings"
 
-	"charm.land/lipgloss/v2"
-
 	"github.com/3nderXP/elo/internal/tui/widget"
 )
 
@@ -43,7 +41,7 @@ func (l *list) show(total, visible, columns int) (first, end int) {
 // scrolled puts the bar at the right margin, where it takes no space from the rows.
 func (s *board) scrolled(b brush, l *list, rows widget.Block, size image.Point, visible int) widget.Block {
 	l.height = size.Y
-	rows.Text = paint(rows.Text, size, b.Text, b.well)
+	rows.Text = widget.Paint(rows.Text, size, b.Text, b.well)
 	for i := range rows.Targets {
 		rows.Targets[i].Area = rows.Targets[i].Area.Intersect(image.Rectangle{Max: size})
 	}
@@ -108,10 +106,10 @@ func (s *board) item(b brush, id string, index, width, height int, isChosen bool
 		for i := range content {
 			content[i] = "  " + content[i]
 		}
-		return strings.Split(paint(strings.Join(content, "\n"), image.Pt(width, height), b.Text, b.well), "\n")
+		return strings.Split(widget.Paint(strings.Join(content, "\n"), image.Pt(width, height), b.Text, b.well), "\n")
 	}
-	marker := lipgloss.NewStyle().Foreground(b.Ink).Background(s.markerColor(b, id)).Bold(true)
-	drawn := strings.Split(paint(" "+strings.Join(content, "\n "), image.Pt(width-markerWidth, height), b.Text, b.lifted), "\n")
+	marker := widget.Ink{}.Foreground(b.Ink).Background(s.markerColor(b, id)).Bold(true)
+	drawn := strings.Split(widget.Paint(" "+strings.Join(content, "\n "), image.Pt(width-markerWidth, height), b.Text, b.lifted), "\n")
 	for i := range drawn {
 		symbol := " "
 		if i == 0 {

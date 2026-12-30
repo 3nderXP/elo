@@ -42,16 +42,22 @@ page finds how to help.
 
 A person who does not want to be there goes to `LEFT_OUT` in the script.
 
-The wall starts with a podium, for the three people with the most commits and issues closed as completed. The same
-script writes it, between `podium:start` and `podium:end`, and chooses the people again at each run:
+The section goes from who made Elo to who arrived now: `CREATOR`, the podium, and the wall with everybody else. The
+same script writes the three, each between its own marks.
+
+`CREATOR` stands on a stage of synthwave, after the portfolio of its owner, and nobody else has anything like it. The
+drawing has the sky, the sun, and the lanes of the floor. The lines that come closer are elements over it
+(`.creator__floor`), because a drawing cannot move, and stay still under `prefers-reduced-motion`. The name has a plate,
+so the lines do not pass through the words.
+
+The podium is for the three people with the most commits and issues closed as completed, chosen again at each run:
 
 - A place needs at least `LEAST` of them, and the name decides a tie. The page says what counts.
 - The first place is in the middle and higher, but the HTML has the places in order, for who hears the page. On a
   phone, the first one stands over the others.
 - A place without anybody shows its frame, faded, and leads to where somebody starts to help. The podium always has
   its three places.
-- `CREATOR` made Elo and is not in the podium. Their frame, on the wall, is a synthwave one, after the portfolio of its
-  owner.
+- `CREATOR` is not in it.
 
 Each place has a frame of its own, gold, silver, and copper, and each one has less on it than the one before. Only
 the first one shines. The art comes from `scripts/gen-portrait-frames.py`, drawn around a portrait of 40x40 in a canvas
@@ -102,7 +108,7 @@ sky and grass through dirt and stone to deepslate.
   `assets/fonts/OFL.txt`) for headings, labels and buttons. `--mono` for prose
   and everything inside a terminal, where legibility and alignment matter.
 - **Edges:** square corners, hard bevels, no blur, no glassmorphism, no smooth
-  gradients. Clouds, the splash text, and the special frames of the wall are the only ambient
+  gradients. Clouds, the splash text, the stage of who made Elo, and the first frame of the podium are the only ambient
   motion, and `prefers-reduced-motion` stops them. Animate `transform` with
   continuous easing, never `steps()` (the caret blink aside): the art is
   pixelated, the frame rate is not.

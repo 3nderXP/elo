@@ -27,7 +27,7 @@ PROGRAM = ROOT / "internal" / "tui" / "contributors.go"
 API = "https://api.github.com/repos/3nderXP/elo"
 SLOTS = {
     name: re.compile(rf"(<!-- {name}:start -->\n).*?( *<!-- {name}:end -->)", re.DOTALL)
-    for name in ("podium", "people")
+    for name in ("creator", "podium", "people")
 }
 
 # The page shows each picture at twice this size, so the pixels look like the ones of the game.
@@ -42,7 +42,7 @@ LANGUAGE_MODELS = {
 # Who asks to leave the wall goes here.
 LEFT_OUT = set()
 
-# Who made Elo has a frame of their own, and is not in the podium. The places of the podium are for who
+# Who made Elo has a stage of their own above the podium, and is not in it. The places of the podium are for who
 # has more commits and solved issues, with at least this many. The name decides a tie.
 CREATOR = "3nderXP"
 PLACES = (("first", "1st place"), ("second", "2nd place"), ("third", "3rd place"))
@@ -55,6 +55,8 @@ PORTRAIT = (
     '<a class="portrait{kind}" href="https://github.com/{path}" target="_blank" rel="noopener">'
     '{picture}<span class="portrait__name">{name}</span></a>'
 )
+STAGE = """      <div class="creator" data-person>{portrait}<span class="creator__floor" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span></div>
+"""
 PERSON = "        <li data-person>{portrait}</li>\n"
 PLACE = """        <li class="podium__place podium__place--{number}"{person}>{portrait}<span class="podium__step" aria-hidden="true">{number}</span></li>
 """
@@ -124,11 +126,9 @@ def portrait(login, kind="", role=""):
     return PORTRAIT.format(kind=kind, path=login, picture=picture, name=login + role)
 
 
-def write_person(login):
-    if login != CREATOR:
-        return PERSON.format(portrait=portrait(login))
+def write_creator():
     role = ROLE.format(key="pe.creator", text="Created Elo")
-    return PERSON.format(portrait=portrait(login, " portrait--special portrait--synthwave", role))
+    return STAGE.format(portrait=portrait(CREATOR, " portrait--special portrait--synthwave", role))
 
 
 def write_place(index, champions):
@@ -145,9 +145,11 @@ def write_place(index, champions):
 
 def write_page(people, champions):
     page = HTML.read_text()
+    others = [account["login"] for account in people if account["login"] not in {CREATOR, *champions}]
     rows = {
+        "creator": write_creator(),
         "podium": "".join(write_place(index, champions) for index in range(len(PLACES))),
-        "people": "".join(write_person(account["login"]) for account in people if account["login"] not in champions),
+        "people": "".join(PERSON.format(portrait=portrait(login)) for login in others),
     }
     for name, slot in SLOTS.items():
         page, written = slot.subn(lambda found: found[1] + rows[name] + found[2], page)

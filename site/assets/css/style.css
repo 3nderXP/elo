@@ -2593,6 +2593,75 @@ kbd {
   color: #2DE2E6;
 }
 
+/* Who made Elo stands on a stage of synthwave, after the portfolio of its owner. The drawing has the sky,
+   the sun, and the lanes of the floor, and is the same in both themes. */
+.creator {
+  --sun: 153px;
+  --words: 294px;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  justify-content: center;
+  max-width: 864px;
+  height: 396px;
+  margin: 2.2rem auto 0;
+  background: #0B0220 url("../img/portraits/synthwave-stage.png") 50% 0 / 864px 396px no-repeat;
+  border: 3px solid var(--ink);
+  box-shadow: 0 0 0 3px #FF3CAC, 0 0 0 6px var(--ink), 0 0 0 9px #2DE2E6, 0 0 0 12px var(--ink);
+  image-rendering: pixelated;
+}
+
+.creator .portrait {
+  --side: 160px;
+  width: 280px;
+  margin: calc(var(--sun) - var(--side) / 2 - 12px) 0 0;
+}
+
+.creator .portrait img {
+  margin-inline: auto;
+}
+
+/* A plate, because the lines of the floor pass behind the words. */
+.creator .portrait__name {
+  width: max-content;
+  max-width: 100%;
+  margin: calc(var(--words) - var(--sun) - var(--side) / 2 - 12px) auto 0;
+  padding: 0.35rem 1.1rem 0.5rem;
+  font-size: 20px;
+  color: #FFF;
+  background: #0B0220;
+  border: 3px solid #FF3CAC;
+  box-shadow: 0 0 0 3px #0B0220;
+}
+
+.creator .portrait__role {
+  font-size: 14px;
+}
+
+/* The lines that come closer. They are elements, because the drawing cannot move. */
+.creator__floor {
+  position: absolute;
+  z-index: -1;
+  inset: 276px 0 0;
+  overflow: hidden;
+}
+
+.creator__floor i {
+  position: absolute;
+  inset: 0;
+  border-top: 3px solid #FF3CAC;
+  animation: closer 7.2s linear infinite;
+}
+
+/* The places also serve who asked for less motion. */
+.creator__floor i:nth-child(1) { transform: translateY(10%); animation-delay: 0s; }
+.creator__floor i:nth-child(2) { transform: translateY(14%); animation-delay: -1.2s; }
+.creator__floor i:nth-child(3) { transform: translateY(20%); animation-delay: -2.4s; }
+.creator__floor i:nth-child(4) { transform: translateY(29%); animation-delay: -3.6s; }
+.creator__floor i:nth-child(5) { transform: translateY(43%); animation-delay: -4.8s; }
+.creator__floor i:nth-child(6) { transform: translateY(68%); animation-delay: -6s; }
+
 /* The first place is in the middle, but the page and a screen reader have them in order. */
 .podium {
   display: flex;
@@ -2600,7 +2669,7 @@ kbd {
   align-items: flex-end;
   justify-content: center;
   max-width: 860px;
-  margin: 3rem auto 0;
+  margin: 3.8rem auto 0;
   padding: 0;
   list-style: none;
 }
@@ -3883,6 +3952,21 @@ html.has-motion {
   50%, 100% { background-position: 0 0; }
 }
 
+/* The distance of a floor that comes closer at one speed. */
+@keyframes closer {
+  0% { transform: translateY(0%); }
+  10% { transform: translateY(9.2%); }
+  20% { transform: translateY(10.2%); }
+  30% { transform: translateY(11.5%); }
+  40% { transform: translateY(13.2%); }
+  50% { transform: translateY(15.4%); }
+  60% { transform: translateY(18.5%); }
+  70% { transform: translateY(23.3%); }
+  80% { transform: translateY(31.3%); }
+  90% { transform: translateY(47.6%); }
+  100% { transform: translateY(100%); }
+}
+
 @keyframes neon {
   50% { opacity: 0.35; }
 }
@@ -4228,6 +4312,10 @@ html.has-motion {
 @media (max-width: 560px) {
   .people__wall {
     gap: 1.2rem 0.75rem;
+  }
+
+  .creator .portrait {
+    --side: 120px;
   }
 
   /* The three do not fit side by side, so the first one stands over the others. */

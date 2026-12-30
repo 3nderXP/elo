@@ -254,28 +254,63 @@ def sunset(y, first, last):
     return SUNSET[min(len(SUNSET) - 1, int(position * len(SUNSET)))]
 
 
+# The stage of who made Elo, in pixels of the art. The page shows each one as 3, and draws the lines that
+# come closer over the floor, because they move.
+STAGE = (288, 132)
+MIDDLE, LINE, VANISHING = 144, 92, 84
+SUN = (143.5, 54, 50)
+SUN_GAPS = {53, 58, 59, 64, 65, 70, 71, 72, 77, 78, 79, 84, 85, 86, 87}
+SKY = (NIGHT, "#12042b", DUSK, "#1f0745", HORIZON, "#43106b", "#6a1780")
+
+
+def sky(image):
+    """Bands of color, and a row of squares where one changes into the next."""
+    for y in range(LINE):
+        position = y / LINE * len(SKY)
+        for x in range(image.width):
+            band = int(position + (0.12 if (x + y) % 2 else -0.12))
+            image.putpixel((x, y), rgb(SKY[max(0, min(len(SKY) - 1, band))]))
+
+
+def stars(image):
+    chance = random.Random(4)
+    for _ in range(90):
+        image.putpixel((chance.randrange(image.width), chance.randrange(LINE - 24)), rgb(chance.choice(("#ffffff", "#8d7fc6", "#5a4a94"))))
+    for left, top in ((62, 14), (84, 34), (214, 18), (196, 6), (34, 40), (246, 46)):
+        stamp(image, SPARKLE, SPARKLES, left, top)
+
+
 def sun(image):
-    """It rises behind the frame, cut by lines that grow to the bottom."""
-    middle, radius, gaps = (39.5, 31), 30, (6, 9, 11)
-    for y in range(RAIL_START):
-        for x in range(CANVAS):
-            if math.dist((x, y), middle) <= radius and y not in gaps:
-                image.putpixel((x, y), rgb(SUNSET[min(3, y // 3)]))
+    """It goes down behind the horizon, cut by lines that grow to the bottom."""
+    across, down, radius = SUN
+    for y in range(LINE):
+        for x in range(image.width):
+            if y not in SUN_GAPS and math.dist((x, y), (across, down)) <= radius:
+                image.putpixel((x, y), rgb(sunset(y, down - radius, LINE)))
 
 
 def floor(image):
-    """A grid that goes to the horizon, wider than the frame."""
-    horizon, vanishing, across = 60, 48, (60, 62, 65, 69, 74, 79)
-    for y in range(horizon, CANVAS):
-        reach = 33 + (y - horizon)
-        for x in range(40 - reach if reach < 40 else 0, min(CANVAS, 40 + reach)):
-            image.putpixel((x, y), rgb(PINK if y in across else HORIZON if y < 66 else DUSK))
-        for lane in range(9):
-            near, far = (int((lane + 0.5) * (row - vanishing) * 0.5) for row in (y + 1, y))
+    """Only the lanes that go to the horizon."""
+    for y in range(LINE, image.height):
+        depth = y - LINE
+        for x in range(image.width):
+            image.putpixel((x, y), rgb(PINK if depth == 0 else HORIZON if depth < 5 else DUSK if depth < 18 else NIGHT))
+        color = rgb("#7a1c78" if depth < 5 else "#b42a94" if depth < 14 else PINK)
+        for lane in range(20):
+            far, near = (int((lane + 0.5) * (row - VANISHING)) for row in (y, y + 1))
             for away in range(far, max(far + 1, near)):
-                if away < min(reach, 40):
-                    image.putpixel((40 + away, y), rgb(PINK))
-                    image.putpixel((39 - away, y), rgb(PINK))
+                if depth and away < MIDDLE:
+                    image.putpixel((MIDDLE + away, y), color)
+                    image.putpixel((MIDDLE - 1 - away, y), color)
+
+
+def stage():
+    image = Image.new("RGBA", STAGE)
+    sky(image)
+    stars(image)
+    sun(image)
+    floor(image)
+    return image
 
 
 def is_chamfered(x, y):
@@ -304,15 +339,10 @@ def brackets(image):
 
 
 def synthwave():
+    """Only neon: the sun and the floor are on the stage behind it."""
     image = blank()
-    sun(image)
-    floor(image)
     tube(image)
     brackets(image)
-    stamp(image, SPARKLE, SPARKLES, 1, 0)
-    stamp(image, SPARKLE, SPARKLES, 72, 20)
-    for x, y in ((4, 24), (75, 7), (70, 2), (2, 46), (77, 40)):
-        image.putpixel((x, y), rgb(SPARKLES["p"]))
     return image
 
 
@@ -343,6 +373,7 @@ def main():
         save(frame, f"place-{place}.png")
     save(neon, "synthwave.png")
     save(glow(neon), "synthwave-glow.png")
+    save(stage().quantize(64), "synthwave-stage.png")
 
 
 if __name__ == "__main__":

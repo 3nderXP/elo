@@ -124,8 +124,9 @@ hand in `signs.go`, after the banner, in several sizes. It never touches the win
 - **About** has what every open project tells: version, license, code, website, news, how to report a
   problem, who makes it, and what it is made with. The addresses open in the browser, or are shown where
   there is none. Who makes it is written in the program, and is [the same as on the
-  site](website.md#wall-of-contributors). Everyone has a face while they are at most twelve and fit; otherwise only
-  who helped the most does, and the others are names. The photos come from GitHub when somebody opens the page, and
+  site](website.md#wall-of-contributors). Who is in the podium there has the place
+  here. Everyone has a face while they are at most twelve and fit; otherwise only who created Elo and the podium do, and
+  the others are names. The photos come from GitHub when somebody opens the page, and
   characters drawn for Elo are in their place until then, or without internet.
 
 ### How it behaves

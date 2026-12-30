@@ -14,7 +14,7 @@ import (
 // crowded has the longest name that GitHub accepts, with and without a role.
 func crowded(count int) []contributor {
 	longest := strings.Repeat("long-", 7) + "name"
-	people := []contributor{{"first", creator}, {longest, champion}, {"other-" + longest[6:], helper}}
+	people := []contributor{{"first", creator}, {longest, first}, {"other-" + longest[6:], helper}}
 	for i := len(people); i < count; i++ {
 		people = append(people, contributor{"helper-" + strconv.Itoa(i), helper})
 	}
@@ -30,11 +30,10 @@ func TestProgramHasThePeopleOfTheSite(t *testing.T) {
 	var wall []contributor
 	for _, found := range regexp.MustCompile(`data-person><a class="portrait([^"]*)" href="https://github.com/([^"]+)"`).FindAllSubmatch(page, -1) {
 		one := contributor{name: string(found[2])}
-		if strings.Contains(string(found[1]), "champion") {
-			one.role = champion
-		}
-		if strings.Contains(string(found[1]), "synthwave") {
-			one.role = creator
+		for class, role := range map[string]role{"synthwave": creator, "place-1": first, "place-2": second, "place-3": third} {
+			if strings.Contains(string(found[1]), class) {
+				one.role = role
+			}
 		}
 		wall = append(wall, one)
 	}

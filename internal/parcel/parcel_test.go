@@ -256,10 +256,17 @@ func TestWhatIsNotAParcel(t *testing.T) {
 	if err := os.WriteFile(path, []byte("not a zip"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	for _, wrong := range []string{path, filepath.Dir(path), filepath.Join(filepath.Dir(path), "missing.elo")} {
+	for _, wrong := range []string{path, filepath.Dir(path)} {
 		if _, err := Open(wrong); !errors.Is(err, InvalidParcelError{Path: wrong}) {
 			t.Errorf("got %v", err)
 		}
+	}
+}
+
+func TestMissingFileIsNotDamaged(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "missing.elo")
+	if _, err := Open(path); !errors.Is(err, storage.FileNotFoundError{Path: path}) {
+		t.Errorf("got %v", err)
 	}
 }
 

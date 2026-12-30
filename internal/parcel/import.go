@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"io"
+	"io/fs"
 	"math"
 	"os"
 	"path/filepath"
@@ -16,6 +17,7 @@ import (
 	"github.com/3nderXP/elo/internal/link"
 	"github.com/3nderXP/elo/internal/modpack"
 	"github.com/3nderXP/elo/internal/replica"
+	"github.com/3nderXP/elo/internal/storage"
 )
 
 // Parcel is a checked file with an instance.
@@ -44,6 +46,9 @@ func (p Parcel) Size() int64 { return sizeOf(p.Items) }
 // Open checks names and sizes. The content is checked as it is extracted.
 func Open(path string) (Parcel, error) {
 	info, err := os.Stat(path)
+	if errors.Is(err, fs.ErrNotExist) {
+		return Parcel{}, storage.FileNotFoundError{Path: path}
+	}
 	if err != nil || !info.Mode().IsRegular() || filepath.Ext(path) != Extension {
 		return Parcel{}, InvalidParcelError{Path: path}
 	}

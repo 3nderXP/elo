@@ -140,7 +140,7 @@ func targetInProfiles(minecraft string) instance.Target {
 			last = found
 		}
 	}
-	return loader.Read(minecraft, last.Version).Target
+	return loader.Read(minecraft, loader.Current(minecraft, last.Version)).Target
 }
 
 // readJSON leaves the value empty when the file does not help.

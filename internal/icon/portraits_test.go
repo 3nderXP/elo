@@ -94,7 +94,7 @@ func TestRefusedImageKeepsThePreviousOne(t *testing.T) {
 		path    string
 		matches func(error) bool
 	}{
-		"missing":   {filepath.Join(t.TempDir(), "missing.png"), is(new(icon.FileNotFoundError))},
+		"missing":   {filepath.Join(t.TempDir(), "missing.png"), is(new(storage.FileNotFoundError))},
 		"text":      {writeImage(t, []byte("not an image")), is(new(icon.NotAnImageError))},
 		"broken":    {writeImage(t, drawing(t, image.Pt(64, 64))[:60]), is(new(icon.NotAnImageError))},
 		"directory": {t.TempDir(), is(new(icon.NotAnImageError))},

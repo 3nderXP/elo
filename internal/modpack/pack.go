@@ -3,7 +3,9 @@ package modpack
 
 import (
 	"archive/zip"
+	"errors"
 	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"slices"
@@ -11,6 +13,7 @@ import (
 
 	"github.com/3nderXP/elo/internal/addon"
 	"github.com/3nderXP/elo/internal/instance"
+	"github.com/3nderXP/elo/internal/storage"
 )
 
 // Extension ends the name of every modpack.
@@ -75,6 +78,9 @@ const serverFolder = "server-overrides/"
 // open checks everything in an archive before any of it is used.
 func open(path string, host Host) (Pack, error) {
 	info, err := os.Lstat(path)
+	if errors.Is(err, fs.ErrNotExist) {
+		return Pack{}, storage.FileNotFoundError{Path: path}
+	}
 	if err != nil || !info.Mode().IsRegular() || filepath.Ext(path) != Extension {
 		return Pack{}, InvalidArchiveError{Path: path}
 	}

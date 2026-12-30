@@ -51,6 +51,8 @@ One word for each idea, on every screen, in the commands, and on the website.
 | Activate, and open the launcher | play | jogar | launch, start |
 | The user takes something out, and can undo it | remove | remover | |
 | Something is gone forever | delete | apagar | remove |
+| An addon stays, and the game does not open it | turn off, off | desligar, desligado | disable, inactive |
+| The game opens it again | turn on | ligar | enable, activate |
 | A file that Elo installed or takes care of | installed | instalado | managed |
 | A file that the user put there | by hand | manual | external |
 | A file that is not what Elo installed | changed | alterado | modified |

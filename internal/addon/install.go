@@ -65,15 +65,17 @@ func (m Manager) newPlanner(name instance.Name, chosen Channel) (*planner, insta
 	if err != nil {
 		return nil, instance.Instance{}, err
 	}
-	mods, _, err := m.lineupOf(target, registered)
+	found, err := m.rosterOf(target, registered)
 	return &planner{
 		sources:    newSources(m.providers),
 		needs:      needsOf(target),
 		channel:    channel,
 		directory:  m.directory(name),
 		registered: registered,
-		before:     mods,
-		after:      mods,
+		before:     found.playing,
+		after:      found.playing,
+		resting:    found.resting,
+		external:   found.external,
 		visited:    map[Key]bool{},
 		changed:    map[Key]bool{},
 	}, target, err
@@ -81,7 +83,7 @@ func (m Manager) newPlanner(name instance.Name, chosen Channel) (*planner, insta
 
 func (p *planner) result(m Manager, target instance.Instance, action history.Action) Plan {
 	return Plan{
-		Instance: target.Name, Steps: p.steps, Problems: p.problems(), Unverified: p.unverified,
+		Instance: target.Name, Steps: p.steps, Problems: p.problems(), Unverified: p.unverified, Unsupported: p.unsupported,
 		action: action, manager: m, loader: target.Loader,
 	}
 }
@@ -90,7 +92,7 @@ func (p *planner) suggestions(ctx context.Context, source *source, release Relea
 	var ids []string
 	for _, optional := range release.Optional {
 		key := NewKey(source.name, optional.ProjectID)
-		if _, isThere := p.present(key); optional.ProjectID != "" && !isThere && !p.visited[key] {
+		if existing, _ := p.registered.find(key); optional.ProjectID != "" && !existing.isPresent(p.directory) && !p.visited[key] {
 			ids = append(ids, optional.ProjectID)
 		}
 	}

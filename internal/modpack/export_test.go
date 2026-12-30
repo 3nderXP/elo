@@ -38,7 +38,7 @@ func (w world) exporter(files host) modpack.Exporter {
 func (w world) fill() {
 	w.t.Helper()
 	contents := map[string]string{
-		"mods/known.jar": "published", "mods/own.jar": "homemade", "config/a.toml": "settings",
+		"mods/known.jar": "published", "mods/own.jar": "homemade", "mods/off.jar.disabled": "turned off", "config/a.toml": "settings",
 		"shaderpacks/BSL.zip.txt": "settings of a shader", "addons.conf": "",
 		"saves/world/level.dat": "world", "options.txt": "keys", "xaero/map": "map",
 	}
@@ -59,7 +59,7 @@ func requireNames(t *testing.T, got []string, want ...string) {
 }
 
 func TestExportedModpackCanBeImported(t *testing.T) {
-	files := host{trusted + "/project/known": "published"}
+	files := host{trusted + "/project/known": "published", trusted + "/project/off": "turned off"}
 	w := newWorld(t, files)
 	w.create("1.21.1", "fabric")
 	w.fill()
@@ -68,7 +68,7 @@ func TestExportedModpackCanBeImported(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	requireNames(t, planned.Linked, "mods/known.jar")
+	requireNames(t, planned.Linked, "mods/known.jar", "mods/off.jar.disabled")
 	requireNames(t, planned.Copied, "mods/own.jar")
 	requireNames(t, planned.LeftOut, "saves", "xaero")
 	if err := planned.Apply(t.Context(), ignoreProgress); err != nil {
@@ -81,6 +81,7 @@ func TestExportedModpackCanBeImported(t *testing.T) {
 	}
 	other.requireContent("mods/known.jar", "published")
 	other.requireContent("mods/own.jar", "homemade")
+	other.requireContent("mods/off.jar.disabled", "turned off")
 	other.requireContent("config/a.toml", "settings")
 	other.requireContent("options.txt", "keys")
 	for _, private := range []string{"saves/world", "xaero"} {

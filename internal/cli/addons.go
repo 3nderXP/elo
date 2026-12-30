@@ -22,6 +22,8 @@ func (a App) newAddonsCommand() *cobra.Command {
 		a.newAdoptAddonCommand(),
 		a.newChannelCommand(),
 		a.newCheckAddonsCommand(),
+		a.newDisableAddonCommand(),
+		a.newEnableAddonCommand(),
 		a.newHistoryCommand(),
 		a.newInstallAddonCommand(),
 		a.newListAddonsCommand(),
@@ -64,14 +66,14 @@ func (a App) listAddons(nameText string) error {
 	text := a.Messages.Addons
 	columns := table{
 		{text.SourceColumn, 22}, {text.NameColumn, 36}, {text.TypeColumn, 12},
-		{text.VersionColumn, 24}, {text.StateColumn, 10}, {text.FileColumn, 51},
+		{text.VersionColumn, 24}, {text.StateColumn, 20}, {text.FileColumn, 41},
 	}
 	columns.writeHeader(a.Console.Stdout)
 	columns.writeRule(a.Console.Stdout)
 	for _, installed := range list {
 		columns.writeRow(a.Console.Stdout,
 			cmp.Or(string(installed.Key), "-"), installed.Name, string(installed.File.Type),
-			cmp.Or(installed.ReleaseNumber, "-"), explain.InstalledState(installed, text), installed.File.Name)
+			cmp.Or(installed.ReleaseNumber, "-"), explain.InstalledStateInFull(installed, a.Messages), installed.File.Name)
 	}
 	if len(list) == 0 {
 		a.inform(text.NoneInstalled)

@@ -91,7 +91,9 @@ func (i inspection) dependentsOf(record Record) []Record {
 			dependents = append(dependents, other)
 		}
 	}
-	for _, problem := range i.mods.NewIn(i.mods.Without(memberID(record))) {
+	// What is off may hide that something is missing, and may be who misses it.
+	lost := slices.Concat(i.mods.NewIn(i.mods.Without(memberID(record))), i.everyone.NewIn(i.everyone.Without(memberID(record))))
+	for _, problem := range lost {
 		other, known := i.find(problem.Member.ID)
 		isListed := slices.ContainsFunc(dependents, func(listed Record) bool { return memberID(listed) == memberID(other) })
 		if problem.Kind == lineup.Missing && known && !isListed {
@@ -122,7 +124,7 @@ func (r *Removal) findUnused(state inspection) {
 	remaining.external = slices.DeleteFunc(slices.Clone(state.external), func(record Record) bool {
 		return memberID(record) == memberID(r.Record)
 	})
-	remaining.mods = state.mods.Without(memberID(r.Record))
+	remaining.mods, remaining.everyone = state.mods.Without(memberID(r.Record)), state.everyone.Without(memberID(r.Record))
 	after, _ := remaining.removableOrphans(remaining.registered)
 	for _, orphan := range after {
 		if !slices.Contains(keysOf(before), orphan.Key) {
@@ -136,7 +138,7 @@ func (r *Removal) findUnused(state inspection) {
 }
 
 func (r *Removal) explainKept(remaining inspection) {
-	needed := needsIn(remaining.registered, remaining.mods)
+	needed := needsIn(remaining.registered, remaining.everyone)
 	for _, key := range r.Record.Dependencies {
 		record, managed := remaining.registered.find(key)
 		if !managed || slices.Contains(keysOf(r.Unused), key) {
@@ -159,7 +161,7 @@ func (r *Removal) explainKept(remaining inspection) {
 func (i inspection) unverified() []string {
 	var names []string
 	for _, record := range slices.Concat(i.registered.records, i.external) {
-		if record.File.Type == Mod && record.isPresent(i.directory) && !record.knowsDependencies && !i.mods.Knows(memberID(record)) {
+		if record.File.Type == Mod && record.isPresent(i.directory) && !record.knowsDependencies && !i.everyone.Knows(memberID(record)) {
 			names = append(names, record.Name)
 		}
 	}

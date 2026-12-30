@@ -13,9 +13,9 @@ import (
 	"github.com/3nderXP/elo/internal/addon"
 )
 
-func (u *user) addByHand(name, file string) {
+func (u *user) addByHand(name, file string, needed ...string) {
 	u.Helper()
-	if err := os.WriteFile(u.path(name, file), []byte(contentOf(file)), 0o644); err != nil {
+	if err := os.WriteFile(u.path(name, file), []byte(contentOf(file, needed...)), 0o644); err != nil {
 		u.Fatal(err)
 	}
 }

@@ -23,7 +23,7 @@ func (u *user) install(name instance.Name, project string) {
 
 // publishUpdate adds a newer version of a mod.
 func (u *user) publishUpdate(project, file string, needed ...string) {
-	u.shop.contents[file] = contentOf(file)
+	u.shop.contents[file] = contentOf(file, needed...)
 	u.shop.release(project, "2.0", file, needed...)
 }
 

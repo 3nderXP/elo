@@ -140,7 +140,7 @@ func (o operations) describeSteps(steps []addon.Step) string {
 		if step.Action == addon.Replace {
 			version = cmp.Or(step.Previous.ReleaseNumber, "-") + " " + openSymbol + " " + version
 		}
-		lines[i] = step.Name + " " + version + " · " + explain.AddonAction(step.Action, o.text.Addons)
+		lines[i] = step.Name + " " + version + " · " + explain.AddonAction(step.Action, o.text)
 	}
 	return strings.Join(lines, "\n")
 }
@@ -148,12 +148,17 @@ func (o operations) describeSteps(steps []addon.Step) string {
 // The question must not wait long for the provider. The files also tell what they need.
 const patienceForDependencies = 5 * time.Second
 
+// completeRecords fails only when the user gives up.
+func (o operations) completeRecords(name instance.Name) error {
+	ctx, cancel := context.WithTimeout(o.work.context, patienceForDependencies)
+	defer cancel()
+	_ = o.core.Addons.CompleteRecords(ctx, name)
+	return o.work.context.Err()
+}
+
 func (o operations) removeAddon(name instance.Name, chosen addon.Installed) tea.Cmd {
 	return func() tea.Msg {
-		ctx, cancel := context.WithTimeout(o.work.context, patienceForDependencies)
-		defer cancel()
-		_ = o.core.Addons.CompleteRecords(ctx, name)
-		if err := o.work.context.Err(); err != nil {
+		if err := o.completeRecords(name); err != nil {
 			return failed{problem: err}
 		}
 		removal, err := o.planAddonRemoval(name, chosen)

@@ -17,6 +17,7 @@ func PackUpdate(planned modpack.Update, text i18n.UpdateMessages) string {
 	}{
 		{modpack.Added, text.PackAdded},
 		{modpack.Replaced, text.PackReplaced},
+		{modpack.TurnedOn, text.PackTurnedOn},
 		{modpack.Removed, text.PackRemoved},
 		{modpack.StaysOut, text.PackStaysOut},
 	} {

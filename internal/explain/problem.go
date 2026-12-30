@@ -88,6 +88,9 @@ func Finding(finding addon.Finding, text i18n.ProblemMessages) string {
 	case addon.Modified:
 		return text.FileModified(finding.Member.Name)
 	}
+	if finding.Fix.Kind == addon.FixByTurningOn {
+		return text.IsOff(finding.Member.Name, finding.Fix.Name, versions(finding.Accepts, text))
+	}
 	return Problem(finding.Problem, text)
 }
 
@@ -119,6 +122,8 @@ func Fix(finding addon.Finding, text i18n.ProblemMessages) string {
 			return text.Restore(fix.Name)
 		}
 		return text.Install(fix.Name)
+	case addon.FixByTurningOn:
+		return text.TurnOn(fix.Name)
 	case addon.FixByRemoval:
 		return text.Remove(fix.File.String())
 	}

@@ -85,14 +85,18 @@ func addonSorter(text i18n.SortingMessages) sorter[addon.Installed] {
 			return cmp.Compare(slices.Index(kinds, first.File.Type), slices.Index(kinds, second.File.Type))
 		}),
 		bothWays("state", text.State, func(first, second addon.Installed) int {
-			return cmp.Compare(urgency(first.State), urgency(second.State))
+			return cmp.Compare(urgency(first), urgency(second))
 		}),
 	)}
 }
 
 // urgency is lower for what needs the user.
-func urgency(state addon.State) int {
-	return slices.Index([]addon.State{addon.Missing, addon.Modified, addon.External, addon.Managed}, state)
+func urgency(installed addon.Installed) int {
+	states := []addon.State{addon.Missing, addon.Modified, addon.External, addon.Managed}
+	if installed.State != addon.Missing && installed.File.IsOff() {
+		return len(states)
+	}
+	return slices.Index(states, installed.State)
 }
 
 // resultSorter only has labels, because the provider sorts all of its results. It sorts one

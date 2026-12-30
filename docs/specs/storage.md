@@ -37,6 +37,11 @@ version, filename, SHA-512, addon type, who asked for it (`origin`), whether it 
 its relations with other addons: required, optional, incompatible, and embedded. It is parsed
 as data. External files are discovered by scanning and are not persisted.
 
+An addon that is off has the name of its file with `.disabled` at the end, on the disk and in the
+record. `off_for` is the version of the game where it did not work, and is empty when the user turned
+it off; see [addons.md](addons.md#turning-off-instead-of-removing). An older Elo sees a managed file
+with another name, and leaves it there.
+
 `addons_format=2` marks this format, from v0.9.0. The first change of an older file keeps it as
 `addons.conf.before-v0.9.0`, and finds the origin of each addon by what it had. The keys of the
 older format are still written, so an older Elo can read the file.

@@ -179,6 +179,8 @@ hand in `signs.go`, after the banner, in several sizes. It never touches the win
 - An instance can also start as a copy of the current Minecraft, which shows what it found, or
   of another instance, from **More**. That dialog also exports the instance, and first asks who the
   file is for, because that decides what goes in it.
+- **What is off** stays in the list of the instance, in muted text and with `○`, and its details say why: the user
+  turned it off, or it does not work in that version of the game. The button that turned it off turns it on.
 - **The details of an addon** have a tree with icons: what it needs,
   with what those need below them, and who uses it. Each needed addon appears once, as near the
   top as possible, because most mods need the same libraries. `enter` or a click goes to that

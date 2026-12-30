@@ -30,13 +30,16 @@ const (
 	Reuse Action = "reuse"
 	// Collide means that another file has the same name.
 	Collide Action = "collide"
+	// TurnOff and TurnOn only change the name of the file.
+	TurnOff Action = "turn off"
+	TurnOn  Action = "turn on"
 )
 
 type Step struct {
 	// Record is the addon after the change, or the one that leaves.
 	Record
 	Action Action
-	// Previous is what a replacement takes the place of.
+	// Previous is what a replacement takes the place of, or the addon before it is turned off or on.
 	Previous Record
 	// IsRequested is false for what the plan added because something else needs it.
 	IsRequested bool
@@ -44,6 +47,8 @@ type Step struct {
 }
 
 func (s Step) isDownloaded() bool { return s.Action == Download || s.Action == Replace }
+
+func (s Step) isSwitch() bool { return s.Action == TurnOff || s.Action == TurnOn }
 
 // Plan is a checked change that waits for the user's confirmation.
 type Plan struct {
@@ -53,9 +58,12 @@ type Plan struct {
 	Problems []lineup.Problem
 	// Unverified has the names of the mods whose requirements are not known.
 	Unverified []string
-	action     history.Action
-	manager    Manager
-	loader     instance.Loader
+	// Unsupported has the names of what is turned on although no provider has it for this version
+	// of the game.
+	Unsupported []string
+	action      history.Action
+	manager     Manager
+	loader      instance.Loader
 }
 
 // Collisions returns the files that keep the plan from being applied.
@@ -181,7 +189,7 @@ func (p Plan) subjects() []string {
 
 // commit writes the records together with the files, or alone when no file changes.
 func (m Manager) commit(name instance.Name, registered registry, change history.Change) error {
-	if len(change.Placed)+len(change.Removed)+len(change.Documents) == 0 {
+	if len(change.Placed)+len(change.Removed)+len(change.Renamed)+len(change.Documents) == 0 {
 		return registered.write()
 	}
 	records, err := registered.asDocument()
@@ -202,6 +210,9 @@ func (m Manager) commit(name instance.Name, registered registry, change history.
 func (s Step) addTo(change *history.Change, staging, directory string) error {
 	if s.Action == Remove && s.isPresent(directory) {
 		change.Removed = append(change.Removed, s.File.String())
+	}
+	if s.isSwitch() {
+		s.rename(change, directory)
 	}
 	if s.Action == Replace {
 		if s.Previous.isPresent(directory) {
@@ -225,9 +236,24 @@ func (s Step) addTo(change *history.Change, staging, directory string) error {
 	return nil
 }
 
+// rename does nothing for a file that is gone, or for an addon that was off already.
+func (s Step) rename(change *history.Change, directory string) {
+	if s.File == s.Previous.File || !s.Previous.isPresent(directory) {
+		return
+	}
+	// It is the very same file, or the plan would have a collision.
+	if exists(s.File.in(directory)) {
+		change.Removed = append(change.Removed, s.File.String())
+	}
+	change.Renamed = append(change.Renamed, history.Renaming{From: s.Previous.File.String(), To: s.File.String()})
+}
+
 func (s Step) checkUnchanged(registered registry, directory string) error {
 	if s.Action == Replace {
 		return checkReplaceable(s.Previous, s.Record, registered, directory)
+	}
+	if s.isSwitch() {
+		return s.checkSwitch(registered, directory)
 	}
 	action, err := actionFor(s.Record, registered, directory)
 	if err != nil {
@@ -237,6 +263,41 @@ func (s Step) checkUnchanged(registered registry, directory string) error {
 		return ChangedError{File: s.File}
 	}
 	return nil
+}
+
+// checkSwitch accepts a file that the user changed, because its content stays.
+func (s Step) checkSwitch(registered registry, directory string) error {
+	record, managed := registered.findByFile(s.Previous.File)
+	if record.Key != s.Previous.Key || (managed && record.SHA512 != s.Previous.SHA512) {
+		return ChangedError{File: s.Previous.File}
+	}
+	if !managed || s.Previous.isPresent(directory) {
+		if err := requireRegular(s.Previous.File, directory); err != nil {
+			return err
+		}
+	}
+	free, err := s.hasFreeName(directory)
+	if err == nil && !free {
+		err = ChangedError{File: s.File}
+	}
+	return err
+}
+
+// hasFreeName also accepts the very same file, because the user or another launcher may have
+// changed the name.
+func (s Step) hasFreeName(directory string) (bool, error) {
+	if s.File == s.Previous.File || !exists(s.File.in(directory)) {
+		return true, nil
+	}
+	if regular, err := isRegular(s.File.in(directory)); err != nil || !regular {
+		return false, err
+	}
+	other, err := hashFile(s.File.in(directory))
+	if err != nil || !s.Previous.isPresent(directory) {
+		return other == s.SHA512, err
+	}
+	hash, err := hashFile(s.Previous.File.in(directory))
+	return hash == other, err
 }
 
 // checkReplaceable keeps what the user changed after the plan.
@@ -270,6 +331,10 @@ func checkReplaceable(current, target Record, registered registry, directory str
 func (s Step) register(registered *registry) error {
 	if s.Action == Remove {
 		return registered.remove(s.Key)
+	}
+	// Elo does not manage a file that was only turned off or on.
+	if s.Key == "" {
+		return nil
 	}
 	record := s.Record
 	existing, managed := registered.find(record.Key)

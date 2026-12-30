@@ -49,6 +49,8 @@ func (p *problemsList) buttons(position int) []button {
 			return []button{{id: fixButton, symbol: repeatSymbol, label: text.Workshop.DownloadAgain, weight: primary}}
 		}
 		return []button{{id: fixButton, symbol: fileSymbol, label: text.Browser.Install, weight: primary}}
+	case addon.FixByTurningOn:
+		return []button{{id: fixButton, symbol: activateSymbol, label: text.Switch.TurnOn, weight: primary}}
 	case addon.FixByRemoval:
 		return []button{{id: fixButton, symbol: closeSymbol, label: text.Interface.Remove, weight: danger}}
 	}
@@ -66,6 +68,8 @@ func (p *problemsList) choose(chosen string, position int, _ *listing) response 
 	case addon.FixByInstall:
 		order := addon.Order{Instance: p.instance, Addon: fix.Key.Project(), Provider: fix.Key.Provider()}
 		return installOrAsk(p.text, p.run, order, fix.File.Type)
+	case addon.FixByTurningOn:
+		return response{operation: p.run.turnOn(p.instance, fix.File)}
 	case addon.FixByRemoval:
 		return response{operation: p.run.removeFile(p.instance, fix.File)}
 	}

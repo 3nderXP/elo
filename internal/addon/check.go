@@ -18,6 +18,8 @@ const (
 	FixByInstall FixKind = "install"
 	// FixByRemoval removes a file.
 	FixByRemoval FixKind = "remove"
+	// FixByTurningOn turns on an addon that is off and that another one needs.
+	FixByTurningOn FixKind = "turn on"
 )
 
 // Fix points to the addon that solves a problem.
@@ -59,6 +61,10 @@ func (m Manager) Check(name instance.Name) ([]Finding, error) {
 	var findings []Finding
 	known := integrityOf(m, name)
 	for _, record := range state.registered.records {
+		// The game does not open it, so nothing about it is a problem.
+		if record.File.IsOff() {
+			continue
+		}
 		situation, err := known.state(record, state.directory)
 		if err != nil {
 			return nil, err
@@ -102,12 +108,17 @@ func (i inspection) fittingRelease(id string) Fix {
 	return i.removalOf(id)
 }
 
-// missingAddon trusts only what the provider names as a dependency. The name of a mod is
-// not always the name of a project.
+// missingAddon prefers what is only off. For the rest, it trusts only what the provider names as a
+// dependency, because the name of a mod is not always the name of a project.
 func (i inspection) missingAddon(problem lineup.Problem) Fix {
 	record, found := i.find(problem.Member.ID)
 	if !found {
 		return Fix{}
+	}
+	for _, id := range i.everyone.MainNeeds()[problem.Member.ID] {
+		if needed, _ := i.find(id); needed.File.IsOff() {
+			return fixOf(FixByTurningOn, needed)
+		}
 	}
 	at := slices.IndexFunc(record.Dependencies, func(key Key) bool {
 		needed, managed := i.registered.find(key)

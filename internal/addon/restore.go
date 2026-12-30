@@ -34,7 +34,7 @@ func restoreRegistry(before, after, current storage.Document) (storage.Document,
 func (r Record) hasFileOf(other Record) bool { return r.File == other.File && r.SHA512 == other.SHA512 }
 
 func (r Record) isLike(other Record) bool {
-	return r.hasFileOf(other) && r.Origin == other.Origin && r.IsPinned == other.IsPinned
+	return r.hasFileOf(other) && r.Origin == other.Origin && r.IsPinned == other.IsPinned && r.OffFor == other.OffFor
 }
 
 // restored is the record from before the change, with the later choices of the user.
@@ -42,7 +42,7 @@ func (r Record) restored(next, latest Record) Record {
 	restored := r
 	if latest.hasFileOf(r) {
 		restored = latest
-		restored.Origin, restored.IsPinned = r.Origin, r.IsPinned
+		restored.Origin, restored.IsPinned, restored.OffFor = r.Origin, r.IsPinned, r.OffFor
 	}
 	if latest.Origin != next.Origin && latest.Key != "" {
 		restored.Origin = latest.Origin

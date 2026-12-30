@@ -1,9 +1,12 @@
 package cli
 
 import (
+	"archive/zip"
 	"context"
 	"crypto/sha512"
 	"encoding/hex"
+	"errors"
+	"fmt"
 	"io"
 	"os"
 	"path/filepath"
@@ -40,17 +43,41 @@ func (fakeProvider) Project(_ context.Context, id string) (addon.Project, error)
 	return addon.Project{ID: id, Slug: id, Name: strings.ToUpper(id), Type: addon.Mod}, nil
 }
 
-func (fakeProvider) CompatibleReleases(_ context.Context, project addon.Project, _ addon.Needs) ([]addon.Release, error) {
-	file := project.ID + ".jar"
-	hash := sha512.Sum512([]byte(file))
+// emptyVersion is a version of the game that has no addons yet.
+const emptyVersion = "26.4"
+
+func (fakeProvider) CompatibleReleases(_ context.Context, project addon.Project, needs addon.Needs) ([]addon.Release, error) {
+	if needs.MinecraftVersion == emptyVersion {
+		return nil, nil
+	}
+	file, content := project.ID+".jar", modCalled(project.ID)
+	hash := sha512.Sum512([]byte(content))
 	release := addon.Release{
 		ID: project.ID, ProjectID: project.ID, Number: "1.0",
-		File: addon.RemoteFile{Name: file, Address: file, SHA512: hex.EncodeToString(hash[:]), Size: int64(len(file))},
+		File: addon.RemoteFile{Name: file, Address: content, SHA512: hex.EncodeToString(hash[:]), Size: int64(len(content))},
 	}
 	if project.ID == "sodium" {
 		release.Dependencies = []addon.Dependency{{ProjectID: "api"}}
 	}
 	return []addon.Release{release}, nil
+}
+
+// modCalled is the content of a mod, which also tells what it needs.
+func modCalled(id string) string {
+	var archive strings.Builder
+	writer := zip.NewWriter(&archive)
+	needs := "{}"
+	if id == "sodium" {
+		needs = `{"api": "*"}`
+	}
+	content, err := writer.Create("fabric.mod.json")
+	if err == nil {
+		_, err = fmt.Fprintf(content, `{"schemaVersion": 1, "id": %q, "version": "1.0.0", "depends": %s}`, id, needs)
+	}
+	if err := errors.Join(err, writer.Close()); err != nil {
+		panic(err)
+	}
+	return archive.String()
 }
 
 func (fakeProvider) Releases(context.Context, []string) ([]addon.Release, error) { return nil, nil }

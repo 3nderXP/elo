@@ -32,7 +32,9 @@ type inspection struct {
 	registered registry
 	directory  string
 	mods       lineup.Lineup
-	external   []Record
+	// everyone also has the mods that are off, because what they need must stay for them.
+	everyone lineup.Lineup
+	external []Record
 }
 
 func (m Manager) inspect(name instance.Name) (inspection, error) {
@@ -44,14 +46,17 @@ func (m Manager) inspect(name instance.Name) (inspection, error) {
 	if err != nil {
 		return inspection{}, err
 	}
-	mods, external, err := m.lineupOf(target, registered)
-	return inspection{registered: registered, directory: m.directory(name), mods: mods, external: external}, err
+	found, err := m.rosterOf(target, registered)
+	return inspection{
+		registered: registered, directory: m.directory(name),
+		mods: found.playing, everyone: found.everyone, external: found.external,
+	}, err
 }
 
 // removableOrphans starts again whenever it finds one that must stay, because what that
 // one needs must stay too.
 func (i inspection) removableOrphans(registered registry) (removable []Record, kept []error) {
-	needed := needsIn(registered, i.mods)
+	needed := needsIn(registered, i.everyone)
 	staying := map[Key]bool{}
 	for {
 		removable = needed.orphans(i.external, staying)

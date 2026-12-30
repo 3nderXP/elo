@@ -2,15 +2,11 @@ package tui
 
 import (
 	"image"
-	"image/color"
 	"strings"
 
-	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
 
-	"github.com/3nderXP/elo/internal/addon"
-	"github.com/3nderXP/elo/internal/github"
 	"github.com/3nderXP/elo/internal/tui/widget"
 )
 
@@ -139,79 +135,12 @@ func (p *settingsPage) drawAboutProject(b brush, size image.Point) widget.Block 
 		}
 	}
 	return b.wellOf(apart(largest(space.Y-sizeOf(notice).Y,
-		with(p.portraits, p.madeWith), with(p.portraits, p.madeWithInShort), with(p.smallPortraits, p.madeWithInShort), with(p.names, p.madeWith), with(p.names, p.madeWithInShort), with(p.names),
+		with(p.portraits, p.madeWith), with(p.portraits, p.madeWithInShort), with(p.smallPortraits, p.madeWithInShort), with(p.fewPortraits, p.madeWithInShort), with(p.names, p.madeWith), with(p.names, p.madeWithInShort), with(p.names),
 	), notice, space.Y), size)
 }
 
 func (p *settingsPage) notice(b brush, space image.Point) widget.Block {
 	return widget.Text(b.quiet(wrap(p.text.Pages.About.Notice, space.X, space.Y/2)))
-}
-
-type person struct {
-	name, role string
-	// head is shown until the photo arrives, or without internet.
-	head func() bitmap
-}
-
-func (p person) key() addon.Key { return addon.NewKey(github.AccountsName, p.name) }
-
-// fetchPhotos asks for the ones that people show on their accounts.
-func (p *settingsPage) fetchPhotos() tea.Cmd {
-	var keys []addon.Key
-	for _, one := range p.people() {
-		keys = append(keys, one.key())
-	}
-	return p.icons.requestKeys(keys)
-}
-
-func (p *settingsPage) faceOf(b brush, one person, size image.Point) widget.Block {
-	if photo := p.icons.pictures[one.key()]; photo != nil {
-		return p.photo("photo of "+one.name, size, b.card, func() image.Image { return photo })
-	}
-	return p.photo("head of "+one.name, size, b.card, func() image.Image { return one.head().picture() })
-}
-
-func (p *settingsPage) people() []person {
-	text := p.text.Pages.About
-	return []person{{"3nderXP", text.Creator, wanderer}, {"DaviCostaL", text.Highlight, explorer}}
-}
-
-func (p *settingsPage) names(b brush, width int) widget.Block {
-	var pairs [][2]string
-	for _, one := range p.people() {
-		pairs = append(pairs, [2]string{one.name, one.role})
-	}
-	return b.cardOf(widget.Stack(widget.Text(b.heading(p.text.Pages.About.People)), b.facts(width-2*padding, pairs...)), width)
-}
-
-func (p *settingsPage) portraits(b brush, width int) widget.Block {
-	return p.faces(b, width, image.Pt(iconSide, iconSide/2))
-}
-
-func (p *settingsPage) smallPortraits(b brush, width int) widget.Block {
-	return p.faces(b, width, rowIcon)
-}
-
-// faces are beside each other where the names fit.
-func (p *settingsPage) faces(b brush, width int, size image.Point) widget.Block {
-	const between = 2
-	inner, among := width-2*padding, p.people()
-	each, widest := (inner-between)/len(among), 0
-	drawn := make([]widget.Block, len(among))
-	for i, one := range among {
-		words := widget.Text(b.title(linked(one.name, "github.com/"+one.name)) + "\n" + b.quiet(one.role))
-		drawn[i] = widget.Row(gutter-1, p.faceOf(b, one, size), inTheMiddle(words, size.Y))
-		widest = max(widest, sizeOf(drawn[i]).X)
-	}
-	title, blank := widget.Text(b.heading(p.text.Pages.About.People)), widget.Text("")
-	if widest > each && size == rowIcon {
-		return b.cardOf(widget.Stack(title, drawn[0], blank, drawn[1]), width)
-	}
-	if widest > each {
-		return b.cardOf(widget.Stack(title, blank, drawn[0], blank, drawn[1]), width)
-	}
-	drawn[0].Text = widget.Paint(drawn[0].Text, image.Pt(each, sizeOf(drawn[0]).Y), b.Text, b.card)
-	return b.cardOf(widget.Stack(title, blank, widget.Row(between, drawn...)), width)
 }
 
 func (p *settingsPage) madeWith(b brush, width int) widget.Block {
@@ -235,33 +164,4 @@ func (p *settingsPage) madeWithInShort(b brush, width int) widget.Block {
 // linked can be opened by the terminal, which shows it as any other text where it cannot.
 func linked(text, address string) string {
 	return lipgloss.NewStyle().Hyperlink("https://" + address).Render(text)
-}
-
-// The heads are characters made for Elo. They only take the place of the photos.
-func wanderer() bitmap {
-	return paintArt([]string{
-		"kkkkkkkk",
-		"kdkkkkdk",
-		"kkkddkkk",
-		"kkkkkkkk",
-		"lpplllpp",
-		"kkkkkkkk",
-		"kkdkkdkk",
-		"kkkkkkkk",
-	}, map[rune]color.Color{'k': rgb("#17141C"), 'd': rgb("#2A2433"), 'l': rgb("#E9A8FF"), 'p': rgb("#B23BE0")})
-}
-
-func explorer() bitmap {
-	return paintArt([]string{
-		"gggggggg",
-		"ghhhhhhg",
-		"ghsshhsg",
-		"gssssssg",
-		"gwbsswbg",
-		"gssssssg",
-		"dgsmmsgd",
-		"ddggggdd",
-	}, map[rune]color.Color{
-		'g': rgb("#4F8A5B"), 'd': rgb("#39664A"), 'h': rgb("#3B2A22"), 's': rgb("#D9A77F"), 'w': rgb("#F0F0EC"), 'b': rgb("#3D6FA8"), 'm': rgb("#A86B52"),
-	})
 }

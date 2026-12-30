@@ -123,8 +123,10 @@ hand in `signs.go`, after the banner, in several sizes. It never touches the win
 - **Help** has the steps, the keys, the mouse, and the button of the setup guide.
 - **About** has what every open project tells: version, license, code, website, news, how to report a
   problem, who makes it, and what it is made with. The addresses open in the browser, or are shown where
-  there is none. The photos of who makes it come from GitHub when somebody opens the page, and characters
-  drawn for Elo are in their place until then, or without internet.
+  there is none. Who makes it is written in the program, and is [the same as on the
+  site](website.md#wall-of-contributors). Everyone has a face while they are at most twelve and fit; otherwise only
+  who helped the most does, and the others are names. The photos come from GitHub when somebody opens the page, and
+  characters drawn for Elo are in their place until then, or without internet.
 
 ### How it behaves
 

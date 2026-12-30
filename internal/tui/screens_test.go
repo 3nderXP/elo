@@ -76,6 +76,8 @@ var screens = map[string]func(u *user){
 	"minecraft":      func(u *user) { u.openGroup(minecraftGroup) },
 	"system":         func(u *user) { u.openGroup(systemGroup) },
 	"about":          func(u *user) { u.openGroup(aboutGroup) },
+	"about crowd":    func(u *user) { u.app.settings.contributors = crowded(40); u.openGroup(aboutGroup) },
+	"about few":      func(u *user) { u.app.settings.contributors = crowded(9); u.openGroup(aboutGroup) },
 	"code":           func(u *user) { u.use(secretButton) },
 	"help":           func(u *user) { u.press("5") },
 	"guide":          func(u *user) { u.app.openGuide(nil) },

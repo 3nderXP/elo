@@ -109,6 +109,7 @@ release. A merge is not.
   installed program. Merge it to `main` with **no release and no tag**. Bumping
   the version for it misleads every installer about what changed, because no
   user of the CLI receives a feature or a fix.
+- `internal/tui/contributors.go` alone, which a script writes with the wall of the site, is not a release either.
 - The landing page is a separate published artifact with its own cadence. It
   deploys on every merge and versions itself from the CLI's latest release, not
   from its own commits.
@@ -129,6 +130,9 @@ an older release — the version shown to users and the version recorded in
 ## Release flow
 
 1. Confirm `develop` is releasable, and that the user agreed to [the proposal](#before-asking-to-release).
+   `python3 scripts/gen-contributors.py --check` says if somebody who helped is missing. When it does, run the
+   script and `python3 scripts/gen-translations.py`, or `gh workflow run contributors.yml`, and merge the result
+   first, because the tag keeps the people that it has. This is also for a pre-release.
 2. Take the number from [Versioning](#versioning), and make the milestones match it.
 3. Open a pull request from `develop` into `main`, named `Release vX.Y.Z`.
 4. Run all required checks.
@@ -193,7 +197,7 @@ and confirm that the tag does not exist.
 
 Before tagging, confirm the release is a CLI release: if the diff against the
 previous tag is limited to `site/`, `assets/branding/`, `scripts/inject-*.py`,
-`AGENTS.md` and documentation, close the release draft and delete the tag
+`internal/tui/contributors.go`, `AGENTS.md` and documentation, close the release draft and delete the tag
 instead of publishing a version the CLI did not earn.
 
 ### Release files

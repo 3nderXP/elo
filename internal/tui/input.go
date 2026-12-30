@@ -37,8 +37,21 @@ func (a *App) press(message tea.KeyPressMsg) {
 	if a.write(message) {
 		return
 	}
+	before := a.focus
 	a.act(key)
+	if a.isAnotherRow(before, key) {
+		return
+	}
+	kept := a.focus
 	a.keepFocus()
+	a.isArranged = a.overlay == nil && a.focus == kept && a.size != image.Point{}
+}
+
+// isAnotherRow is an arrow that stayed in its list, which always shows the chosen row. Nobody has to
+// arrange the screen to look for it, and this is what a held key does.
+func (a *App) isAnotherRow(before spot, key string) bool {
+	isArrow := slices.Contains([]string{"up", "down", "left", "right"}, key)
+	return isArrow && a.focus != before && a.focus.id == before.id && a.isList(a.focus.id)
 }
 
 func (a *App) pressWhileWorking(key string) {

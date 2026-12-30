@@ -16,6 +16,7 @@ import (
 
 	"charm.land/bubbles/v2/spinner"
 	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
 
 	"github.com/3nderXP/elo/internal/addon"
 	"github.com/3nderXP/elo/internal/explain"
@@ -106,6 +107,11 @@ type App struct {
 	isSteady bool
 	frame    tea.View
 	isStale  bool // the frame does not show the last change
+	pace     pace
+	canvas   *lipgloss.Canvas // the cells of the last frame, to use again
+	// background and layers are ready for the screen when isArranged, so nobody arranges them twice.
+	background *lipgloss.Canvas
+	isArranged bool
 }
 
 func New(options Options) *App {
@@ -259,6 +265,7 @@ func (a *App) Run() error {
 	if err != nil {
 		return err
 	}
+	a.pace.isOn = true
 	program := tea.NewProgram(a, tea.WithInput(keyboard))
 	hungUp, stop := signal.NotifyContext(context.Background(), syscall.SIGHUP)
 	defer stop()
@@ -295,6 +302,10 @@ func (a *App) Init() tea.Cmd {
 }
 
 func (a *App) Update(message tea.Msg) (tea.Model, tea.Cmd) {
+	if _, isRested := message.(rested); isRested {
+		a.pace.isWaiting = false
+		return a, a.rest()
+	}
 	if moved, isMotion := message.(tea.MouseMotionMsg); isMotion && a.ignores(moved) {
 		a.mouse.point = image.Pt(moved.X, moved.Y)
 		return a, a.watchDock(a.mouse.point)
@@ -302,14 +313,15 @@ func (a *App) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 	if a.isTooSmall() && isInput(message) {
 		return a, nil
 	}
+	a.isArranged = false
 	if _, isBreeze := message.(breeze); isBreeze {
 		a.feelBreeze()
-		return a, a.waitForBreeze()
+		return a, tea.Batch(a.waitForBreeze(), a.rest())
 	}
-	a.isSteady, a.isStale = a.keepsPage(message), true
+	a.isSteady, a.isStale = a.keepsPage(message) && a.isPageDrawn(), true
 	a.handle(message)
 	a.moveDock()
-	return a, tea.Batch(append(a.takeCommands(), a.animate(), a.waitForBreeze())...)
+	return a, tea.Batch(append(a.takeCommands(), a.animate(), a.waitForBreeze(), a.rest())...)
 }
 
 func (a *App) handle(message tea.Msg) {

@@ -29,8 +29,8 @@ func (p Placed) Find(id string, point image.Point) (Target, bool) {
 // Arrange draws blocks over a background, the last one on top. The background is
 // already made of cells, because reading its text again for every frame would take
 // longer than the frame. A layer of Lip Gloss would also measure each text for nothing.
-func Arrange(size image.Point, background *lipgloss.Canvas, lit image.Rectangle, blocks ...Placed) *lipgloss.Canvas {
-	canvas := lipgloss.NewCanvas(size.X, size.Y)
+// The canvas has to be blank.
+func Arrange(canvas, background *lipgloss.Canvas, lit image.Rectangle, blocks ...Placed) *lipgloss.Canvas {
 	if background != nil {
 		background.Draw(canvas, canvas.Bounds())
 	}

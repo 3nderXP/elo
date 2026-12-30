@@ -297,6 +297,10 @@ leaves at its ends.
   something moves, and they follow the clock, so a slow terminal skips frames.
 - A frame must take less than 16 ms. Check with
   `go test ./internal/tui -run XXX -bench Draw`. While a window moves, its inside is not drawn again.
+- Bubble Tea asks for the screen after every message. `pace` rests after each frame for as long as the frame
+  took, up to 100 ms, so held keys and the mouse never wait for frames that nobody sees. What changed in the
+  meantime is in the next frame. `go test ./internal/tui -run XXX -bench Arrow` measures a key in a list.
+- An arrow inside of a list does not arrange the screen, and the other keys leave it arranged for the frame.
 - Tests press keys and click on the real application over the real core, in
   temporary directories. They look for text on the screen and for files on disk. `screens_test.go` opens
   every screen in many terminals: a new page or dialog goes in its table.

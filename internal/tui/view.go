@@ -5,6 +5,7 @@ import (
 	"maps"
 	"slices"
 	"strings"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
@@ -116,9 +117,12 @@ func (s *board) windowArea() image.Rectangle {
 }
 
 func (a *App) View() tea.View {
-	if a.isStale {
-		a.frame, a.isStale = a.compose(), false
+	if !a.isStale || a.isResting() {
+		return a.frame
 	}
+	started := time.Now()
+	a.frame, a.isStale = a.compose(), false
+	a.pace.drew(started)
 	return a.frame
 }
 
@@ -155,13 +159,14 @@ func (a *App) drawScreen() (text string, pictures []tea.Image, writing *image.Po
 		a.layers, a.belowMenu = nil, nil
 		return a.askForSpace(), nil, nil
 	}
-	a.gallery.tidy()
-	background := a.arrangeLayers()
+	if a.gallery.tidy() || !a.isArranged {
+		a.arrangeLayers()
+	}
 	a.mouse.over = a.answerAt(a.mouse.point)
-	screen := widget.Arrange(a.size, background, a.litAt(a.mouse.point), a.layers...)
+	screen := widget.Arrange(a.blankCanvas(), a.background, a.litAt(a.mouse.point), a.layers...)
 	a.orbs.draw(screen, a.palette().Accent, a.palette().Selection)
 	pictures, writing = a.gallery.take(screen)
-	a.isSteady = false
+	a.isSteady, a.isArranged = false, false
 	return screen.Render(), pictures, writing
 }
 
@@ -177,16 +182,27 @@ func (a *App) isScenic() bool {
 	return isAble && open.isScenic()
 }
 
-// arrangeLayers puts everything at its place, and returns what is behind.
-func (a *App) arrangeLayers() (background *lipgloss.Canvas) {
-	background = a.landscape
+// blankCanvas uses the same cells again, because making them for every frame keeps the garbage
+// collector busy.
+func (a *App) blankCanvas() *lipgloss.Canvas {
+	if a.canvas == nil || a.canvas.Bounds().Size() != a.size {
+		a.canvas = lipgloss.NewCanvas(a.size.X, a.size.Y)
+		return a.canvas
+	}
+	a.canvas.Clear()
+	return a.canvas
+}
+
+// arrangeLayers puts everything at its place, also what is behind.
+func (a *App) arrangeLayers() {
+	a.background = a.landscape
 	if a.size == (image.Point{}) || a.isTooSmall() {
 		a.layers, a.belowMenu = nil, nil
-		return background
+		return
 	}
 	var screen []widget.Placed
 	if !a.isScenic() {
-		background, screen = a.arrangePage()
+		a.background, screen = a.arrangePage()
 	}
 	if a.toast != nil {
 		screen = append(screen, a.drawToast())
@@ -202,7 +218,6 @@ func (a *App) arrangeLayers() (background *lipgloss.Canvas) {
 		screen = append(screen, a.unfolded(a.drawMenu(screen)))
 	}
 	a.layers = screen
-	return background
 }
 
 func (a *App) arrangePage() (background *lipgloss.Canvas, screen []widget.Placed) {

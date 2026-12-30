@@ -62,11 +62,13 @@ func (g *gallery) isOpen() bool { return g.cell != image.Point{} }
 
 // tidy starts again before the marks end. It is only for the start of a screen, because the text
 // that is already drawn would show other pictures.
-func (g *gallery) tidy() {
+func (g *gallery) tidy() (isEmptied bool) {
 	const enough = (lastMark - firstMark) / 2
-	if g.next > firstMark+enough {
-		*g = *newGallery(g.cell)
+	if g.next <= firstMark+enough {
+		return false
 	}
+	*g = *newGallery(g.cell)
+	return true
 }
 
 // hang returns the text that keeps the place of a picture.

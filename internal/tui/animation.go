@@ -74,7 +74,7 @@ func (a *App) feelBreeze() {
 		return
 	}
 	a.blow()
-	a.isSteady, a.isStale = !showsLand, true
+	a.isSteady, a.isStale = !showsLand && a.isPageDrawn(), true
 }
 
 // notify tells something without interrupting.

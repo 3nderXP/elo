@@ -118,9 +118,11 @@ type Search struct {
 	Provider string
 	// AnyVersion looks for everything, even when an instance is active.
 	AnyVersion bool
-	Order      SearchOrder
-	Limit      int
-	Offset     int
+	// Only has the addons that may be found. Empty is all of them.
+	Only   []Key
+	Order  SearchOrder
+	Limit  int
+	Offset int
 }
 
 const largestPage = 100
@@ -137,10 +139,15 @@ func (m Manager) Search(ctx context.Context, search Search) (Page, error) {
 	if err != nil {
 		return Page{}, err
 	}
+	only := projectsFrom(source, search.Only)
+	if len(search.Only) > 0 && len(only) == 0 {
+		return Page{}, nil
+	}
 	page, err := provider.Search(ctx, Query{
 		Text:   search.Text,
 		Type:   search.Type,
 		Needs:  needs,
+		Only:   only,
 		Order:  search.Order,
 		Limit:  search.Limit,
 		Offset: search.Offset,
@@ -149,6 +156,17 @@ func (m Manager) Search(ctx context.Context, search Search) (Page, error) {
 		page.Results[i].Key = NewKey(source, result.ID)
 	}
 	return page, err
+}
+
+// projectsFrom leaves out what other providers have.
+func projectsFrom(provider string, keys []Key) []string {
+	var projects []string
+	for _, key := range keys {
+		if key.Provider() == provider {
+			projects = append(projects, key.Project())
+		}
+	}
+	return projects
 }
 
 func (m Manager) searchNeeds(search Search) (Needs, error) {

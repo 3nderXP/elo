@@ -52,7 +52,9 @@ type searchPage struct {
 	loading   bool
 	problem   string
 	results   []addon.Result
-	total     int
+	// answered counts what the provider sent. The results may also have what Elo recommends.
+	answered int
+	total    int
 
 	order       sorter[addon.Result]
 	preferences func() settings.Preferences
@@ -119,7 +121,7 @@ func (p *searchPage) open(wanted browseRequested) tea.Cmd {
 }
 
 func (p *searchPage) search() tea.Cmd {
-	p.results, p.total, p.problem = nil, 0, ""
+	p.results, p.answered, p.total, p.problem = nil, 0, 0, ""
 	p.list(resultRow).cursor = widget.Cursor{}
 	return p.request(addon.Search{
 		Text: p.query.value(), Type: p.kind, Instance: p.target, AnyVersion: p.target == "", Limit: resultsByPage,
@@ -146,8 +148,7 @@ func (p *searchPage) receive(answer found) (problem string) {
 	}
 	p.loading, p.problem = false, ""
 	if answer.problem == nil {
-		p.results = append(p.results, answer.page.Results...)
-		p.total = answer.page.Total
+		p.add(answer)
 		p.goToResults()
 		return ""
 	}
@@ -157,6 +158,22 @@ func (p *searchPage) receive(answer found) (problem string) {
 	}
 	p.problem = problem
 	return ""
+}
+
+// add leaves out what is already in the list, because something recommended may also be popular.
+func (p *searchPage) add(answer found) {
+	p.answered += len(answer.page.Results)
+	p.total = answer.page.Total
+	for _, result := range answer.results() {
+		isListed := slices.ContainsFunc(p.results, func(listed addon.Result) bool { return listed.Key == result.Key })
+		if !isListed {
+			p.results = append(p.results, result)
+		}
+	}
+}
+
+func (p *searchPage) isRecommended(result addon.Result) bool {
+	return p.run.core.Recommended.Has(result.Key)
 }
 
 // goToResults follows a search that was typed, unless the user went on typing.
@@ -169,16 +186,16 @@ func (p *searchPage) goToResults() {
 
 func (p *searchPage) nextPage() tea.Cmd {
 	cursor := &p.list(resultRow).cursor
-	if p.loading || len(p.results) >= p.total || max(cursor.Position(), cursor.End()) < len(p.results)-rowsBeforeNextPage {
+	if p.loading || p.answered >= p.total || max(cursor.Position(), cursor.End()) < len(p.results)-rowsBeforeNextPage {
 		return nil
 	}
 	next := p.requested
-	next.Offset = len(p.results)
+	next.Offset = p.answered
 	return p.request(next)
 }
 
 // goesOnAfter also counts a page that failed, which is asked for again.
-func (p *searchPage) goesOnAfter(at spot) bool { return at.id == resultRow && len(p.results) < p.total }
+func (p *searchPage) goesOnAfter(at spot) bool { return at.id == resultRow && p.answered < p.total }
 
 func (p *searchPage) tabs() (id string, parts []slot) {
 	text := p.text.Browser
@@ -291,6 +308,9 @@ func (p *searchPage) buttons() []button {
 func (p *searchPage) tip(at spot) tip {
 	if at.id == relationRow {
 		return tip{p.text.Workshop.Relations, p.text.Tips.Companions}
+	}
+	if selected, found := p.selected(); found && at.id == resultRow && p.isRecommended(selected) {
+		return tip{p.text.Browser.RecommendedByElo, p.text.Tips.Recommended}
 	}
 	return tipOf(p.buttons(), at, map[string]string{fromPackButton: p.text.Tips.NewInstance, addModpackButton: p.text.Tips.AddHere})
 }
@@ -453,10 +473,7 @@ func (p *searchPage) resultRow(b brush, iconSize image.Point) rowDrawing {
 		if isChosen {
 			face, name = b.lifted, b.subject
 		}
-		detail := b.quiet(fileSymbol + " " + compact(shown.Downloads))
-		if p.has(shown) {
-			detail = b.done(p.text.Browser.AlreadyInstalled)
-		}
+		detail := p.detail(b, shown)
 		icon := p.small(portraitOfResult(shown), iconSize, face)
 		space := width
 		if icon.Text != "" {
@@ -466,6 +483,16 @@ func (p *searchPage) resultRow(b brush, iconSize image.Point) rowDrawing {
 		words := widget.Text(between(name(shown.Name), detail, space) + "\n" + about)
 		return strings.Split(withIcon(icon, gutter, words).Text, "\n")
 	}
+}
+
+func (p *searchPage) detail(b brush, shown addon.Result) string {
+	switch {
+	case p.has(shown):
+		return b.done(p.text.Browser.AlreadyInstalled)
+	case p.isRecommended(shown):
+		return ink(b.Structure).Render(recommendedSymbol + " " + p.text.Browser.Recommended)
+	}
+	return b.quiet(fileSymbol + " " + compact(shown.Downloads))
 }
 
 func portraitOfResult(shown addon.Result) portrait { return portrait{key: shown.Key, kind: shown.Type} }
@@ -482,6 +509,9 @@ func (p *searchPage) drawResult(b brush, size image.Point) widget.Block {
 func (p *searchPage) subjectOf(b brush, shown addon.Result, space image.Point) subject {
 	text := p.text.Browser
 	lines := []string{b.quiet(kindName(shown.Type, p.text)), b.quiet(text.Downloads(compact(shown.Downloads)))}
+	if p.isRecommended(shown) {
+		lines = append(lines, ink(b.Structure).Render(recommendedSymbol+" "+text.RecommendedByElo))
+	}
 	if p.has(shown) {
 		lines = append(lines, b.done(text.AlreadyInstalled))
 	}

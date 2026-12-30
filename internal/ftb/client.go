@@ -109,6 +109,9 @@ func (c Client) matches(ctx context.Context, query addon.Query) ([]string, error
 	if query.Order == addon.ByCreation {
 		slices.SortFunc(sorted, newestFirst)
 	}
+	if len(query.Only) > 0 {
+		sorted = slices.DeleteFunc(sorted, func(id string) bool { return !slices.Contains(query.Only, id) })
+	}
 	text := strings.TrimSpace(query.Text)
 	if text == "" {
 		return sorted, nil

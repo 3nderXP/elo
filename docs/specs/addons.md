@@ -143,6 +143,24 @@ Elo identifies them by their SHA-512, which is all that it sends. A recognized f
 from then on, without being moved. An installation manages a file that is already there when it
 is exactly the right one, and never downloads a mod that the user has in another file.
 
+## Recommended addons
+
+Elo recommends a few addons, in the search of the program and in section 07 of the site. The list is in
+`internal/recommended`, and a test compares it with the cards of the site: the two MUST be the same.
+
+- Who maintains Elo chooses each one, because it is good to play with. Nobody pays to be there, and both places
+  say so.
+- When who makes Elo also helps to make the addon, the card says it.
+- The word is "recommended". "Partner" says that there is an agreement, so it MUST NOT appear without one, and
+  then the text tells what the agreement is.
+- A recommendation never installs anything, never changes the order of what the user looks for, and never hides
+  another addon.
+- It is asked to the provider with the search, so an addon that left the provider, or that has nothing for the
+  chosen instance, does not appear. A modpack always appears, because it makes an instance of its own.
+
+To add one, write its key in `internal/recommended`, and a card in `site/index.html` with the same key in
+`data-recommended`, its texts in both languages, and its icon in `site/assets/img/addons/`, reduced to 40x40.
+
 ## Undoing
 
 - The last five changes of each instance can be undone, one at a time, the newest first. The

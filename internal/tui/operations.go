@@ -21,6 +21,7 @@ import (
 	"github.com/3nderXP/elo/internal/loader"
 	"github.com/3nderXP/elo/internal/modpack"
 	"github.com/3nderXP/elo/internal/parcel"
+	"github.com/3nderXP/elo/internal/recommended"
 	"github.com/3nderXP/elo/internal/replica"
 	"github.com/3nderXP/elo/internal/settings"
 	"github.com/3nderXP/elo/internal/storage"
@@ -46,6 +47,8 @@ type Core struct {
 	Launchers launcher.Manager
 	Loaders   loader.Manager
 	Gifts     gift.Manager
+	// Recommended comes first in the search.
+	Recommended recommended.List
 }
 
 // operations are commands of Bubble Tea: they run outside the main loop, so the

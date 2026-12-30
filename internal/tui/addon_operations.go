@@ -3,8 +3,10 @@ package tui
 import (
 	"cmp"
 	"context"
+	"errors"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 
 	tea "charm.land/bubbletea/v2"
@@ -17,16 +19,37 @@ import (
 
 // found answers a search. The request tells which one, because a newer may be waiting.
 type found struct {
-	request int
-	page    addon.Page
-	problem error
+	request     int
+	recommended []addon.Result
+	page        addon.Page
+	problem     error
 }
+
+func (f found) results() []addon.Result { return slices.Concat(f.recommended, f.page.Results) }
 
 func (o operations) search(request int, search addon.Search) tea.Cmd {
 	return func() tea.Msg {
-		page, err := o.core.Addons.Search(context.Background(), search)
-		return found{request: request, page: page, problem: err}
+		answer := found{request: request}
+		var asking sync.WaitGroup
+		asking.Go(func() { answer.recommended = o.recommend(search) })
+		answer.page, answer.problem = o.core.Addons.Search(context.Background(), search)
+		asking.Wait()
+		return answer
 	}
+}
+
+// recommend returns nothing as soon as the user looks for something. A failure is not told, because the
+// search answers without it.
+func (o operations) recommend(search addon.Search) []addon.Result {
+	isLooking := search.Text != "" || search.Order != addon.ByRelevance || search.Offset > 0
+	if isLooking || len(o.core.Recommended) == 0 {
+		return nil
+	}
+	search.Only = o.core.Recommended
+	// A modpack makes an instance of its own, so the chosen one does not matter.
+	search.AnyVersion = search.AnyVersion || search.Type == addon.Modpack
+	page, _ := o.core.Addons.Search(context.Background(), search)
+	return page.Results
 }
 
 type (
@@ -44,6 +67,11 @@ func (o operations) foresee(of prospect, selected addon.Result) tea.Cmd {
 	return func() tea.Msg {
 		order := addon.Order{Instance: of.target, Addon: selected.ID, Provider: selected.Key.Provider()}
 		outlook, err := o.core.Addons.Foresee(context.Background(), order)
+		if _, isForAnother := errors.AsType[addon.NoCompatibleReleaseError](err); isForAnother && selected.Type == addon.Modpack {
+			// It still makes an instance of its own.
+			order.Instance = ""
+			outlook, err = o.core.Addons.Foresee(context.Background(), order)
+		}
 		return outlookArrived{prospect: of, outlook: outlook, problem: err}
 	}
 }

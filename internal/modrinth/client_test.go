@@ -62,6 +62,17 @@ func TestSearchFiltersByFacets(t *testing.T) {
 	}
 }
 
+func TestSearchCanBeOnlyForSomeProjects(t *testing.T) {
+	client, last := serve(t, http.StatusOK, `{"total_hits":0,"hits":[]}`)
+	query := addon.Query{Type: addon.Modpack, Only: []string{"AAAA", "BBBB"}, Needs: addon.Needs{MinecraftVersion: "1.21.1"}, Limit: 5}
+	if _, err := client.Search(t.Context(), query); err != nil {
+		t.Fatal(err)
+	}
+	if got := last.URL.Query().Get("facets"); got != `[["project_id:AAAA","project_id:BBBB"],["project_type:modpack"],["versions:1.21.1"]]` {
+		t.Errorf("facets are %s", got)
+	}
+}
+
 // A search has only small pictures. The project has large ones, and the order that its author wants.
 func TestPicturesStartWithTheOneThatTheAuthorPrefers(t *testing.T) {
 	client, _ := serve(t, http.StatusOK, `{"total_hits":1,"hits":[

@@ -423,8 +423,8 @@ func (a *App) receive(message tea.Msg) {
 		if problem := a.search.receive(message); problem != "" {
 			a.notify(a.text.Interface.Problem, problem)
 		}
-		a.do(a.icons.requestResults(message.page.Results))
-		a.albums.receiveResults(message.page.Results)
+		a.do(a.icons.requestResults(message.results()))
+		a.albums.receiveResults(message.results())
 		a.do(a.search.watch())
 	case prospectWatched:
 		a.do(a.search.foresee(message.prospect))

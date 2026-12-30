@@ -220,6 +220,9 @@ hand in `signs.go`, after the banner, in several sizes. It never touches the win
   today are the modpacks.
 - The search shows what is popular before anything is typed, and loads more results
   while the user goes down. A page that failed is asked for again in the same way.
+- What [Elo recommends](addons.md#recommended-addons) comes first, with a ★ in the place of the downloads and a
+  tip that says who chose it. It is only there while nothing is typed and the order is the default one, and it
+  does not repeat below. If asking for it fails, the search goes on without it and says nothing.
 - The search marks what the chosen instance already has. Installing it again downloads
   nothing, and the notice says so.
 - Long downloads show their progress in a dialog and can be cancelled, which changes nothing.

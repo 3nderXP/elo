@@ -28,6 +28,7 @@ import (
 	"github.com/3nderXP/elo/internal/modrinth"
 	"github.com/3nderXP/elo/internal/parcel"
 	"github.com/3nderXP/elo/internal/platform"
+	"github.com/3nderXP/elo/internal/recommended"
 	"github.com/3nderXP/elo/internal/replica"
 	"github.com/3nderXP/elo/internal/settings"
 	"github.com/3nderXP/elo/internal/storage"
@@ -86,6 +87,8 @@ func main() {
 		Launchers: launchers,
 		Loaders:   loaders,
 		Gifts:     gifts,
+
+		Recommended: recommended.Addons,
 	}
 	interactive := newInterface(core, messages, preferences)
 	app := cli.App{

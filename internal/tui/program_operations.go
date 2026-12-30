@@ -7,6 +7,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 
 	"github.com/3nderXP/elo/internal/addon"
+	"github.com/3nderXP/elo/internal/settings"
 	"github.com/3nderXP/elo/internal/update"
 )
 
@@ -29,12 +30,19 @@ type (
 	openedAgain struct{}
 )
 
+// updater follows the choice of now, because it changes while Elo is open.
+func (o operations) updater() update.Updater {
+	updater := o.core.Program.Updater
+	updater.TakesTests = settings.PreferencesIn(o.core.Home).TestVersions
+	return updater
+}
+
 // lookForNewer says nothing when it fails, because nobody asked for it.
 func (o operations) lookForNewer() tea.Msg {
 	if !o.core.Program.IsInstalled {
 		return nil
 	}
-	_ = o.core.Program.Updater.Look(context.Background(), time.Now())
+	_ = o.updater().Look(context.Background(), time.Now())
 	return o.recallNewer()
 }
 
@@ -43,16 +51,26 @@ func (o operations) recallNewer() tea.Msg {
 	if !o.core.Program.IsInstalled {
 		return nil
 	}
-	version, err := o.core.Program.Updater.Newer()
+	version, err := o.updater().Newer()
 	if err != nil || version == "" {
 		return nil
 	}
 	return newerFound{version: version}
 }
 
+// lookAgain also takes back what the choice from before had found.
+func (o operations) lookAgain(save tea.Cmd) tea.Cmd {
+	return func() tea.Msg {
+		if problem := save(); problem != nil {
+			return problem
+		}
+		return tea.BatchMsg{o.recallNewer, o.lookForNewer}
+	}
+}
+
 func (o operations) updateProgram(current string) tea.Cmd {
 	return func() tea.Msg {
-		planned, err := o.core.Program.Updater.Plan(o.work.context, "")
+		planned, err := o.updater().Plan(o.work.context, "")
 		if err != nil {
 			return failed{problem: err}
 		}

@@ -45,6 +45,8 @@ func ParseVersion(text string) (Version, error) {
 type Releases interface {
 	// Latest returns the newest stable version.
 	Latest(ctx context.Context, repository string) (string, error)
+	// Recent returns the last tags, stable or not, in any order. One of them may not have its files yet.
+	Recent(ctx context.Context, repository string) ([]string, error)
 	// Download fails with FileMissingError when the release does not have the file.
 	Download(ctx context.Context, repository string, version Version, file string, destination io.Writer) error
 	// Script downloads the installer of a version from before the releases had programs.
@@ -63,6 +65,8 @@ type Updater struct {
 	Runner       Runner
 	// System is the name of the archives for this computer, such as linux_amd64.
 	System string
+	// TakesTests also offers the versions that are still being tested.
+	TakesTests bool
 }
 
 // Update is a version that waits for the confirmation of the user.
@@ -75,7 +79,7 @@ type Update struct {
 	manifest manifest
 }
 
-// Plan chooses the newest stable version when none is requested.
+// Plan chooses the newest version that the user takes when none is requested.
 func (u Updater) Plan(ctx context.Context, requested string) (Update, error) {
 	saved, err := u.Installation.readManifest()
 	if err != nil {
@@ -84,7 +88,7 @@ func (u Updater) Plan(ctx context.Context, requested string) (Update, error) {
 	saved.repository = cmp.Or(saved.repository, DefaultRepository)
 	isLatest := requested == ""
 	if isLatest {
-		if requested, err = u.Releases.Latest(ctx, saved.repository); err != nil {
+		if requested, err = u.newest(ctx, saved.repository); err != nil {
 			return Update{}, err
 		}
 	}

@@ -30,7 +30,7 @@ func (a App) newUpdateCommand() *cobra.Command {
 }
 
 func (a App) update(ctx context.Context, version string, assumeYes bool) error {
-	updater, err := a.Program.updater()
+	updater, err := a.updater()
 	if err != nil {
 		return err
 	}

@@ -222,6 +222,10 @@ func (a *App) prefer(chosen settings.Preferences) {
 	if chosen.TitleBar != a.preferences.TitleBar && chosen.TitleBar != a.options.Preferences.TitleBar {
 		save = a.run.offerToOpenAgain(save, chosen)
 	}
+	if chosen.TestVersions != a.preferences.TestVersions {
+		a.newer, a.home.newer = "", ""
+		save = a.run.lookAgain(save)
+	}
 	a.do(save)
 	a.load()
 	a.preview(chosen)

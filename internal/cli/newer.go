@@ -25,7 +25,7 @@ func (a App) newLookCommand() *cobra.Command {
 		Hidden: true,
 		Args:   rejectArguments,
 		RunE: func(command *cobra.Command, _ []string) error {
-			updater, err := a.Program.updater()
+			updater, err := a.updater()
 			if err != nil {
 				return err
 			}
@@ -39,7 +39,7 @@ func (a App) lookForNewer(command *cobra.Command) (tell func()) {
 	if !a.Console.ShowsNotices || command.Hidden || slices.Contains(quietAboutNewer, command.CommandPath()) {
 		return func() {}
 	}
-	updater, err := a.Program.updater()
+	updater, err := a.updater()
 	if err != nil {
 		return func() {}
 	}

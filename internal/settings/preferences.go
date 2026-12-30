@@ -15,6 +15,7 @@ const (
 	keyTitleBar   = "TITLE_BAR"
 
 	keyCloseAfterPlay = "CLOSE_AFTER_PLAY"
+	keyTestVersions   = "TEST_VERSIONS"
 
 	keyInstanceOrder = "INSTANCE_ORDER"
 	keyAddonOrder    = "ADDON_ORDER"
@@ -39,6 +40,9 @@ type Preferences struct {
 	TitleBar bool
 	// ClosesAfterPlay is off until the user chooses it, because Elo always stayed open.
 	ClosesAfterPlay bool
+	// TestVersions of Elo are offered too. They are off until the user chooses them, because they may
+	// have problems.
+	TestVersions bool
 	// Channel is empty until the user chooses one.
 	Channel string
 	// The orders of the lists are empty until the user chooses them.
@@ -61,6 +65,7 @@ func PreferencesIn(home storage.Home) Preferences {
 		Channel:     current.PreferredChannel(),
 
 		ClosesAfterPlay: current.document.Value(keyCloseAfterPlay) == on,
+		TestVersions:    current.document.Value(keyTestVersions) == on,
 
 		InstanceOrder: current.document.Value(keyInstanceOrder),
 		AddonOrder:    current.document.Value(keyAddonOrder),
@@ -89,6 +94,7 @@ func SetPreferences(home storage.Home, chosen Preferences) error {
 		current.document.Set(keyNames, switched(chosen.HotbarNames)),
 		current.document.Set(keyTitleBar, switched(chosen.TitleBar)),
 		current.document.Set(keyCloseAfterPlay, switched(chosen.ClosesAfterPlay)),
+		current.document.Set(keyTestVersions, switched(chosen.TestVersions)),
 		current.document.Set(keyPreferredChannel, chosen.Channel),
 		current.document.Set(keyInstanceOrder, chosen.InstanceOrder),
 		current.document.Set(keyAddonOrder, chosen.AddonOrder),

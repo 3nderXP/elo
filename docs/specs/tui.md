@@ -156,7 +156,8 @@ hand in `signs.go`, after the banner, in several sizes. It never touches the win
   [title bar of the terminal](runtime.md#the-title-bar) only when the chosen terminal can hide it.
 - **The menu of themes** in the settings shows each one only in the small landscape beside it, and Elo changes
   when the user chooses. In the guide each one shows in the whole screen, and `esc` goes back.
-- **System**, in the settings, has what Elo does after Play and the terminal of the shortcut, and the
+- **System**, in the settings, has what Elo does after Play, the terminal of the shortcut, and if Elo offers
+  its [test versions](cli-contract.md) too, which it looks for as soon as they are turned on. Below are the
   buttons that update Elo, open the setup guide, and uninstall. Who has no installation to change sees
   only the first choice and the guide. A terminal that Elo does not know, there or in the guide, is
   [tested](runtime.md#terminals-that-elo-does-not-know): a progress window while it opens, and a question

@@ -702,6 +702,7 @@ type TipMessages struct {
 	Recognize      string
 	UndoLast       string
 	Channels       string
+	TestVersions   string
 	ImageFile      string
 	AddonStates    string
 	Relations      string
@@ -767,6 +768,9 @@ type SettingsMessages struct {
 	Closes            string
 	ShortcutPurpose   string
 	NoShortcut        string
+	TestVersions      string
+	// TestVersionsPurpose is about versions of Elo, and not of addons.
+	TestVersionsPurpose string
 	// OpenAgainQuestion comes after a choice that this window cannot follow.
 	OpenAgainQuestion string
 	OpenAgain         string

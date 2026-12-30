@@ -60,8 +60,9 @@ type settingsPage struct {
 	data   loaded
 	group  int
 	// preferences are by group. The other groups have none.
-	preferences map[int][]preference
-	shown       shownTheme
+	preferences  map[int][]preference
+	contributors []contributor
+	shown        shownTheme
 }
 
 // shownTheme is the theme in a small landscape, which stays the same from one option to another.
@@ -87,7 +88,7 @@ func newSettingsPage(s *board, run operations, themes theme.Catalog, source sett
 		appearance = append(appearance, titleBarPreference(text.Settings))
 		system = append(system, shortcutPreference(text, run), testVersionsPreference(text))
 	}
-	return &settingsPage{board: s, run: run, source: source, group: s.list(groupTab).chosen(), preferences: map[int][]preference{
+	return &settingsPage{board: s, run: run, source: source, group: s.list(groupTab).chosen(), contributors: contributors, preferences: map[int][]preference{
 		appearanceGroup: appearance, addonsGroup: {channelPreference(text)}, systemGroup: system,
 	}}
 }

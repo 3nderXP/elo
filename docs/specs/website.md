@@ -28,9 +28,13 @@ site/
 
 `scripts/gen-contributors.py` writes the people between the `people:start` and `people:end`
 marks of `index.html`, and their pictures in `assets/img/people/`. Who opened an issue counts
-too. Bots and language models are left out, and so are issues with the label `invalid`. A
-workflow runs it each week and opens a pull request when something changed. `main.js` only
+too. Bots and language models are left out, and so are issues with the label `invalid`. `main.js` only
 changes the order at each visit, so the wall also works without it.
+
+The same run writes the names into `internal/tui/contributors.go`, for the page
+[About](tui.md) of the program. The two MUST have the same people, and a test compares them. A workflow runs
+the script after each merge into `develop` and every hour, and opens a pull request when something changed.
+Each release [starts by running it](../skills/release.md#release-flow).
 
 The wall is the last section, after the installation, because it asks for something else: who came
 to install must not have to choose between two invitations. It is where who got to the end of the

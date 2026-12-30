@@ -4,7 +4,7 @@ Read before any talk about a version, a tag, a milestone number, or a merge into
 pull requests are in [Git and GitHub](git-workflow.md).
 
 - Show [the proposal](#before-asking-to-release) and wait for a yes before a merge into `main` or a tag.
-- Tag only the merge in `main`, or a commit of `develop` for a release candidate. Never tag a feature,
+- Tag only the merge in `main`, or a commit of `develop` for a pre-release. Never tag a feature,
   fix, or release branch.
 - Never move, recreate, convert, or reuse a published tag. Correct a release with a new version.
 
@@ -37,7 +37,7 @@ This lists what counts:
 
 ```bash
 git fetch --tags
-last="$(git tag --list 'v*' --sort=-v:refname | grep -v rc | head -1)"
+last="$(git tag --list 'v*' --sort=-v:refname | grep -v -- - | head -1)"
 git log --oneline "$last"..origin/develop -- cmd internal install.sh install.ps1 docs/specs/cli-contract.md
 ```
 
@@ -48,7 +48,7 @@ pull request may have more than its title says.
 
 The work of each day gathers in `develop`. Finishing an issue, a pull request, a milestone, or a day
 does not release anything. When the user decides to release, everything that was not published goes
-out at once, as **one** version, either a release candidate or a stable one.
+out at once, as **one** version, either a pre-release or a stable one.
 
 Never split work that is waiting into several versions, and never publish two versions in a row. The
 only exception is a PATCH for a serious problem in what was just published.
@@ -74,19 +74,26 @@ An LLM shows this to the user, in a few lines, and waits for a yes:
 - the fixes, features, and breaks since then;
 - the number that results from them, and why;
 - what changes in the milestones, if anything;
-- release candidate or stable, with a recommendation;
+- pre-release or stable, with a recommendation;
 - what was not tested.
 
 The answer is about that version only. If something changes the number after it, ask again.
 
-### Release candidate or stable
+### Pre-release or stable
 
-The user chooses. Recommend a release candidate when the change touches the installer, the update, or
-the data in `~/.elo`, or when nobody used a large feature by hand yet. Otherwise, recommend a stable
-version.
+The user chooses. SemVer orders the pre-releases, and says nothing about what each name means. Here it is:
 
-A candidate has the number of the version that it prepares: `v0.11.0-rc.1`, `v0.11.0-rc.2`, and then
-`v0.11.0`. Fixes found on the way only raise the last number.
+| Name | When |
+| --- | --- |
+| `alpha` | parts are missing. Elo did not need one yet |
+| `beta` | complete, but nobody used a large feature by hand, so problems are expected |
+| `rc` | it goes out as it is when nothing appears. For a change in the installer, the update, or the data in `~/.elo` that somebody already tried |
+
+In any other case, recommend a stable version.
+
+A pre-release has the number of the version that it prepares, and its own number starts at 1:
+`v0.14.0-beta.1`, `v0.14.0-beta.2`, `v0.14.0-rc.1`, and then `v0.14.0`. No step is mandatory. Fixes found on
+the way only raise the last number.
 
 ## What counts as a release
 
@@ -107,11 +114,11 @@ release. A merge is not.
   from its own commits.
 
 Because site-only commits reach `main` without a tag, `main` legitimately runs
-ahead of the highest tag. "What is released" is therefore the highest version
-tag:
+ahead of the highest tag. "What is released" is therefore the highest stable
+version tag:
 
 ```bash
-git tag --list 'v*' --sort=-v:refname | head -1
+git tag --list 'v*' --sort=-v:refname | grep -v -- - | head -1
 ```
 
 Never use `git describe` for this. It resolves the nearest tag reachable from
@@ -144,8 +151,10 @@ A draft is invisible to `elo update`, so nobody receives a release without its f
 
 The notes cover everything since the last published version.
 
-A release candidate, such as `v0.7.0-rc.1`, is tagged on `develop` and skips steps 3 to 5, so
-that `main` and the site change only with a stable version. `elo update` offers it to nobody.
+A pre-release, such as `v0.14.0-beta.1`, is tagged on `develop` and skips steps 3 to 5, so
+that `main` and the site change only with a stable version. `elo update` offers it to nobody. Its notes
+start by saying that it is for testing, give the exact command of each system, how to go back, and what nobody
+tried yet.
 
 A merge into `main` also publishes the site, with everything that waits in `develop`. Say so in the
 proposal.

@@ -133,7 +133,7 @@ invent a handle for a platform the project does not use.
 
 Two slots show the CLI version: the navbar chip and the title of the first window in the
 hero terminal. They are one number, written by `scripts/inject-version.py`, which
-takes the highest version tag in the repo (`git tag --list 'v*' --sort=-v:refname`)
+takes the highest stable version tag in the repo (`git tag --list 'v*' --sort=-v:refname`)
 and refuses anything that is not a version tag. Run it on every release instead
 of typing a version into the HTML:
 

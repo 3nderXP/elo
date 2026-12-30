@@ -61,6 +61,16 @@ type settingsPage struct {
 	group  int
 	// preferences are by group. The other groups have none.
 	preferences map[int][]preference
+	shown       shownTheme
+}
+
+// shownTheme is the theme in a small landscape, which stays the same from one option to another.
+type shownTheme struct {
+	theme   string
+	size    image.Point
+	wind    int
+	profile colorprofile.Profile
+	drawn   string
 }
 
 func newSettingsPage(s *board, run operations, themes theme.Catalog, source settingsSource) *settingsPage {
@@ -328,7 +338,7 @@ func (p *settingsPage) option(b brush, index int, option setting, width, valueWi
 // slab is a card that starts at a whole row, so what is beside its text can be four pixels tall.
 func (b brush) slab(content widget.Block, width int, face color.Color) widget.Block {
 	content = widget.Row(0, widget.Text(strings.Repeat(" ", padding)), content)
-	content.Text = paint(content.Text, image.Pt(width, sizeOf(content).Y), b.Text, face)
+	content.Text = widget.Paint(content.Text, image.Pt(width, sizeOf(content).Y), b.Text, face)
 	return widget.Stack(content, widget.Text(b.edge("▀", width, face, b.well)))
 }
 
@@ -366,8 +376,17 @@ func (p *settingsPage) land(size image.Point) *lipgloss.Canvas {
 	return canvas
 }
 
-// drawPreview has a small window in the landscape, because a theme also changes the colors of Elo.
 func (p *settingsPage) drawPreview(size image.Point) widget.Block {
+	wanted := shownTheme{p.source.previewed().Name, size, p.wind, p.profile, p.shown.drawn}
+	if wanted.drawn == "" || p.shown != wanted {
+		wanted.drawn = p.makePreview(size)
+	}
+	p.shown = wanted
+	return widget.Text(wanted.drawn)
+}
+
+// makePreview has a small window in the landscape, because a theme also changes the colors of Elo.
+func (p *settingsPage) makePreview(size image.Point) string {
 	const contentWidth, margin, sample = 22, 2, "Cozy Valley"
 	canvas, palette := p.land(size), p.source.previewed().PaletteFor(p.profile)
 	b := p.brushWith(palette, spot{})
@@ -375,11 +394,11 @@ func (p *settingsPage) drawPreview(size image.Point) widget.Block {
 		widget.Text(b.subject("▸ "+p.text.Pages.Continue)+"\n"+b.quiet(sample)),
 		b.button(button{id: playButton, symbol: playSymbol, label: p.text.Interface.Play, weight: primary, width: contentWidth}),
 	)
-	content.Text = paint(content.Text, image.Pt(contentWidth, sizeOf(content).Y), palette.Text, palette.Panel)
+	content.Text = widget.Paint(content.Text, image.Pt(contentWidth, sizeOf(content).Y), palette.Text, palette.Panel)
 	window := widget.Window{Title: "Elo", Focused: true}.Around(sizeOf(content)).Draw(palette, content)
 	if drawn := sizeOf(window); drawn.X+margin <= size.X && drawn.Y+margin <= size.Y {
 		corner := size.Sub(drawn).Div(2)
 		uv.NewStyledString(window.Text).Draw(canvas, image.Rectangle{Min: corner, Max: corner.Add(drawn)})
 	}
-	return widget.Text(canvas.Render())
+	return canvas.Render()
 }

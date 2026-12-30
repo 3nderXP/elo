@@ -21,16 +21,13 @@ var followsMouse = []string{menuRow, moreRow, pickerRow}
 
 // reachable is everything that can have the focus, where it is on the screen.
 func (a *App) reachable() []widget.Target {
-	var layers []widget.Placed
+	a.keepArranged()
+	layers := a.layers
 	switch {
 	case a.menu != nil:
-		a.arrangeLayers()
-		layers = []widget.Placed{a.menuAtRest()}
+		layers = []widget.Placed{a.menuAtRest}
 	case a.overlay != nil && !a.isTooSmall():
-		layers = []widget.Placed{a.drawOverlay()}
-	default:
-		a.arrangeLayers()
-		layers = a.layers
+		layers = []widget.Placed{a.dialogAtRest}
 	}
 	var targets []widget.Target
 	for _, layer := range layers {
@@ -54,6 +51,7 @@ func (a *App) atRest(target widget.Target) widget.Target {
 // keepFocus finds another spot when the one with the focus is gone, such as a button that was
 // used or an area that a smaller terminal does not show.
 func (a *App) keepFocus() {
+	a.disarrange()
 	if a.size == (image.Point{}) {
 		return
 	}
@@ -69,6 +67,7 @@ func (a *App) keepFocus() {
 	for _, id := range []string{a.focus.id, a.content().first().id} {
 		if at := slices.IndexFunc(targets, has(id)); at >= 0 {
 			a.focus = spot{id, targets[at].Index}
+			a.disarrange()
 			return
 		}
 	}
@@ -167,6 +166,7 @@ func (a *App) isEntrance(target, from widget.Target) bool {
 }
 
 func (a *App) focusOn(next spot) {
+	a.disarrange()
 	a.focus = next
 	if a.isList(next.id) {
 		a.list(next.id).choose(next.index)

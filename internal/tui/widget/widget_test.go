@@ -228,7 +228,9 @@ func TestLightStaysInsideOfTheShape(t *testing.T) {
 	style := lipgloss.NewStyle().Foreground(face).Background(behind)
 	block := Text(style.Render("▄▄") + "\n" + lipgloss.NewStyle().Background(face).Render("  ") + "\n" + style.Render("▀▀"))
 	size := image.Pt(2, 3)
-	canvas := Arrange(size, nil, image.Rectangle{Max: size}, Placed{block, image.Rectangle{Max: size}})
+	var screen Screen
+	screen.Draw(Frame{Size: size, Lit: image.Rectangle{Max: size}, Blocks: []Placed{{block, image.Rectangle{Max: size}}}})
+	canvas := screen.cells
 	for _, y := range []int{0, 2} {
 		if cell := canvas.CellAt(0, y); cell.Style.Bg != behind || cell.Style.Fg != brighter(face) {
 			t.Errorf("row %d has %v over %v", y, cell.Style.Fg, cell.Style.Bg)

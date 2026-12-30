@@ -88,7 +88,7 @@ func (a *App) moveDock() {
 	if isUp == a.dock.isUp {
 		return
 	}
-	a.dock.isUp = isUp
+	a.dock.isUp, a.isArranged = isUp, false
 	if !a.isAnimated() {
 		a.dock.motion.JumpTo(a.dockDestination())
 		return

@@ -36,7 +36,7 @@ func (a *App) openMenu(field spot, opened choice) {
 	if !a.isAnimated() {
 		return
 	}
-	area := a.menuAtRest().Area
+	area := a.menuAtRest.Area
 	first := image.Rect(area.Min.X, area.Min.Y, area.Max.X, area.Min.Y+1)
 	if beside, _ := areaOf(field, a.belowMenu); area.Min.Y < beside.Min.Y {
 		first = first.Add(image.Pt(0, area.Dy()-1))
@@ -68,8 +68,6 @@ func (a *App) focused() spot {
 	}
 	return a.focus
 }
-
-func (a *App) menuAtRest() widget.Placed { return a.drawMenu(a.belowMenu) }
 
 // areaOf finds something on the screen.
 func areaOf(wanted spot, layers []widget.Placed) (area image.Rectangle, found bool) {

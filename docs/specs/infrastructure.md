@@ -45,6 +45,9 @@ The program has no signature. What that means, checked on 2026-12-30:
 - **The command of the installation shows no warning of SmartScreen**, because only browsers and programs of
   mail mark a file as coming from the internet. Who downloads the `.zip` by hand sees one, and goes on with
   **More info** and **Run anyway**.
+- **The question about an administrator says that the publisher is unknown**, every time that Elo opens from the
+  Start menu. Somebody saw it in the first test on a real Windows. A signature puts a name there at once, but the
+  question stays, because of [the links](linking.md#on-windows).
 - **Smart App Control**, when it is on, blocks a program that has no signature and that Microsoft does not know
   yet. It has no exception for one program.
 

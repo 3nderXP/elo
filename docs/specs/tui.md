@@ -275,6 +275,13 @@ leaves at its ends.
   one.
 - The program draws only when something changed. Mouse movements over the same target are
   ignored.
+- Keys and the mouse never wait for frames in a line. `pace` draws at once after a pause, and otherwise
+  leaves as much time for messages as the last frame took, in the program and in the terminal. Then a held
+  key stops when the user lets it go, also on an old computer.
+- A key arranges the screen only once: the focus uses the arrangement, and the next frame draws it. What
+  changes the screen after that MUST call `disarrange`.
+- `widget.Screen` keeps what each row was made of, and makes again only the rows that changed. The tests
+  compare every frame with one made from nothing, so something old cannot stay on the screen.
 - Only the files that end with `operations.go` call the core. Each operation is a Bubble
   Tea command, so it runs outside the main loop, and answers with a message:
   `asked` waits for the user, `finished` and `failed` tell the result.
@@ -294,9 +301,10 @@ leaves at its ends.
 - The lists are read again when the terminal gets the focus, because files change
   outside of Elo.
 - Animations use the springs of Harmonica in `motion`. There are frames only while
-  something moves, and they follow the clock, so a slow terminal skips frames.
-- A frame must take less than 16 ms. Check with
-  `go test ./internal/tui -run XXX -bench Draw`. While a window moves, its inside is not drawn again.
+  something gets to another cell, and they follow the clock, so a slow terminal skips frames.
+- A whole screen must take less than 16 ms, and a held arrow less than 5 ms. Check with
+  `go test ./internal/tui -run XXX -bench 'Draw|Arrow'`. While a window moves, its inside is not drawn
+  again.
 - Tests press keys and click on the real application over the real core, in
   temporary directories. They look for text on the screen and for files on disk. `screens_test.go` opens
   every screen in many terminals: a new page or dialog goes in its table.
@@ -342,6 +350,8 @@ leaves at its ends.
 - Whatever reacts to the mouse returns its targets with its text. Containers
   move the targets together with the content.
 - Measure text with `widget.WidthOf` or `lipgloss.Width`, never `len`.
+- Color text with `widget.Ink`. A style of Lip Gloss also measures and wraps, which takes much longer, so it
+  is only for who needs that.
 
 Before a pull request that changes the look, check the gallery in every theme, in
 an 80 by 24 terminal, and with `NO_COLOR=1`.

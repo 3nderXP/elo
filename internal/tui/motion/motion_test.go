@@ -57,6 +57,28 @@ func TestLeavingEndsAsSoonAsNothingElseChanges(t *testing.T) {
 	}
 }
 
+func TestStepTellsWhatIsNew(t *testing.T) {
+	var area Area
+	area.MoveTo(image.Rect(0, 0, 0, 3))
+	steps, moves := 0, 0
+	for ; area.IsMoving(); steps++ {
+		before := area.Current()
+		hasMoved := area.Step()
+		if !hasMoved && (area.Current() != before || !area.IsMoving()) {
+			t.Fatalf("step %d went from %v to %v without a word", steps, before, area.Current())
+		}
+		if hasMoved {
+			moves++
+		}
+	}
+	if moves > steps/2 {
+		t.Errorf("%d of %d steps are something new, in a move of 3 cells", moves, steps)
+	}
+	if area.Step() {
+		t.Error("something still moves")
+	}
+}
+
 func TestChangingTheDestinationContinuesFromTheCurrentPlace(t *testing.T) {
 	var area Area
 	area.MoveTo(image.Rect(0, 0, 100, 100))

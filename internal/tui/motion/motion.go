@@ -51,16 +51,19 @@ func (a *Area) LeaveTo(destination image.Rectangle) {
 
 func (a *Area) JumpTo(destination image.Rectangle) { *a = Area{to: destination} }
 
-func (a *Area) Step() {
+// Step tells whether there is something new to see. The end of a spring is smaller than a cell.
+func (a *Area) Step() (hasMoved bool) {
 	if !a.moving {
-		return
+		return false
 	}
+	before := a.Current()
 	a.position, a.velocity = spring.Update(a.position, a.velocity, 1)
 	const near = 0.01
 	a.moving = math.Abs(1-a.position) > near || math.Abs(a.velocity) > near
 	if a.leaving && a.hasArrived() {
 		a.moving = false
 	}
+	return !a.moving || a.Current() != before
 }
 
 func (a *Area) hasArrived() bool { return a.position >= 1 || a.Current() == a.to }

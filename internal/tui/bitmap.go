@@ -5,7 +5,7 @@ import (
 	"image/color"
 	"strings"
 
-	"charm.land/lipgloss/v2"
+	"github.com/3nderXP/elo/internal/tui/widget"
 )
 
 // bitmap is pixel art. A cell of the terminal shows two pixels, one above the other, which
@@ -70,7 +70,7 @@ func (b bitmap) over(background color.Color) string {
 		var line strings.Builder
 		for x := range b.size.X {
 			upper, lower := b.at(x, 2*y, background), b.at(x, 2*y+1, background)
-			line.WriteString(lipgloss.NewStyle().Foreground(upper).Background(lower).Render("▀"))
+			line.WriteString(widget.Ink{}.Foreground(upper).Background(lower).Render("▀"))
 		}
 		lines[y] = line.String()
 	}

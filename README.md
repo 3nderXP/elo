@@ -164,9 +164,10 @@ The installer:
 To choose something else, set it before the command: `$env:ELO_TERMINAL = "wezterm"` for the terminal,
 `$env:ELO_INSTALL_DIR` for the folder, or `$env:ELO_REF` for a version.
 
-Elo has no digital signature yet. The command above shows no warning because of it, but a `.zip` that you
-download with the browser does: choose **More info** and **Run anyway**. When Smart App Control is on, Windows
-may block Elo.
+Elo has no digital signature yet, so Windows does not know who made it. The installation shows no warning
+because of it, but when you open Elo, the question about an administrator says **unknown publisher**. Answer
+**Yes** only when you opened Elo yourself. A `.zip` that you download with the browser shows another warning:
+choose **More info** and **Run anyway**. When Smart App Control is on, Windows may block Elo.
 
 ### Coming from v0.6 or earlier
 

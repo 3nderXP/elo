@@ -1,6 +1,6 @@
 name: Discord notice
 
-# Tell the channel of Elo about each stable version. A release candidate says nothing.
+# Tell the channel of Elo about each stable version. A pre-release says nothing.
 on:
   release:
     types: [released]

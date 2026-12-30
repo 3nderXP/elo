@@ -4,8 +4,6 @@ import (
 	"image"
 	"strings"
 
-	"charm.land/lipgloss/v2"
-
 	"github.com/3nderXP/elo/internal/tui/theme"
 )
 
@@ -90,8 +88,8 @@ func (t Tree) follow(tops []int, height int) {
 
 func (t Tree) drawBranch(palette theme.Palette, i, width int, chosen bool) []string {
 	branch, height := t.Branches[i], t.heightOf(t.Branches[i])
-	trunk := lipgloss.NewStyle().Foreground(palette.Structure)
-	title, detail := lipgloss.NewStyle().Bold(true), lipgloss.NewStyle().Foreground(palette.Muted)
+	trunk := Ink{}.Foreground(palette.Structure)
+	title, detail := Ink{}.Bold(true), Ink{}.Foreground(palette.Muted)
 	name := branch.Title
 	if branch.IsHeading {
 		title = trunk

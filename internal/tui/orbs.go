@@ -5,10 +5,10 @@ import (
 	"image/color"
 	"math"
 
-	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/harmonica"
 
 	"github.com/3nderXP/elo/internal/tui/motion"
+	"github.com/3nderXP/elo/internal/tui/widget"
 )
 
 // orbs jump from where a download was shown and fall in the hotbar, as the experience of the game.
@@ -36,15 +36,12 @@ func (o orbs) step(floor int) orbs {
 	return flying
 }
 
-func (o orbs) draw(canvas *lipgloss.Canvas, colors ...color.Color) {
+func (o orbs) dots(colors ...color.Color) []widget.Dot {
+	dots := make([]widget.Dot, len(o))
 	for i, one := range o {
-		at := image.Pt(int(math.Round(one.Position().X)), int(math.Round(one.Position().Y)))
-		if !at.In(canvas.Bounds()) {
-			continue
-		}
-		cell := canvas.CellAt(at.X, at.Y)
-		cell.Content, cell.Style.Fg = "●", colors[i%len(colors)]
+		dots[i] = widget.Dot{At: image.Pt(int(math.Round(one.Position().X)), int(math.Round(one.Position().Y))), Color: colors[i%len(colors)]}
 	}
+	return dots
 }
 
 // celebrate needs a window, where the download was shown.

@@ -10,12 +10,14 @@ import (
 	"image"
 	"os"
 	"os/signal"
+	"runtime/debug"
 	"slices"
 	"strings"
 	"syscall"
 
 	"charm.land/bubbles/v2/spinner"
 	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
 
 	"github.com/3nderXP/elo/internal/addon"
 	"github.com/3nderXP/elo/internal/explain"
@@ -97,15 +99,29 @@ type App struct {
 	mouse     mouse
 	commands  []tea.Cmd // what the next answer to Bubble Tea has
 
+	arrangement
+	screen  widget.Screen
+	bar     drawnBar
+	pace    pace
+	frame   tea.View
+	isStale bool // the frame does not show the last change
+}
+
+// arrangement is where everything is. A key uses it to know what is on each side, and the next frame draws the
+// same one, because making it takes most of the time of both.
+type arrangement struct {
 	layers []widget.Placed
 	// belowMenu are the layers without the menu, where its field is.
 	belowMenu []widget.Placed
+	// dialogAtRest and menuAtRest are where their animations end.
+	dialogAtRest, menuAtRest widget.Placed
+
+	background *lipgloss.Canvas
+	isArranged bool
 	// drawn is the inside of the window, which stays the same while it only moves.
-	drawn    widget.Block
-	drawnFor image.Point
-	isSteady bool
-	frame    tea.View
-	isStale  bool // the frame does not show the last change
+	drawn       widget.Block
+	drawnFor    image.Point
+	isPageDrawn bool
 }
 
 func New(options Options) *App {
@@ -259,7 +275,11 @@ func (a *App) Run() error {
 	if err != nil {
 		return err
 	}
-	program := tea.NewProgram(a, tea.WithInput(keyboard))
+	// A frame is made of many small texts, and collecting them took a quarter of the processor.
+	const garbage = 200
+	defer debug.SetGCPercent(debug.SetGCPercent(garbage))
+	a.pace.terminal = &terminal{File: os.Stdout}
+	program := tea.NewProgram(a, tea.WithInput(keyboard), tea.WithOutput(a.pace.terminal))
 	hungUp, stop := signal.NotifyContext(context.Background(), syscall.SIGHUP)
 	defer stop()
 	forget := context.AfterFunc(hungUp, program.Quit)
@@ -302,17 +322,40 @@ func (a *App) Update(message tea.Msg) (tea.Model, tea.Cmd) {
 	if a.isTooSmall() && isInput(message) {
 		return a, nil
 	}
-	if _, isBreeze := message.(breeze); isBreeze {
+	switch message := message.(type) {
+	case frame:
+		a.advance(message)
+		return a, tea.Batch(a.animate(), a.drawLater())
+	case drawNow:
+		a.pace.isWaiting = false
+		return a, a.drawLater()
+	case breeze:
 		a.feelBreeze()
-		return a, a.waitForBreeze()
+		return a, tea.Batch(a.waitForBreeze(), a.drawLater())
 	}
-	a.isSteady, a.isStale = a.keepsPage(message), true
-	a.handle(message)
+	if isInput(message) {
+		a.keepArranged()
+	}
+	a.isStale = true
+	mayLoseFocus := a.handle(message)
+	a.isArranged = a.isArranged && a.keepsLayers(message)
+	a.isPageDrawn = a.isPageDrawn && a.keepsPage(message)
+	if mayLoseFocus {
+		a.keepFocus()
+	}
 	a.moveDock()
-	return a, tea.Batch(append(a.takeCommands(), a.animate(), a.waitForBreeze())...)
+	return a, tea.Batch(append(a.takeCommands(), a.animate(), a.waitForBreeze(), a.drawLater())...)
 }
 
-func (a *App) handle(message tea.Msg) {
+// drawLater is for when View is too early for another frame.
+func (a *App) drawLater() tea.Cmd {
+	if !a.isStale {
+		return nil
+	}
+	return a.pace.next()
+}
+
+func (a *App) handle(message tea.Msg) (mayLoseFocus bool) {
 	switch message := message.(type) {
 	case tea.WindowSizeMsg:
 		a.resize(image.Pt(message.Width, message.Height))
@@ -329,11 +372,9 @@ func (a *App) handle(message tea.Msg) {
 		a.isAway = false
 		a.reload()
 	case tea.KeyPressMsg:
-		a.press(message)
+		return a.press(message)
 	case tea.MouseClickMsg:
-		if message.Button == tea.MouseLeft {
-			a.click(image.Pt(message.X, message.Y))
-		}
+		return message.Button == tea.MouseLeft && a.click(image.Pt(message.X, message.Y))
 	case tea.MouseMotionMsg:
 		a.moveMouse(message)
 	case tea.MouseReleaseMsg:
@@ -342,13 +383,12 @@ func (a *App) handle(message tea.Msg) {
 		a.turnWheel(message)
 	case dwell:
 		a.endDwell(message)
-	case frame:
-		a.step(message)
 	case spinner.TickMsg:
 		a.spin(message)
 	default:
 		a.receive(message)
 	}
+	return false
 }
 
 // receive handles the answers of the operations.

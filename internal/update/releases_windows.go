@@ -185,7 +185,7 @@ func removeProgram(path string) error {
 		return nil
 	}
 	aside := filepath.Join(os.TempDir(), fmt.Sprintf("elo-removed-%d-%s", os.Getpid(), filepath.Base(filepath.Dir(path))+".exe"))
-	if err := os.Rename(path, aside); err != nil {
+	if err := rename(path, aside); err != nil {
 		return err
 	}
 	deleteAtNextStart(aside)

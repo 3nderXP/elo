@@ -85,7 +85,6 @@ func (a *App) moveMouse(message tea.MouseMotionMsg) {
 	a.desktop.Drag(point)
 	target := a.answerAt(point)
 	if at := (spot{target.ID, target.Index}); at != a.focus && slices.Contains(followsMouse, at.id) && !a.isWorking {
-		a.isSteady = false
 		a.focusOn(at)
 	}
 }
@@ -105,17 +104,17 @@ func (a *App) isDoubleClick(point image.Point) bool {
 	return double
 }
 
-func (a *App) click(point image.Point) {
-	a.arrangeLayers()
+// click tells whether what has the focus may be gone.
+func (a *App) click(point image.Point) (mayLoseFocus bool) {
 	if a.isWorking {
 		a.clickWhileWorking(point)
-		return
+		return false
 	}
 	if a.toast != nil {
 		area := a.drawToast().Area
 		a.toast = nil
 		if point.In(area) && a.isOnPage() {
-			return
+			return false
 		}
 		a.arrangeLayers()
 	}
@@ -124,10 +123,10 @@ func (a *App) click(point image.Point) {
 		a.leaveMenu()
 	}
 	if !found {
-		return
+		return false
 	}
 	a.clickOn(target, point)
-	a.keepFocus()
+	return true
 }
 
 func (a *App) clickWhileWorking(point image.Point) {
@@ -189,7 +188,6 @@ func (a *App) turnWheel(message tea.MouseWheelMsg) {
 		return
 	}
 	point := image.Pt(message.X, message.Y)
-	a.arrangeLayers()
 	for _, layer := range slices.Backward(a.answering()) {
 		if !point.In(layer.Area) {
 			continue

@@ -4,8 +4,6 @@ import (
 	"image"
 	"strings"
 
-	"charm.land/lipgloss/v2"
-
 	"github.com/3nderXP/elo/internal/tui/theme"
 )
 
@@ -75,8 +73,8 @@ func (s *Scroll) drawBar(palette theme.Palette, block Block, size image.Point) B
 // Bar draws the scroll bar alone, for rows that are not in a widget.
 func (s *Scroll) Bar(palette theme.Palette, height int) Block {
 	start, length := s.thumb(height)
-	track := lipgloss.NewStyle().Foreground(palette.Stone).Render("│")
-	thumb := lipgloss.NewStyle().Foreground(palette.StoneLit).Render("█")
+	track := Ink{}.Foreground(palette.Stone).Render("│")
+	thumb := Ink{}.Foreground(palette.StoneLit).Render("█")
 	lines := make([]string, height)
 	for i := range lines {
 		lines[i] = track

@@ -85,7 +85,7 @@ func newSettingsPage(s *board, run operations, themes theme.Catalog, source sett
 	system := []preference{afterPlayPreference(text.Settings)}
 	if isInstalled {
 		appearance = append(appearance, titleBarPreference(text.Settings))
-		system = append(system, shortcutPreference(text, run))
+		system = append(system, shortcutPreference(text, run), testVersionsPreference(text))
 	}
 	return &settingsPage{board: s, run: run, source: source, group: s.list(groupTab).chosen(), preferences: map[int][]preference{
 		appearanceGroup: appearance, addonsGroup: {channelPreference(text)}, systemGroup: system,

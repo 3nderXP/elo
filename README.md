@@ -279,7 +279,7 @@ links, and deactivating removes them and restores the originals.
 | `elo shortcut remove` | Remove the shortcut |
 | `elo status` | Diagnose links, backups, and the active instance |
 | `elo unlock <code>` | Open something exclusive with a secret code |
-| `elo update` | Install the newest stable version |
+| `elo update` | Install the newest version: a stable one, unless you turned on the test versions |
 | `elo uninstall` | Remove Elo and keep the instances |
 | `elo version` (`--version`, `-v`) | Print the installed version |
 
@@ -368,7 +368,7 @@ Close Minecraft before switching instances.
 ## Update and uninstall
 
 ```bash
-elo update                     # newest stable version
+elo update                     # newest version
 elo update --version v0.6.3    # an exact version
 elo uninstall                  # restore Minecraft, remove Elo, and keep ~/.elo
 elo uninstall --purge          # delete the instances and their worlds too
@@ -376,6 +376,10 @@ elo uninstall --purge          # delete the instances and their worlds too
 
 Elo tells when there is a new version, in the menu and at the end of the commands. The
 interface also updates and uninstalls in **Settings > System**. The previous version stays on the disk for recovery.
+
+To try what is new before it is ready, turn on **Settings > System > Test versions of Elo**. Elo then offers the
+versions that are still being tested too, which may have problems. Turn it off, and you stay in the version that
+you have until a newer stable one is out.
 
 ## Troubleshooting
 

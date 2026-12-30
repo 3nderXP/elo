@@ -152,9 +152,10 @@ A draft is invisible to `elo update`, so nobody receives a release without its f
 The notes cover everything since the last published version.
 
 A pre-release, such as `v0.14.0-beta.1`, is tagged on `develop` and skips steps 3 to 5, so
-that `main` and the site change only with a stable version. `elo update` offers it to nobody. Its notes
-start by saying that it is for testing, give the exact command of each system, how to go back, and what nobody
-tried yet.
+that `main` and the site change only with a stable version. Elo offers it only to who turned on **Test
+versions of Elo** in **Settings, System**, which exists since v0.14.0-beta.2. Its notes start by saying that it
+is for testing and how to receive it there, give the exact command of each system, how to go back, and what
+nobody tried yet.
 
 A merge into `main` also publishes the site, with everything that waits in `develop`. Say so in the
 proposal.

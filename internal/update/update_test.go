@@ -33,6 +33,8 @@ type published struct {
 
 func (p published) Latest(context.Context, string) (string, error) { return "v2.0.0", nil }
 
+func (p published) Recent(context.Context, string) ([]string, error) { return []string{"v2.0.0"}, nil }
+
 func (p published) Download(_ context.Context, _ string, version update.Version, file string, destination io.Writer) error {
 	content, exists := p.files[file]
 	if !exists {
@@ -258,6 +260,70 @@ func TestLookFindsAVersionRightAfterTheLastAnswer(t *testing.T) {
 			t.Errorf("after %q it knows %q, %v, want %q", step.latest, newer, err, step.expected)
 		}
 		now = now.Add(time.Minute)
+	}
+}
+
+// testedReleases has versions for tests. The ones that are not ready have a tag, and no files yet.
+type testedReleases struct {
+	published
+	recent, ready []string
+	problem       error
+}
+
+func (r testedReleases) Recent(context.Context, string) ([]string, error) { return r.recent, r.problem }
+
+func (r testedReleases) Download(_ context.Context, _ string, version update.Version, file string, _ io.Writer) error {
+	if slices.Contains(r.ready, string(version)) {
+		return nil
+	}
+	return update.FileMissingError{Version: version, File: file}
+}
+
+func TestVersionsForTestsAreOnlyForWhoTakesThem(t *testing.T) {
+	const test, ready = "v2.1.0-beta.10", "v2.1.0-beta.9"
+	tests := map[string]struct {
+		releases   testedReleases
+		takesTests bool
+		expected   update.Version
+	}{
+		"who does not take them":     {releases: testedReleases{recent: []string{test}, ready: []string{test}}, expected: "v2.0.0"},
+		"the newest one":             {releases: testedReleases{recent: []string{"v2.0.0", ready, "nightly", test}, ready: []string{"v2.0.0", ready, test}}, takesTests: true, expected: test},
+		"files still being made":     {releases: testedReleases{recent: []string{test, ready}, ready: []string{ready}}, takesTests: true, expected: ready},
+		"a stable one that is newer": {releases: testedReleases{recent: []string{test, "v2.1.0"}, ready: []string{test, "v2.1.0"}}, takesTests: true, expected: "v2.1.0"},
+		"nothing recent":             {takesTests: true, expected: "v2.0.0"},
+	}
+	for name, test := range tests {
+		t.Run(name, func(t *testing.T) {
+			updater := update.Updater{Installation: installed(t), Releases: test.releases, TakesTests: test.takesTests}
+			if planned, err := updater.Plan(t.Context(), ""); err != nil || planned.Version != test.expected {
+				t.Errorf("planned %q, %v, want %q", planned.Version, err, test.expected)
+			}
+			if err := updater.Look(t.Context(), time.Now()); err != nil {
+				t.Fatal(err)
+			}
+			if newer, err := updater.Newer(); err != nil || newer != test.expected {
+				t.Errorf("knows %q, %v, want %q", newer, err, test.expected)
+			}
+		})
+	}
+}
+
+func TestVersionsForTestsWithoutInternet(t *testing.T) {
+	updater := update.Updater{Installation: installed(t), TakesTests: true, Releases: testedReleases{problem: update.ReleasesError{Cause: errors.New("offline")}}}
+	if _, err := updater.Plan(t.Context(), ""); err == nil {
+		t.Error("nothing says that there is no internet")
+	}
+}
+
+func TestVersionForTestsIsForgottenByWhoStopsTakingThem(t *testing.T) {
+	releases := testedReleases{recent: []string{"v2.1.0-beta.1"}, ready: []string{"v2.1.0-beta.1"}}
+	updater := update.Updater{Installation: installed(t), Releases: releases, TakesTests: true}
+	if err := updater.Look(t.Context(), time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	updater.TakesTests = false
+	if newer, err := updater.Newer(); err != nil || newer != "" {
+		t.Errorf("still offers %q, %v", newer, err)
 	}
 }
 

@@ -106,7 +106,8 @@ others, explains each problem, keeps the instance active, and exits with `1`.
 `elo version` (aliases `--version` and `-v`) prints the installed Elo version
 and takes no options. Outside an installed release it prints `development`.
 
-Elo tells about a newer stable release without being asked, and never makes the user wait for it:
+Without being asked, Elo tells about a newer release that `elo update` would install, and never makes the user
+wait for it:
 
 - The interactive interface asks GitHub every time that it opens, in the background, and shows
   the answer as [tui.md](tui.md) says. Until it arrives, and without internet, the last answer
@@ -165,7 +166,10 @@ a terminal, or when Elo already has a configuration.
 `elo unlock` opens what a secret code gives, and keeps it, as [gifts.md](gifts.md) says. The code
 may have spaces, and running it again brings the newest version. It never changes the theme in use.
 
-`elo update` resolves GitHub's latest stable release by default. `--version`
+`elo update` resolves GitHub's latest stable release by default. Who turned on the test versions, in
+**Settings, System**, gets the newest release, stable or not, and never a tag whose files are still being
+made. Turning them off changes nothing by itself: the next offer is a stable release that is newer than the
+one in use. `--version`
 selects an exact SemVer release, including pre-releases; a missing leading `v`
 is added. Updates work only from installer-managed releases and activate the
 new release only after validation.

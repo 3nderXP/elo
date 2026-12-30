@@ -46,6 +46,13 @@ func (p Program) updater() (update.Updater, error) {
 	return update.Updater{Installation: installed, Releases: p.Releases, Runner: p.Runner, System: p.System}, nil
 }
 
+// updater follows what the user chose about the versions for tests.
+func (a App) updater() (update.Updater, error) {
+	updater, err := a.Program.updater()
+	updater.TakesTests = settings.PreferencesIn(a.Home).TestVersions
+	return updater, err
+}
+
 func (p Program) isInSearchPath(folder string) bool {
 	return slices.ContainsFunc(filepath.SplitList(p.SearchPath), func(entry string) bool {
 		return filepath.Clean(entry) == filepath.Clean(folder)

@@ -9,8 +9,6 @@ import (
 	"strconv"
 	"time"
 
-	"golang.org/x/mod/semver"
-
 	"github.com/3nderXP/elo/internal/storage"
 )
 
@@ -23,10 +21,7 @@ const (
 
 func (i Installation) noticeFile() string { return filepath.Join(i.root, "update_notice.conf") }
 
-// IsNewerThan is true for every release when the other version is not one.
-func (v Version) IsNewerThan(other string) bool { return semver.Compare(string(v), other) > 0 }
-
-// Newer returns a stable version that is newer than the installed one, or nothing. It never
+// Newer returns a version to offer that is newer than the installed one, or nothing. It never
 // uses the network, so it knows only what the last Look found.
 func (u Updater) Newer() (Version, error) {
 	saved, err := u.Installation.readManifest()
@@ -42,16 +37,20 @@ func (u Updater) Newer() (Version, error) {
 	if err != nil || !version.IsNewerThan(saved.version) {
 		return "", err
 	}
+	// The last Look may be from before the user stopped taking the versions for tests.
+	if version.isTest() && !u.TakesTests {
+		return "", nil
+	}
 	return version, nil
 }
 
-// Look asks which stable version is the newest, and remembers the answer.
+// Look asks which version is the newest, and remembers the answer.
 func (u Updater) Look(ctx context.Context, now time.Time) error {
 	saved, err := u.Installation.readManifest()
 	if err != nil {
 		return err
 	}
-	latest, err := u.Releases.Latest(ctx, cmp.Or(saved.repository, DefaultRepository))
+	latest, err := u.newest(ctx, cmp.Or(saved.repository, DefaultRepository))
 	if err != nil {
 		return err
 	}

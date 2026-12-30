@@ -60,3 +60,12 @@ jobs:
           # Its code is what the test updates from.
           git fetch --depth 1 origin tag v0.6.3
           ./tests/test_install.sh
+      - name: Installer in PowerShell 7
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./tests/test_install.ps1
+      # The one that comes with Windows.
+      - name: Installer in Windows PowerShell
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: ./tests/test_install.ps1

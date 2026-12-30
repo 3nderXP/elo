@@ -62,7 +62,7 @@
     return place ? place.id || place.localName : "page";
   }
 
-  const isInstall = (command) => command.includes("install.sh");
+  const isInstall = (command) => /install\.(sh|ps1)/.test(command);
 
   const chosenSystem = () => document.querySelector("[data-guide] input:checked").value;
 

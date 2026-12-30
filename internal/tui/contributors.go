@@ -7,4 +7,5 @@ var contributors = []contributor{
 	{"3nderXP", creator},
 	{"DaviCostaL", first},
 	{"erickn-dev", helper},
+	{"pedro-fontinele", helper},
 }

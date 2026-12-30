@@ -13,14 +13,12 @@ file names.
 import math
 import pathlib
 import random
-import re
 
 from PIL import Image
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 BRAND = ROOT / "assets" / "branding"
 OUT = ROOT / "site" / "assets" / "img"
-PROGRAM = ROOT / "internal" / "tui"
 
 DIRT = ["#8a6243", "#79553a", "#6b4a31", "#94704f", "#5c3f2a"]
 STONE = ["#7d7a78", "#747170", "#6b6867", "#888482", "#5f5c5b"]
@@ -349,6 +347,32 @@ def rail():
     for x in range(4, 12):
         for y in range(4, 8):
             img.putpixel((x, y), rgb("#15100c" if x in (4, 11) or y == 7 else "#7a5633"))
+    return img
+
+
+LAMPS = """
+00000000
+0rsrrsr0
+0srssrs0
+0rsttsr0
+0rsttsr0
+0srssrs0
+0rsrrsr0
+00000000
+00000000
+0wxwwxw0
+0xyxxyx0
+0wxyyxw0
+0wxyyxw0
+0xyxxyx0
+0wxwwxw0
+00000000"""
+
+
+def lamps():
+    """A lamp of the screen of the video, off and lit below."""
+    img = Image.new("RGBA", (8, 16))
+    stamp(img, LAMPS, 0, 0)
     return img
 
 
@@ -859,6 +883,23 @@ aeaRRTSdcRRTSaca
 aeaaaaaaaaaaaaca
 accccccccccccbba
 .aaaaaaaaaaaaaa.""",
+    "clapper": """
+................
+0000000000000000
+0155511155511150
+0555111555111550
+0551115551115550
+0000000000000000
+0222222222222220
+021111yw11111100
+021111yxw1111100
+021111yxxxw11100
+021111yxxxxw1100
+021111yxxxw11100
+021111yxw1111100
+021111yw11111100
+0200000000000000
+0000000000000000""",
 }
 # Each line is a material, from its outline to its highlight.
 KEY = {
@@ -894,61 +935,6 @@ def sign():
     art = art.convert("RGBA")
     art.putalpha(alpha)
     return art.quantize(192, method=Image.Quantize.FASTOCTREE)
-
-
-INK = re.compile(r"""'(\w)': *rgb\((?:"#|0x)([0-9A-Fa-f]{6})""")
-
-
-def after(path, name):
-    """The part of a file of the program that starts at a name."""
-    source = (PROGRAM / path).read_text(encoding="utf-8")
-    return source[source.index(name):]
-
-
-def rows_after(path, name):
-    return re.findall(r'"([.a-z]{8})"', after(path, name))[:8]
-
-
-def inks_after(path, name):
-    """The colors up to the end of the first list of them."""
-    source = after(path, name)
-    source = source[INK.search(source).start():]
-    return {letter: rgb("#" + color) for letter, color in INK.findall(source[:source.index("}")])}
-
-
-def app_icons():
-    """The icons of the program: its sections, the kinds of addons, and the blocks of the instances."""
-    drawn = [(rows_after("hotbar.go", f"func {name}()"), inks_after("hotbar.go", f"func {name}()")) for name in ("house", "gear", "book")]
-    for kind in ("Modpack", "Mod", "ResourcePack", "Shader"):
-        drawn.append((rows_after("picture/art.go", f"addon.{kind}: {{ //"), inks_after("picture/art.go", f"addon.{kind}: ".ljust(20) + "{'a'")))
-    block = rows_after("picture/art.go", "var blockArt")
-    colors = after("picture/art.go", "var blockColors").split("\n}")[0]
-    for line in colors.split("\n")[1:]:
-        drawn.append((block, {letter: rgb("#" + color) for letter, color in INK.findall(line)}))
-    sheet = Image.new("RGBA", (8 * len(drawn), 8), (0, 0, 0, 0))
-    for index, (rows, inks) in enumerate(drawn):
-        for y, row in enumerate(rows):
-            for x, letter in enumerate(row):
-                if letter in inks:
-                    sheet.putpixel((8 * index + x, y), inks[letter])
-    return sheet
-
-
-def app_sign():
-    """The logo that the program draws in the terminal. The eyes have half of a pixel."""
-    rows = after("signs.go", "largeLetters = `").split("`")[1].strip().split("\n")
-    inks = {letter: rgb("#" + color) for letter, color in INK.findall(after("sign.go", "var signInks"))}
-    img = Image.new("RGBA", (2 * len(rows[0]), 2 * len(rows)), (0, 0, 0, 0))
-    for y, row in enumerate(rows):
-        for x, letter in enumerate(row):
-            if letter in inks:
-                img.paste(inks[letter], (2 * x, 2 * y, 2 * x + 2, 2 * y + 2))
-    column, line = 4, 5
-    for x, quarters in enumerate(("1111", "1101", "", "1110", "1111")):
-        for quarter, light in enumerate(quarters):
-            left, top = 2 * (column + x) + quarter % 2, 4 * line + 2 * (quarter // 2)
-            img.paste(inks["W" if light == "1" else "K"], (left, top, left + 1, top + 2))
-    return img
 
 
 def save(image, name):
@@ -991,11 +977,10 @@ def main():
         save(layer, f"scene-{name}.png")
     save(cart(), "cart.png")
     save(rail(), "rail.png")
+    save(lamps(), "lamps.png")
     save(clouds(), "clouds.png")
     save(icons(), "icons.png")
     save(sign(), "sign.png")
-    save(app_icons(), "app-icons.png")
-    save(app_sign(), "app-sign.png")
     save_end()
 
 

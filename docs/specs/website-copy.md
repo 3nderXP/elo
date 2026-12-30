@@ -120,7 +120,7 @@ verbatim.
 
 | Block | Source of truth |
 | --- | --- |
-| Texts of the live terminal | `internal/i18n`, compared by a test there |
+| Texts of the `elo status` that breaks | `internal/i18n`, compared by a test there |
 | `elo status` output and its columns | the output of the command, in each language |
 | What `status.js` shows when a link breaks | the output of `elo status` and `elo instances activate`, with the same problem made by hand in a temporary folder |
 | Names of the folders | [storage](storage.md) |

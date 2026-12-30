@@ -2,7 +2,8 @@
 
 The static page of [Elo](https://github.com/3nderXP/elo), in `site/`. Plain HTML, CSS, and vanilla
 JavaScript, with no build step, no bundler, and no cookies. The only script of somebody else is the
-one that counts visits, described in [Telemetry](#telemetry).
+one that counts visits, described in [Telemetry](#telemetry), and the only page of somebody else is the
+player of the [video](#video), after a click.
 
 What the page says is in [text of the website](website-copy.md), and how to change, check, and publish
 it is in [changing the website](../skills/website.md).
@@ -19,7 +20,7 @@ site/
     ├── css/{style,end}.css
     ├── fonts/{monocraft.woff2,OFL.txt}
     ├── i18n/pt-BR.js
-    ├── js/{theme,main,i18n,terminal-text,terminal,status,sound,board,motion,acts,analytics}.js
+    ├── js/{theme,main,i18n,terminal-text,status,sound,board,motion,acts,analytics}.js
     ├── vendor/{gsap,ScrollTrigger,lenis}.min.js
     └── img/   # brand icons, social card and generated pixel art
 ```
@@ -65,8 +66,8 @@ of 80x80, and is the same in both themes, as the blocks below are.
 
 ## Design system
 
-The site looks like the brand banner: a Minecraft title screen on top, and the
-terminal application as a monitor inside that world. Scrolling digs down, from
+The site looks like the brand banner: a Minecraft title screen on top, and a
+cinema for the video inside that world. Scrolling digs down, from
 sky and grass through dirt and stone to deepslate.
 
 - **Themes:** the Overworld is the light theme and the End is the dark one, as in the
@@ -100,7 +101,7 @@ sky and grass through dirt and stone to deepslate.
   Every element with `data-install` opens the [guide](#guide-of-the-installation).
 - **Sound:** `assets/js/sound.js` synthesizes every effect with Web Audio. No
   samples, least of all from the game. Sound only answers a user action, never
-  autoplay (the terminal tour is silent). The XP chime is triggered by scroll,
+  autoplay. The XP chime is triggered by scroll,
   so it stays quiet until the visitor has clicked or typed. The top bar toggle persists the
   choice in `localStorage` under `elo.sound`. `LEVEL` in that file is a measured
   loudness match: remeasure it when an effect changes.
@@ -151,7 +152,7 @@ sky and grass through dirt and stone to deepslate.
   fills. The orbs and the chime play only for that gain. It never leaves the
   browser.
 - **Hotbar:** the section navigation. Keys 1 to 8 jump to a section, except
-  while the live terminal has focus.
+  while the visitor writes in a field.
 
 ## Languages
 
@@ -184,7 +185,7 @@ python3 scripts/gen-translations.py
   both `index.html` and every catalog.
 - Catalogs are `.js`, not `.json`, so the page also works from `file://`, where
   `fetch` of a local JSON file is blocked by the origin rules.
-- The words of the program inside `tui.*`, `sa.fig.out`, and `terminal-text.js` are what it
+- The words of the program inside `sa.fig.out` and `terminal-text.js` are what it
   shows in that language. Copy them from it, never translate them here.
 
 Adding a language means adding `assets/i18n/<tag>.js`, the `[data-lang]` link, its folder in
@@ -225,11 +226,11 @@ Beside the automatic events (visits, clicks, heatmap, and loading times):
 | Event | When | Properties |
 | --- | --- | --- |
 | `install_open` | the guide of the installation was opened | `place`, `asked` (a system, or `own` for the one of the visitor) |
+| `video_open` | the video was opened | `way` (`button`, beside the installation, or `window`, on the picture) |
 | `install_copy` | the install command was copied, which is the goal of the site | `place`, `system`, `way` |
 | `command_copy` | another command was copied | `command`, `way` |
 | `section_view` | a section stayed on the screen for one second | `section` |
 | `question_open` | an answer of the FAQ, or the list of other programs, was opened | `question`, `text` |
-| `terminal_use` | somebody took over the terminal of the hero | |
 | `github_click` | a link to GitHub was opened | `page`, `place` |
 | `language_change` | another language was chosen | `to` |
 
@@ -253,39 +254,35 @@ Below the steps, outside of what the window borrows, are the [recommended addons
 who installed Elo and does not know what to play. Each card has `data-recommended` with the key of the addon, its
 icon in `assets/img/addons/`, and a link to its page. Its links are never green, because installing Elo is still the main action.
 
-## Interactive terminal
+## Video
 
-The hero terminal is a live simulation, not a recording. It is a sketch of the program:
-the same windows, words, colors, and keys, with two made-up instances. Nothing in it
-touches the computer of the visitor.
+The hero has the video that shows the program and the game in 3 minutes, in a window between two rows of lamps
+(`data-reel`). The video is on YouTube, because GitHub refuses a file of its size and each view would spend the
+bandwidth of Netlify.
 
-- `terminal-text.js` has the words of the program in each language.
-- `terminal.js` keeps the state (pages, dialogs, instances) and draws the whole screen again
-  after each key or click. A page returns its title and body, and what goes through `reach()`
-  can have the focus. The arrows go to what is on that side on the screen, so a page says
-  nothing about them. The `.app` rules in `style.css` give it the look.
-- `gen-pixel-art.py` reads the logo and the icons from the code of the program, and writes
-  `app-sign.png` and `app-icons.png`. After a change there, run it again.
-- What needs the real program, such as a search in Modrinth, calls `onlyInProgram`, and the
-  line below the terminal says so. Never invent a result for it.
-- It follows [the interface](tui.md): the same pages, menus, switches, and hotbar. A change there
-  comes here in the same pull request.
+- The picture is a link to YouTube, and its `href` is the only place of the page with the address. The README has it
+  too. With JavaScript, the player from `www.youtube-nocookie.com` takes the place of the picture.
+- Nothing is asked from YouTube before the click: the picture is of the site. The click starts the video, and nothing
+  else does. The button of the window takes the player out, which stops it.
+- **Watch the video**, beside **Install Elo**, goes to the window and plays it. Without JavaScript, it only goes there.
+- YouTube refuses to play when it does not know which site asks, so the page opened from the disk shows an error
+  in the player. Test it from a local server, or at the preview of the pull request.
+- The video is in English, and the Portuguese text says it.
+- The picture is a frame with the real program, because it is the only place where the visitor sees it. The one of the
+  README, `assets/branding/video.jpg`, repeats the sign and the title, which the hero already has. When the video changes:
 
-It starts in the shell, where `elo` opens the program and `elo status` shows its output.
-`TOUR` plays when the terminal scrolls into view, repeats, and hands over on any key or
-click. The theme and the language in the settings are the ones of the page, and the `t` key
-changes the theme as in the program. The page has two of the themes, so the others are only
-in the program.
+  ```bash
+  ffmpeg -ss 12 -i <video> -frames:v 1 -vf scale=1280:720 frame.png
+  convert frame.png -strip -interlace Plane -quality 80 site/assets/img/video.jpg
+  ```
 
-Accessibility: the screen is one focusable `role="application"`, and a live region announces
-the selected item. Tab only stays inside after the visitor has used another key there, so
-the keyboard is never trapped. Under `prefers-reduced-motion: reduce` the tour never starts,
-and the program is already open. Without JavaScript, the HTML shows its first window.
+On a screen with 1001 pixels or more, the scroll takes the window out of its place, turns off the light of the page, and
+lights the lamps, and then puts everything back (`CINEMA` in `motion.js`). It changes the width, and not the scale, because the
+player chooses its quality by its size. The hero is held with `.hold`, as the other sections, and its ground grows to
+the end of the screen (`--floor`). On a phone and with `prefers-reduced-motion`, the window stays in its place, with
+the lamps lit.
 
-The `80×24` in the title bar is set dressing: the screen is made of HTML elements, not of
-terminal cells.
-
-### The `elo status` that breaks
+## The `elo status` that breaks
 
 In section 04, `status.js` lets the visitor delete a link, or have another program change one, and shows
 what the program answers. `MOMENTS` has each situation, what was typed before it, and where each button

@@ -17,23 +17,6 @@ window.ELO_I18N["pt-BR"] = {
   "hero.foot": "Grátis e de código aberto. Instala sem senha de administrador e nunca mexe no seu <code>.minecraft</code> sem você mandar.",
   "hero.data": "dados em <code>~/.elo</code>",
 
-  "tui.label": "Demonstração do Elo em um terminal",
-  "tui.continue": "◆ Continuar jogando",
-  "tui.active": "● Ativa",
-  "tui.played": "Jogada hoje",
-  "tui.play": " Jogar",
-  "tui.open": " Abrir",
-  "tui.switch": " Trocar",
-  "tui.home": "Início",
-  "tui.instances": "Instâncias",
-  "tui.addons": "Addons",
-  "tui.settings": "Ajustes",
-  "tui.help": "Ajuda",
-  "tui.hint": "setas andam · enter escolhe · p joga · i explica",
-  "tui.caption": "Um esboço do programa, com as palavras reais e instâncias inventadas. Clique, ou digite <code>elo</code> ou <code>elo status</code> e aperte enter. A tecla <code>t</code> troca o tema.",
-  "tui.replay": "repetir",
-  "tui.replay_hint": "clique ou digite: este terminal é ao vivo",
-  "tui.outside": "esta parte só funciona no Elo de verdade",
 
   "why.title": "Cada modpack no seu canto",
   "why.lede": "Os mods de um modpack brigam com os do outro, e o jogo pode nem abrir. No Elo, cada modpack tem sua <b>instância</b>: mods, mundos e configurações só dele. O jogo continua um só, o que você já tem.",
@@ -221,6 +204,12 @@ window.ELO_I18N["pt-BR"] = {
   "fq.a6": "Pra instalar, atualizar e desinstalar, não. Só o Windows pede um administrador quando você abre o Elo, porque não deixa outras pessoas criarem os links que mostram a instância pro jogo. Seu launcher e o jogo abrem sem essa permissão.",
 
   "it.title": "Bora jogar?",
+
+  "vi.watch": "Ver o vídeo",
+  "vi.title": "O Elo em 3 minutos",
+  "vi.note": "O vídeo é em inglês, sem ninguém falando. Ele vem do YouTube, só depois do play.",
+  "vi.play": "Assistir ao vídeo do Elo, 3 minutos",
+  "vi.stop": "Parar o vídeo",
 
   "ig.title": "Instalar o Elo",
   "ig.system": "Seu sistema",

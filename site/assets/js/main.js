@@ -165,6 +165,48 @@
     });
   }
 
+  // Nothing is asked from YouTube before the click. Without this script, the picture is a link to the video.
+  function initVideo() {
+    var reel = $("[data-reel]");
+    if (!reel) return;
+    var screen = $("[data-reel-screen]", reel);
+    var poster = $("[data-video]", reel);
+
+    function player() {
+      var frame = document.createElement("iframe");
+      var id = new URL(poster.href).searchParams.get("v");
+      frame.title = $("[data-reel-title]", reel).textContent;
+      frame.allow = "autoplay; encrypted-media; fullscreen; picture-in-picture";
+      // YouTube refuses to play when it does not know which site asks.
+      frame.referrerPolicy = "strict-origin-when-cross-origin";
+      frame.src = "https://www.youtube-nocookie.com/embed/" + id + "?autoplay=1&rel=0&hl=" + document.documentElement.lang;
+      return frame;
+    }
+
+    function play() {
+      if (reel.classList.contains("is-playing")) return;
+      var frame = player();
+      screen.appendChild(frame);
+      reel.classList.add("is-playing");
+      frame.focus({ preventScroll: true });
+    }
+
+    document.addEventListener("click", function (event) {
+      var link = event.target.closest && event.target.closest("[data-video], [data-video-go]");
+      if (!link || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      // The button of the hero is a link to the window, and still goes there.
+      if (link === poster) event.preventDefault();
+      play();
+    });
+
+    // Taking the player out is what stops the video.
+    $("[data-reel-stop]", reel).addEventListener("click", function () {
+      $("iframe", screen).remove();
+      reel.classList.remove("is-playing");
+      poster.focus({ preventScroll: true });
+    });
+  }
+
   function initCopy() {
     $$("button[data-copy]").forEach(function (button) {
       var source = button.getAttribute("data-copy");
@@ -199,7 +241,7 @@
     document.addEventListener("keydown", function (event) {
       if (event.metaKey || event.ctrlKey || event.altKey || event.defaultPrevented) return;
       if ($("dialog[open]")) return;
-      if (event.target.closest && event.target.closest("[data-tui-screen], input, textarea, select")) return;
+      if (event.target.closest && event.target.closest("input, textarea, select")) return;
       var slot = /^[1-9]$/.test(event.key) ? slots[Number(event.key) - 1] : null;
       if (slot) slot.click();
     });
@@ -314,6 +356,7 @@
   }
 
   initGuide();
+  initVideo();
   initCopy();
   initWindows();
   initHotbar();

@@ -27,7 +27,7 @@
 
   function textsOnScreen() {
     const found = new Set();
-    document.querySelectorAll("[data-i18n], [data-tui-screen]").forEach((element) => {
+    document.querySelectorAll("[data-i18n]").forEach((element) => {
       if (!isVisible(element)) return;
       const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
       while (walker.nextNode()) {

@@ -24,8 +24,8 @@ Read before any change in `site/`, in the banner, or in the scripts that write t
 | `index.html` or a catalog | `python3 scripts/gen-translations.py` |
 | the title, the splash, the install command, or `og-banner.html` | `./scripts/og-banner.sh`, and then the translations |
 | `assets/branding/elo.asc` | `python3 scripts/inject-ascii.py`, and then the translations |
-| the drawings in `gen-pixel-art.py`, or the logo and the icons of the program | `python3 scripts/gen-pixel-art.py` |
-| texts of the program in `internal/i18n` | copy them to `terminal-text.js`; `go test ./internal/i18n` compares them |
+| the drawings in `gen-pixel-art.py` | `python3 scripts/gen-pixel-art.py` |
+| what `elo status` says, in `internal/i18n` | copy them to `terminal-text.js`; `go test ./internal/i18n` compares them |
 
 ## Checking
 
@@ -131,9 +131,8 @@ invent a handle for a platform the project does not use.
 
 ## Version
 
-Two slots show the CLI version: the navbar chip and the title of the first window in the
-hero terminal. They are one number, written by `scripts/inject-version.py`, which
-takes the highest stable version tag in the repo (`git tag --list 'v*' --sort=-v:refname`)
+The chip of the top bar shows the CLI version, in a slot with `data-repo-version`. It is
+written by `scripts/inject-version.py`, which takes the highest stable version tag in the repo (`git tag --list 'v*' --sort=-v:refname`)
 and refuses anything that is not a version tag. Run it on every release instead
 of typing a version into the HTML:
 

@@ -178,7 +178,8 @@
 <main id="main">
 
   <!-- ────────────────────────────── hero ────────────────────────────── -->
-  <section class="hero" id="top">
+  <section class="hold" id="top">
+  <div class="hero">
 
     <div class="scene" aria-hidden="true">
       <span class="clouds"></span>
@@ -194,6 +195,7 @@
       <h1 class="hero__title" data-i18n="hero.t1">Todos os seus modpacks. Um Minecraft só.</h1>
       <div class="start">
         <a class="btn btn--main" href="#install" data-install><span class="ico ico--pickaxe" aria-hidden="true"></span><span data-i18n="ig.title">Instalar o Elo</span></a>
+        <a class="btn" href="#video" data-video-go><span class="ico ico--clapper" aria-hidden="true"></span><span data-i18n="vi.watch">Ver o vídeo</span></a>
         <ul class="start__systems" data-i18n-aria-label="ig.systems" aria-label="Sistemas em que o Elo funciona">
           <li><a class="system" href="#install" data-install="linux"><span class="slot" aria-hidden="true"><span class="ico ico--penguin"></span></span><span class="system__name">Linux</span></a></li>
           <li><a class="system" href="#install" data-install="macos"><span class="slot" aria-hidden="true"><span class="ico ico--apple"></span></span><span class="system__name">macOS</span></a></li>
@@ -218,69 +220,33 @@
       </div>
 
       <div class="hero__demo">
-        <div class="tui" data-tui>
-          <div class="term" data-window>
-
-            <div class="term__bar">
-              <span class="term__title">elo</span>
-              <span class="term__size">80×24</span>
-              <span class="ctl">
-                <button class="ctl__btn ctl__btn--min" type="button" data-win="min" data-i18n-aria-label="win.min" aria-label="Minimizar janela"></button>
-                <button class="ctl__btn ctl__btn--max" type="button" data-win="max" data-i18n-aria-label="win.max" aria-label="Maximizar janela"></button>
-                <button class="ctl__btn ctl__btn--close" type="button" data-win="close" data-i18n-aria-label="win.close" aria-label="Fechar janela"></button>
-              </span>
-            </div>
-            <div class="tui__screen" data-tui-screen tabindex="0" role="application" data-i18n-aria-label="tui.label" aria-label="Demonstração do Elo em um terminal">
-              <div class="app">
-                <div class="app__world app__world--home">
-                  <div class="app__sign"></div>
-                  <div class="app__window app__window--home">
-                    <div class="app__bar"><span data-i18n="tui.continue">◆ Continuar jogando</span><span class="app__ctls"><span class="app__ctl app__ctl--close">x</span></span></div>
-                    <div class="app__body">
-                      <div class="app__well">
-                        <div class="app__row app__summary">
-                          <span class="app__icon app__icon--large" style="--at: 7"></span>
-                          <div class="app__words">
-                            <b class="app__subject">cool-mine</b>
-                            <span>1.21.1 · fabric</span>
-                            <span class="is-active" data-i18n="tui.active">● Ativa</span>
-                            <span data-i18n="tui.played">Jogada hoje</span>
-                          </div>
-                        </div>
-                      </div>
-                      <div class="app__row app__acts">
-                        <span class="app__btn app__btn--main is-focused">▷<span class="app__name" data-i18n="tui.play"> Jogar</span></span>
-                        <span class="app__btn">→<span class="app__name" data-i18n="tui.open"> Abrir</span></span>
-                        <span class="app__btn">▦<span class="app__name" data-i18n="tui.switch"> Trocar</span></span>
-                        <span class="app__btn">✦</span>
-                      </div>
-                    </div>
-                    <div class="app__hints" data-i18n="tui.hint">setas andam · enter escolhe · p joga · i explica</div>
-                  </div>
-                  <div class="app__hotbar">
-                    <div class="app__slot is-open"><i>1</i><span class="app__icon" style="--at: 0"></span><span data-i18n="tui.home">Início</span></div>
-                    <div class="app__slot"><i>2</i><span class="app__icon" style="--at: 3"></span><span data-i18n="tui.instances">Instâncias</span></div>
-                    <div class="app__slot"><i>3</i><span class="app__icon" style="--at: 4"></span><span data-i18n="tui.addons">Addons</span></div>
-                    <div class="app__slot"><i>4</i><span class="app__icon" style="--at: 1"></span><span data-i18n="tui.settings">Ajustes</span></div>
-                    <div class="app__slot"><i>5</i><span class="app__icon" style="--at: 2"></span><span data-i18n="tui.help">Ajuda</span></div>
-                  </div>
-                </div>
+        <div class="reel" id="video" data-reel>
+          <div class="reel__window" data-reel-window>
+            <span class="reel__lamps" aria-hidden="true"></span>
+            <div class="term">
+              <div class="term__bar">
+                <span class="term__title" data-reel-title data-i18n="vi.title">O Elo em 3 minutos</span>
+                <span class="term__size">3:00</span>
+                <span class="ctl reel__stop">
+                  <button class="ctl__btn ctl__btn--close" type="button" data-reel-stop data-i18n-aria-label="vi.stop" aria-label="Parar o vídeo"></button>
+                </span>
+              </div>
+              <div class="reel__screen" data-reel-screen>
+                <a class="reel__poster" href="https://www.youtube.com/watch?v=MV1GAM4cBx8" target="_blank" rel="noopener" data-video data-i18n-aria-label="vi.play" aria-label="Assistir ao vídeo do Elo, 3 minutos">
+                  <img src="../assets/img/video.jpg" width="1280" height="720" alt="">
+                  <span class="reel__play" data-reel-play></span>
+                </a>
               </div>
             </div>
+            <span class="reel__lamps" aria-hidden="true"></span>
           </div>
-
-          <div class="tui__ctrl">
-            <span class="tui__keys" aria-hidden="true">↑↓ tab ↵ esc</span>
-            <span class="tui__state"><span class="tui__live" data-i18n="tui.replay_hint">clique ou digite: este terminal é ao vivo</span><span class="tui__outside" data-i18n="tui.outside">esta parte só funciona no Elo de verdade</span></span>
-            <button class="copy tui__replay" type="button" data-tui-replay data-i18n="tui.replay">repetir</button>
-          </div>
-
-          <p class="vh" aria-live="polite" data-tui-live></p>
-          <p class="caption" data-i18n="tui.caption">Um esboço do programa, com as palavras reais e instâncias inventadas. Clique, ou digite <code>elo</code> ou <code>elo status</code> e aperte enter. A tecla <code>t</code> troca o tema.</p>
         </div>
+        <p class="caption" data-i18n="vi.note">O vídeo é em inglês, sem ninguém falando. Ele vem do YouTube, só depois do play.</p>
       </div>
 
     </div>
+    <span class="hero__dark" data-dark aria-hidden="true"></span>
+  </div>
   </section>
 
   <!-- ────────────────────────────── 01 why ───────────────────────────── -->
@@ -949,6 +915,7 @@ options.txt      cool-mine            guardados      ok</pre>
       <ul class="people__wall" data-people>
 <!-- people:start -->
         <li data-person><a class="portrait" href="https://github.com/erickn-dev" target="_blank" rel="noopener"><img src="../assets/img/people/erickn-dev.png" width="80" height="80" alt="" loading="lazy"><span class="portrait__name">erickn-dev</span></a></li>
+        <li data-person><a class="portrait" href="https://github.com/pedro-fontinele" target="_blank" rel="noopener"><img src="../assets/img/people/pedro-fontinele.png" width="80" height="80" alt="" loading="lazy"><span class="portrait__name">pedro-fontinele</span></a></li>
         <!-- people:end -->
         <li><a class="portrait portrait--free" href="https://github.com/3nderXP/elo/issues/new/choose" target="_blank" rel="noopener"><span class="portrait__empty" aria-hidden="true">+</span><span class="portrait__name" data-i18n="pe.you">Seu lugar aqui</span></a></li>
       </ul>
@@ -1023,7 +990,6 @@ options.txt      cool-mine            guardados      ok</pre>
 
 <script src="../assets/js/i18n.js" defer></script>
 <script src="../assets/js/terminal-text.js" defer></script>
-<script src="../assets/js/terminal.js" defer></script>
 <script src="../assets/js/status.js" defer></script>
 <script src="../assets/js/sound.js" defer></script>
 <script src="../assets/js/main.js" defer></script>

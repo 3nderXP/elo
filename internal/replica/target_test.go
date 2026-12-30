@@ -18,6 +18,12 @@ func TestDetectTarget(t *testing.T) {
 		}
 		return files
 	}
+	withNewest := func(alias, listed, installed string) map[string]string {
+		files := withProfile(alias, "")
+		files["versions/version_manifest_v2.json"] = `{"latest": {"release": "` + listed + `", "snapshot": "26.5-snapshot-1"}}`
+		files["versions/"+installed+"/"+installed+".json"] = `{"id": "` + installed + `"}`
+		return files
+	}
 	log := func(line string) map[string]string { return map[string]string{"logs/latest.log": line} }
 	tests := map[string]struct {
 		files map[string]string
@@ -34,7 +40,11 @@ func TestDetectTarget(t *testing.T) {
 		"profile with fabric":   {withProfile("fabric-loader-0.16.5-1.21.1", "1.21.1"), targetOf("1.21.1", "fabric")},
 		"profile with neoforge": {withProfile("neoforge-21.1.77", "1.21.1"), targetOf("1.21.1", "neoforge")},
 		"profile with OptiFine": {withProfile("1.20.1-OptiFine_HD_U_I6", "1.20.1"), targetOf("1.20.1", "vanilla")},
-		"latest release":        {withProfile("latest-release", ""), instance.Target{}},
+		"latest release":        {withNewest("latest-release", "26.4.1", "26.4.1"), targetOf("26.4.1", "vanilla")},
+		"latest, not installed": {withNewest("latest-release", "26.4.1", "26.4"), instance.Target{}},
+		"latest, without list":  {withProfile("latest-release", ""), instance.Target{}},
+		"latest snapshot":       {withNewest("latest-snapshot", "26.4.1", "26.5-snapshot-1"), instance.Target{}},
+		"dangerous latest":      {withNewest("latest-release", "../../secret", "26.4.1"), instance.Target{}},
 		"dangerous version":     {withProfile("../../secret", ""), instance.Target{}},
 	}
 	for name, test := range tests {

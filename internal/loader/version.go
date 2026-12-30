@@ -44,6 +44,25 @@ func Read(minecraft, id string) Version {
 	return Version{ID: id, Target: instance.Target{Version: instance.MinecraftVersion(version), Loader: instance.Vanilla}}
 }
 
+// Current gives the version behind "latest-release" and "latest-snapshot", which the profiles of the
+// official launcher have instead of a number. The list of the launcher changes before the download,
+// so a version that is not installed was not played yet, and the answer is empty.
+func Current(minecraft, id string) string {
+	kind, isNewest := strings.CutPrefix(id, "latest-")
+	if !isNewest {
+		return id
+	}
+	var list struct {
+		Latest map[string]string `json:"latest"`
+	}
+	readJSON(filepath.Join(minecraft, versionsFolder, "version_manifest_v2.json"), &list)
+	newest := list.Latest[kind]
+	if read(minecraft, newest).ID != newest {
+		return ""
+	}
+	return newest
+}
+
 // Installed leaves out what is not a version of the game.
 func Installed(minecraft string) []Version {
 	entries, _ := os.ReadDir(filepath.Join(minecraft, versionsFolder))

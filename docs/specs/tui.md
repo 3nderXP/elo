@@ -143,6 +143,11 @@ hand in `signs.go`, after the banner, in several sizes. It never touches the win
 - **Lists of results**, such as updates and problems, are dialogs with the rows, the details of
   the selected one, and the buttons that work for it. In a list where several rows
   can be chosen, `space` or a click marks one, and the button counts them.
+- **The window of problems** has every [way out](addons.md#solving-a-problem) of the row, the best first. Each
+  button names the addon or the file that it acts on, because a problem may be about two. Turning off is the main
+  one when nothing can be installed. With something marked, the buttons act on it together, with one question, and
+  the first row marks everything. The window comes back after an answer or a failure, with what is left after a
+  change, and closes when nothing is.
 - **Setup guide** is a dialog with one question at a time. A choice shows at once, such as
   a theme, but leaving the guide undoes it. It offers the launchers and the folders that Elo
   found, then another one, and then none; see [launchers.md](launchers.md). Who chooses another

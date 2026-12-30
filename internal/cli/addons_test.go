@@ -219,8 +219,17 @@ func TestCheckFailsOnlyWithProblems(t *testing.T) {
 		t.Fatal(err)
 	}
 	got := s.run("addons", "check", "pack")
-	if got.code != exitFailure || !strings.Contains(got.stderr, "The file of API is gone.\n  Install API again.") {
+	if got.code != exitFailure || !strings.Contains(got.stderr, "The file of API is gone.\n  Install API again.\n  Or remove API.") {
 		t.Errorf("got %+v", got)
+	}
+	if err := os.WriteFile(path, []byte("damaged"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	got = s.run("addons", "check", "pack")
+	for _, want := range []string{"Turn off or remove mods/api.jar.", "'elo addons disable pack --file <file>'", "'elo addons remove pack --file <file>'"} {
+		if !strings.Contains(got.stdout+got.stderr, want) {
+			t.Errorf("the ways out do not have %q: %+v", want, got)
+		}
 	}
 }
 

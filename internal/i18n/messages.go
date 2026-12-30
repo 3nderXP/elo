@@ -321,6 +321,9 @@ type AddonMessages struct {
 	ConfirmRemoval    func(name string) string
 	RemovalCancelled  string
 	Removed           func(name string) string
+	ConfirmRemovalOf  func(names []string) string
+	OnlyCopies        func(names []string) string
+	RemovedAll        func(names []string) string
 	RemovedTogether   func(names []string) string
 	AlsoLeave         func(names []string) string
 	StillUsed         func(name string, users []string) string
@@ -518,6 +521,24 @@ type ProblemMessages struct {
 	Remove  func(file string) string
 	Restore func(name string) string
 	TurnOn  func(name string) string
+	// Newest is for an update that does not exist.
+	Newest func(name string) string
+	// TurnOffOrRemove is the only way out, and the other two come after another one.
+	TurnOffOrRemove   func(file string) string
+	OrTurnOffOrRemove func(file string) string
+	OrRemove          func(name string) string
+	HowToLeave        func(instance string) string
+
+	// The buttons name what they act on, because a problem may be about two addons.
+	UpdateButton   func(name string) string
+	InstallButton  func(name string) string
+	DownloadButton func(name string) string
+	TurnOnButton   func(name string) string
+	TurnOffButton  func(names []string) string
+	RemoveButton   func(names []string) string
+	All            string
+	MarkAll        string
+	NoneLeft       string
 
 	ConfirmAnyway string
 	BeforeOpening func(count int, instance string) string

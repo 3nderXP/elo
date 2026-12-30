@@ -118,6 +118,8 @@ type (
 		created instance.Name
 		// installed has the addons whose icons are worth keeping for later.
 		installed []addon.Key
+		// window opens after it, such as one with what is left to do.
+		window overlay
 	}
 	// told has something to read before going on, such as what to do in another program.
 	told struct{ heading, advice string }
@@ -126,8 +128,35 @@ type (
 	failed     struct {
 		problem error
 		advice  string
+		dismiss tea.Cmd // runs after the user reads it
 	}
 )
+
+// returning goes back to the window that started an operation. When the user does not accept, or it
+// fails, that is the same one, and after a change it is the one that done chooses, if any.
+func returning(operation, back tea.Cmd, done func(finished) finished) tea.Cmd {
+	if operation == nil {
+		return nil
+	}
+	next := func(step tea.Cmd) tea.Cmd { return returning(step, back, done) }
+	return func() tea.Msg {
+		switch message := operation().(type) {
+		case asked:
+			message.apply, message.another.ask, message.dismiss = next(message.apply), next(message.another.ask), back
+			return message
+		case progressed:
+			message.next = next(message.next)
+			return message
+		case failed:
+			message.dismiss = back
+			return message
+		case finished:
+			return done(message)
+		default:
+			return message
+		}
+	}
+}
 
 // or keeps the first alternative, because a question has space for one.
 func (a alternative) or(other alternative) alternative {

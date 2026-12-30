@@ -184,7 +184,9 @@ How changes are planned, checked, and undone is in [addons.md](addons.md). In th
   stop working, which needs `--force`.
 - `update` without addons only lists what is available, with the verdict of each one.
   `--all` installs what works together. Names and `--all` exclude each other.
-- `check` reads only files, works offline, and exits with `1` when it finds a problem.
+- `check` reads only files, works offline, and exits with `1` when it finds a problem. Below each one are its
+  [ways out](addons.md#solving-a-problem), the best first, and at the end the commands that turn off and remove a
+  file. It does not know whether an update exists, so it never says that there is none.
 - `undo` goes back one change, and repeating it goes further. `history` shows what each one
   was and how much disk it takes.
 - `channel` saves the preferred channel, and `--channel` replaces it once.

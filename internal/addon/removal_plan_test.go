@@ -188,7 +188,7 @@ func TestCheckSuggestsHowToFix(t *testing.T) {
 	want := []summary{
 		{"", addon.Missing, "API", addon.FixByInstall, "modrinth:api"},
 		{"", addon.Modified, "LITHIUM", addon.NoFix, ""},
-		{lineup.Repeated, "", "SODIUM", addon.FixByRemoval, ""},
+		{lineup.Repeated, "", "SODIUM", addon.NoFix, ""},
 		{lineup.Damaged, "", "LITHIUM", addon.NoFix, ""},
 		{lineup.Missing, "", "SODIUM", addon.NoFix, ""},
 		{lineup.Missing, "", "SODIUM", addon.FixByInstall, "modrinth:api"},
@@ -199,6 +199,71 @@ func TestCheckSuggestsHowToFix(t *testing.T) {
 	}
 	if !slices.Equal(got, want) {
 		t.Errorf("findings are\n%+v, want\n%+v", got, want)
+	}
+	culprits := []string{"api-1.jar", "lithium-1.jar", "other-sodium.jar", "lithium-1.jar", "other-sodium.jar", "sodium-1.jar"}
+	for i, finding := range findings {
+		if i < len(culprits) && finding.Culprit.File.Name != culprits[i] {
+			t.Errorf("the culprit of %+v is %s, want %s", want[i], finding.Culprit.File.Name, culprits[i])
+		}
+	}
+}
+
+func TestSeveralAddonsLeaveAndComeBackTogether(t *testing.T) {
+	w := newWorld(t)
+	w.release("api", "1", "")
+	w.release("sodium", "1", depends("api", "*"), project("api"))
+	w.release("lithium", "1", depends("api", "*"), project("api"))
+	w.release("extra", "1", depends("sodium", "*"), project("sodium"))
+	w.install("extra")
+	w.install("lithium")
+	w.write("mods/mine.jar", "not a mod")
+	removal, err := w.manager.PlanFileRemoval(pack,
+		addon.File{Type: addon.Mod, Name: "sodium-1.jar"}, addon.File{Type: addon.Mod, Name: "lithium-1.jar"}, addon.File{Type: addon.Mod, Name: "mine.jar"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	requireNames(t, removal.Records, "SODIUM", "LITHIUM", "mine.jar")
+	requireNames(t, removal.Dependents, "EXTRA")
+	requireNames(t, removal.Unused, "API")
+	if err := removal.Apply(); err != nil {
+		t.Fatal(err)
+	}
+	w.requireFiles("extra-1.jar")
+	w.undo()
+	w.requireFiles("api-1.jar", "extra-1.jar", "lithium-1.jar", "mine.jar", "sodium-1.jar")
+	w.requireStates("EXTRA managed", "SODIUM managed", "API managed", "LITHIUM managed", "mine.jar external")
+}
+
+func TestUpdateIsNotSuggestedWithoutANewerVersion(t *testing.T) {
+	w := newWorld(t)
+	w.release("sodium", "1", depends("api", ">=2"))
+	w.release("api", "1", "")
+	w.install("api")
+	w.write("mods/sodium.jar", w.catalog.contents["sodium-1.jar"])
+	requireFix := func(want addon.FixKind) {
+		t.Helper()
+		findings, err := w.manager.CheckUpdates(t.Context(), pack)
+		if err != nil || len(findings) != 1 {
+			t.Fatalf("findings are %+v, %v", findings, err)
+		}
+		if findings[0].Fix.Kind != want || findings[0].Fix.Key != "modrinth:api" || findings[0].Culprit.File.Name != "sodium.jar" {
+			t.Errorf("finding is %+v, want %q", findings[0], want)
+		}
+	}
+	requireFix(addon.AlreadyNewest)
+	w.release("api", "2", "")
+	requireFix(addon.FixByUpdate)
+}
+
+func TestUpdateIsStillSuggestedWithoutInternet(t *testing.T) {
+	w := newWorld(t)
+	w.release("api", "1", "")
+	w.install("api")
+	w.write("mods/mine.jar", jar(t, "mine", "1", depends("api", ">=2")))
+	w.catalog.hasNoReleases = true
+	findings, err := w.manager.CheckUpdates(t.Context(), pack)
+	if err != nil || len(findings) != 1 || findings[0].Fix.Kind != addon.FixByUpdate {
+		t.Errorf("findings are %+v, %v", findings, err)
 	}
 }
 

@@ -644,6 +644,11 @@ tocado.`,
 		Removed: func(name string) string {
 			return name + " foi removido."
 		},
+		ConfirmRemovalOf: func(names []string) string { return "Remover " + strings.Join(names, ", ") + "?" },
+		OnlyCopies: func(names []string) string {
+			return "O Elo não consegue baixar estes arquivos de novo. Só dá para desfazer enquanto esta for uma das últimas mudanças:" + listed(names)
+		},
+		RemovedAll: func(names []string) string { return "Removidos: " + strings.Join(names, ", ") },
 		RemovedTogether: func(names []string) string {
 			return "Saíram junto: " + strings.Join(names, ", ")
 		},
@@ -966,6 +971,36 @@ tocado.`,
 		Remove:  func(file string) string { return "Remova " + file + "." },
 		Restore: func(name string) string { return "Instale " + name + " de novo." },
 		TurnOn:  func(name string) string { return "Ligue " + name + "." },
+
+		Newest: func(name string) string {
+			return "Não há versão mais nova de " + name + " para este Minecraft."
+		},
+		TurnOffOrRemove:   func(file string) string { return "Desligue ou remova " + file + "." },
+		OrTurnOffOrRemove: func(file string) string { return "Ou desligue ou remova " + file + "." },
+		OrRemove:          func(name string) string { return "Ou remova " + name + "." },
+		HowToLeave: func(instance string) string {
+			return fmt.Sprintf("'elo addons disable %s --file <arquivo>' desliga um, e 'elo addons remove %s --file <arquivo>' remove.", instance, instance)
+		},
+
+		UpdateButton:   func(name string) string { return "Atualizar " + name },
+		InstallButton:  func(name string) string { return "Instalar " + name },
+		DownloadButton: func(name string) string { return "Baixar " + name },
+		TurnOnButton:   func(name string) string { return "Ligar " + name },
+		TurnOffButton: func(names []string) string {
+			if len(names) == 1 {
+				return "Desligar " + names[0]
+			}
+			return fmt.Sprintf("Desligar %d", len(names))
+		},
+		RemoveButton: func(names []string) string {
+			if len(names) == 1 {
+				return "Remover " + names[0]
+			}
+			return fmt.Sprintf("Remover %d", len(names))
+		},
+		All:      "Todos",
+		MarkAll:  "Marque todos, ou só alguns, para desligar ou remover de uma vez.",
+		NoneLeft: "Não há mais problemas.",
 
 		ConfirmAnyway: "Continuar mesmo assim?",
 		BeforeOpening: func(count int, instance string) string {

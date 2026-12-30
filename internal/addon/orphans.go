@@ -35,6 +35,8 @@ type inspection struct {
 	// everyone also has the mods that are off, because what they need must stay for them.
 	everyone lineup.Lineup
 	external []Record
+	// newest has the addons that a provider was asked about, and whether nothing newer exists.
+	newest map[Key]bool
 }
 
 func (m Manager) inspect(name instance.Name) (inspection, error) {

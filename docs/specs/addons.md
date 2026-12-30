@@ -84,6 +84,24 @@ user or another launcher turned off by hand counts too.
 - The game forgets a resource pack whose file it does not find. After being off, the pack has to be
   chosen in the game again.
 
+## Solving a problem
+
+The check says who has each problem, and every way to end it, the best first:
+
+| Way | When |
+| --- | --- |
+| update, install, download again, or turn on | it may solve the problem, and the addon keeps working |
+| turn off | the file is there; nothing is lost |
+| remove | always |
+
+- Turning off and removing act on who has the problem. When two files have the same mod, they act on the one that
+  no provider can update.
+- The check only reads files, so it does not know whether an update exists. The interface asks the providers
+  for a few seconds. When nothing is newer it says so, and looks for another addon of the problem to update.
+  Without an answer it still offers the update.
+- Several can be turned off or removed at once, in one change that is undone at once. The question names all
+  of them, what else stops working, and what leaves together, as for one.
+
 ## Updates
 
 - The verdict of an update is `safe`, `not checked`, `changes others`, or `breaks something`,

@@ -124,8 +124,25 @@ func Fix(finding addon.Finding, text i18n.ProblemMessages) string {
 		return text.Install(fix.Name)
 	case addon.FixByTurningOn:
 		return text.TurnOn(fix.Name)
-	case addon.FixByRemoval:
-		return text.Remove(fix.File.String())
+	case addon.AlreadyNewest:
+		return text.Newest(fix.Name)
 	}
 	return ""
+}
+
+// WaysOut has everything that ends a problem, the best first.
+func WaysOut(finding addon.Finding, text i18n.ProblemMessages) []string {
+	fix, culprit := Fix(finding, text), finding.Culprit
+	canBeFixed := fix != "" && finding.Fix.Kind != addon.AlreadyNewest
+	switch {
+	case !finding.CanTurnOff() && canBeFixed:
+		return []string{fix, text.OrRemove(culprit.Name)}
+	case !finding.CanTurnOff():
+		return []string{text.Remove(culprit.Name)}
+	case canBeFixed:
+		return []string{fix, text.OrTurnOffOrRemove(culprit.File.String())}
+	case fix != "":
+		return []string{fix, text.TurnOffOrRemove(culprit.File.String())}
+	}
+	return []string{text.TurnOffOrRemove(culprit.File.String())}
 }

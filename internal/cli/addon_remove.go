@@ -56,10 +56,7 @@ func (a App) removeAddon(ctx context.Context, args []string, options removeOptio
 	if err != nil {
 		return err
 	}
-	// It may find more addons that need the one to remove. Without internet, the files still
-	// tell what they need.
-	err = a.addons().CompleteRecords(ctx, name)
-	if _, isOffline := errors.AsType[addon.ProviderError](err); err != nil && !isOffline {
+	if err := a.completeRecords(ctx, name); err != nil {
 		return err
 	}
 	removal, err := a.planRemoval(name, args[1:], options)
@@ -76,12 +73,22 @@ func (a App) removeAddon(ctx context.Context, args []string, options removeOptio
 		return err
 	}
 	text := a.Messages.Addons
-	a.inform(text.Removed(removal.Record.Name))
+	a.inform(text.Removed(explain.Names(removal.Records)[0]))
 	if len(removal.Unused) > 0 {
 		a.inform(text.RemovedTogether(explain.Names(removal.Unused)))
 	}
 	a.inform(text.CanUndo)
 	return nil
+}
+
+// completeRecords may find more addons that need the one that leaves. Without internet, the files
+// still tell what they need.
+func (a App) completeRecords(ctx context.Context, name instance.Name) error {
+	err := a.addons().CompleteRecords(ctx, name)
+	if _, isOffline := errors.AsType[addon.ProviderError](err); isOffline {
+		return nil
+	}
+	return err
 }
 
 func (a App) planRemoval(name instance.Name, requested []string, options removeOptions) (addon.Removal, error) {
@@ -97,7 +104,7 @@ func (a App) planRemoval(name instance.Name, requested []string, options removeO
 
 func (a App) confirmRemoval(removal addon.Removal, options removeOptions) error {
 	messages := a.Messages.Addons
-	name := cmp.Or(removal.Record.Name, string(removal.Record.Key))
+	name := cmp.Or(removal.Records[0].Name, string(removal.Records[0].Key))
 	if len(removal.Dependents) > 0 {
 		a.warn(messages.Dependents(name))
 		a.listRecords(removal.Dependents)

@@ -26,6 +26,11 @@ type planner struct {
 	changed    map[Key]bool
 	steps      []Step
 	unverified []string
+	// resting has the mods that are off, and external the ones that Elo does not manage.
+	resting  map[string]lineup.Member
+	external []Record
+	// unsupported has what is turned on without a release for this version of the game.
+	unsupported []string
 	// keepsModpack leaves the addons of a modpack for its own update.
 	keepsModpack bool
 }
@@ -43,7 +48,11 @@ func (p *planner) request(ctx context.Context, source *source, idOrSlug string) 
 		return Release{}, PlatformNotAllowedError{}
 	}
 	key := NewKey(source.name, project.ID)
-	if existing, isThere := p.present(key); isThere {
+	existing, isThere := p.present(key)
+	if isThere && existing.File.IsOff() {
+		return Release{}, p.wake(ctx, existing, Chosen)
+	}
+	if isThere {
 		p.visited[key] = true
 		return Release{}, p.keep(ctx, existing, Chosen)
 	}
@@ -166,6 +175,7 @@ func (p *planner) attempt(change func() error) (obstacle, err error) {
 	before := *p
 	before.visited, before.changed = maps.Clone(p.visited), maps.Clone(p.changed)
 	before.steps, before.unverified = slices.Clone(p.steps), slices.Clone(p.unverified)
+	before.unsupported = slices.Clone(p.unsupported)
 	err = change()
 	if !isObstacle(err) {
 		return nil, err
@@ -187,7 +197,11 @@ func (p *planner) addNeeded(ctx context.Context, key Key, releaseID string) erro
 	if p.visited[key] {
 		return nil
 	}
-	if existing, isThere := p.present(key); isThere {
+	existing, isThere := p.present(key)
+	if isThere && existing.File.IsOff() {
+		return p.wake(ctx, existing, Needed)
+	}
+	if isThere {
 		p.visited[key] = true
 		return p.keep(ctx, existing, Needed)
 	}
@@ -203,8 +217,8 @@ func (p *planner) addNeeded(ctx context.Context, key Key, releaseID string) erro
 	if err != nil {
 		return err
 	}
-	isThere, err := p.hasByHand(ctx, source, project, release)
-	if err != nil || isThere {
+	isByHand, err := p.hasByHand(ctx, source, project, release)
+	if err != nil || isByHand {
 		return err
 	}
 	return p.add(ctx, source, project, release, Needed)
@@ -285,7 +299,7 @@ func newRecord(key Key, project Project, release Release) Record {
 func (r Record) at(release Release) Record {
 	provider := r.Key.Provider()
 	r.ReleaseID, r.ReleaseNumber = release.ID, release.Number
-	r.File.Name, r.SHA512 = release.File.Name, strings.ToLower(release.File.SHA512)
+	r.File.Name, r.SHA512, r.OffFor = release.File.Name, strings.ToLower(release.File.SHA512), ""
 	r.Relations = Relations{
 		Optional:          keysIn(provider, release.Optional),
 		Incompatible:      keysIn(provider, release.Incompatible),

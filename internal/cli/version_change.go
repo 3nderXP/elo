@@ -4,7 +4,6 @@ import (
 	"cmp"
 	"context"
 	"fmt"
-	"slices"
 
 	"github.com/spf13/cobra"
 
@@ -66,6 +65,7 @@ func (a App) changeVersion(ctx context.Context, nameText string, version instanc
 	a.warn(text.Warning(explain.Relation(relation, text), string(migration.From), string(version)))
 	a.showMigration(migration)
 	if options.migrate || options.dryRun {
+		a.tellWhatTurnsOff(migration, options.removeIncompatible)
 		a.warnAbout(migration.Problems, migration.Unverified)
 	}
 	if options.dryRun {
@@ -97,6 +97,14 @@ func (a App) showMigration(migration addon.Migration) {
 	fmt.Fprintln(a.Console.Stdout)
 }
 
+func (a App) tellWhatTurnsOff(migration addon.Migration, isRemoving bool) {
+	leaving := migration.TurnedOff()
+	if len(leaving) > 0 && !isRemoving {
+		a.inform(a.Messages.Migration.TurnsOff(explain.Names(leaving), string(migration.To)))
+	}
+	a.warnAboutWorlds(leaving)
+}
+
 func (a App) changeOnlyVersion(migration addon.Migration, assumeYes bool) error {
 	text := a.Messages.Migration
 	name, version := string(migration.Instance), string(migration.To)
@@ -111,13 +119,9 @@ func (a App) changeOnlyVersion(migration addon.Migration, assumeYes bool) error 
 }
 
 func (a App) migrate(ctx context.Context, migration addon.Migration, options migrationOptions) error {
-	text := a.Messages.Migration
-	question := text.ConfirmMigration(string(migration.Instance), string(migration.To))
-	if options.removeIncompatible && slices.ContainsFunc(migration.Changes, addon.Change.IsIncompatible) {
-		question = text.ConfirmMigrationAndRemoval(string(migration.Instance), string(migration.To))
-	}
-	accepted := acceptance{force: options.force, assumeYes: options.assumeYes}
-	if err := a.confirmDespite(migration.Problems, question, accepted, text.MigrationCancelled); err != nil {
+	text, accepted := a.Messages.Migration, acceptance{force: options.force, assumeYes: options.assumeYes}
+	question := explain.MigrationQuestion(migration, options.removeIncompatible, text)
+	if err := a.confirmDespite(len(migration.Problems) > 0, question, accepted, text.MigrationCancelled); err != nil {
 		return err
 	}
 	ctx, stop := stopWhenAsked(ctx)

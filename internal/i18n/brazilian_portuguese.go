@@ -203,8 +203,10 @@ Um shader exige --platform iris ou --platform optifine.`,
 		},
 		ListAddons: CommandHelp{
 			Summary: "Listar os addons de uma instância",
-			Details: `Lista os addons de uma instância. O estado é instalado, alterado, faltando ou
-manual, que é um arquivo que você colocou. Um addon travado não muda de versão.`,
+			Details: `Lista os addons de uma instância. O estado é instalado, alterado, faltando,
+manual, que é um arquivo que você colocou, ou desligado, que o jogo não abre. "desligado na
+26.4" é o que não funciona na 26.4, e volta em uma versão em que funcione. Um addon travado
+não muda de versão.`,
 		},
 		AdoptAddon: CommandHelp{
 			Summary: "Deixar o Elo cuidar de um arquivo que você colocou",
@@ -242,6 +244,24 @@ copiados antes, e 'elo addons undo' volta atrás.`,
 		UnpinAddon: CommandHelp{
 			Summary: "Destravar um addon para atualizar de novo",
 			Details: `Destrava um addon para atualizar de novo.`,
+		},
+		DisableAddon: CommandHelp{
+			Summary: "Desligar addons sem remover",
+			Details: `Os arquivos ficam na instância com .disabled no fim do nome, e o jogo não os abre. O que não
+funciona sem eles desliga junto. Os ajustes ficam.
+
+Um mundo aberto sem um mod pode perder os blocos e itens dele.
+
+--file desliga um arquivo exato, mesmo um de que o Elo não cuida. 'elo addons undo' volta
+atrás.`,
+		},
+		EnableAddon: CommandHelp{
+			Summary: "Ligar addons que estão desligados",
+			Details: `Liga addons que estão desligados, e o que eles precisam. Um que não funcionava na versão do
+Minecraft da instância é atualizado, quando já existe uma versão para ela.
+
+Quando algo ainda não funcionaria, o Elo mostra o que é e pergunta de novo. --yes não aceita
+essa pergunta; --force aceita.`,
 		},
 		CheckAddons: CommandHelp{
 			Summary: "Procurar o que pode impedir o jogo de abrir",
@@ -309,8 +329,12 @@ O Elo registra o loader do modpack. O Jogar instala quando o launcher não tem.`
 			Details: `Troca a versão do Minecraft de uma instância. Antes, o Elo mostra o que a troca
 significa para cada addon.
 
-Com --migrate, os addons são trocados pelos da nova versão, e 'elo addons undo' volta
-atrás. Sem ele, só a versão registrada muda. Um arquivo modificado nunca é tocado.`,
+Com --migrate, os addons são trocados pelos da nova versão. Os que não funcionam nela são
+desligados, e voltam sozinhos em uma versão em que funcionem. 'elo addons undo' volta
+atrás.
+
+Sem --migrate, só a versão registrada muda. O conteúdo de um arquivo modificado nunca é
+tocado.`,
 		},
 	},
 	Help: HelpMessages{
@@ -360,7 +384,7 @@ atrás. Sem ele, só a versão registrada muda. Um arquivo modificado nunca é t
 		RemoveIcon:         "Voltar ao ícone padrão",
 		Force:              "Remover mesmo que outros addons precisem dele",
 		Migrate:            "Trocar os addons pelos da nova versão",
-		RemoveIncompatible: "Com --migrate, remover também os addons incompatíveis",
+		RemoveIncompatible: "Com --migrate, remover os addons incompatíveis em vez de desligar",
 		ReleaseVersion:     "`versão` exata, como v0.7.0",
 		Purge:              "Apagar também todas as instâncias, para sempre",
 		InstallFolder:      "`pasta` onde o Elo é instalado",
@@ -620,6 +644,11 @@ atrás. Sem ele, só a versão registrada muda. Um arquivo modificado nunca é t
 		Removed: func(name string) string {
 			return name + " foi removido."
 		},
+		ConfirmRemovalOf: func(names []string) string { return "Remover " + strings.Join(names, ", ") + "?" },
+		OnlyCopies: func(names []string) string {
+			return "O Elo não consegue baixar estes arquivos de novo. Só dá para desfazer enquanto esta for uma das últimas mudanças:" + listed(names)
+		},
+		RemovedAll: func(names []string) string { return "Removidos: " + strings.Join(names, ", ") },
 		RemovedTogether: func(names []string) string {
 			return "Saíram junto: " + strings.Join(names, ", ")
 		},
@@ -699,6 +728,41 @@ atrás. Sem ele, só a versão registrada muda. Um arquivo modificado nunca é t
 			return "Se seu launcher não tiver o " + loader + ", o Jogar instala ou diz o que fazer lá."
 		},
 	},
+	Switch: SwitchMessages{
+		TurnOff: "Desligar",
+		TurnOn:  "Ligar",
+
+		Off:      "desligado",
+		OffFor:   func(version string) string { return "desligado na " + version },
+		OffByYou: "Você desligou. Só volta quando você ligar.",
+		WaitsForGame: func(version string) string {
+			return "Não funciona no Minecraft " + version + ". Volta sozinho em uma versão em que funcione."
+		},
+		ActionOff: "desligar",
+		ActionOn:  "ligar",
+
+		ConfirmOff: func(names []string) string {
+			if len(names) == 1 {
+				return "Desligar " + names[0] + "? Ele continua na instância, mas o jogo não abre."
+			}
+			return "Desligar " + strings.Join(names, ", ") + "? Eles continuam na instância, mas o jogo não abre."
+		},
+		AlsoOff: func(names []string) string {
+			return "Estes não funcionam sem isso, então desligam junto:" + listed(names)
+		},
+		WorldWarning: "Um mundo aberto sem um mod pode perder os blocos e itens dele.",
+		TurnedOff:    func(names []string) string { return "Desligado: " + strings.Join(names, ", ") },
+		AlreadyOff:   func(names []string) string { return "Já estava desligado: " + strings.Join(names, ", ") },
+
+		Plan:      func(instance string) string { return "O que muda em " + instance + ":" },
+		ConfirmOn: func(names []string) string { return "Ligar " + strings.Join(names, ", ") + "?" },
+		Unsupported: func(names []string) string {
+			return "Estes não têm versão para o seu Minecraft e podem impedir o jogo de abrir:" + listed(names)
+		},
+		TurnedOn:  func(names []string) string { return "Ligado: " + strings.Join(names, ", ") },
+		AlreadyOn: func(names []string) string { return "Já estava ligado: " + strings.Join(names, ", ") },
+		Cancelled: "Nada mudou.",
+	},
 	Migration: MigrationMessages{
 		Upgrade:   "mais nova",
 		Downgrade: "mais antiga",
@@ -714,6 +778,8 @@ atrás. Sem ele, só a versão registrada muda. Um arquivo modificado nunca é t
 		Modified:    "alterado",
 		Collision:   "nome já usado",
 		External:    "manual",
+		TurnOn:      "ligar",
+		Off:         "desligado",
 
 		StateColumn:   "ESTADO",
 		CurrentColumn: "ATUAL",
@@ -738,6 +804,12 @@ atrás. Sem ele, só a versão registrada muda. Um arquivo modificado nunca é t
 		},
 		ConfirmMigrationAndRemoval: func(instance, version string) string {
 			return fmt.Sprintf("Mudar '%s' para o Minecraft %s, atualizar os addons que têm versão para ele e remover os que não têm?", instance, version)
+		},
+		ConfirmMigrationTurningOff: func(instance, version string) string {
+			return fmt.Sprintf("Mudar '%s' para o Minecraft %s, atualizar os addons que têm versão para ele e desligar os que não têm?", instance, version)
+		},
+		TurnsOff: func(names []string, version string) string {
+			return "Estes não funcionam na " + version + ", então são desligados. Eles voltam sozinhos em uma versão em que funcionem:" + listed(names)
 		},
 		MigrationCancelled: "Nada mudou.",
 		Migrated: func(version string) string {
@@ -770,6 +842,12 @@ atrás. Sem ele, só a versão registrada muda. Um arquivo modificado nunca é t
 		},
 		Modified: func(names []string) string {
 			return "Alterados por você, então ficam: " + strings.Join(names, ", ")
+		},
+		Off: func(names []string) string {
+			return "Desligados, então ficam: " + strings.Join(names, ", ")
+		},
+		TurnsOn: func(name string) string {
+			return name + " está desligado, e esta versão funciona no seu Minecraft. Atualizar liga de novo."
 		},
 		LeftToPack: func(names []string) string {
 			return "Vieram do modpack e esperam a próxima versão dele. Use --include-modpack para atualizar agora:" + listed(names)
@@ -826,6 +904,7 @@ atrás. Sem ele, só a versão registrada muda. Um arquivo modificado nunca é t
 		PackReplaced: "Mudam",
 		PackRemoved:  "Saem",
 		PackStaysOut: "Você removeu, e continuam fora",
+		PackTurnedOn: "Voltam a funcionar",
 		PackSettings: func(count int) string {
 			return fmt.Sprintf("ajustes e outros arquivos: %d", count)
 		},
@@ -862,6 +941,9 @@ atrás. Sem ele, só a versão registrada muda. Um arquivo modificado nunca é t
 		Missing: func(name, needed, accepts string) string {
 			return strings.TrimSpace(fmt.Sprintf("%s precisa de %s %s", name, needed, accepts)) + ", que não está instalado."
 		},
+		IsOff: func(name, needed, accepts string) string {
+			return strings.TrimSpace(fmt.Sprintf("%s precisa de %s %s", name, needed, accepts)) + ", que está desligado."
+		},
 		WrongVersion: func(name, needed, accepts, found string) string {
 			return fmt.Sprintf("%s precisa de %s %s, mas a versão instalada é %s.", name, needed, accepts, found)
 		},
@@ -888,6 +970,37 @@ atrás. Sem ele, só a versão registrada muda. Um arquivo modificado nunca é t
 		Install: func(name string) string { return "Instale " + name + "." },
 		Remove:  func(file string) string { return "Remova " + file + "." },
 		Restore: func(name string) string { return "Instale " + name + " de novo." },
+		TurnOn:  func(name string) string { return "Ligue " + name + "." },
+
+		Newest: func(name string) string {
+			return "Não há versão mais nova de " + name + " para este Minecraft."
+		},
+		TurnOffOrRemove:   func(file string) string { return "Desligue ou remova " + file + "." },
+		OrTurnOffOrRemove: func(file string) string { return "Ou desligue ou remova " + file + "." },
+		OrRemove:          func(name string) string { return "Ou remova " + name + "." },
+		HowToLeave: func(instance string) string {
+			return fmt.Sprintf("'elo addons disable %s --file <arquivo>' desliga um, e 'elo addons remove %s --file <arquivo>' remove.", instance, instance)
+		},
+
+		UpdateButton:   func(name string) string { return "Atualizar " + name },
+		InstallButton:  func(name string) string { return "Instalar " + name },
+		DownloadButton: func(name string) string { return "Baixar " + name },
+		TurnOnButton:   func(name string) string { return "Ligar " + name },
+		TurnOffButton: func(names []string) string {
+			if len(names) == 1 {
+				return "Desligar " + names[0]
+			}
+			return fmt.Sprintf("Desligar %d", len(names))
+		},
+		RemoveButton: func(names []string) string {
+			if len(names) == 1 {
+				return "Remover " + names[0]
+			}
+			return fmt.Sprintf("Remover %d", len(names))
+		},
+		All:      "Todos",
+		MarkAll:  "Marque todos, ou só alguns, para desligar ou remover de uma vez.",
+		NoneLeft: "Não há mais problemas.",
 
 		ConfirmAnyway: "Continuar mesmo assim?",
 		BeforeOpening: func(count int, instance string) string {
@@ -916,6 +1029,8 @@ atrás. Sem ele, só a versão registrada muda. Um arquivo modificado nunca é t
 		Installed: func(names []string) string { return "instalou " + few(names, "e mais %d") },
 		Updated:   func(names []string) string { return "atualizou " + few(names, "e mais %d") },
 		Removed:   func(names []string) string { return "removeu " + few(names, "e mais %d") },
+		TurnedOff: func(names []string) string { return "desligou " + few(names, "e mais %d") },
+		TurnedOn:  func(names []string) string { return "ligou " + few(names, "e mais %d") },
 		VersionChanged: func(from, to string) string {
 			return fmt.Sprintf("Minecraft %s para %s", from, to)
 		},
@@ -1149,7 +1264,7 @@ atrás. Sem ele, só a versão registrada muda. Um arquivo modificado nunca é t
 		Channels:       "Estáveis: só versões prontas, quando o addon tem uma.\n\nBeta: também as versões que ainda estão em teste.\n\nAlpha: tudo, até os primeiros testes do autor.",
 		ImageFile:      "PNG, JPEG ou WebP. Dá para arrastar o arquivo até o terminal.",
 		Relations:      "Precisa de: sem estes, o addon não funciona. Abaixo de cada um está o que ele também precisa.\n\nUsado por: estes param de funcionar sem o addon.\n\nEnter ou um clique leva até ele na lista.",
-		AddonStates:    "Instalado: o Elo sabe a versão e do que ele precisa.\n\nManual: você colocou o arquivo ali. O Elo só atualiza se você deixar ele cuidar do arquivo.\n\nAlterado: o arquivo não é mais o que o Elo instalou.\n\nFaltando: o arquivo sumiu, mas dá para baixar de novo.\n\nTravado: fica nesta versão quando você atualiza os outros.",
+		AddonStates:    "Instalado: o Elo sabe a versão e do que ele precisa.\n\nManual: você colocou o arquivo ali. O Elo só atualiza se você deixar ele cuidar do arquivo.\n\nAlterado: o arquivo não é mais o que o Elo instalou.\n\nFaltando: o arquivo sumiu, mas dá para baixar de novo.\n\nTravado: fica nesta versão quando você atualiza os outros.\n\nDesligado: o arquivo continua aqui, mas o jogo não abre.",
 		Companions:     "Precisa de: vêm junto quando você instala este addon. Abaixo de cada um está o que ele também precisa.\n\nVem com: o que está dentro do modpack.\n\nEnter ou um clique procura por ele.",
 		NewInstance:    "Cria uma instância só para este modpack, com a versão e o loader certos.",
 		AddHere:        "Junta o modpack à instância escolhida, com o que ela já tem.",
@@ -1170,7 +1285,7 @@ atrás. Sem ele, só a versão registrada muda. Um arquivo modificado nunca é t
 		Loader:         "É o que faz os mods funcionarem. O Jogar instala se seu launcher não tiver. Para jogar sem mods, use vanilla.",
 		PackFile:       "Dá para arrastar o arquivo até o terminal.",
 		Platform:       "O mod que mostra os shaders. O Iris funciona com Fabric, Quilt e NeoForge. O OptiFine é uma opção mais antiga.",
-		Policy:         "Addons feitos para uma versão quase nunca funcionam em outra.",
+		Policy:         "Addons feitos para uma versão quase nunca funcionam em outra.\n\nO que é desligado fica na instância e volta sozinho em uma versão em que funcione.",
 		MinecraftPath:  "Onde o seu launcher guarda o jogo.",
 	},
 	Guide: GuideMessages{
@@ -1300,7 +1415,7 @@ atrás. Sem ele, só a versão registrada muda. Um arquivo modificado nunca é t
 		ImportField:      "Caminho do arquivo .mrpack ou .elo",
 		NewVersionField:  "Nova versão do Minecraft",
 		PolicyField:      "E os addons?",
-		MigrateAddons:    "Atualizar os que funcionam",
+		MigrateAddons:    "Atualizar e desligar os outros",
 		MigrateAndRemove: "Atualizar e remover os outros",
 		KeepAddons:       "Deixar como estão",
 	},

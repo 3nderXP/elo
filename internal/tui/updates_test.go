@@ -23,7 +23,7 @@ func (u *user) install(name instance.Name, project string) {
 
 // publishUpdate adds a newer version of a mod.
 func (u *user) publishUpdate(project, file string, needed ...string) {
-	u.shop.contents[file] = contentOf(file)
+	u.shop.contents[file] = contentOf(file, needed...)
 	u.shop.release(project, "2.0", file, needed...)
 }
 
@@ -99,10 +99,12 @@ func TestProblemsHaveAFix(t *testing.T) {
 		t.Fatal(err)
 	}
 	u.useMore("Check for problems")
-	u.requireSees("Problems found: 1", "missing", "The file of API is gone.", "Install API again.", "Download again")
+	u.requireSees("Problems found: 1", "missing", "The file of API is gone.", "Install API again.", "Download API", "Remove API")
+	u.requireHides("Turn off API")
 	u.use(fixButton)
 	u.press("enter")
 	u.requireFile("pack", "mods/api.jar", true)
+	u.requireSees("There are no more problems.")
 }
 
 func TestActivationWarnsAboutProblems(t *testing.T) {

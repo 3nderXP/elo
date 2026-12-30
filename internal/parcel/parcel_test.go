@@ -95,7 +95,7 @@ func TestInstanceGoesToAnotherComputer(t *testing.T) {
 	first, second := newComputer(t), newComputer(t)
 	first.must(first.library.Create("adventure", "1.21.1", "fabric"))
 	contents := map[string]string{
-		"mods/a.jar": "mod", "saves/My World/level.dat": "world", "options.txt": "keys", "xaero/map": "map",
+		"mods/a.jar": "mod", "mods/off.jar.disabled": "turned off", "saves/My World/level.dat": "world", "options.txt": "keys", "xaero/map": "map",
 		"addons.conf": "records", "icon.png": "icon", "strange/data": "of a mod", "config/empty.txt": "",
 	}
 	for file, content := range contents {

@@ -1,6 +1,8 @@
 package explain
 
 import (
+	"slices"
+
 	"github.com/3nderXP/elo/internal/addon"
 	"github.com/3nderXP/elo/internal/i18n"
 	"github.com/3nderXP/elo/internal/instance"
@@ -12,6 +14,18 @@ func Relation(relation instance.Relation, text i18n.MigrationMessages) string {
 		instance.Downgrade: text.Downgrade,
 		instance.Different: text.Change,
 	}[relation]
+}
+
+// MigrationQuestion says what happens to the addons that do not work in the new version, if any.
+func MigrationQuestion(migration addon.Migration, isRemoving bool, text i18n.MigrationMessages) string {
+	ask := text.ConfirmMigration
+	if len(migration.TurnedOff()) > 0 {
+		ask = text.ConfirmMigrationTurningOff
+	}
+	if isRemoving && slices.ContainsFunc(migration.Changes, addon.Change.IsIncompatible) {
+		ask = text.ConfirmMigrationAndRemoval
+	}
+	return ask(string(migration.Instance), string(migration.To))
 }
 
 func Fate(fate addon.Fate, text i18n.MigrationMessages) string {
@@ -26,5 +40,7 @@ func Fate(fate addon.Fate, text i18n.MigrationMessages) string {
 		addon.Changed:     text.Modified,
 		addon.Occupied:    text.Collision,
 		addon.Foreign:     text.External,
+		addon.Returning:   text.TurnOn,
+		addon.StaysOff:    text.Off,
 	}[fate]
 }

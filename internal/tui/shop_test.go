@@ -6,7 +6,6 @@ import (
 	"crypto/sha512"
 	"encoding/hex"
 	"encoding/json"
-	"fmt"
 	"io"
 	"path/filepath"
 	"slices"
@@ -45,21 +44,27 @@ func newShop() *shop {
 }
 
 func (s *shop) publish(kind addon.Type, id, file string, needed ...string) {
-	s.contents[file] = contentOf(file)
+	s.contents[file] = contentOf(file, needed...)
 	s.add(kind, id, file, needed...)
 }
 
 // contentOf makes a mod with the name of its file. Other files have only their name.
-func contentOf(file string) string {
+func contentOf(file string, needed ...string) string {
 	name, isMod := strings.CutSuffix(filepath.Base(file), ".jar")
 	if !isMod {
 		return file
 	}
 	var archive strings.Builder
 	writer := zip.NewWriter(&archive)
+	depends := map[string]string{}
+	for _, id := range needed {
+		depends[id] = "*"
+	}
 	content, err := writer.Create("fabric.mod.json")
 	if err == nil {
-		_, err = fmt.Fprintf(content, `{"schemaVersion": 1, "id": %q, "version": "1.0.0"}`, strings.TrimSuffix(name, "-2"))
+		err = json.NewEncoder(content).Encode(map[string]any{
+			"schemaVersion": 1, "id": strings.TrimSuffix(name, "-2"), "version": "1.0.0", "depends": depends,
+		})
 	}
 	if err := errorsOf(err, writer.Close()); err != nil {
 		panic(err)

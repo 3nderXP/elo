@@ -14,21 +14,36 @@ func AddonState(state addon.State, text i18n.AddonMessages) string {
 	}[state]
 }
 
-// InstalledState mentions a pinned addon only when nothing is wrong with its file.
-func InstalledState(installed addon.Installed, text i18n.AddonMessages) string {
-	if installed.State == addon.Managed && installed.IsPinned {
-		return text.Pinned
+// InstalledState mentions that an addon is off, or pinned, only when its file is there.
+func InstalledState(installed addon.Installed, messages i18n.Messages) string {
+	switch {
+	case installed.State == addon.Missing:
+		return messages.Addons.Missing
+	case installed.File.IsOff():
+		return messages.Switch.Off
+	case installed.State == addon.Managed && installed.IsPinned:
+		return messages.Addons.Pinned
 	}
-	return AddonState(installed.State, text)
+	return AddonState(installed.State, messages.Addons)
 }
 
-func AddonAction(action addon.Action, text i18n.AddonMessages) string {
+// InstalledStateInFull also tells for which version of the game an addon is off.
+func InstalledStateInFull(installed addon.Installed, messages i18n.Messages) string {
+	if installed.State != addon.Missing && installed.IsWaiting() {
+		return messages.Switch.OffFor(string(installed.OffFor))
+	}
+	return InstalledState(installed, messages)
+}
+
+func AddonAction(action addon.Action, messages i18n.Messages) string {
 	return map[addon.Action]string{
-		addon.Download: text.Download,
-		addon.Keep:     text.Keep,
-		addon.Reuse:    text.Reuse,
-		addon.Collide:  text.Collide,
-		addon.Replace:  text.Replace,
+		addon.Download: messages.Addons.Download,
+		addon.Keep:     messages.Addons.Keep,
+		addon.Reuse:    messages.Addons.Reuse,
+		addon.Collide:  messages.Addons.Collide,
+		addon.Replace:  messages.Addons.Replace,
+		addon.TurnOff:  messages.Switch.ActionOff,
+		addon.TurnOn:   messages.Switch.ActionOn,
 	}[action]
 }
 

@@ -485,7 +485,7 @@ func (a *App) announce(version update.Version) {
 func (a *App) finish(message finished) {
 	wasLong := a.progress != nil
 	a.stopWorking()
-	a.open(nil)
+	a.open(message.window)
 	a.notify(cmp.Or(message.heading, a.text.Interface.Done), message.notice)
 	if wasLong {
 		a.celebrate()
@@ -528,6 +528,7 @@ func (a *App) showProblem(failure failed) {
 	isMore := func(problem error) bool { return !errors.Is(problem, context.Canceled) }
 	if !slices.ContainsFunc(separated, isMore) {
 		a.notify(a.text.Interface.Cancelled, a.text.Errors.Interrupted)
+		a.do(failure.dismiss)
 		return
 	}
 	var problems []string
@@ -542,7 +543,9 @@ func (a *App) showProblem(failure failed) {
 		open.hold(explained)
 		return
 	}
-	a.open(newNotice(a.text, a.text.Interface.Problem, explained))
+	notice := newNotice(a.text, a.text.Interface.Problem, explained)
+	notice.dismiss = failure.dismiss
+	a.open(notice)
 }
 
 // reload shows what changed outside of this window. A form is left alone, because

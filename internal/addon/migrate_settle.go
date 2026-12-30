@@ -12,7 +12,6 @@ import (
 // settleMigration looks for releases that work together in the new version of the game, until
 // it finds nothing more to do. Each addon gets another release only once.
 func (p *planner) settleMigration(ctx context.Context, changes []Change) ([]Change, []lineup.Problem, error) {
-	game := lineup.Game{Version: p.needs.MinecraftVersion, Loader: p.needs.Loader}
 	for {
 		var err error
 		if changes, err = p.completeNeeds(ctx, changes); err != nil {
@@ -21,7 +20,7 @@ func (p *planner) settleMigration(ctx context.Context, changes []Change) ([]Chan
 		refuseRepeatedFiles(changes)
 		block(changes)
 		changes = dropUseless(changes)
-		if err := p.load(ctx, game, changes); err != nil {
+		if err := p.load(ctx, changes); err != nil {
 			return nil, nil, err
 		}
 		problems := p.problemsAmong(changes)
@@ -33,14 +32,17 @@ func (p *planner) settleMigration(ctx context.Context, changes []Change) ([]Chan
 }
 
 // load puts the new files in the place of the old ones, and leaves out what will not work.
-func (p *planner) load(ctx context.Context, game lineup.Game, changes []Change) error {
+func (p *planner) load(ctx context.Context, changes []Change) error {
 	if err := p.peekAll(ctx, changes); err != nil {
 		return err
 	}
-	p.after, p.unverified = p.before.For(game), nil
+	p.after, p.unverified = p.before.For(p.game()), nil
 	for _, change := range changes {
 		if change.IsIncompatible() {
 			p.after = p.after.Without(memberID(change.Current))
+		}
+		if member, isMod := p.resting[memberID(change.Current)]; isMod && change.Fate == Returning {
+			p.after = p.after.With(member)
 		}
 		if !change.isDownloaded() {
 			continue
@@ -111,9 +113,11 @@ func (p *planner) fixChange(ctx context.Context, changes []Change, problems []li
 	return false, nil
 }
 
-// isReplaceable is false for a pinned addon that already works in the new version.
+// isReplaceable is false for a pinned addon that already works in the new version, and for what no
+// provider has.
 func (c Change) isReplaceable() bool {
-	return c.isDownloaded() || (c.Fate == Unchanged && !c.Current.IsPinned)
+	isFree := !c.Current.IsPinned && !c.Current.Key.IsLocal()
+	return c.isDownloaded() || (c.works() && isFree)
 }
 
 // otherChange looks for a release that solves a problem, the newest first.
@@ -170,7 +174,7 @@ func (p *planner) with(change Change, release Release) (Change, error) {
 func blockMissing(changes []Change, problems []lineup.Problem) (hasBlocked bool) {
 	for _, problem := range problems {
 		at := changeOf(changes, problem.Member)
-		if problem.Kind == lineup.Missing && at >= 0 && changes[at].isDownloaded() {
+		if problem.Kind == lineup.Missing && at >= 0 && changes[at].arrives() {
 			changes[at].Fate = Blocked
 			hasBlocked = true
 		}

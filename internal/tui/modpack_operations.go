@@ -168,8 +168,10 @@ func (o operations) changeVersion(name instance.Name, version instance.Minecraft
 				text.OnlyVersionChanged(string(version))),
 		}
 		if policy != keepAddons {
-			parts := append([]string{o.describeMigration(planned), question.question}, o.describeRisks(planned.Problems, planned.Unverified)...)
-			question.question = strings.Join(append(parts, o.confirmMigration(planned, policy)), "\n\n")
+			parts := slices.Concat([]string{o.describeMigration(planned), question.question}, o.whatLeaves(planned, policy),
+				o.describeRisks(planned.Problems, planned.Unverified))
+			parts = append(parts, explain.MigrationQuestion(planned, policy == migrateAndRemove, text))
+			question.question = strings.Join(parts, "\n\n")
 			question.destructive = policy == migrateAndRemove || len(planned.Problems) > 0
 			question.apply = o.migrate(planned, policy == migrateAndRemove)
 		}
@@ -177,12 +179,17 @@ func (o operations) changeVersion(name instance.Name, version instance.Minecraft
 	}
 }
 
-func (o operations) confirmMigration(planned addon.Migration, policy addonPolicy) string {
-	text, name, version := o.text.Migration, string(planned.Instance), string(planned.To)
-	if policy == migrateAndRemove && slices.ContainsFunc(planned.Changes, addon.Change.IsIncompatible) {
-		return text.ConfirmMigrationAndRemoval(name, version)
+// whatLeaves tells what the game will not open anymore.
+func (o operations) whatLeaves(planned addon.Migration, policy addonPolicy) []string {
+	var parts []string
+	leaving := planned.TurnedOff()
+	if len(leaving) > 0 && policy == migrateAddons {
+		parts = append(parts, o.text.Migration.TurnsOff(explain.Names(leaving), string(planned.To)))
 	}
-	return text.ConfirmMigration(name, version)
+	if risk := explain.WorldRisk(leaving, o.text.Switch); risk != "" {
+		parts = append(parts, "▲ "+risk)
+	}
+	return parts
 }
 
 func (o operations) migrate(planned addon.Migration, removeIncompatible bool) tea.Cmd {

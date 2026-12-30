@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/3nderXP/elo/internal/addon"
+	"github.com/3nderXP/elo/internal/history"
 )
 
 // decision works out an update, one path at a time: first the addons, and then every other
@@ -79,7 +80,7 @@ func (d *decision) installedAs(record addon.Record) (addon.Installed, bool) {
 	if at < 0 {
 		at = slices.IndexFunc(d.managed, func(current addon.Installed) bool {
 			_, isWanted := d.after.Addons[current.Key]
-			return !isWanted && d.isSamePath(current.File.String(), record.File.String())
+			return !isWanted && d.isSamePath(current.File.On().String(), record.File.String())
 		})
 	}
 	if at < 0 {
@@ -91,11 +92,10 @@ func (d *decision) installedAs(record addon.Record) (addon.Installed, bool) {
 // addonsThatBecameFiles come inside the other version, instead of from a provider.
 func (d *decision) addonsThatBecameFiles() error {
 	for _, current := range d.managed {
-		location := current.File.String()
-		if d.isSettled(location) {
+		if d.isSettled(current.File.String()) {
 			continue
 		}
-		wanted, isWanted := d.after.find(location, d.isSamePath)
+		wanted, isWanted := d.after.find(current.File.On().String(), d.isSamePath)
 		if !isWanted {
 			continue
 		}
@@ -115,6 +115,8 @@ func (d *decision) knownAddon(current addon.Installed, wanted string, record add
 	own := change
 	own.Path = current.File.String()
 	switch {
+	case current.State == addon.Managed && current.SHA512 == hash && current.IsWaiting() && current.OffFor != d.Pack.Target.Version:
+		return d.turnOn(current, record)
 	case current.State == addon.Managed && current.SHA512 == hash:
 		d.identify(current, record)
 		return nil
@@ -138,7 +140,30 @@ func (d *decision) knownAddon(current addon.Installed, wanted string, record add
 	if record.Key != "" {
 		change.record = inheriting(record, current)
 	}
+	if current.File.IsOff() && !current.IsWaiting() {
+		change = change.stayingOff()
+	}
 	return d.place(change)
+}
+
+// turnOn is for an addon that the other version of the modpack has for its version of the game.
+func (d *decision) turnOn(current addon.Installed, record addon.Record) error {
+	change := Change{Name: current.Name, Path: current.File.On().String(), IsAddon: true, Fate: TurnedOn, record: current.Record}
+	existing, err := d.at(change.Path)
+	if err != nil {
+		return err
+	}
+	if !existing.isNothing() {
+		d.add(change.stays(KeptOwn))
+		return nil
+	}
+	if record.Key != "" && !record.Key.IsLocal() && current.Key.IsLocal() {
+		change.record, change.forgets = inheriting(record, current), current.Key
+	}
+	change.record.File, change.record.OffFor = current.File.On(), ""
+	change.renames = []history.Renaming{{From: current.File.String(), To: change.Path}}
+	d.add(change)
+	return nil
 }
 
 // identify prefers the project of a provider to a file that nobody knows.
@@ -146,9 +171,11 @@ func (d *decision) identify(current addon.Installed, record addon.Record) {
 	if record.Key == "" || record.Key.IsLocal() || !current.Key.IsLocal() {
 		return
 	}
+	known := inheriting(record, current)
+	known.File, known.OffFor = current.File, current.OffFor
 	d.add(Change{
 		Name: current.Name, Path: current.File.String(), IsAddon: true, Fate: remembered,
-		record: inheriting(record, current), forgets: current.Key,
+		record: known, forgets: current.Key,
 	})
 }
 
@@ -231,7 +258,7 @@ func (d *decision) broughtAs(current addon.Installed) (hash string, wasThere boo
 	if location, found := d.before.Addons[current.Key]; found {
 		return d.before.Files[location], true
 	}
-	if hash, found := d.before.Files[current.File.String()]; found {
+	if hash, found := d.before.Files[current.File.On().String()]; found {
 		return hash, true
 	}
 	isThere := slices.Contains(slices.Collect(maps.Values(d.before.Files)), current.SHA512)

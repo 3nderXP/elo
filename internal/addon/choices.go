@@ -30,14 +30,20 @@ const (
 // shaderChoices are the files of Iris and of OptiFine.
 var shaderChoices = []string{"config/iris.properties", "optionsshaders.txt"}
 
-type rename struct{ before, after File }
+type rename struct {
+	before, after File
+	// left is the old file on the disk, which may be off.
+	left File
+}
 
 func (r registry) renamesTo(after registry) []rename {
 	var renames []rename
 	for _, record := range after.records {
 		old, found := r.find(record.Key)
-		if found && old.File.Type == record.File.Type && old.File.Name != record.File.Name && record.File.Type != Mod {
-			renames = append(renames, rename{before: old.File, after: record.File})
+		// The game keeps the choice by the name of when the addon is on.
+		before, after := old.File.On(), record.File.On()
+		if found && before.Type == after.Type && before.Name != after.Name && after.Type != Mod {
+			renames = append(renames, rename{before: before, after: after, left: old.File})
 		}
 	}
 	return renames
@@ -46,7 +52,7 @@ func (r registry) renamesTo(after registry) []rename {
 // followNames leaves alone what the change already replaces.
 func followNames(directory string, change *history.Change, renames []rename) error {
 	for _, renamed := range renames {
-		if !slices.Contains(change.Removed, renamed.before.String()) {
+		if !slices.Contains(change.Removed, renamed.left.String()) {
 			continue
 		}
 		edits, err := renamed.edits(directory)

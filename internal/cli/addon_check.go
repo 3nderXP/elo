@@ -36,6 +36,7 @@ func (a App) checkAddons(nameText string) error {
 		return nil
 	}
 	a.showFindings(findings)
+	a.inform(a.Messages.Problems.HowToLeave(string(name)))
 	if count := addon.CountSerious(findings); count > 0 {
 		return problemsFoundError{count: count}
 	}
@@ -50,8 +51,8 @@ func (a App) showFindings(findings []addon.Finding) {
 			tell = a.warn
 		}
 		tell(explain.Finding(finding, text))
-		if fix := explain.Fix(finding, text); fix != "" {
-			fmt.Fprintln(a.Console.Stderr, "  "+fix)
+		for _, way := range explain.WaysOut(finding, text) {
+			fmt.Fprintln(a.Console.Stderr, "  "+way)
 		}
 	}
 }

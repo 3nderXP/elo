@@ -12,6 +12,7 @@ type Messages struct {
 	Instances    InstanceMessages
 	Addons       AddonMessages
 	Modpacks     ModpackMessages
+	Switch       SwitchMessages
 	Migration    MigrationMessages
 	Updates      UpdateMessages
 	Problems     ProblemMessages
@@ -63,6 +64,8 @@ type CommandMessages struct {
 	UpdateAddons      CommandHelp
 	PinAddon          CommandHelp
 	UnpinAddon        CommandHelp
+	DisableAddon      CommandHelp
+	EnableAddon       CommandHelp
 	CheckAddons       CommandHelp
 	UndoChange        CommandHelp
 	ListChanges       CommandHelp
@@ -318,6 +321,9 @@ type AddonMessages struct {
 	ConfirmRemoval    func(name string) string
 	RemovalCancelled  string
 	Removed           func(name string) string
+	ConfirmRemovalOf  func(names []string) string
+	OnlyCopies        func(names []string) string
+	RemovedAll        func(names []string) string
 	RemovedTogether   func(names []string) string
 	AlsoLeave         func(names []string) string
 	StillUsed         func(name string, users []string) string
@@ -364,6 +370,33 @@ type ModpackMessages struct {
 	LoaderWithPlay func(loader string) string
 }
 
+// SwitchMessages is about turning addons off and on, without removing them.
+type SwitchMessages struct {
+	TurnOff string
+	TurnOn  string
+
+	Off string
+	// OffFor is the state of an addon that Elo turned off, because of a version of the game.
+	OffFor       func(version string) string
+	OffByYou     string
+	WaitsForGame func(version string) string
+	ActionOff    string
+	ActionOn     string
+
+	ConfirmOff   func(names []string) string
+	AlsoOff      func(names []string) string
+	WorldWarning string
+	TurnedOff    func(names []string) string
+	AlreadyOff   func(names []string) string
+
+	Plan        func(instance string) string
+	ConfirmOn   func(names []string) string
+	Unsupported func(names []string) string
+	TurnedOn    func(names []string) string
+	AlreadyOn   func(names []string) string
+	Cancelled   string
+}
+
 type MigrationMessages struct {
 	Upgrade   string
 	Downgrade string
@@ -379,6 +412,8 @@ type MigrationMessages struct {
 	Modified    string
 	Collision   string
 	External    string
+	TurnOn      string
+	Off         string
 
 	StateColumn   string
 	CurrentColumn string
@@ -392,6 +427,8 @@ type MigrationMessages struct {
 	OnlyVersionChanged         func(version string) string
 	ConfirmMigration           func(instance, version string) string
 	ConfirmMigrationAndRemoval func(instance, version string) string
+	ConfirmMigrationTurningOff func(instance, version string) string
+	TurnsOff                   func(names []string, version string) string
 	MigrationCancelled         string
 	Migrated                   func(version string) string
 }
@@ -415,6 +452,8 @@ type UpdateMessages struct {
 	With         func(name string, others []string) string
 	Pinned       func(names []string) string
 	Modified     func(names []string) string
+	Off          func(names []string) string
+	TurnsOn      func(name string) string
 	LeftToPack   func(names []string) string
 	LeftOut      func(names []string) string
 	Unverified   func(names []string) string
@@ -442,6 +481,7 @@ type UpdateMessages struct {
 	PackReplaced  string
 	PackRemoved   string
 	PackStaysOut  string
+	PackTurnedOn  string
 	PackSettings  func(count int) string
 	PackUnknown   string
 	PackKeepsAll  string
@@ -462,6 +502,7 @@ type ProblemMessages struct {
 	WrongLoader  func(name string) string
 	WrongGame    func(name, accepts string) string
 	Missing      func(name, needed, accepts string) string
+	IsOff        func(name, needed, accepts string) string
 	WrongVersion func(name, needed, accepts, found string) string
 	Incompatible func(name, other, found string) string
 	Repeated     func(name, first, second string) string
@@ -479,6 +520,25 @@ type ProblemMessages struct {
 	Install func(name string) string
 	Remove  func(file string) string
 	Restore func(name string) string
+	TurnOn  func(name string) string
+	// Newest is for an update that does not exist.
+	Newest func(name string) string
+	// TurnOffOrRemove is the only way out, and the other two come after another one.
+	TurnOffOrRemove   func(file string) string
+	OrTurnOffOrRemove func(file string) string
+	OrRemove          func(name string) string
+	HowToLeave        func(instance string) string
+
+	// The buttons name what they act on, because a problem may be about two addons.
+	UpdateButton   func(name string) string
+	InstallButton  func(name string) string
+	DownloadButton func(name string) string
+	TurnOnButton   func(name string) string
+	TurnOffButton  func(names []string) string
+	RemoveButton   func(names []string) string
+	All            string
+	MarkAll        string
+	NoneLeft       string
 
 	ConfirmAnyway string
 	BeforeOpening func(count int, instance string) string
@@ -508,6 +568,8 @@ type HistoryMessages struct {
 	Installed      func(names []string) string
 	Updated        func(names []string) string
 	Removed        func(names []string) string
+	TurnedOff      func(names []string) string
+	TurnedOn       func(names []string) string
 	VersionChanged func(from, to string) string
 	ModpackUpdated func(modpack, from, to string) string
 

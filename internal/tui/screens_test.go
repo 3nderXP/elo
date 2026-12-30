@@ -184,7 +184,7 @@ func TestEveryActionIsAlwaysOnTheScreen(t *testing.T) {
 	wanted := map[string][]spot{
 		"home":      {{id: playButton}, {id: openButton}, {id: switchButton}, {id: updateButton}, {slotTarget, 1}, {slotTarget, 4}},
 		"instances": {{id: createButton}, {id: packButton}, {id: captureButton}, {id: importButton}, {id: playButton}, {id: moreButton}},
-		"instance":  {{id: playButton}, {id: activateButton}, {id: moreButton}, {id: addButton}, {addonRow, 0}, {id: removeButton}},
+		"instance":  {{id: playButton}, {id: activateButton}, {id: moreButton}, {id: addButton}, {addonRow, 0}, {id: turnButton}, {id: removeButton}},
 		"addons":    {{id: searchField}, {id: targetField}, {kindTab, 0}, {kindTab, 3}, {resultRow, 1}, {id: installButton}, {id: albumButton}},
 		"modpacks":  {{id: fromPackButton}, {id: addModpackButton}, {id: sortButton}},
 		"system":    {{id: lookForNewerButton}, {id: guideButton}, {id: uninstallButton}, {optionRow, 0}},

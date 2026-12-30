@@ -1,6 +1,7 @@
 package modpack
 
 import (
+	"cmp"
 	"path/filepath"
 	"slices"
 
@@ -21,6 +22,8 @@ const (
 	KeptPinned Fate = "pinned"
 	// StaysOut was removed by the user, and does not come back.
 	StaysOut Fate = "stays out"
+	// TurnedOn was off because it had nothing for the previous version of the game.
+	TurnedOn Fate = "turned on"
 	// remembered only changes what Elo knows about an addon.
 	remembered Fate = "remembered"
 )
@@ -32,8 +35,12 @@ type Change struct {
 	Fate Fate
 	// IsAddon is false for settings and other files.
 	IsAddon bool
+	// packed is the path inside the modpack, when it is not the one in the instance.
+	packed string
 	// leaves has the paths that make room.
 	leaves []string
+	// renames is empty when no file gets another name.
+	renames []history.Renaming
 	// hash is empty when nothing is placed.
 	hash string
 	// record is what Elo knows after the change. Without a key, the file is not an addon.
@@ -54,11 +61,24 @@ func (c Change) stays(fate Fate) Change {
 
 func (c Change) places() bool { return (c.Fate == Added || c.Fate == Replaced) && c.hash != "" }
 
+func (c Change) source() string { return cmp.Or(c.packed, c.Path) }
+
+// stayingOff keeps an addon off in its new version.
+func (c Change) stayingOff() Change {
+	file, err := addon.ParseFile(c.Path)
+	if err != nil {
+		return c
+	}
+	c.packed, c.Path, c.record.File = c.Path, file.Off().String(), file.Off()
+	return c
+}
+
 func (c Change) addTo(revision *addon.Revision, staging string) {
 	revision.Removed = append(revision.Removed, c.leaves...)
+	revision.Renamed = append(revision.Renamed, c.renames...)
 	if c.places() {
 		revision.Placed = append(revision.Placed, history.Placement{
-			Source: filepath.Join(staging, filepath.FromSlash(c.Path)), Path: c.Path, SHA512: c.hash,
+			Source: filepath.Join(staging, filepath.FromSlash(c.source())), Path: c.Path, SHA512: c.hash,
 		})
 	}
 	if c.record.Key != "" {

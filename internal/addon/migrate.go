@@ -35,6 +35,10 @@ const (
 	Occupied Fate = "collision"
 	// Foreign is not managed by Elo.
 	Foreign Fate = "external"
+	// Returning was off because it had nothing for another version, and works in the new one.
+	Returning Fate = "turn on"
+	// StaysOff was turned off by the user, so only the user turns it on.
+	StaysOff Fate = "off"
 )
 
 // Change is the fate of one addon. Target is empty when there is no new release.
@@ -47,14 +51,22 @@ type Change struct {
 	needs []Dependency
 }
 
-func (c Change) isDownloaded() bool { return c.Fate == Update || c.Fate == Restore || c.Fate == Added }
+func (c Change) isDownloaded() bool {
+	return c.Fate == Update || c.Fate == Restore || c.Fate == Added || (c.Fate == Returning && !c.keepsRelease())
+}
 
-func (c Change) works() bool { return c.isDownloaded() || c.Fate == Unchanged }
+func (c Change) keepsRelease() bool { return c.Target.ReleaseID == c.Current.ReleaseID }
+
+// arrives tells that the game opens another file, or one that was off.
+func (c Change) arrives() bool { return c.isDownloaded() || c.Fate == Returning }
+
+func (c Change) works() bool { return c.arrives() || c.Fate == Unchanged }
 
 // IsIncompatible tells whether the user may want to remove the addon.
-func (c Change) IsIncompatible() bool {
-	return c.Fate == Unavailable || c.Fate == Unmanaged || c.Fate == Blocked
-}
+func (c Change) IsIncompatible() bool { return c.hasNothing() || c.Fate == Unmanaged }
+
+// hasNothing leaves out what Elo cannot know about.
+func (c Change) hasNothing() bool { return c.Fate == Unavailable || c.Fate == Blocked }
 
 // Migration is a checked change of version that waits for the user's confirmation.
 type Migration struct {
@@ -67,6 +79,18 @@ type Migration struct {
 	// Unverified has the names of the mods whose requirements are not known.
 	Unverified []string
 	manager    Manager
+}
+
+// TurnedOff returns what stops being opened by the game, because it does not work in the new
+// version.
+func (g Migration) TurnedOff() []Record {
+	var records []Record
+	for _, change := range g.Changes {
+		if change.hasNothing() && !change.Current.File.IsOff() {
+			records = append(records, change.Current)
+		}
+	}
+	return records
 }
 
 func (m Manager) PlanMigration(ctx context.Context, name instance.Name, version instance.MinecraftVersion) (Migration, error) {
@@ -113,6 +137,10 @@ func (p *planner) migrate(ctx context.Context) ([]Change, []lineup.Problem, erro
 
 func (p *planner) change(ctx context.Context, record Record) (Change, error) {
 	change := Change{Current: record, Fate: Unmanaged}
+	if record.File.IsOff() && !record.IsWaiting() {
+		change.Fate = StaysOff
+		return change, nil
+	}
 	state, err := physicalState(record, p.directory)
 	if err != nil {
 		return change, err
@@ -122,13 +150,40 @@ func (p *planner) change(ctx context.Context, record Record) (Change, error) {
 		change, err = p.compatible(ctx, source, record, state)
 	}
 	if _, unknown := errors.AsType[UnknownProviderError](err); unknown {
-		err = nil
+		change, err = p.byItself(record)
 	}
 	if err != nil || state != Modified {
 		return change, err
 	}
 	change.Fate = Changed
 	return change, nil
+}
+
+// byItself asks the file, because no provider knows it. Only mods tell for which version they are.
+func (p *planner) byItself(record Record) (Change, error) {
+	change, id := Change{Current: record, Fate: Unmanaged}, memberID(record)
+	mods := p.before
+	if member, isResting := p.resting[id]; isResting {
+		mods = mods.With(member)
+	}
+	isWrong := slices.Contains(mods.For(p.game()).Misplaced(), id)
+	if isWrong && (record.IsWaiting() || !slices.Contains(mods.Misplaced(), id)) {
+		change.Fate = Unavailable
+	}
+	if isWrong || !record.IsWaiting() {
+		return change, nil
+	}
+	change.Fate, change.Target = Returning, record.turnedOn()
+	step := Step{Record: change.Target, Previous: record}
+	if free, err := step.hasFreeName(p.directory); err != nil || !free {
+		change.Fate = Occupied
+		return change, err
+	}
+	return change, nil
+}
+
+func (p *planner) game() lineup.Game {
+	return lineup.Game{Version: p.needs.MinecraftVersion, Loader: p.needs.Loader}
 }
 
 func (p *planner) compatible(ctx context.Context, provider Provider, record Record, state State) (Change, error) {
@@ -145,6 +200,9 @@ func (p *planner) compatible(ctx context.Context, provider Provider, record Reco
 		return change, nil
 	}
 	target.Origin, target.IsPinned, target.IsLibrary = record.Origin, record.IsPinned, record.IsLibrary
+	if record.File.IsOff() && target.ReleaseID == record.ReleaseID {
+		target.File = record.File.On()
+	}
 	change.Target, change.release, change.needs = target, releases[0], releases[0].Dependencies
 	change.Fate, err = p.fate(change, state)
 	return change, err
@@ -183,7 +241,8 @@ func (p *planner) bestFor(record Record, releases []Release) Release {
 }
 
 func (p *planner) fate(change Change, state State) (Fate, error) {
-	if state == Managed && change.Target.ReleaseID == change.Current.ReleaseID {
+	isOff := change.Current.File.IsOff()
+	if state == Managed && change.keepsRelease() && !isOff {
 		return Unchanged, nil
 	}
 	if state != Missing && change.Target.File == change.Current.File {
@@ -196,6 +255,9 @@ func (p *planner) fate(change Change, state State) (Fate, error) {
 	}
 	if state == Missing {
 		return Restore, nil
+	}
+	if isOff {
+		return Returning, nil
 	}
 	return Update, nil
 }
@@ -217,7 +279,7 @@ func shaderPlatform(ctx context.Context, provider Provider, record Record) (Plat
 func refuseRepeatedFiles(changes []Change) {
 	taken := map[File]bool{}
 	for i, change := range changes {
-		if !change.isDownloaded() {
+		if !change.arrives() {
 			continue
 		}
 		if taken[change.Target.File] {

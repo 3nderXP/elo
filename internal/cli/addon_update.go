@@ -164,7 +164,7 @@ func (a App) applyUpdates(ctx context.Context, plan addon.Plan, options updateOp
 		return nil
 	}
 	accepted := acceptance{force: options.force, assumeYes: options.assumeYes}
-	if err := a.confirmDespite(plan.Problems, text.Confirm(len(plan.Steps), name), accepted, text.Cancelled); err != nil {
+	if err := a.confirmDespite(len(plan.Problems) > 0, text.Confirm(len(plan.Steps), name), accepted, text.Cancelled); err != nil {
 		return err
 	}
 	if err := a.applyPlan(ctx, plan); err != nil {
@@ -208,9 +208,15 @@ func (a App) tellWhatStays(updates addon.Updates) {
 	if len(updates.Modified) > 0 {
 		a.inform(a.Messages.Updates.Modified(explain.Names(updates.Modified)))
 	}
+	if len(updates.Off) > 0 {
+		a.inform(a.Messages.Updates.Off(explain.Names(updates.Off)))
+	}
 }
 
 func (a App) explainUpdate(update addon.Upgrade) {
+	if update.TurnsOn() {
+		a.inform(a.Messages.Updates.TurnsOn(update.Current.Name))
+	}
 	if len(update.Others) > 0 {
 		var others []string
 		for _, step := range update.Others {

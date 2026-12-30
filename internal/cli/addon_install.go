@@ -86,7 +86,7 @@ func (a App) installAddon(ctx context.Context, nameText, requested string, optio
 	}
 	accepted := acceptance{force: options.force, assumeYes: options.assumeYes}
 	question := messages.ConfirmInstall(requested, nameText)
-	if err := a.confirmDespite(installation.Problems, question, accepted, messages.InstallCancelled); err != nil {
+	if err := a.confirmDespite(len(installation.Problems) > 0, question, accepted, messages.InstallCancelled); err != nil {
 		return err
 	}
 	return a.applyPlan(ctx, installation.Plan)

@@ -27,7 +27,7 @@ func (a App) showPlan(title string, plan addon.Plan) {
 			kind = text.Requested
 		}
 		columns.writeRow(a.Console.Stdout, kind, step.Name, cmp.Or(step.Previous.ReleaseNumber, "-"),
-			step.ReleaseNumber, string(step.File.Type), explain.AddonAction(step.Action, text))
+			step.ReleaseNumber, string(step.File.Type), explain.AddonAction(step.Action, a.Messages))
 	}
 	fmt.Fprintln(a.Console.Stdout)
 }
@@ -48,8 +48,8 @@ type acceptance struct {
 }
 
 // confirmDespite asks twice when something would stop working. --yes does not answer that.
-func (a App) confirmDespite(problems []lineup.Problem, question string, accepted acceptance, cancelled string) error {
-	if len(problems) > 0 && !accepted.force {
+func (a App) confirmDespite(isRisky bool, question string, accepted acceptance, cancelled string) error {
+	if isRisky && !accepted.force {
 		if accepted.assumeYes || !a.Console.Input.IsTerminal() {
 			return wouldBreakError{}
 		}
@@ -78,6 +78,10 @@ func (a App) applyPlan(ctx context.Context, plan addon.Plan) error {
 			a.inform(text.Installed(step.Name, step.File.Name))
 		case addon.Replace:
 			a.inform(a.Messages.Updates.Updated(step.Name, step.ReleaseNumber))
+		case addon.TurnOff:
+			a.inform(a.Messages.Switch.TurnedOff([]string{step.Name}))
+		case addon.TurnOn:
+			a.inform(a.Messages.Switch.TurnedOn([]string{step.Name}))
 		}
 	}
 	return nil

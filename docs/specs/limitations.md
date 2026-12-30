@@ -24,6 +24,8 @@
 - Changing the loader of an instance does not change its addons
 - When every instance shares `options.txt`, a resource pack whose file gets another name in an
   update has to be turned on again
+- A resource pack that was off has to be chosen in the game again, because the game forgets the ones
+  that it does not find
 - A modpack from a file is updated with another file, and it is not compared with Modrinth
 - Cached list status relies on portable file metadata fingerprints; destructive
   addon operations always bypass it and recalculate SHA-512

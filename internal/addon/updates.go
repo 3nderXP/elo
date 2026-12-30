@@ -42,6 +42,9 @@ type Upgrade struct {
 // another game.
 func (u Upgrade) isAnother() bool { return u.Release.ID != u.Current.ReleaseID }
 
+// TurnsOn tells that the addon was off because it had nothing for this version of the game.
+func (u Upgrade) TurnsOn() bool { return u.Current.IsWaiting() }
+
 // Updates has what can be updated in an instance.
 type Updates struct {
 	Instance  instance.Name
@@ -49,9 +52,11 @@ type Updates struct {
 	// Pinned and Modified are kept as they are.
 	Pinned   []Record
 	Modified []Record
-	planner  *planner
-	target   instance.Instance
-	manager  Manager
+	// Off has what the user turned off.
+	Off     []Record
+	planner *planner
+	target  instance.Instance
+	manager Manager
 }
 
 // FindUpdates asks for newer releases and works out what each one means. Without a
@@ -82,6 +87,10 @@ func (u *Updates) candidates() ([]Record, error) {
 	for _, record := range u.planner.registered.records {
 		if record.IsPinned {
 			u.Pinned = append(u.Pinned, record)
+			continue
+		}
+		if record.File.IsOff() && !record.IsWaiting() {
+			u.Off = append(u.Off, record)
 			continue
 		}
 		state, err := known.state(record, u.planner.directory)
@@ -138,7 +147,7 @@ func (p *planner) newestOf(ctx context.Context, records []Record) ([]Upgrade, er
 		for _, update := range found {
 			// Any release that fits is better than one for another game, even an older one.
 			isBetter := update.Release.isAfter(installed[update.Current.Key]) || slices.Contains(misplaced, memberID(update.Current))
-			if isBetter && update.isAnother() {
+			if (isBetter && update.isAnother()) || update.TurnsOn() {
 				updates = append(updates, update)
 			}
 		}
@@ -212,7 +221,7 @@ func (u *Updates) judge(ctx context.Context, report func(Progress)) error {
 func (p *planner) again() *planner {
 	fresh := *p
 	fresh.visited, fresh.changed = map[Key]bool{}, map[Key]bool{}
-	fresh.steps, fresh.unverified = nil, nil
+	fresh.steps, fresh.unverified, fresh.unsupported = nil, nil, nil
 	return &fresh
 }
 

@@ -38,21 +38,32 @@ func (c Choices) InUse() (terminal Terminal, exists bool) {
 	return c.Terminals[c.Current], true
 }
 
-// TerminalToOpen is the one of the shortcut. When it is gone, another one opens Elo, because
-// who clicked the shortcut would see no message.
+// TerminalToOpen is the first of TerminalsToOpen.
 func (i Installation) TerminalToOpen(desktop Desktop) (Terminal, error) {
-	shortcut, err := i.Shortcut()
+	terminals, err := i.TerminalsToOpen(desktop)
 	if err != nil {
 		return Terminal{}, err
 	}
+	return terminals[0], nil
+}
+
+// TerminalsToOpen starts with the one of the shortcut. When it is gone, or does not open, another one
+// opens Elo, because who clicked the shortcut would see no message.
+func (i Installation) TerminalsToOpen(desktop Desktop) ([]Terminal, error) {
+	shortcut, err := i.Shortcut()
+	if err != nil {
+		return nil, err
+	}
+	terminals := slices.DeleteFunc(desktop.Terminals(), func(found Terminal) bool {
+		return found.OpensOnlyElo() || found.Command == shortcut.Terminal.Command
+	})
 	if desktop.Has(shortcut.Terminal) {
-		return shortcut.Terminal, nil
+		terminals = slices.Insert(terminals, 0, shortcut.Terminal)
 	}
-	others := slices.DeleteFunc(desktop.Terminals(), Terminal.OpensOnlyElo)
-	if len(others) == 0 {
-		return Terminal{}, TerminalNotFoundError{Command: shortcut.Terminal.Command}
+	if len(terminals) == 0 {
+		return nil, TerminalNotFoundError{Command: shortcut.Terminal.Command}
 	}
-	return others[0], nil
+	return terminals, nil
 }
 
 // LostTerminal returns the terminal of the shortcut when it is no longer installed.

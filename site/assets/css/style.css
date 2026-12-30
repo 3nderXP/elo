@@ -623,17 +623,6 @@ dd code {
   --size: 32px;
 }
 
-.system small {
-  display: block;
-  font-size: 12px;
-  color: var(--oak);
-}
-
-.system--soon .ico {
-  filter: saturate(0.5);
-  opacity: 0.8;
-}
-
 .hero__grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
@@ -751,7 +740,6 @@ dd code {
 }
 
 .guide__steps li,
-.guide__soon,
 .guide__phone {
   background: var(--well);
   border: 3px solid var(--ink);
@@ -777,18 +765,13 @@ dd code {
   text-shadow: 2px 2px 0 var(--ink);
 }
 
-.guide__soon,
 .guide__phone {
   margin-top: 1rem;
-}
-
-.guide__phone {
   font-size: 13.5px;
   color: var(--alert);
 }
 
-.guide__steps b,
-.guide__soon b {
+.guide__steps b {
   display: block;
   font-family: var(--pixel);
   font-weight: 400;
@@ -797,15 +780,13 @@ dd code {
   color: #FFF;
 }
 
-.guide__steps span[data-only],
-.guide__soon span {
+.guide__steps span[data-only]:not(.guide__command) {
   display: block;
   margin-top: 0.25rem;
   font-size: 13.5px;
   color: var(--muted);
 }
 
-.guide__soon a,
 .guide__foot a {
   color: var(--sky-lit);
 }

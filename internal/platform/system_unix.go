@@ -15,6 +15,14 @@ const (
 	errLocked    = syscall.EWOULDBLOCK
 )
 
+// isForbidden and isInUse are only for Windows. Here a disk without links has its own error, and an
+// open file can move.
+func isForbidden(error) bool { return false }
+func isInUse(error) bool     { return false }
+
+// CheckUnused has nothing to check, because an open file can move.
+func (Files) CheckUnused(string) error { return nil }
+
 func lockFile(file *os.File) error {
 	return syscall.Flock(int(file.Fd()), syscall.LOCK_EX|syscall.LOCK_NB)
 }
@@ -36,10 +44,13 @@ func syncDirectory(path string) error {
 // SystemLanguage is empty because the environment has the language.
 func SystemLanguage() string { return "" }
 
-// CanInstall tells whether Elo knows how to install itself here.
-const CanInstall = true
+// InstallationFolder is empty because install.sh chooses it.
+func InstallationFolder() string { return "" }
 
 func detach(command *exec.Cmd) { command.SysProcAttr = &syscall.SysProcAttr{Setsid: true} }
+
+// handOver ends this program and starts another one, which gets its window.
+func handOver(program string, arguments ...string) error { return Become(program, arguments...) }
 
 // Become puts another program in the place of this one.
 func Become(program string, arguments ...string) error {

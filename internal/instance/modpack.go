@@ -42,6 +42,9 @@ func (l Library) CheckAvailable(name Name) error {
 	if _, err := l.List(); err != nil {
 		return err
 	}
+	if err := name.requireFolderName(); err != nil {
+		return err
+	}
 	_, err := os.Lstat(l.home.InstanceDirectory(string(name)))
 	if err == nil {
 		return AlreadyExistsError{Name: name}

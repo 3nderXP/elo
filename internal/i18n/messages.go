@@ -211,6 +211,8 @@ type ProgramMessages struct {
 	ShortcutCreated func(path string) string
 	ShortcutFailed  func(cause string) string
 	NotInSearchPath func(folder string) string
+	// NewTerminalNeeded is for the terminals that were open before the installation.
+	NewTerminalNeeded string
 
 	UpToDate        func(version string) string
 	ConfirmUpdate   func(current, version string) string
@@ -1166,7 +1168,6 @@ type InterfaceMessages struct {
 
 type ErrorMessages struct {
 	NotInstalled          string
-	SystemUnsupported     string
 	OccupiedPath          func(path string) string
 	TerminalNotFound      func(command string) string
 	WindowNotOpened       func(terminal string) string
@@ -1185,6 +1186,7 @@ type ErrorMessages struct {
 	InvalidLoaderFile func(loader string) string
 	LauncherNeeded    string
 	JavaMissing       string
+	RightsKept        string
 	InvalidVersion    func(text string) string
 	InvalidRepository func(text string) string
 	ReleaseNotFound   func(version string) string
@@ -1215,6 +1217,7 @@ type ErrorMessages struct {
 	DirectoryNotFound       func(path string) string
 	InvalidInstanceName     string
 	InvalidMinecraftVersion string
+	ReservedInstanceName    func(name string) string
 	InstanceExists          func(name string) string
 	InstanceNotFound        func(name string) string
 	InstanceActive          func(name string) string
@@ -1247,6 +1250,8 @@ type ErrorMessages struct {
 	MinecraftChanged   func(recorded, configured string) string
 	InterruptedMove    func(path, aside string) string
 	LinksUnsupported   func(directory, cause string) string
+	LinksForbidden     string
+	InUse              func(path string) string
 	StillManaging      string
 	Busy               string
 	PartialReset       string

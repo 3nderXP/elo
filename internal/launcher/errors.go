@@ -37,6 +37,14 @@ func (e HiddenInstancesError) Error() string { return e.Name + " cannot see the 
 
 func (e HiddenInstancesError) Unwrap() error { return e.Cause }
 
+// RightsKeptError means that a program did not open, because it would have the rights of an
+// administrator, as Elo has on Windows.
+type RightsKeptError struct{ Cause error }
+
+func (e RightsKeptError) Error() string { return "cannot drop the rights: " + e.Cause.Error() }
+
+func (e RightsKeptError) Unwrap() error { return e.Cause }
+
 // JavaMissingError is about launchers that are only a .jar file.
 type JavaMissingError struct{}
 

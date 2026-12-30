@@ -8,11 +8,6 @@ type NotInstalledError struct{}
 
 func (NotInstalledError) Error() string { return "this program was not installed" }
 
-// UnsupportedSystemError means that the system has no installer yet.
-type UnsupportedSystemError struct{}
-
-func (UnsupportedSystemError) Error() string { return "installing is not supported on this system" }
-
 // OccupiedPathError means that something that Elo did not create is in the way.
 type OccupiedPathError struct{ Path string }
 

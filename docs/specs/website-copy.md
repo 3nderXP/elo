@@ -58,8 +58,10 @@ have read the page and still asked what makes it better, so:
   Never "a separate Minecraft" or "a separate game": the game is only one, and is not in the instance.
 - **Never** "content layer", "lock-in", "relink", "setup", or "handler". A link appears only from
   section 03 on, where the drawing shows it. Commands are in the FAQ, for who writes scripts.
-- **The systems come at the top.** Who uses Windows finds out before reading the page. The guide says that
-  it is in the plans, and nothing on the page suggests that it works there.
+- **The systems come at the top.** Who arrives finds out before reading the page that Elo works in their system.
+- **Windows asks for an administrator, and the page says it.** The installation does not need one, and opening Elo
+  does, because of the links. Never say "without an administrator" about all of Elo. The launcher and the game do not
+  receive these rights.
 - **A step says what to press.** The guide is for who never opened a terminal, so each step names the keys of
   that system, and only what is true for most of its users.
 - **Humor is welcome, and never explains.** A joke may close a text, as in the card of the hardcore

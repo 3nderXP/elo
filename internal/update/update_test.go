@@ -2,6 +2,7 @@ package update_test
 
 import (
 	"archive/tar"
+	"archive/zip"
 	"bytes"
 	"compress/gzip"
 	"context"
@@ -92,28 +93,6 @@ func publish(t *testing.T, name, content string) published {
 	}}
 }
 
-// installed returns an installation whose version in use is v1.0.0.
-func installed(t *testing.T) update.Installation {
-	t.Helper()
-	root := t.TempDir()
-	release := filepath.Join(root, "releases", "20260101000000-1")
-	manifest := "REPOSITORY=3nderXP/elo\nBIN_DIR=/bin/dir\nCURRENT_VERSION=v1.0.0\n"
-	program := filepath.Join(release, update.ProgramName)
-	if err := errors.Join(
-		os.MkdirAll(release, 0o755),
-		os.WriteFile(program, []byte("old"), 0o755),
-		os.WriteFile(filepath.Join(root, "install.conf"), []byte(manifest), 0o600),
-		os.Symlink(release, filepath.Join(root, "current")),
-	); err != nil {
-		t.Fatal(err)
-	}
-	found, err := update.Locate(program)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return found
-}
-
 func apply(t *testing.T, releases update.Releases, runner update.Runner, version string) error {
 	t.Helper()
 	updater := update.Updater{Installation: installed(t), Releases: releases, Runner: runner, System: system}
@@ -136,6 +115,48 @@ func TestUpdateRunsTheSetupOfTheNewVersion(t *testing.T) {
 		if !slices.Contains(runner.arguments, expected) {
 			t.Errorf("%v does not have %s", runner.arguments, expected)
 		}
+	}
+}
+
+func TestUpdateOnWindowsReadsTheZip(t *testing.T) {
+	var file bytes.Buffer
+	files := zip.NewWriter(&file)
+	for name, content := range map[string]string{"README.md": "text", "elo.exe": "new program"} {
+		entry, err := files.Create(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := io.WriteString(entry, content); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := files.Close(); err != nil {
+		t.Fatal(err)
+	}
+	runner := &recordingRunner{}
+	updater := update.Updater{Installation: installed(t), Runner: runner, System: "windows_amd64", Releases: published{files: map[string][]byte{
+		"elo_windows_amd64.zip": file.Bytes(),
+		"checksums.txt":         fmt.Appendf(nil, "%x  elo_windows_amd64.zip\n", sha256.Sum256(file.Bytes())),
+	}}}
+	planned, err := updater.Plan(t.Context(), "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := planned.Apply(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	if runner.program != "elo.exe" || runner.content != "new program" || runner.arguments[0] != "setup" {
+		t.Errorf("ran %s, which is %q, with %v", runner.program, runner.content, runner.arguments)
+	}
+
+	// The script of the first versions is only for the other systems.
+	updater.Releases = published{script: "old script"}
+	planned, err = updater.Plan(t.Context(), "v0.6.3")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := planned.Apply(t.Context()); !errors.As(err, new(update.ReleaseNotFoundError)) {
+		t.Errorf("got %v", err)
 	}
 }
 

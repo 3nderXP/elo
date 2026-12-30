@@ -43,6 +43,9 @@ func (l Library) Create(name Name, version MinecraftVersion, loader Loader) erro
 	if _, err := settings.Load(l.home); err != nil {
 		return err
 	}
+	if err := name.requireFolderName(); err != nil {
+		return err
+	}
 	metadata, err := l.newMetadata(name, version, loader)
 	if err != nil {
 		return err

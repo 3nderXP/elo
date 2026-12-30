@@ -54,7 +54,7 @@ Do not propose the opposite without a new reason, and never write it as if it ex
 | The official launcher is the first suggestion, and the ones of the community are mentions | [launchers](launchers.md#suggested-launchers) |
 | A provider needs terms that allow Elo and a SHA-512 for each file. CurseForge is postponed | [providers](providers.md#rejected) |
 | The output is for people. A format for programs comes with the GUI | [#61](https://github.com/3nderXP/elo/issues/61) |
-| Windows will use symbolic links, as the other systems do | [#39](https://github.com/3nderXP/elo/issues/39) |
+| Windows uses symbolic links, as the other systems do, and Elo asks for an administrator there because of them | [linking](linking.md#on-windows) |
 | Sharing addons between instances is being studied, and does not exist | [#192](https://github.com/3nderXP/elo/issues/192) |
 | The art is original, and nothing comes from the files of the game | [website](website.md#design-system), [interface](tui.md#themes) |
 

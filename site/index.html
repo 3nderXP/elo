@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title data-i18n="meta.title">Elo — Minecraft modpack and mod manager for Linux and macOS</title>
-<meta name="description" data-i18n-content="meta.desc" content="Play many Minecraft modpacks with the game and the launcher you already have. Each one keeps its own mods, worlds and settings. Free, for Linux and macOS.">
+<title data-i18n="meta.title">Elo — Minecraft modpack and mod manager for Windows, Linux and macOS</title>
+<meta name="description" data-i18n-content="meta.desc" content="Play many Minecraft modpacks with the game and the launcher you already have. Each one keeps its own mods, worlds and settings. Free, for Windows, Linux and macOS.">
 <meta name="author" content="3nderXP">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#79A7E0" media="(prefers-color-scheme: light)">
@@ -17,7 +17,7 @@
 <link rel="alternate" hreflang="x-default" href="https://elomc.netlify.app/">
 
 <meta property="og:type" content="website">
-<meta property="og:title" data-i18n-content="meta.title" content="Elo — Minecraft modpack and mod manager for Linux and macOS">
+<meta property="og:title" data-i18n-content="meta.title" content="Elo — Minecraft modpack and mod manager for Windows, Linux and macOS">
 <meta property="og:description" data-i18n-content="meta.card" content="Each modpack with its own mods, worlds and settings. Choose one, press Play, and stay in the launcher you already use.">
 <meta property="og:image" content="https://elomc.netlify.app/assets/img/og-banner-v0.13.0-d025629.jpg">
 <meta property="og:image:secure_url" content="https://elomc.netlify.app/assets/img/og-banner-v0.13.0-d025629.jpg">
@@ -33,7 +33,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:site" content="@3nderXP">
 <meta name="twitter:creator" content="@3nderXP">
-<meta name="twitter:title" data-i18n-content="meta.title" content="Elo — Minecraft modpack and mod manager for Linux and macOS">
+<meta name="twitter:title" data-i18n-content="meta.title" content="Elo — Minecraft modpack and mod manager for Windows, Linux and macOS">
 <meta name="twitter:description" data-i18n-content="meta.card" content="Each modpack with its own mods, worlds and settings. Choose one, press Play, and stay in the launcher you already use.">
 <meta name="twitter:image" content="https://elomc.netlify.app/assets/img/og-banner-v0.13.0-d025629.jpg">
 <meta name="twitter:image:alt" content="Elo sign over a pixel landscape, with the install command in a terminal window">
@@ -69,9 +69,9 @@
       "@id": "https://elomc.netlify.app/#elo",
       "name": "Elo",
       "url": "https://elomc.netlify.app/",
-      "description": "Play many Minecraft modpacks with the game and the launcher you already have. Each one keeps its own mods, worlds and settings. Free, for Linux and macOS.",
+      "description": "Play many Minecraft modpacks with the game and the launcher you already have. Each one keeps its own mods, worlds and settings. Free, for Windows, Linux and macOS.",
       "applicationCategory": "UtilitiesApplication",
-      "operatingSystem": "Linux, macOS",
+      "operatingSystem": "Windows, Linux, macOS",
       "isAccessibleForFree": true,
       "offers": {
         "@type": "Offer",
@@ -196,7 +196,7 @@
         <ul class="start__systems" data-i18n-aria-label="ig.systems" aria-label="Systems where Elo works">
           <li><a class="system" href="#install" data-install="linux"><span class="slot" aria-hidden="true"><span class="ico ico--penguin"></span></span><span class="system__name">Linux</span></a></li>
           <li><a class="system" href="#install" data-install="macos"><span class="slot" aria-hidden="true"><span class="ico ico--apple"></span></span><span class="system__name">macOS</span></a></li>
-          <li><a class="system system--soon" href="#install" data-install="windows"><span class="slot" aria-hidden="true"><span class="ico ico--window"></span></span><span class="system__name">Windows <small data-i18n="ig.soon">coming soon</small></span></a></li>
+          <li><a class="system" href="#install" data-install="windows"><span class="slot" aria-hidden="true"><span class="ico ico--window"></span></span><span class="system__name">Windows</span></a></li>
         </ul>
       </div>
     </div>
@@ -207,7 +207,7 @@
 
         <p class="lede" data-i18n="hero.lede">Play many modpacks without messing up your Minecraft, and without downloading another one. Each has its own mods, worlds and settings: choose one, press <b>Play</b>, and Elo opens the launcher you already use.</p>
         <p class="lede" data-i18n="hero.lede2">It is not another launcher to learn. You keep the same account, the same game, and the launcher that you like.</p>
-        <p class="lede" data-i18n="hero.foot">Free and open source. Needs no administrator password, and never touches your <code>.minecraft</code> before you tell it to.</p>
+        <p class="lede" data-i18n="hero.foot">Free and open source. Installs without an administrator password, and never touches your <code>.minecraft</code> before you tell it to.</p>
 
         <p class="hero__meta">
           <a href="https://github.com/3nderXP/elo" target="_blank" rel="noopener">3nderXP/elo</a>
@@ -668,15 +668,15 @@ options.txt      cool-mine            kept safe      ok</pre>
         <dl class="specs">
           <div class="spec">
             <dt data-i18n="rq.s1.t">systems</dt>
-            <dd data-i18n="rq.s1.d">Linux and macOS. Native Windows is not supported.</dd>
+            <dd data-i18n="rq.s1.d">Linux, macOS, and Windows 10 and 11. On Windows, Elo opens as an administrator, because Windows only lets one make the links. The launcher and the game do not.</dd>
           </div>
           <div class="spec">
             <dt data-i18n="rq.s2.t">dependencies</dt>
-            <dd data-i18n="rq.s2.d">None for Elo itself. The installer uses <code>curl</code> <code>tar</code> <code>awk</code> and <code>sha256sum</code> or <code>shasum</code>.</dd>
+            <dd data-i18n="rq.s2.d">None for Elo itself. The installer uses <code>curl</code> <code>tar</code> <code>awk</code> and <code>sha256sum</code> or <code>shasum</code>, or the PowerShell that comes with Windows.</dd>
           </div>
           <div class="spec">
             <dt data-i18n="rq.s3.t">install path</dt>
-            <dd data-i18n="rq.s3.d"><code>~/.local/share/elo</code> for releases, <code>~/.local/bin/elo</code> for the command.</dd>
+            <dd data-i18n="rq.s3.d"><code>~/.local/share/elo</code> for releases, <code>~/.local/bin/elo</code> for the command. On Windows, <code>%LOCALAPPDATA%\Programs\elo</code>.</dd>
           </div>
           <div class="spec">
             <dt>minecraft — linux</dt>
@@ -685,6 +685,10 @@ options.txt      cool-mine            kept safe      ok</pre>
           <div class="spec">
             <dt>minecraft — macos</dt>
             <dd><code>~/Library/Application Support/minecraft</code></dd>
+          </div>
+          <div class="spec">
+            <dt>minecraft — windows</dt>
+            <dd><code>%APPDATA%\.minecraft</code></dd>
           </div>
           <div class="spec">
             <dt data-i18n="rq.s6.t">catalogs</dt>
@@ -701,7 +705,7 @@ options.txt      cool-mine            kept safe      ok</pre>
         </ul>
         <p class="note" data-i18n="rq.l.note">They use only one <code>.minecraft</code>, and that is where Elo helps the most. The mentions are made by the community, and are not linked to Mojang or to Elo: download them only from their own sites, because there are fake copies. Prism and similar work too, one profile at a time.</p>
       </div>
-      <p class="note" data-i18n="rq.note">If <code>~/.local/bin</code> is not in your <code>PATH</code>, add <code>export PATH="$HOME/.local/bin:$PATH"</code> to your shell configuration, then run <code>elo --help</code> to confirm.</p>
+      <p class="note" data-i18n="rq.note">On Linux and macOS, if <code>~/.local/bin</code> is not in your <code>PATH</code>, add <code>export PATH="$HOME/.local/bin:$PATH"</code> to your shell configuration, then run <code>elo --help</code> to confirm.</p>
     </div>
   </section>
 
@@ -824,8 +828,8 @@ options.txt      cool-mine            kept safe      ok</pre>
               </div>
           </details>
           <details class="qa">
-            <summary data-i18n="fq.q6">Does it need root?</summary>
-            <p data-i18n="fq.a6">No. The installer never uses <code>sudo</code> and never changes your system package manager. Update and uninstall work without privileges.</p>
+            <summary data-i18n="fq.q6">Does it need an administrator, or root?</summary>
+            <p data-i18n="fq.a6">Not to install, update, or uninstall. Only Windows asks for an administrator when you open Elo, because it does not let other people make the links that show an instance to the game. Your launcher and the game open without these rights.</p>
           </details>
       </div>
     </div>
@@ -857,37 +861,42 @@ options.txt      cool-mine            kept safe      ok</pre>
               <legend class="vh" data-i18n="ig.system">Your system</legend>
               <label class="system"><input class="vh" type="radio" name="system" value="linux" checked><span class="slot" aria-hidden="true"><span class="ico ico--penguin"></span></span><span class="system__name">Linux</span></label>
               <label class="system"><input class="vh" type="radio" name="system" value="macos"><span class="slot" aria-hidden="true"><span class="ico ico--apple"></span></span><span class="system__name">macOS</span></label>
-              <label class="system system--soon"><input class="vh" type="radio" name="system" value="windows"><span class="slot" aria-hidden="true"><span class="ico ico--window"></span></span><span class="system__name">Windows <small data-i18n="ig.soon">coming soon</small></span></label>
+              <label class="system"><input class="vh" type="radio" name="system" value="windows"><span class="slot" aria-hidden="true"><span class="ico ico--window"></span></span><span class="system__name">Windows</span></label>
             </fieldset>
             <p class="guide__phone" data-guide-phone data-i18n="ig.phone" hidden>You are on a phone. Elo is for the computer where you play: open this page there.</p>
-            <ol class="guide__steps" data-only="linux macos">
+            <ol class="guide__steps">
               <li>
                 <b data-i18n="ig.s1.t">Open the terminal</b>
                 <span data-only="linux" data-i18n="ig.s1.linux">It is in the menu of your system. In many of them, <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>T</kbd> opens it too.</span>
                 <span data-only="macos" data-i18n="ig.s1.macos">Press <kbd>⌘</kbd> <kbd>Space</kbd>, type <kbd>Terminal</kbd>, and press <kbd>Enter</kbd>.</span>
+                <span data-only="windows" data-i18n="ig.s1.windows">Open the Start menu, type <kbd>PowerShell</kbd>, and press <kbd>Enter</kbd>.</span>
               </li>
               <li>
                 <b data-i18n="ig.s2.t">Paste this command, and press Enter</b>
-                <span class="guide__command">
+                <span class="guide__command" data-only="linux macos">
                   <code class="block__cmd" data-copy="curl -fsSL https://github.com/3nderXP/elo/releases/latest/download/install.sh | bash">curl -fsSL https://github.com/3nderXP/elo/releases/latest/download/install.sh | bash</code>
+                  <button class="copy" type="button" data-copy data-i18n-aria-label="copy.install" aria-label="Copy install command">
+                    <span class="copy__idle" data-i18n="copy.idle">copy</span><span class="copy__done" aria-hidden="true" data-i18n="copy.done">copied</span>
+                  </button>
+                </span>
+                <span class="guide__command" data-only="windows">
+                  <code class="block__cmd" data-copy="irm https://github.com/3nderXP/elo/releases/latest/download/install.ps1 | iex">irm https://github.com/3nderXP/elo/releases/latest/download/install.ps1 | iex</code>
                   <button class="copy" type="button" data-copy data-i18n-aria-label="copy.install" aria-label="Copy install command">
                     <span class="copy__idle" data-i18n="copy.idle">copy</span><span class="copy__done" aria-hidden="true" data-i18n="copy.done">copied</span>
                   </button>
                 </span>
                 <span data-only="linux" data-i18n="ig.s2.linux">In most terminals, <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>V</kbd> pastes.</span>
                 <span data-only="macos" data-i18n="ig.s2.macos"><kbd>⌘</kbd> <kbd>V</kbd> pastes.</span>
+                <span data-only="windows" data-i18n="ig.s2.windows"><kbd>Ctrl</kbd> <kbd>V</kbd> pastes, and so does the right button of the mouse.</span>
               </li>
               <li>
                 <b data-i18n="ig.s3.t">Follow the guide</b>
                 <span data-only="linux" data-i18n="ig.s3.linux">It looks for your launcher and your Minecraft, and already suggests each answer. After that, Elo is in the menu of your system.</span>
                 <span data-only="macos" data-i18n="ig.s3.macos">It looks for your launcher and your Minecraft, and already suggests each answer. After that, Elo is in the Applications folder of your user.</span>
+                <span data-only="windows" data-i18n="ig.s3.windows">It looks for your launcher and your Minecraft, and already suggests each answer. After that, Elo is in the Start menu. When it opens, Windows asks if it can make changes: that is for the links, and your launcher does not receive this permission.</span>
               </li>
             </ol>
-            <div class="guide__soon" data-only="windows">
-              <b data-i18n="ig.w.t">Not on Windows yet</b>
-              <span data-i18n="ig.w.d">It is in the plans, and there is nothing to install for now. <a href="https://github.com/3nderXP/elo/milestone/5" target="_blank" rel="noopener">See how it is going ↗</a></span>
-            </div>
-            <p class="guide__foot" data-only="linux macos"><span data-i18n="ig.foot">Free, and without an administrator password.</span> <a href="https://github.com/3nderXP/elo/blob/main/install.sh" target="_blank" rel="noopener" data-i18n="ig.read">Read what the command does ↗</a></p>
+            <p class="guide__foot"><span data-i18n="ig.foot">Free, and installs without an administrator password.</span> <a data-only="linux macos" href="https://github.com/3nderXP/elo/blob/main/install.sh" target="_blank" rel="noopener" data-i18n="ig.read">Read what the command does ↗</a><a data-only="windows" href="https://github.com/3nderXP/elo/blob/main/install.ps1" target="_blank" rel="noopener" data-i18n="ig.read">Read what the command does ↗</a></p>
           </div>
         </div>
 

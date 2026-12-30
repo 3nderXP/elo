@@ -21,7 +21,8 @@ var withoutTitleBar = map[string][]string{
 	"xfce4-terminal": {"--hide-borders", "--hide-menubar"},
 	// The border stays, because without it the window has no way to change its size. The bar of
 	// the tabs looks like another title bar.
-	"wezterm": {"--config", `window_decorations="RESIZE"`, "--config", "hide_tab_bar_if_only_one_tab=true"},
+	"wezterm":          {"--config", `window_decorations="RESIZE"`, "--config", "hide_tab_bar_if_only_one_tab=true"},
+	"windows-terminal": {"--focus"},
 }
 
 func (Desktop) CanHideTitleBar(terminal update.Terminal) bool {

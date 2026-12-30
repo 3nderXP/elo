@@ -29,8 +29,11 @@ func isOwnLaunchFile(path string) bool { return hasLine(path, launchFileMark) }
 // warpFile follows https://docs.warp.dev/terminal/settings/file-locations
 func (d Desktop) warpFile() string {
 	folder := filepath.Join(d.data(), "warp-terminal")
-	if d.system == "darwin" {
+	switch d.system {
+	case "darwin":
 		folder = filepath.Join(d.home(), ".warp")
+	case "windows":
+		folder = filepath.Join(d.programData(), "warp", "Warp", "data")
 	}
 	return filepath.Join(folder, "launch_configurations", "elo-cli.yaml")
 }
@@ -47,6 +50,15 @@ windows:
           cwd: ` + quoteForYAML(home) + `
           commands:
             - exec: ` + quoteForYAML(command) + "\n"
+}
+
+// commandForWarp is only the name on Windows, where the shells of Warp do not agree on how to write a
+// path with spaces, and all of them find the command.
+func (d Desktop) commandForWarp(command string) string {
+	if d.system == "windows" {
+		return commandName(command)
+	}
+	return command
 }
 
 func quoteForYAML(text string) string {

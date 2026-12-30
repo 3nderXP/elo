@@ -29,7 +29,17 @@
 - A modpack from a file is updated with another file, and it is not compared with Modrinth
 - Cached list status relies on portable file metadata fingerprints; destructive
   addon operations always bypass it and recalculate SHA-512
-- No native Windows support yet ([#39](https://github.com/3nderXP/elo/issues/39))
+- On Windows, Elo needs an administrator or the Developer Mode, because of the links; see
+  [linking.md](linking.md#on-windows). Nobody tried it yet with the game open on a real Windows
+  ([#59](https://github.com/3nderXP/elo/issues/59))
+- On Windows, the program has no signature, so SmartScreen warns about a file that a browser downloaded, and
+  Smart App Control may block Elo; see [infrastructure.md](infrastructure.md#signature-on-windows)
+- On Windows, the program is in a folder of the user, who can change it, and it opens as an administrator. A
+  malicious program that already runs in that account could take its place and wait for the yes to the question of
+  Windows. With the Developer Mode, Elo can open without an administrator, and this does not exist
+- On Windows, a file that opens in the middle of an activation, or that is in use more than two folders deep,
+  stops it halfway. Repeating it continues
+- On Windows, a Warp that was already open without the rights of an administrator opens Elo without them
 - **Play** starts the game only in Legacy Launcher, Prism Launcher, PolyMC, MultiMC, and ATLauncher, and
   only when they already have the version of the instance; see
   [launchers.md](launchers.md#starting-the-game). In the others the user starts it, and Elo does not check

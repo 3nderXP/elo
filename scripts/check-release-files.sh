@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 
-# Checks what GoReleaser left in dist/: every system, valid checksums, and a program
-# that starts.
+# Checks what GoReleaser left in dist/: every system, valid checksums, a program that
+# starts, and the package for winget.
 
 set -euo pipefail
 
@@ -19,6 +19,13 @@ diff <(printf '%s\n' "$expected") <(printf '%s\n' "$found")
 
 sha256sum --check --strict checksums.txt
 [[ "$(wc -l <checksums.txt)" == 6 ]]
+
+# winget refuses a package whose files are not the published ones.
+manifest="$(find winget -name '*.installer.yaml')"
+for archive in elo_windows_*.zip; do
+  unzip -l "$archive" elo.exe >/dev/null
+  grep -qiF "$(sha256sum "$archive" | cut -d ' ' -f 1)" "$manifest"
+done
 
 program="$(mktemp -d)"
 trap 'rm -rf -- "$program"' EXIT

@@ -10,6 +10,7 @@ on:
       - .goreleaser.yaml
       - .github/workflows/release.yml
       - scripts/check-release-files.sh
+      - install.ps1
 
 permissions:
   contents: read
@@ -43,3 +44,11 @@ jobs:
           args: release --clean
         env:
           GITHUB_TOKEN: ${{ github.token }}
+      # A person sends it, after publishing the release. See docs/skills/release.md.
+      - name: Keep the package for winget
+        if: github.event_name == 'push'
+        uses: actions/upload-artifact@v7
+        with:
+          name: winget
+          path: dist/winget
+          if-no-files-found: error

@@ -174,7 +174,7 @@ Adding a language means adding `assets/i18n/<tag>.js`, the `[data-lang]` link, i
 ## Search engines
 
 - The title and the description use the words that people search for: mod manager, modpack,
-  Minecraft, Linux, macOS. The name alone finds nothing, because "Elo" means many other things.
+  Minecraft, Windows, Linux, macOS. The name alone finds nothing, because "Elo" means many other things.
 - `canonical`, `hreflang`, and `sitemap.xml` tell the same addresses. Change them together.
 - The JSON-LD describes the program with facts only. Never add a rating or a review that does not
   exist.
@@ -226,8 +226,8 @@ until the guide is back.
 - It opens on the system of the visitor, or on the one that was clicked. What is for one system has
   `data-only`, and CSS shows it by the chosen option, so the choice works without JavaScript.
 - Without JavaScript, or in a browser without dialogs, the buttons go to the section.
-- Windows says that there is nothing to install yet, and has no command. When Elo works there, it gets its
-  steps, and loses `system--soon` in the hero and in the guide.
+- Windows has a command of its own, for PowerShell, and its steps say why Elo asks for an administrator, because
+  the question of Windows would scare who does not expect it.
 - A phone gets a notice, because Elo is for the computer.
 
 ## Interactive terminal

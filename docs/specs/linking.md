@@ -39,6 +39,29 @@ guarantees it:
 `interruption_test.go` stops every operation before and after each change to the
 disk, and requires the original files to come back. A new step must keep it passing.
 
+### On Windows
+
+Windows lets only an administrator make symbolic links, or anyone while the
+[Developer Mode](https://learn.microsoft.com/en-us/windows/advanced-settings/developer-mode) is on. The other
+kinds of links do not serve: a junction is only for folders, and a hard link cannot lead to another disk and
+is lost when the game puts a new file in its place. So Elo asks for an administrator there, as decided in
+[#39](https://github.com/3nderXP/elo/issues/39).
+
+- **Elo tests what it can do, and not who runs it.** Before the first change it makes a link in
+  `.minecraft` and removes it. Without the right it says how to open Elo, and changes nothing. Who has the
+  Developer Mode needs nothing else.
+- Only making a link needs the right. The game and the launcher read them as anybody else does.
+- Windows does not move or delete a file that a program has open. Before the first change, Elo opens what will
+  move, with nobody else allowed: the files in the folder and in the folders inside of it. A file in use stops
+  everything, with its name, and what is in use for only a moment, such as by an antivirus, gets a second
+  chance. A file that is deeper, or that opens after this, stops the operation in the middle, and repeating it
+  continues, as above.
+- A new instance cannot have a name that [Windows reserves](https://learn.microsoft.com/en-us/windows/win32/fileio/naming-a-file),
+  such as `con` or `nul`, on any system, because an instance can go to another computer. The ones that exist
+  keep working.
+- When the administrator is another account, as for who has a standard one, Elo uses the folders of the person
+  at the computer: the user of the session of Windows, whose `.minecraft` and `.elo` are the ones that matter.
+
 ### Moving to another disk
 
 A rename does not work between disks, so `internal/platform` copies. It never shows

@@ -52,7 +52,7 @@ func (d Desktop) FindTerminal(command string) (found update.Terminal, exists boo
 	if !exists {
 		return d.findByLabel(command)
 	}
-	if known, isKnown := d.knownAs(filepath.Base(command)); isKnown {
+	if known, isKnown := d.knownAs(commandName(command)); isKnown {
 		known.Command = path
 		return known, true
 	}
@@ -80,11 +80,18 @@ func (d Desktop) locate(command string) (path string, exists bool) {
 	return path, err == nil
 }
 
-func (d Desktop) knownAs(name string) (known update.Terminal, isKnown bool) {
-	terminals := knownTerminals
-	if d.system == "darwin" {
-		terminals = append([]update.Terminal{appleTerminal}, terminals...)
+func (d Desktop) known() []update.Terminal {
+	switch d.system {
+	case "windows":
+		return windowsTerminals
+	case "darwin":
+		return append([]update.Terminal{appleTerminal}, knownTerminals...)
 	}
+	return knownTerminals
+}
+
+func (d Desktop) knownAs(name string) (known update.Terminal, isKnown bool) {
+	terminals := d.known()
 	index := slices.IndexFunc(terminals, func(terminal update.Terminal) bool { return terminal.Command == name })
 	if index < 0 {
 		return update.Terminal{}, false
@@ -108,8 +115,8 @@ func (d Desktop) Terminals() []update.Terminal {
 		return slices.ContainsFunc(installed, func(found update.Terminal) bool { return found.ID == id })
 	}
 	var commands []update.Terminal
-	for _, terminal := range knownTerminals {
-		path, exists := d.locate(terminal.Command)
+	for _, terminal := range d.known() {
+		path, exists := d.place(terminal)
 		if exists && !isRepeated(terminal.ID) {
 			terminal.Command = path
 			commands = append(commands, terminal)
@@ -135,7 +142,7 @@ func rank(terminal update.Terminal, inUse string) int {
 	switch terminal.ID {
 	case inUse:
 		return 0
-	case plainTerminal:
+	case plainTerminal, commandPrompt:
 		return 2
 	}
 	return 1
@@ -159,6 +166,8 @@ var marksOfTerminals = []struct{ variable, value, terminal string }{
 	{"KITTY_WINDOW_ID", "", "kitty"},
 	{"ALACRITTY_WINDOW_ID", "", "alacritty"},
 	{"XTERM_VERSION", "", plainTerminal},
+	// After the others, because what Windows Terminal opens keeps it.
+	{"WT_SESSION", "", "windows-terminal"},
 }
 
 func (d Desktop) terminalInUse() string {

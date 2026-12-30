@@ -38,7 +38,7 @@ This lists what counts:
 ```bash
 git fetch --tags
 last="$(git tag --list 'v*' --sort=-v:refname | grep -v rc | head -1)"
-git log --oneline "$last"..origin/develop -- cmd internal install.sh docs/specs/cli-contract.md
+git log --oneline "$last"..origin/develop -- cmd internal install.sh install.ps1 docs/specs/cli-contract.md
 ```
 
 In the titles, `fix` points to PATCH, `feat` to MINOR, and `!` to a break. Read the changes too: a
@@ -94,7 +94,7 @@ A release versions the CLI, and the CLI is defined by `docs/specs/cli-contract.m
 its commands, flags, output, exit codes and on-disk layout. The tag is the
 release. A merge is not.
 
-- A PR touching `cmd/`, `internal/`, `install.sh`, or
+- A PR touching `cmd/`, `internal/`, `install.sh`, `install.ps1`, or
   `docs/specs/cli-contract.md` changes the program, so it counts for the number of the
   next version. It does not release anything by itself.
 - A PR touching only `site/`, `assets/branding/`, `scripts/inject-*.py`, `scripts/gen-*.py`,
@@ -189,8 +189,8 @@ instead of publishing a version the CLI did not earn.
 ### Release files
 
 [GoReleaser](https://goreleaser.com) builds them from `.goreleaser.yaml`. The names of
-the archives have no version, because the installer builds them. `install.sh` goes along,
-because the site and the README download it from the newest release. Test a change without
+the archives have no version, because the installer builds them. `install.sh` and `install.ps1` go along,
+because the site and the README download them from the newest release. Test a change without
 a tag:
 
 ```bash
@@ -199,6 +199,22 @@ goreleaser release --clean --snapshot
 ```
 
 Pull requests that touch this configuration run the same two commands.
+
+### winget
+
+The run of `Release files` for a tag keeps the package in its page, as the artifact `winget`. Sending it is an
+act in the name of who maintains Elo, so an LLM never does it. After a stable version is published, on a
+Windows:
+
+1. Download the artifact, and run `winget validate <folder with the three files>`.
+2. Test it: `winget settings --enable LocalManifestFiles` as an administrator, and then
+   `winget install --manifest <folder>`.
+3. Send the folder `manifests/3/3nderXP/Elo/<version>` in a pull request to
+   [`microsoft/winget-pkgs`](https://github.com/microsoft/winget-pkgs), as
+   [its guide](https://learn.microsoft.com/en-us/windows/package-manager/package/repository) says.
+
+This package only brings the command `elo`. It has no shortcut, and `winget upgrade` updates it instead of
+`elo update`. The README mentions it only after Microsoft accepts it.
 
 ## Reproducible installation
 

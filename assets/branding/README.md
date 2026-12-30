@@ -11,6 +11,13 @@
   when the terminal has enough space.
 - `shortcut-icon.png`: application-menu icon installed with Linux desktop and
   macOS application shortcuts.
+- `shortcut-icon.ico`: the same icon for the Start menu of Windows, in sizes from 16 to 256 pixels.
+  Make it again when the other one changes:
+
+  ```bash
+  convert assets/branding/shortcut-icon.png -define icon:auto-resize=256,128,64,48,32,24,16 \
+    assets/branding/shortcut-icon.ico
+  ```
 
 Keep runtime code independent of PNG rendering. Terminal presentation must use
 the ASCII asset and the colors of `internal/tui/theme`.

@@ -24,7 +24,7 @@ question of an administrator, so it does not replace a real Windows:
 
 ```bash
 export WINEPREFIX="$(mktemp -d)" WINEDEBUG=-all
-wine wineboot >/dev/null 2>&1 && wineserver -p   # or the first test waits for Wine to end
+wine wineboot >/dev/null 2>&1   # or the first test waits for what Wine leaves running
 GOOS=windows go test -exec wine ./internal/link ./internal/platform ./internal/update
 ```
 

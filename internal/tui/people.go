@@ -24,8 +24,10 @@ type role int
 
 const (
 	helper role = iota
-	champion
 	creator
+	first
+	second
+	third
 )
 
 type person struct {
@@ -47,8 +49,8 @@ func (p *settingsPage) personOf(one contributor) person {
 	switch one.role {
 	case creator:
 		return person{one.name, text.Creator, wanderer}
-	case champion:
-		return person{one.name, text.Highlight, explorer}
+	case first, second, third:
+		return person{one.name, text.Places[one.role-first], explorer}
 	}
 	return person{name: one.name, head: explorer}
 }

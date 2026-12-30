@@ -42,11 +42,20 @@ page finds how to help.
 
 A person who does not want to be there goes to `LEFT_OUT` in the script.
 
-Two frames are special, on the same wall. `CREATOR` has a synthwave one, after the portfolio of
-its owner. The `CHAMPIONS` are the people with the most commits and issues closed as completed,
-and need at least `LEAST`. The script chooses them again at each run. Their art comes from
-`scripts/gen-portrait-frames.py`, drawn around a portrait of 40x40 in a canvas of 80x80, and is
-the same in both themes.
+The wall starts with a podium, for the three people with the most commits and issues closed as completed. The same
+script writes it, between `podium:start` and `podium:end`, and chooses the people again at each run:
+
+- A place needs at least `LEAST` of them, and the name decides a tie. The page says what counts.
+- The first place is in the middle and higher, but the HTML has the places in order, for who hears the page. On a
+  phone, the first one stands over the others.
+- A place without anybody shows its frame, faded, and leads to where somebody starts to help. The podium always has
+  its three places.
+- `CREATOR` made Elo and is not in the podium. Their frame, on the wall, is a synthwave one, after the portfolio of its
+  owner.
+
+Each place has a frame of its own, gold, silver, and copper, and each one has less on it than the one before. Only
+the first one shines. The art comes from `scripts/gen-portrait-frames.py`, drawn around a portrait of 40x40 in a canvas
+of 80x80, and is the same in both themes, as the blocks below are.
 
 ## Design system
 

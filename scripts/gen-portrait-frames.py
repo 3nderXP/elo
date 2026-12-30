@@ -25,6 +25,19 @@ GOLD = {
 }
 NETHERITE = ["#4a4247", "#40393e", "#544b50", "#373135"]
 
+# The same letters as in GOLD, so every place uses the same drawings.
+SILVER = {
+    "k": "#0c0e12", "w": "#ffffff", "l": "#e3e8ee", "y": "#aeb7c2", "o": "#66707e",
+    "c": "#b78bff", "C": "#efe4ff", "d": "#6b3fc0",
+    "e": "#3f7de0", "E": "#b9d6ff", "g": "#1d418f",
+}
+DEEPSLATE = ["#3a4150", "#333a48", "#444c5c", "#2e3441"]
+COPPER = {
+    "k": "#140b07", "w": "#ffd9b8", "l": "#f0a070", "y": "#c26c3b", "o": "#7d3d1c",
+    "c": "#56b897", "C": "#c8f2df", "d": "#2c7560",
+}
+SPRUCE = ["#4a3020", "#402819", "#553826", "#372215"]
+
 # Half of each drawing: the other half is its reflection.
 CROWN = """
 ...........k
@@ -60,6 +73,41 @@ kwllyyyyoyyylk
 .....kkoyylyyk
 .......kkkoyyk
 ..........kkkk
+"""
+TIARA = """
+.........k
+........kC
+.......kCc
+..kk...kcc
+.kCck...kd
+.kcdkk.kyw
+..kylykyly
+..klyyyyly
+..koyyyyyy
+..kkkkkkkk
+"""
+SHORT_WING = """
+........kkkkkk
+..kkkkkoyyylyk
+..kwllyyyoyyyk
+...kkoyylyyoyk
+.....kkoyyylyk
+....kkkkkoyyyk
+....kwllyyyoyk
+.....kkoyylyyk
+.......kkkoyyk
+..........kkkk
+"""
+STUD = """
+....kk
+...kll
+..klCC
+.klCcc
+.klccc
+.koccd
+..kodd
+...koo
+....kk
 """
 EMBLEM = """
 ....kkkkkkkk
@@ -108,8 +156,17 @@ def stamp(image, art, colors, left, top):
                 image.putpixel((left + x, top + y), rgb(colors[letter]))
 
 
+def lines_of(art):
+    return art.strip("\n").split("\n")
+
+
 def reflected(art):
-    return "\n".join(line + line[::-1] for line in art.strip("\n").split("\n"))
+    return "\n".join(line + line[::-1] for line in lines_of(art))
+
+
+def wings(image, art, metal, top):
+    stamp(image, art, metal, 0, top)
+    stamp(image, "\n".join(line[::-1] for line in lines_of(art)), metal, CANVAS - 14, top)
 
 
 def rails():
@@ -126,8 +183,8 @@ def is_lit(x, y):
     return x + y < CANVAS
 
 
-def corner(image, left, top):
-    """A block of gold with a diamond inside."""
+def corner(image, metal, left, top):
+    """A block of metal with a gem inside."""
     side = 16
     for y in range(side):
         for x in range(side):
@@ -144,23 +201,51 @@ def corner(image, left, top):
                 color = "w" if x + y < side - 1 else "o"
             else:
                 color = "l" if x + y < side - 1 else "y"
-            image.putpixel((left + x, top + y), rgb(GOLD[color]))
+            image.putpixel((left + x, top + y), rgb(metal[color]))
 
 
-def champion():
-    """Netherite between two lines of gold, with a crown, wings, an emerald, and diamonds."""
+def bars(metal, stone):
+    """Stone between two lines of metal."""
     image = blank()
     chance = random.Random(8)
     for x, y, depth in rails():
         lines = {0: "k", 1: "l" if is_lit(x, y) else "o", 5: "k", 6: "o" if is_lit(x, y) else "l", 7: "k"}
-        image.putpixel((x, y), rgb(GOLD[lines[depth]] if depth in lines else chance.choice(NETHERITE)))
-    stamp(image, WING, GOLD, 0, 31)
-    stamp(image, "\n".join(line[::-1] for line in WING.strip("\n").split("\n")), GOLD, CANVAS - 14, 31)
+        image.putpixel((x, y), rgb(metal[lines[depth]] if depth in lines else chance.choice(stone)))
+    return image
+
+
+def corners(image, metal):
     for left in (8, 56):
         for top in (8, 56):
-            corner(image, left, top)
+            corner(image, metal, left, top)
+
+
+def first():
+    """Gold and netherite, with a crown, wings, an emerald, and diamonds."""
+    image = bars(GOLD, NETHERITE)
+    wings(image, WING, GOLD, 31)
+    corners(image, GOLD)
     stamp(image, reflected(CROWN), GOLD, 28, 1)
     stamp(image, reflected(EMBLEM), GOLD, 28, 63)
+    return image
+
+
+def second():
+    """Silver and deepslate, with a tiara, shorter wings, a sapphire, and amethysts."""
+    image = bars(SILVER, DEEPSLATE)
+    wings(image, SHORT_WING, SILVER, 35)
+    corners(image, SILVER)
+    stamp(image, reflected(TIARA), SILVER, 30, 5)
+    stamp(image, reflected(EMBLEM), SILVER, 28, 63)
+    return image
+
+
+def third():
+    """Copper and wood, only with gems, of the green that copper gets with time."""
+    image = bars(COPPER, SPRUCE)
+    corners(image, COPPER)
+    stamp(image, reflected(STUD), COPPER, 34, 9)
+    stamp(image, reflected(STUD), COPPER, 34, 62)
     return image
 
 
@@ -254,7 +339,8 @@ def save(image, name):
 
 def main():
     neon = synthwave()
-    save(champion(), "champion.png")
+    for place, frame in enumerate((first(), second(), third()), start=1):
+        save(frame, f"place-{place}.png")
     save(neon, "synthwave.png")
     save(glow(neon), "synthwave-glow.png")
 

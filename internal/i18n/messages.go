@@ -1092,13 +1092,14 @@ type AboutMessages struct {
 	Problem string
 	Opens   func(address string) string
 	// Address is the title of an address that Elo could not open.
-	Address   string
-	People    string
-	Creator   string
-	Highlight string
-	MadeWith  string
-	Promises  []string
-	Notice    string
+	Address string
+	People  string
+	Creator string
+	// Places are the ones of the podium of the site, from the first.
+	Places   [3]string
+	MadeWith string
+	Promises []string
+	Notice   string
 }
 
 // HintMessages are the keys at the bottom of a window, from the most to the least useful.

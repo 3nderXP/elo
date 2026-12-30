@@ -5,6 +5,6 @@ package tui
 // contributors are the people of the wall of the site. Who helped the most comes first.
 var contributors = []contributor{
 	{"3nderXP", creator},
-	{"DaviCostaL", champion},
+	{"DaviCostaL", first},
 	{"erickn-dev", helper},
 }

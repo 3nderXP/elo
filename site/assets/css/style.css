@@ -252,6 +252,7 @@ dd code {
 .ico--penguin { --icon: 26; }
 .ico--apple { --icon: 27; }
 .ico--window { --icon: 28; }
+.ico--clapper { --icon: 29; }
 
 .btn,
 .copy,
@@ -2144,6 +2145,41 @@ kbd {
 
 .setup__body {
   padding: 1.3rem 1.25rem 1.2rem;
+}
+
+/* As wide as the height of the screen allows, so the whole picture is always visible. */
+.cinema {
+  width: min(1120px, 100vw - 32px, (100dvh - 150px) * 16 / 9);
+  max-width: none;
+  padding: 0;
+}
+
+.cinema::backdrop {
+  background: rgba(8, 6, 5, 0.85);
+}
+
+.cinema__screen {
+  aspect-ratio: 16 / 9;
+  background: #000;
+}
+
+.cinema__screen iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.cinema__note {
+  padding: 0.7rem 1rem 0.8rem;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.cinema__note a {
+  color: var(--sky);
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 /* ── strata: the page digs down ────────────────────────────────────── */

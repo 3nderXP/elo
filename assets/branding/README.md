@@ -5,6 +5,7 @@
 - `banner.png`: full promotional hero for release posts and social previews.
 - The website social card is not stored here: it is website-only artwork,
   rendered from `scripts/og-banner.html`.
+- `video.jpg`: picture of the video of Elo, for the README, which links it to YouTube.
 - `logo.png`: standalone wordmark for compact placements, avatars, and future
   graphical surfaces where the full frame would be too dense.
 - `elo.asc`: terminal wordmark, embedded in the program and shown in the main menu

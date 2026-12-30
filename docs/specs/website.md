@@ -2,7 +2,8 @@
 
 The static page of [Elo](https://github.com/3nderXP/elo), in `site/`. Plain HTML, CSS, and vanilla
 JavaScript, with no build step, no bundler, and no cookies. The only script of somebody else is the
-one that counts visits, described in [Telemetry](#telemetry).
+one that counts visits, described in [Telemetry](#telemetry), and the only page of somebody else is the
+player of the [video](#video), after a click.
 
 What the page says is in [text of the website](website-copy.md), and how to change, check, and publish
 it is in [changing the website](../skills/website.md).
@@ -210,6 +211,7 @@ Beside the automatic events (visits, clicks, heatmap, and loading times):
 | Event | When | Properties |
 | --- | --- | --- |
 | `install_open` | the guide of the installation was opened | `place`, `asked` (a system, or `own` for the one of the visitor) |
+| `video_open` | the video was opened, in the window or on YouTube | `place` (`top`, or `video` for the link inside the window) |
 | `install_copy` | the install command was copied, which is the goal of the site | `place`, `system`, `way` |
 | `command_copy` | another command was copied | `command`, `way` |
 | `section_view` | a section stayed on the screen for one second | `section` |
@@ -237,6 +239,22 @@ until the guide is back.
 Below the steps, outside of what the window borrows, are the [recommended addons](addons.md#recommended-addons), for
 who installed Elo and does not know what to play. Each card has `data-recommended` with the key of the addon, its
 icon in `assets/img/addons/`, and a link to its page. Its links are never green, because installing Elo is still the main action.
+
+## Video
+
+The hero has a second button, for the video that shows the program and the game in 3 minutes. The video is on YouTube,
+because GitHub refuses a file of its size and each view would spend the bandwidth of Netlify.
+
+- The button is a link to YouTube, and its `href` is the only place of the page with the address. The README has it too.
+  With JavaScript, it opens a window (`data-cinema`) with the player from `www.youtube-nocookie.com`.
+- Nothing is asked from YouTube before the click, not even a picture: who never watches is not seen by it. The click
+  starts the video, and nothing else does.
+- Closing the window takes the player out, which stops it. While the player has the focus, the keys are of YouTube,
+  so `Esc` closes the window only before a click in it. The button of the window and a click outside always work.
+- YouTube refuses to play when it does not know which site asks, so the page opened from the disk shows an error
+  in the player. Test it at the preview of the pull request.
+- The video is in English, and the Portuguese text says it.
+- A picture of it is in `assets/branding/video.jpg`, for the README. The site does not use it.
 
 ## Interactive terminal
 

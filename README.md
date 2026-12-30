@@ -25,6 +25,12 @@
     <a href="https://elomc.netlify.app/">Website</a> ·
     <a href="https://elomc.netlify.app/pt-br/">Site em português</a>
   </p>
+
+  <p>
+    <a href="https://www.youtube.com/watch?v=VIDEO_ID"><img src="assets/branding/video.jpg" width="640" alt="Pixel art of a Minecraft-like field: the sign of Elo, a glowing chest in a minecart, and the words &quot;All your modpacks. One Minecraft.&quot;"></a>
+    <br>
+    <a href="https://www.youtube.com/watch?v=VIDEO_ID">▶ Watch Elo in 3 minutes</a>
+  </p>
 </div>
 
 ```bash

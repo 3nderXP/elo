@@ -222,6 +222,11 @@ window.ELO_I18N["pt-BR"] = {
 
   "it.title": "Bora jogar?",
 
+  "vi.watch": "Ver o vídeo",
+  "vi.title": "O Elo em 3 minutos",
+  "vi.note": "O vídeo é em inglês, sem ninguém falando, e vem do YouTube.",
+  "vi.there": "Ver lá ↗",
+
   "ig.title": "Instalar o Elo",
   "ig.system": "Seu sistema",
   "ig.systems": "Sistemas em que o Elo funciona",

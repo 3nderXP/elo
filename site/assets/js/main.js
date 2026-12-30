@@ -165,6 +165,43 @@
     });
   }
 
+  // Nothing is asked from YouTube before the click. Without this script, or in a browser without
+  // dialogs, the button is a link to the video.
+  function initVideo() {
+    var cinema = $("[data-cinema]");
+    if (!cinema || !cinema.showModal) return;
+    var screen = $("[data-cinema-screen]", cinema);
+
+    function player(address) {
+      var frame = document.createElement("iframe");
+      var id = new URL(address).searchParams.get("v");
+      frame.title = $("[data-cinema-title]", cinema).textContent;
+      frame.allow = "autoplay; encrypted-media; fullscreen; picture-in-picture";
+      // YouTube refuses to play when it does not know which site asks.
+      frame.referrerPolicy = "strict-origin-when-cross-origin";
+      frame.src = "https://www.youtube-nocookie.com/embed/" + id + "?autoplay=1&rel=0&hl=" + document.documentElement.lang;
+      return frame;
+    }
+
+    document.addEventListener("click", function (event) {
+      var link = event.target.closest && event.target.closest("[data-video]");
+      if (!link || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      $("[data-cinema-link]", cinema).href = link.href;
+      screen.appendChild(player(link.href));
+      // Safari does not focus a link that is clicked, and the window gives the focus back to what had it.
+      link.focus();
+      cinema.showModal();
+    });
+
+    // Taking the player out is what stops the video.
+    cinema.addEventListener("close", function () { screen.textContent = ""; });
+
+    cinema.addEventListener("click", function (event) {
+      if (event.target === cinema || event.target.closest("[data-cinema-close], [data-cinema-link]")) cinema.close();
+    });
+  }
+
   function initCopy() {
     $$("button[data-copy]").forEach(function (button) {
       var source = button.getAttribute("data-copy");
@@ -314,6 +351,7 @@
   }
 
   initGuide();
+  initVideo();
   initCopy();
   initWindows();
   initHotbar();

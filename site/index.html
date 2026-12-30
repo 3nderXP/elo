@@ -193,6 +193,7 @@
       <h1 class="hero__title" data-i18n="hero.t1">All your modpacks. One Minecraft.</h1>
       <div class="start">
         <a class="btn btn--main" href="#install" data-install><span class="ico ico--pickaxe" aria-hidden="true"></span><span data-i18n="ig.title">Install Elo</span></a>
+        <a class="btn" href="https://www.youtube.com/watch?v=VIDEO_ID" target="_blank" rel="noopener" data-video><span class="ico ico--clapper" aria-hidden="true"></span><span data-i18n="vi.watch">Watch the video</span></a>
         <ul class="start__systems" data-i18n-aria-label="ig.systems" aria-label="Systems where Elo works">
           <li><a class="system" href="#install" data-install="linux"><span class="slot" aria-hidden="true"><span class="ico ico--penguin"></span></span><span class="system__name">Linux</span></a></li>
           <li><a class="system" href="#install" data-install="macos"><span class="slot" aria-hidden="true"><span class="ico ico--apple"></span></span><span class="system__name">macOS</span></a></li>
@@ -1009,6 +1010,17 @@ options.txt      cool-mine            kept safe      ok</pre>
     </span>
   </div>
   <div class="setup__body" data-setup-body></div>
+</dialog>
+
+<dialog class="win cinema" id="video" data-cinema aria-labelledby="video-title">
+  <div class="win__bar">
+    <span id="video-title" data-cinema-title data-i18n="vi.title">Elo in 3 minutes</span>
+    <span class="ctl">
+      <button class="ctl__btn ctl__btn--close" type="button" data-cinema-close data-i18n-aria-label="win.close" aria-label="Close window"></button>
+    </span>
+  </div>
+  <div class="cinema__screen" data-cinema-screen></div>
+  <p class="cinema__note"><span data-i18n="vi.note">The player comes from YouTube.</span> <a target="_blank" rel="noopener" data-cinema-link data-i18n="vi.there">Watch it there ↗</a></p>
 </dialog>
 
 <script src="assets/i18n/pt-BR.js" defer></script>

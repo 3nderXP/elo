@@ -84,6 +84,11 @@
       track("install_open", { place: placeOf(install), asked: install.dataset.install || "own" });
       return;
     }
+    const video = target.closest("[data-video], [data-cinema-link]");
+    if (video) {
+      track("video_open", { place: placeOf(video) });
+      return;
+    }
     const language = target.closest("[data-lang]");
     if (language) {
       track("language_change", { to: language.dataset.lang });

@@ -163,6 +163,15 @@ func TestNewVersionIsNotToldTo(t *testing.T) {
 	}
 }
 
+// Who left the test versions keeps one that is newer than the stable one.
+func TestUpdateWithoutAnythingNewerNamesTheVersionInUse(t *testing.T) {
+	u := newInstalledUser(t)
+	u.releases = newestRelease{version: "v0.9.0"}
+	if got, want := u.run("update"), (result{stdout: "info: Elo v1.0.0 is already the newest version.\n"}); got != want {
+		t.Errorf("got %+v, want %+v", got, want)
+	}
+}
+
 func TestNewVersionIsToldAfterUpdatingAddons(t *testing.T) {
 	u := newInstalledUser(t)
 	u.learn(t, "v2.0.0")

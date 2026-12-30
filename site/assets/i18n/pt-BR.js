@@ -258,7 +258,12 @@ window.ELO_I18N["pt-BR"] = {
   "pe.l2": "ver o que vem por aí ↗",
   "pe.l3": "mexer no código ↗",
   "pe.creator": "Criou o Elo",
-  "pe.champion": "Destaque",
+  "pe.podium": "Quem mais ajudou",
+  "pe.rule": "O pódio conta commits e issues resolvidas.",
+  "pe.first": "1º lugar",
+  "pe.second": "2º lugar",
+  "pe.third": "3º lugar",
+  "pe.vacant": "Vaga livre",
 
   "ft.1": "elo — gerenciador de instâncias do minecraft",
   "ft.2": "GPL-3.0",

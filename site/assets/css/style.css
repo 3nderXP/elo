@@ -2474,8 +2474,8 @@ kbd {
   border-color: var(--alert);
 }
 
-/* Who made Elo and who helped the most. The art of the frame is bigger than the portrait, which is
-   in its middle. */
+/* Who made Elo, and the podium. The art of the frame is bigger than the portrait, which is in its
+   middle. */
 
 .portrait--special {
   margin-inline: calc(var(--side) * 0.225);
@@ -2483,7 +2483,10 @@ kbd {
 
 .portrait--special img,
 .portrait--special:hover img,
-.portrait--special:focus-visible img {
+.portrait--special:focus-visible img,
+.portrait--special .portrait__empty,
+.portrait--special:hover .portrait__empty,
+.portrait--special:focus-visible .portrait__empty {
   background: none;
   border-color: transparent;
   box-shadow: none;
@@ -2512,12 +2515,25 @@ kbd {
   inset: 0;
 }
 
-.portrait--champion .portrait__frame {
-  background-image: url("../img/portraits/champion.png");
+.portrait--place-1 .portrait__frame { background-image: url("../img/portraits/place-1.png"); }
+.portrait--place-2 .portrait__frame { background-image: url("../img/portraits/place-2.png"); }
+.portrait--place-3 .portrait__frame { background-image: url("../img/portraits/place-3.png"); }
+
+.portrait--vacant .portrait__empty {
+  background: var(--well) content-box;
+}
+
+.portrait--vacant .portrait__frame {
+  opacity: 0.45;
+}
+
+.portrait--vacant:hover .portrait__frame,
+.portrait--vacant:focus-visible .portrait__frame {
+  opacity: 1;
 }
 
 /* The shine of an enchanted item, only over the rails and the corners. */
-.portrait--champion .portrait__frame::after {
+.portrait--place-1 .portrait__frame::after {
   clip-path: polygon(evenodd,
     10% 10%, 30% 10%, 30% 15%, 70% 15%, 70% 10%, 90% 10%, 90% 30%, 85% 30%, 85% 70%, 90% 70%,
     90% 90%, 70% 90%, 70% 85%, 30% 85%, 30% 90%, 10% 90%, 10% 70%, 15% 70%, 15% 30%, 10% 30%,
@@ -2559,8 +2575,8 @@ kbd {
   margin-top: calc(var(--side) * 0.5);
 }
 
-.portrait--champion .portrait__name {
-  color: #FFDF70;
+.podium .portrait__name {
+  color: var(--metal-lit);
 }
 
 .portrait--synthwave .portrait__name {
@@ -2575,6 +2591,139 @@ kbd {
 
 .portrait--synthwave .portrait__role {
   color: #2DE2E6;
+}
+
+/* Who made Elo stands on a stage of synthwave, after the portfolio of its owner. The drawing has the sky,
+   the sun, and the lanes of the floor, and is the same in both themes. */
+.creator {
+  --sun: 153px;
+  --words: 294px;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  justify-content: center;
+  max-width: 864px;
+  height: 396px;
+  margin: 2.2rem auto 0;
+  background: #0B0220 url("../img/portraits/synthwave-stage.png") 50% 0 / 864px 396px no-repeat;
+  border: 3px solid var(--ink);
+  box-shadow: 0 0 0 3px #FF3CAC, 0 0 0 6px var(--ink), 0 0 0 9px #2DE2E6, 0 0 0 12px var(--ink);
+  image-rendering: pixelated;
+}
+
+.creator .portrait {
+  --side: 160px;
+  width: 280px;
+  margin: calc(var(--sun) - var(--side) / 2 - 12px) 0 0;
+}
+
+.creator .portrait img {
+  margin-inline: auto;
+}
+
+/* A plate, because the lines of the floor pass behind the words. */
+.creator .portrait__name {
+  width: max-content;
+  max-width: 100%;
+  margin: calc(var(--words) - var(--sun) - var(--side) / 2 - 12px) auto 0;
+  padding: 0.35rem 1.1rem 0.5rem;
+  font-size: 20px;
+  color: #FFF;
+  background: #0B0220;
+  border: 3px solid #FF3CAC;
+  box-shadow: 0 0 0 3px #0B0220;
+}
+
+.creator .portrait__role {
+  font-size: 14px;
+}
+
+/* The lines that come closer. They are elements, because the drawing cannot move. */
+.creator__floor {
+  position: absolute;
+  z-index: -1;
+  inset: 276px 0 0;
+  overflow: hidden;
+}
+
+.creator__floor i {
+  position: absolute;
+  inset: 0;
+  border-top: 3px solid #FF3CAC;
+  animation: closer 7.2s linear infinite;
+}
+
+/* The places also serve who asked for less motion. */
+.creator__floor i:nth-child(1) { transform: translateY(10%); animation-delay: 0s; }
+.creator__floor i:nth-child(2) { transform: translateY(14%); animation-delay: -1.2s; }
+.creator__floor i:nth-child(3) { transform: translateY(20%); animation-delay: -2.4s; }
+.creator__floor i:nth-child(4) { transform: translateY(29%); animation-delay: -3.6s; }
+.creator__floor i:nth-child(5) { transform: translateY(43%); animation-delay: -4.8s; }
+.creator__floor i:nth-child(6) { transform: translateY(68%); animation-delay: -6s; }
+
+/* The first place is in the middle, but the page and a screen reader have them in order. */
+.podium {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: center;
+  max-width: 860px;
+  margin: 3.8rem auto 0;
+  padding: 0;
+  list-style: none;
+}
+
+.podium__place {
+  --metal: #C26C3B;
+  --metal-lit: #F7C391;
+  --step: 72px;
+  display: flex;
+  flex: 0 0 250px;
+  flex-direction: column;
+  align-items: center;
+  order: 3;
+}
+
+.podium__place--1 {
+  --metal: #E0A52E;
+  --metal-lit: #FFDF70;
+  --step: 168px;
+  flex-basis: 330px;
+  order: 2;
+}
+
+.podium__place--2 {
+  --metal: #A7AFB9;
+  --metal-lit: #E3E8EE;
+  --step: 112px;
+  order: 1;
+}
+
+.podium__place--1 .portrait {
+  --side: 160px;
+}
+
+.podium__step {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: var(--step);
+  margin-top: 1rem;
+  font: 2.6rem/1 var(--pixel);
+  color: #FFF;
+  text-shadow: 3px 3px 0 var(--ink);
+  background: var(--metal) url("../img/tile-button.png") 0 0 / 48px;
+  background-blend-mode: multiply;
+  border: 3px solid var(--ink);
+  box-shadow: inset 0 6px 0 var(--metal-lit), inset 3px 0 0 rgba(255, 255, 255, 0.25), inset -3px -3px 0 rgba(0, 0, 0, 0.35);
+}
+
+.people__rule {
+  margin-top: 0.9rem;
+  font-size: 12.5px;
+  text-align: center;
+  color: var(--dim);
 }
 
 .footer {
@@ -3803,6 +3952,21 @@ html.has-motion {
   50%, 100% { background-position: 0 0; }
 }
 
+/* The distance of a floor that comes closer at one speed. */
+@keyframes closer {
+  0% { transform: translateY(0%); }
+  10% { transform: translateY(9.2%); }
+  20% { transform: translateY(10.2%); }
+  30% { transform: translateY(11.5%); }
+  40% { transform: translateY(13.2%); }
+  50% { transform: translateY(15.4%); }
+  60% { transform: translateY(18.5%); }
+  70% { transform: translateY(23.3%); }
+  80% { transform: translateY(31.3%); }
+  90% { transform: translateY(47.6%); }
+  100% { transform: translateY(100%); }
+}
+
 @keyframes neon {
   50% { opacity: 0.35; }
 }
@@ -3836,6 +4000,22 @@ html.has-motion {
 }
 
 @media (max-width: 860px) {
+  .podium__place {
+    flex-basis: 170px;
+  }
+
+  .podium__place .portrait {
+    --side: 80px;
+  }
+
+  .podium__place--1 {
+    flex-basis: 220px;
+  }
+
+  .podium__place--1 .portrait {
+    --side: 120px;
+  }
+
   .spec {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -4132,6 +4312,26 @@ html.has-motion {
 @media (max-width: 560px) {
   .people__wall {
     gap: 1.2rem 0.75rem;
+  }
+
+  .creator .portrait {
+    --side: 120px;
+  }
+
+  /* The three do not fit side by side, so the first one stands over the others. */
+  .podium__place {
+    --step: 48px;
+    flex-basis: 50%;
+  }
+
+  .podium__place--1 {
+    --step: 64px;
+    flex-basis: 100%;
+    order: 0;
+  }
+
+  .podium__step {
+    font-size: 1.8rem;
   }
 
   .portrait {

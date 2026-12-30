@@ -92,6 +92,9 @@ var indexes = map[addon.SearchOrder]string{
 // facets writes the filters of a search. Every inner list must match.
 func facets(query addon.Query) string {
 	filters := [][]string{}
+	if len(query.Only) > 0 {
+		filters = append(filters, anyOf("project_id", query.Only))
+	}
 	add := func(name, value string) {
 		if value != "" {
 			filters = append(filters, []string{name + ":" + value})
@@ -101,6 +104,15 @@ func facets(query addon.Query) string {
 	add("versions", query.Needs.MinecraftVersion)
 	add("categories", query.Needs.Loader)
 	return list(filters)
+}
+
+// anyOf matches when one of the values does.
+func anyOf(name string, values []string) []string {
+	filter := make([]string, len(values))
+	for i, value := range values {
+		filter[i] = name + ":" + value
+	}
+	return filter
 }
 
 func list[T any](values []T) string {

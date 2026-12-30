@@ -20,6 +20,7 @@ import (
 	"github.com/3nderXP/elo/internal/modrinth"
 	"github.com/3nderXP/elo/internal/parcel"
 	"github.com/3nderXP/elo/internal/platform"
+	"github.com/3nderXP/elo/internal/recommended"
 	"github.com/3nderXP/elo/internal/replica"
 	"github.com/3nderXP/elo/internal/settings"
 	"github.com/3nderXP/elo/internal/storage"
@@ -70,6 +71,8 @@ func New(folder string, themes theme.Catalog) (*tui.App, error) {
 			Files:     platform.NewFilePicker(),
 			Launchers: launcher.NewManager(home, nobody{}, platform.Files{}),
 			Loaders:   loader.NewManager(home, loader.Publishers{}, platform.Files{}, time.Now),
+
+			Recommended: recommended.Addons,
 		},
 	}), nil
 }

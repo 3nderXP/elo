@@ -708,6 +708,7 @@ type TipMessages struct {
 	Relations      string
 	// Companions is about the tree of an addon that is not installed.
 	Companions     string
+	Recommended    string
 	NewInstance    string
 	AddHere        string
 	StatusTable    string
@@ -909,6 +910,9 @@ type BrowserMessages struct {
 	Installed      func(name, instance string) string
 	// AlreadyInstalled marks what the instance has, and InPlace explains it.
 	AlreadyInstalled string
+	// Recommended marks a row, and RecommendedByElo says by whom where there is space.
+	Recommended      string
+	RecommendedByElo string
 	InPlace          func(kind, name, version, instance string) string
 	// Includes is above what comes inside a modpack.
 	Includes        func(count int) string

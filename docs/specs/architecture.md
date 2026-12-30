@@ -5,41 +5,42 @@ asset it needs. It requires no other program at run time, except for the Java th
 Forge and NeoForge.
 
 ```text
-cmd/elo            creates the real dependencies and starts the program
-cmd/elo-gallery    opens the interface over sample instances, for developers
-cmd/elo-gift       gives exclusive themes, for the author of Elo
+cmd/elo               creates the real dependencies and starts the program
+cmd/elo-gallery       opens the interface over sample instances, for developers
+cmd/elo-gift          gives exclusive themes, for the author of Elo
 
-internal/cli       commands, arguments, printed output, exit codes
-internal/tui       interactive interface, described in tui.md
+internal/cli          commands, arguments, printed output, exit codes
+internal/tui          interactive interface, described in tui.md
 
-internal/settings  initialization and choices that apply to all of Elo
-internal/instance  instance lifecycle and metadata
-internal/link      links, backups, activation, reset, status
-internal/addon     registry and plans of every change of addons, described in addons.md
-internal/manifest  what mod files say about themselves, and the versions that they accept
-internal/lineup    which mods of an instance do not work together
-internal/history   changes of files that can be undone
-internal/modpack   modpack files: their checks, installation, update, and export
-internal/parcel    complete instances in one .elo file
-internal/replica   instances copied from .minecraft or from another instance
-internal/launcher  the program that starts the game and its folders, described in launchers.md
-internal/loader    versions of the game that a launcher has, and the installation of mod loaders
-internal/icon      icons of projects, kept on disk, and safe decoding of images
-internal/album     pictures of the pages of addons, which are not kept
-internal/update    releases, self-update, self-uninstall
-internal/gift      what secret codes open, described in gifts.md
-internal/giftshop  who has each code, and the publishing of the gifts, for the author of Elo
+internal/settings     initialization and choices that apply to all of Elo
+internal/instance     instance lifecycle and metadata
+internal/link         links, backups, activation, reset, status
+internal/addon        registry and plans of every change of addons, described in addons.md
+internal/manifest     what mod files say about themselves, and the versions that they accept
+internal/lineup       which mods of an instance do not work together
+internal/history      changes of files that can be undone
+internal/modpack      modpack files: their checks, installation, update, and export
+internal/recommended  addons that Elo recommends, the same as on the site
+internal/parcel       complete instances in one .elo file
+internal/replica      instances copied from .minecraft or from another instance
+internal/launcher     the program that starts the game and its folders, described in launchers.md
+internal/loader       versions of the game that a launcher has, and the installation of mod loaders
+internal/icon         icons of projects, kept on disk, and safe decoding of images
+internal/album        pictures of the pages of addons, which are not kept
+internal/update       releases, self-update, self-uninstall
+internal/gift         what secret codes open, described in gifts.md
+internal/giftshop     who has each code, and the publishing of the gifts, for the author of Elo
 
-internal/explain   errors and data of the core in the user's language, for cli and tui
-internal/i18n      every text shown to the user, in each language
-internal/modrinth  Modrinth API
-internal/ftb       Feed The Beast API, described in providers.md
-internal/fabric    services where Fabric and Quilt publish their loaders
-internal/forge     repositories and installers of Forge and NeoForge
-internal/github    published versions of Elo, gifts, and the photos of who makes it
-internal/web       downloads, shared by the five above
-internal/storage   Elo's files on disk: paths, parsing, atomic writes
-internal/platform  differences between Linux, macOS, and Windows
+internal/explain      errors and data of the core in the user's language, for cli and tui
+internal/i18n         every text shown to the user, in each language
+internal/modrinth     Modrinth API
+internal/ftb          Feed The Beast API, described in providers.md
+internal/fabric       services where Fabric and Quilt publish their loaders
+internal/forge        repositories and installers of Forge and NeoForge
+internal/github       published versions of Elo, gifts, and the photos of who makes it
+internal/web          downloads, shared by the five above
+internal/storage      Elo's files on disk: paths, parsing, atomic writes
+internal/platform     differences between Linux, macOS, and Windows
 ```
 
 A package is created together with its first real code, never empty.

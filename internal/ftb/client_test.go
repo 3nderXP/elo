@@ -96,6 +96,7 @@ func TestSearch(t *testing.T) {
 		"updated":             {addon.Query{Limit: 1, Order: addon.ByUpdate}, []string{"35"}, 3},
 		"newest":              {addon.Query{Limit: 2, Order: addon.ByCreation}, []string{"100", "35"}, 3},
 		"by name":             {addon.Query{Limit: 5, Text: " s k "}, []string{"35"}, 1},
+		"only one of them":    {addon.Query{Limit: 5, Only: []string{"35", "7"}}, []string{"35"}, 1},
 		"for a version":       {addon.Query{Limit: 5, Needs: addon.Needs{MinecraftVersion: "1.18.2"}}, []string{"100"}, 1},
 		"for a loader":        {addon.Query{Limit: 5, Needs: addon.Needs{Loader: "fabric"}}, nil, 0},
 	} {

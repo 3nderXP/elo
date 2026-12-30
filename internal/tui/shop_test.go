@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -24,7 +25,9 @@ type shop struct {
 	// published has every release.
 	published []addon.Release
 	contents  map[string]string
-	searches  []addon.Query
+	// asking protects the searches, because two may arrive together.
+	asking   sync.Mutex
+	searches []addon.Query
 	// packVersion is the version of the next modpack.
 	packVersion string
 	// isSlow makes downloads wait until they are cancelled.
@@ -134,13 +137,16 @@ func (s *shop) About() addon.About {
 }
 
 func (s *shop) Search(_ context.Context, query addon.Query) (addon.Page, error) {
+	s.asking.Lock()
 	s.searches = append(s.searches, query)
+	s.asking.Unlock()
 	if s.problem != nil {
 		return addon.Page{}, s.problem
 	}
 	var matches []addon.Result
 	for _, result := range s.projects {
-		if result.Type == query.Type && strings.Contains(result.ID, query.Text) {
+		isAsked := len(query.Only) == 0 || slices.Contains(query.Only, result.ID)
+		if isAsked && result.Type == query.Type && strings.Contains(result.ID, query.Text) {
 			matches = append(matches, result)
 		}
 	}
@@ -156,8 +162,8 @@ func (s *shop) Project(_ context.Context, id string) (addon.Project, error) {
 	return s.projects[at].Project, nil
 }
 
-func (s *shop) CompatibleReleases(_ context.Context, project addon.Project, _ addon.Needs) ([]addon.Release, error) {
-	if s.isOutdated {
+func (s *shop) CompatibleReleases(_ context.Context, project addon.Project, needs addon.Needs) ([]addon.Release, error) {
+	if s.isOutdated && needs != (addon.Needs{}) {
 		return nil, nil
 	}
 	return []addon.Release{s.releases[project.ID]}, nil

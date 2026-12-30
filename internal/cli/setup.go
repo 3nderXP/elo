@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"cmp"
 	"errors"
 	"path/filepath"
 
@@ -9,7 +10,7 @@ import (
 	"github.com/3nderXP/elo/internal/update"
 )
 
-// newSetupCommand is what install.sh and the updater run in a new version, so its flags
+// newSetupCommand is what the installers and the updater run in a new version, so its flags
 // cannot change.
 func (a App) newSetupCommand() *cobra.Command {
 	var request update.Request
@@ -33,14 +34,12 @@ func (a App) newSetupCommand() *cobra.Command {
 }
 
 func (a App) setUp(request update.Request) error {
+	request.Root = cmp.Or(request.Root, a.Program.Folder)
 	if request.Root == "" {
 		return missingFlagError{flag: "--install-dir"}
 	}
-	if request.CommandFolder == "" {
+	if request.CommandFolder == "" && a.Program.Folder == "" {
 		return missingFlagError{flag: "--bin-dir"}
-	}
-	if !a.Program.CanInstall {
-		return update.UnsupportedSystemError{}
 	}
 	executable, err := a.Program.Executable()
 	if err != nil {
@@ -76,9 +75,15 @@ func (a App) reportSetup(version string, installed update.Installed) {
 	if installed.Shortcut.Terminal.IsGuess {
 		a.warn(a.Messages.Shortcut.Unproven + " " + a.Messages.Shortcut.HowToTest)
 	}
-	if folder := filepath.Dir(installed.Command); !a.Program.isInSearchPath(folder) {
-		a.warn(text.NotInSearchPath(folder))
+	folder := filepath.Dir(installed.Command)
+	if a.Program.isInSearchPath(folder) {
+		return
 	}
+	if installed.IsCommandFound {
+		a.inform(text.NewTerminalNeeded)
+		return
+	}
+	a.warn(text.NotInSearchPath(folder))
 }
 
 // chooseTerminal takes the best guess, which the guide of the first start lets the user

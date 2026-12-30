@@ -20,7 +20,11 @@ func (Files) Link(target, path string) error {
 // Windows allows them only to some users.
 func (f Files) CheckLinks(directory string) error {
 	path := newTrash(directory)
-	if err := f.Link(directory, path); err != nil {
+	err := f.Link(directory, path)
+	if isForbidden(err) {
+		return link.LinksForbiddenError{Directory: directory}
+	}
+	if err != nil {
 		return link.LinksUnsupportedError{Directory: directory, Cause: err}
 	}
 	return f.Unlink(path)
@@ -51,5 +55,12 @@ func (f Files) Unlink(path string) error {
 }
 
 func (Files) Delete(path string) error {
-	return os.RemoveAll(path)
+	return explainUse(path, os.RemoveAll(path))
+}
+
+func explainUse(path string, err error) error {
+	if isInUse(err) {
+		return link.InUseError{Path: path}
+	}
+	return err
 }

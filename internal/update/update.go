@@ -2,6 +2,7 @@ package update
 
 import (
 	"archive/tar"
+	"archive/zip"
 	"bufio"
 	"bytes"
 	"cmp"
@@ -101,14 +102,20 @@ func (p Update) Apply(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	return errors.Join(p.applyIn(ctx, workplace), os.RemoveAll(workplace))
+	// What is left of it is not a problem of the update. On Windows, an antivirus may still be reading it.
+	defer os.RemoveAll(workplace)
+	return p.applyIn(ctx, workplace)
 }
 
 func (p Update) applyIn(ctx context.Context, workplace string) error {
-	program := filepath.Join(workplace, ProgramName)
+	published := publishedFor(p.updater.System)
+	program := filepath.Join(workplace, published.program)
 	command := []string{program, "setup"}
-	err := p.downloadProgram(ctx, program)
+	err := p.downloadProgram(ctx, published, program)
 	if _, isOlder := errors.AsType[FileMissingError](err); isOlder {
+		if published.isForWindows {
+			return ReleaseNotFoundError{Version: p.Version}
+		}
 		script := filepath.Join(workplace, "install.sh")
 		command, err = []string{"bash", script}, p.downloadScript(ctx, script)
 	}
@@ -140,21 +147,36 @@ func (p Update) downloadScript(ctx context.Context, path string) error {
 	return os.WriteFile(path, script.Bytes(), 0o700)
 }
 
-func (p Update) downloadProgram(ctx context.Context, path string) error {
+// published is what a release has for one system.
+type published struct {
+	archive, program string
+	isForWindows     bool
+}
+
+func publishedFor(system string) published {
+	if strings.HasPrefix(system, "windows") {
+		return published{archive: "elo_" + system + ".zip", program: "elo.exe", isForWindows: true}
+	}
+	return published{archive: "elo_" + system + ".tar.gz", program: "elo"}
+}
+
+func (p Update) downloadProgram(ctx context.Context, wanted published, path string) error {
 	var checksums bytes.Buffer
 	if err := p.download(ctx, checksumsFile, &checksums); err != nil {
 		return err
 	}
-	name := "elo_" + p.updater.System + ".tar.gz"
-	expected, err := checksumOf(name, io.LimitReader(&checksums, largestChecksums))
+	expected, err := checksumOf(wanted.archive, io.LimitReader(&checksums, largestChecksums))
 	if err != nil {
 		return err
 	}
-	archive := path + ".tar.gz"
-	if err := p.downloadChecked(ctx, name, expected, archive); err != nil {
+	archive := filepath.Join(filepath.Dir(path), wanted.archive)
+	if err := p.downloadChecked(ctx, wanted.archive, expected, archive); err != nil {
 		return err
 	}
-	return extractProgram(archive, path)
+	if wanted.isForWindows {
+		return extractFromZip(archive, wanted.program, path)
+	}
+	return extractProgram(archive, wanted.program, path)
 }
 
 func (p Update) download(ctx context.Context, file string, destination io.Writer) error {
@@ -189,8 +211,32 @@ func checksumOf(name string, checksums io.Reader) (string, error) {
 	return "", errors.Join(lines.Err(), CorruptDownloadError{File: checksumsFile})
 }
 
+// extractFromZip writes only the program, whatever else the archive has.
+func extractFromZip(archive, name, path string) error {
+	files, err := zip.OpenReader(archive)
+	if err != nil {
+		return CorruptDownloadError{File: filepath.Base(archive)}
+	}
+	defer files.Close()
+	for _, file := range files.File {
+		if file.Name == name && file.Mode().IsRegular() {
+			return extractFile(file, path)
+		}
+	}
+	return CorruptDownloadError{File: filepath.Base(archive)}
+}
+
+func extractFile(file *zip.File, path string) error {
+	content, err := file.Open()
+	if err != nil {
+		return err
+	}
+	defer content.Close()
+	return writeProgram(path, content, int64(file.UncompressedSize64))
+}
+
 // extractProgram writes only the program, whatever else the archive has.
-func extractProgram(archive, path string) error {
+func extractProgram(archive, name, path string) error {
 	file, err := os.Open(archive)
 	if err != nil {
 		return err
@@ -206,7 +252,7 @@ func extractProgram(archive, path string) error {
 		if err != nil {
 			return CorruptDownloadError{File: filepath.Base(archive)}
 		}
-		if entry.Name == ProgramName && entry.Typeflag == tar.TypeReg {
+		if entry.Name == name && entry.Typeflag == tar.TypeReg {
 			return writeProgram(path, entries, entry.Size)
 		}
 	}

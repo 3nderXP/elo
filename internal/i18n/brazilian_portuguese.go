@@ -459,6 +459,7 @@ tocado.`,
 		ShortcutFailed: func(cause string) string {
 			return "O Elo funciona, mas não deu para terminar o atalho: " + cause
 		},
+		NewTerminalNeeded: "Para usar o comando 'elo', abra um terminal novo.",
 		NotInSearchPath: func(folder string) string {
 			return folder + " não está no seu PATH. Adicione para usar o comando elo em qualquer pasta."
 		},
@@ -1556,8 +1557,7 @@ tocado.`,
 		NotAllowed: "Nada mudou.",
 	},
 	Errors: ErrorMessages{
-		NotInstalled:      "Este Elo não veio do instalador, então não consegue se atualizar nem se desinstalar.",
-		SystemUnsupported: "O instalador ainda não funciona neste sistema.",
+		NotInstalled: "Este Elo não veio do instalador, então não consegue se atualizar nem se desinstalar.",
 		OccupiedPath: func(path string) string {
 			return "O Elo não criou isto, então não vai substituir: " + path
 		},
@@ -1602,6 +1602,7 @@ tocado.`,
 			return "O que o " + loader + " enviou não é o que o Elo pediu. Tente de novo mais tarde."
 		},
 		LauncherNeeded: "O Elo não sabe qual launcher abrir. Diga com --launcher, como em --launcher minecraft-launcher.",
+		RightsKept:     "O Elo está aberto como administrador e não conseguiu abrir isso sem a mesma permissão, então não abriu nada. Abra por fora do Elo.",
 		JavaMissing:    "Este launcher é um arquivo .jar e precisa do Java, que não foi encontrado. Instale o Java ou escolha outro launcher.",
 		InvalidVersion: func(text string) string {
 			return "Versão inválida: " + text + ". Use uma versão como v0.7.0."
@@ -1671,6 +1672,9 @@ tocado.`,
 		},
 		InvalidMinecraftVersion: "Versão do Minecraft inválida. Use uma como 1.21.4.",
 		InvalidInstanceName:     "Nome de instância inválido: use apenas letras sem acento, números, '_' e '-'.",
+		ReservedInstanceName: func(name string) string {
+			return fmt.Sprintf("O Windows não aceita uma pasta chamada '%s'. Escolha outro nome.", name)
+		},
 		InstanceExists: func(name string) string {
 			return fmt.Sprintf("A instância '%s' já existe.", name)
 		},
@@ -1744,6 +1748,10 @@ tocado.`,
 		},
 		LinksUnsupported: func(directory, cause string) string {
 			return fmt.Sprintf("Não é possível criar links em %s, então nada foi alterado. %s", directory, cause)
+		},
+		LinksForbidden: "O Windows só deixa administradores criarem os links que o Elo usa, então nada foi alterado. Feche o Elo e abra pelo menu Iniciar, ou em um terminal aberto com 'Executar como administrador'.",
+		InUse: func(path string) string {
+			return fmt.Sprintf("Outro programa está usando %s. Feche o Minecraft e tente de novo.", path)
 		},
 		StillManaging: "Desative a instância antes, para seus arquivos voltarem para a pasta certa.",
 		Busy:          "Outro comando do Elo está em execução. Espere ele terminar e tente de novo.",

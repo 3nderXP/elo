@@ -11,6 +11,10 @@ import (
 // writtenTerminal reads a complete command, such as: myterm --run {cmd}. No shell runs it, so
 // nothing in it is expanded.
 func (d Desktop) writtenTerminal(line string) (written update.Terminal, exists bool) {
+	if d.system == "windows" {
+		// There it separates folders.
+		line = strings.ReplaceAll(line, `\`, `\\`)
+	}
 	words, isComplete := shellWords(line)
 	if !isComplete || len(words) < 2 || strings.Contains(words[0], programMark) {
 		return update.Terminal{}, false

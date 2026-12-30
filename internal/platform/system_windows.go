@@ -1,8 +1,11 @@
 package platform
 
 import (
+	"errors"
 	"os"
 	"os/exec"
+	"path/filepath"
+	"syscall"
 
 	"golang.org/x/sys/windows"
 )
@@ -12,6 +15,11 @@ const (
 	errOtherDisk = windows.ERROR_NOT_SAME_DEVICE
 	errLocked    = windows.ERROR_LOCK_VIOLATION
 )
+
+// isForbidden is true for who is not an administrator, outside of Developer Mode.
+func isForbidden(err error) bool { return errors.Is(err, windows.ERROR_PRIVILEGE_NOT_HELD) }
+
+func isInUse(err error) bool { return errors.Is(err, windows.ERROR_SHARING_VIOLATION) }
 
 func lockFile(file *os.File) error {
 	const flags = windows.LOCKFILE_EXCLUSIVE_LOCK | windows.LOCKFILE_FAIL_IMMEDIATELY
@@ -32,11 +40,25 @@ func SystemLanguage() string {
 	return languages[0]
 }
 
-// CanInstall tells whether Elo knows how to install itself here.
-const CanInstall = false
+// InstallationFolder is where Windows keeps the programs of one user.
+func InstallationFolder() string {
+	folder := os.Getenv("LOCALAPPDATA")
+	if folder == "" {
+		return ""
+	}
+	return filepath.Join(folder, "Programs", "elo")
+}
 
-// detach does nothing: a program does not end with the one that started it.
-func detach(*exec.Cmd) {}
+// detach leaves out the console, because a program in it ends when its window closes.
+func detach(command *exec.Cmd) {
+	command.SysProcAttr = &syscall.SysProcAttr{CreationFlags: windows.DETACHED_PROCESS}
+}
+
+// handOver leaves another program running, because the console of a shortcut would stay open while this
+// one waits.
+func handOver(program string, arguments ...string) error {
+	return QuietPrograms{}.Leave(program, arguments...)
+}
 
 // Become runs another program and ends with it, because Windows cannot replace a process.
 func Become(program string, arguments ...string) error {

@@ -19,6 +19,11 @@ const (
 	WezTermStart  LaunchMode = "wezterm"
 	WarpFile      LaunchMode = "warp"
 	AppleTerminal LaunchMode = "mac-terminal"
+	// The next ones are only for Windows.
+	WezTermAlone    LaunchMode = "wezterm-alone"
+	WindowsTerminal LaunchMode = "windows-terminal"
+	PowerShell      LaunchMode = "powershell"
+	ConsoleWindow   LaunchMode = "console"
 	// Written has arguments that the user wrote.
 	Written LaunchMode = "written"
 	// ByHand opens only the terminal, and there the user types the command of Elo.
@@ -67,7 +72,8 @@ type Shortcut struct {
 	LaunchFile string
 }
 
-// Desktop is the graphical environment of the user.
+// Desktop is where the user opens Elo: the menu of the system, its terminals, and the folders where they
+// look for commands.
 type Desktop interface {
 	// FindTerminal accepts the name of a command, a path, the name in the menu, or a complete
 	// command with the place of the program.
@@ -88,4 +94,8 @@ type Desktop interface {
 	Create(shortcut Shortcut, installed Installation, command string) error
 	// Remove deletes only what Elo created.
 	Remove(shortcut Shortcut) error
+	// AddCommands makes the next terminals find the commands of a folder. isFound is false where only the
+	// user can do it.
+	AddCommands(folder string) (isFound bool, err error)
+	RemoveCommands(folder string) error
 }

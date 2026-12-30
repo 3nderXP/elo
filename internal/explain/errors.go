@@ -66,7 +66,6 @@ func explanations(text i18n.ErrorMessages) []Explanation {
 		func(err error) (string, bool) { return text.Interrupted, errors.Is(err, context.Canceled) },
 
 		When(func(update.NotInstalledError) string { return text.NotInstalled }),
-		When(func(update.UnsupportedSystemError) string { return text.SystemUnsupported }),
 		When(func(e update.OccupiedPathError) string { return text.OccupiedPath(e.Path) }),
 		When(func(e update.TerminalNotFoundError) string { return text.TerminalNotFound(e.Command) }),
 		When(func(e update.WindowNotOpenedError) string { return text.WindowNotOpened(e.Terminal) }),
@@ -91,8 +90,9 @@ func explanations(text i18n.ErrorMessages) []Explanation {
 		When(func(e launcher.NotFoundError) string { return text.LauncherNotFound(e.Text) }),
 		When(func(e launcher.NotProgramError) string { return text.LauncherNotProgram(e.Path) }),
 		When(func(e launcher.NotExecutableError) string { return text.LauncherNotExecutable(e.Path) }),
-		// Before the next one, because it may be its cause.
+		// Before NotOpenedError, because they may be its cause.
 		When(func(launcher.JavaMissingError) string { return text.JavaMissing }),
+		When(func(launcher.RightsKeptError) string { return text.RightsKept }),
 		When(func(e launcher.HiddenInstancesError) string { return text.HiddenInstances(e.Name, e.Command) }),
 		When(func(e launcher.NotOpenedError) string { return text.LauncherNotOpened(e.Name, e.Cause.Error()) }),
 		When(func(settings.MinecraftPathMissingError) string { return text.NoMinecraftPath }),
@@ -115,6 +115,7 @@ func explanations(text i18n.ErrorMessages) []Explanation {
 
 		When(func(instance.InvalidNameError) string { return text.InvalidInstanceName }),
 		When(func(instance.InvalidVersionError) string { return text.InvalidMinecraftVersion }),
+		When(func(e instance.ReservedNameError) string { return text.ReservedInstanceName(string(e.Name)) }),
 		When(func(e instance.AlreadyExistsError) string { return text.InstanceExists(string(e.Name)) }),
 		When(func(e instance.NotFoundError) string { return text.InstanceNotFound(string(e.Name)) }),
 		When(func(e instance.ActiveError) string { return text.InstanceActive(string(e.Name)) }),
@@ -146,6 +147,8 @@ func explanations(text i18n.ErrorMessages) []Explanation {
 		When(func(e link.MinecraftChangedError) string { return text.MinecraftChanged(e.Recorded, e.Configured) }),
 		When(func(e link.InterruptedMoveError) string { return text.InterruptedMove(e.Path, e.Aside) }),
 		When(func(e link.LinksUnsupportedError) string { return text.LinksUnsupported(e.Directory, e.Cause.Error()) }),
+		When(func(link.LinksForbiddenError) string { return text.LinksForbidden }),
+		When(func(e link.InUseError) string { return text.InUse(e.Path) }),
 		When(func(link.BusyError) string { return text.Busy }),
 		When(func(link.StillManagingError) string { return text.StillManaging }),
 		When(func(link.PartialResetError) string { return text.PartialReset }),

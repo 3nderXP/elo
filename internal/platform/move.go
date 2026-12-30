@@ -35,7 +35,7 @@ func rename(source, destination string) error {
 	if found {
 		return &fs.PathError{Op: "move", Path: destination, Err: fs.ErrExist}
 	}
-	return os.Rename(source, destination)
+	return explainUse(source, os.Rename(source, destination))
 }
 
 // moveByCopying never shows half of the files at either place:

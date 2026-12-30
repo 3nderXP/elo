@@ -40,10 +40,13 @@ import (
 var version = "development"
 
 func main() {
+	// Before anything looks for a folder.
+	if err := platform.FollowPerson(); err != nil {
+		stop(err)
+	}
 	home, err := storage.LocateHome(os.Getenv("ELO_HOME"))
 	if err != nil {
-		fmt.Fprintln(os.Stderr, err)
-		os.Exit(1)
+		stop(err)
 	}
 	preferences := settings.PreferencesIn(home)
 	messages := i18n.MessagesIn(i18n.Choose(os.Getenv, preferences.Language, platform.SystemLanguage()))
@@ -111,6 +114,11 @@ func main() {
 	os.Exit(app.Run(os.Args[1:]))
 }
 
+func stop(err error) {
+	fmt.Fprintln(os.Stderr, err)
+	os.Exit(1)
+}
+
 func githubAddress() string { return cmp.Or(os.Getenv("ELO_GITHUB"), github.Address) }
 
 func nameOfTheme(content []byte) (string, error) {
@@ -123,7 +131,7 @@ func newProgram() cli.Program {
 		Executable: os.Executable,
 		Icon:       branding.ShortcutIcon,
 		System:     runtime.GOOS + "_" + runtime.GOARCH,
-		CanInstall: platform.CanInstall,
+		Folder:     platform.InstallationFolder(),
 		SearchPath: os.Getenv("PATH"),
 		Releases:   github.NewReleases(version, githubAddress()),
 		Runner:     platform.Programs{},

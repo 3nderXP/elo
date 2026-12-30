@@ -70,17 +70,29 @@ func (p plan) apply() error {
 	}
 	p.workspace.records = records
 
-	// Found only after a deletion, this problem would leave neither files nor link.
+	if err := p.checkSystem(); err != nil {
+		return err
+	}
+	started := false
+	for _, planned := range p.changes {
+		if err := p.applyChange(planned, &started); err != nil {
+			return incompleteIf(started, err)
+		}
+	}
+	return nil
+}
+
+// checkSystem looks for what would stop the changes in the middle. Found only after a deletion, a
+// directory without links would leave neither files nor link.
+func (p plan) checkSystem() error {
 	if p.has(createLink) {
 		if err := p.workspace.files.CheckLinks(p.workspace.minecraft); err != nil {
 			return err
 		}
 	}
-
-	started := false
 	for _, planned := range p.changes {
-		if err := p.applyChange(planned, &started); err != nil {
-			return incompleteIf(started, err)
+		if err := p.workspace.files.CheckUnused(planned.at.place); err != nil {
+			return err
 		}
 	}
 	return nil

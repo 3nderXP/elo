@@ -21,6 +21,12 @@ var argumentsOf = map[update.LaunchMode][]string{
 	update.WarpFile:      {warpAddress},
 	update.AppleTerminal: {"-a", "Terminal", programMark},
 	update.ByHand:        {},
+
+	update.WindowsTerminal: {"-w", "new", programMark},
+	// Another window that is already open may not have the rights of an administrator.
+	update.WezTermAlone:  {"start", "--always-new-process", "--", programMark},
+	update.PowerShell:    {"-NoLogo", "-NoProfile", "-Command", "& " + programMark},
+	update.ConsoleWindow: {programMark},
 }
 
 // readableArguments ask XTerm for all colors, a scalable font, and space for the windows of
@@ -64,8 +70,14 @@ var opensAsFile = []update.LaunchMode{update.Direct, update.WarpFile, update.ByH
 // program, so another one opens it. It only reads its arguments when it starts, which -n makes
 // sure of.
 func commandToRun(terminal update.Terminal, program string) (command string, arguments []string) {
+	if terminal.Mode == update.PowerShell {
+		program = quoteForPowerShell(program)
+	}
 	for _, argument := range argumentsFor(terminal) {
 		arguments = append(arguments, strings.ReplaceAll(argument, programMark, program))
+	}
+	if isShell(terminal) {
+		return inConsole(terminal, arguments)
 	}
 	if !isApplication(terminal.Command) {
 		return terminal.Command, arguments
@@ -79,7 +91,7 @@ func commandToRun(terminal update.Terminal, program string) (command string, arg
 // OpenIn puts a terminal in the place of this process.
 func OpenIn(terminal update.Terminal, program string) error {
 	command, arguments := commandToRun(terminal, program)
-	return Become(command, arguments...)
+	return handOver(command, arguments...)
 }
 
 // Open does not wait for the window to close.
@@ -103,6 +115,10 @@ var waysToTry = []update.LaunchMode{
 // WaysToOpen has only one for what needs a file, what the user wrote, and Apple Terminal.
 func (d Desktop) WaysToOpen(terminal update.Terminal) []update.Terminal {
 	isUsual := slices.Contains(waysToTry, terminal.Mode)
+	if isShell(terminal) {
+		known, _ := d.knownAs(commandName(terminal.Command))
+		return []update.Terminal{terminal.In(known.Mode)}
+	}
 	if !isUsual && terminal.Mode != update.ByHand {
 		return []update.Terminal{terminal}
 	}

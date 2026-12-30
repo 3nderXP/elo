@@ -91,7 +91,7 @@ func TestAlbumSlides(t *testing.T) {
 	steps := 0
 	for ; u.album().isMoving() && steps < 1000; steps++ {
 		u.requireFits(tea.WindowSizeMsg{Width: 136, Height: 40})
-		u.app.step(frame{time.Now().Add(-motion.Frame)})
+		u.app.advance(frame{time.Now().Add(-motion.Frame)})
 	}
 	if spent := time.Duration(steps) * motion.Frame; steps < 2 || spent > 500*time.Millisecond {
 		t.Errorf("the pictures moved for %v", spent)

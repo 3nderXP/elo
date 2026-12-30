@@ -387,6 +387,24 @@ func TestNamesFitInEveryLanguage(t *testing.T) {
 	}
 }
 
+// BenchmarkArrow is a held arrow, from the key to the text of the screen.
+func BenchmarkArrow(b *testing.B) {
+	for _, size := range []tea.WindowSizeMsg{{Width: 120, Height: 30}, {Width: 200, Height: 60}} {
+		for _, key := range []string{"1", "2", "3", "4"} {
+			app := New(Options{Version: "v1", Messages: i18n.MessagesIn(i18n.English), MessagesIn: messagesIn, WithoutMotion: true})
+			app.Update(size)
+			app.Update(tea.KeyPressMsg{Code: rune(key[0]), Text: key})
+			b.Run(fmt.Sprintf("%dx%d section %s", size.Width, size.Height, key), func(b *testing.B) {
+				for step := 0; b.Loop(); step++ {
+					app.Update(tea.KeyPressMsg{Code: []rune{tea.KeyDown, tea.KeyUp}[step/3%2]})
+					app.View()
+				}
+			})
+		}
+	}
+}
+
+// BenchmarkDraw makes every row, as when a window opens.
 func BenchmarkDraw(b *testing.B) {
 	for _, size := range []tea.WindowSizeMsg{{Width: 120, Height: 36}, {Width: 200, Height: 60}} {
 		for _, key := range []string{"1", "2", "3", "4"} {
@@ -396,12 +414,15 @@ func BenchmarkDraw(b *testing.B) {
 			app.takeCommands()
 			b.Run(fmt.Sprintf("%dx%d section %s", size.Width, size.Height, key), func(b *testing.B) {
 				for b.Loop() {
+					app.disarrange()
+					app.screen.Forget()
 					app.draw()
 				}
 			})
 			b.Run(fmt.Sprintf("%dx%d section %s moving", size.Width, size.Height, key), func(b *testing.B) {
 				for b.Loop() {
-					app.isSteady = true
+					app.isArranged = false
+					app.screen.Forget()
 					app.draw()
 				}
 			})

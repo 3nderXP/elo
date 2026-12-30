@@ -168,12 +168,12 @@ func fit(line string, width int) string {
 	return line + strings.Repeat(" ", max(0, width-WidthOf(line)))
 }
 
-// paint cuts or extends text to a size and gives the colors to everything that has
+// Paint cuts or extends text to a size and gives the colors to everything that has
 // none. Inner styles end with a reset, so the colors start again after each one.
-func paint(text string, size image.Point, foreground, background color.Color) string {
-	colors, reset, _ := strings.Cut(lipgloss.NewStyle().Foreground(foreground).Background(background).Render(" "), " ")
+func Paint(text string, size image.Point, foreground, background color.Color) string {
+	colors, reset := Ink{}.Foreground(foreground).Background(background).Around()
 	source := strings.Split(text, "\n")
-	lines := make([]string, size.Y)
+	lines := make([]string, max(0, size.Y))
 	for i := range lines {
 		line := ""
 		if i < len(source) {

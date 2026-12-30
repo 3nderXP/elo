@@ -5,8 +5,6 @@ import (
 	"image/color"
 	"strings"
 
-	"charm.land/lipgloss/v2"
-
 	"github.com/3nderXP/elo/internal/tui/theme"
 )
 
@@ -93,7 +91,7 @@ func (f frame) wood(tone byte) color.Color {
 func (f frame) corner(upper, lower string) string {
 	var drawn strings.Builder
 	for i := range cornerWidth {
-		drawn.WriteString(lipgloss.NewStyle().Foreground(f.wood(upper[i])).Background(f.wood(lower[i])).Render("▀"))
+		drawn.WriteString(Ink{}.Foreground(f.wood(upper[i])).Background(f.wood(lower[i])).Render("▀"))
 	}
 	return drawn.String()
 }
@@ -103,13 +101,13 @@ func (f frame) edge(corner, leftEnd, rightEnd string, between func(width int) st
 	if f.hasCorners() {
 		return Text(corner + between(f.width-2*cornerWidth) + corner)
 	}
-	end := lipgloss.NewStyle().Foreground(f.lit()).Background(f.palette.Ink)
+	end := Ink{}.Foreground(f.lit()).Background(f.palette.Ink)
 	return Text(end.Render(leftEnd) + between(max(0, f.width-2*frameWidth)) + end.Render(rightEnd))
 }
 
 // halves fills a row with two colors, one above the other.
 func halves(upper, lower color.Color) func(width int) string {
-	style := lipgloss.NewStyle().Foreground(upper).Background(lower)
+	style := Ink{}.Foreground(upper).Background(lower)
 	return func(width int) string { return style.Render(strings.Repeat("▀", max(0, width))) }
 }
 
@@ -156,7 +154,7 @@ func (f frame) lastRow() Block {
 
 // sides are thinner than the corners, so the wood stands out.
 func (f frame) sides(height int) (left, right Block) {
-	style := lipgloss.NewStyle().Foreground(f.lit()).Background(f.palette.Ink)
+	style := Ink{}.Foreground(f.lit()).Background(f.palette.Ink)
 	column := func(half string) Block {
 		return Text(style.Render(strings.TrimSuffix(strings.Repeat(half+"\n", height), "\n")))
 	}
@@ -183,7 +181,7 @@ func (f frame) body(content Block, height int) Block {
 	return Row(0,
 		left,
 		Block{
-			Text:    paint(indent(content.Text, padding), inside, f.palette.Text, f.palette.Panel),
+			Text:    Paint(indent(content.Text, padding), inside, f.palette.Text, f.palette.Panel),
 			Targets: content.targetsMovedBy(image.Pt(padding, 0)),
 		},
 		right,

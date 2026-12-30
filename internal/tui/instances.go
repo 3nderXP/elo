@@ -218,7 +218,7 @@ func (p *instancesPage) tile(b brush, index, width int) widget.Block {
 		widget.Text(centered(b.quiet(targetOf(shown.Instance)), width)),
 	)
 	return widget.Block{
-		Text: b.edge("▄", width, face, b.well) + "\n" + paint(lines.Text, image.Pt(width, tileHeight-edges), b.Text, face) +
+		Text: b.edge("▄", width, face, b.well) + "\n" + widget.Paint(lines.Text, image.Pt(width, tileHeight-edges), b.Text, face) +
 			"\n" + b.edge("▀", width, face, b.well),
 		Targets: []widget.Target{{ID: instanceTile, Index: index, Area: image.Rect(0, 0, width, tileHeight)}},
 	}

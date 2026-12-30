@@ -241,11 +241,12 @@ func (d *Desktop) IsMoving() bool {
 	return slices.ContainsFunc(d.windows, func(w *Window) bool { return w.motion.IsMoving() })
 }
 
-// Step advances the animations by one frame.
-func (d *Desktop) Step() {
+// Step advances the animations by one frame, and tells whether there is something new to see.
+func (d *Desktop) Step() (hasMoved bool) {
 	for _, window := range d.windows {
-		window.motion.Step()
+		hasMoved = window.motion.Step() || hasMoved
 	}
+	return hasMoved
 }
 
 // Click focuses the window at a point and handles its frame. The target is empty

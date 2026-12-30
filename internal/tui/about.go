@@ -210,7 +210,7 @@ func (p *settingsPage) faces(b brush, width int, size image.Point) widget.Block 
 	if widest > each {
 		return b.cardOf(widget.Stack(title, blank, drawn[0], blank, drawn[1]), width)
 	}
-	drawn[0].Text = paint(drawn[0].Text, image.Pt(each, sizeOf(drawn[0]).Y), b.Text, b.card)
+	drawn[0].Text = widget.Paint(drawn[0].Text, image.Pt(each, sizeOf(drawn[0]).Y), b.Text, b.card)
 	return b.cardOf(widget.Stack(title, blank, widget.Row(between, drawn...)), width)
 }
 

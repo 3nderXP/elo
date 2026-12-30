@@ -27,6 +27,15 @@ type titleScreen struct {
 	version  string
 	newer    update.Version
 	isLoaded bool
+	signed   signedLand
+}
+
+// signedLand is the landscape with the sign on it, which stays the same while only the card changes.
+type signedLand struct {
+	land       *lipgloss.Canvas
+	size, logo image.Point
+	corner     image.Point
+	canvas     *lipgloss.Canvas
 }
 
 func newTitleScreen(s *board, run operations, version string) *titleScreen {
@@ -123,20 +132,28 @@ func (p *titleScreen) arrange(b brush, space image.Point, isFocused bool, footer
 	const gap, margin = 1, 1
 	window := p.drawCard(b, space, isFocused, footer)
 	size := sizeOf(window)
-	background = lipgloss.NewCanvas(p.size.X, p.size.Y)
-	if p.landscape != nil {
-		p.landscape.Draw(background, background.Bounds())
-	}
 	height := size.Y
 	logo, hasLogo := p.signFor(image.Pt(space.X-2*margin, space.Y-size.Y-gap-margin))
 	if hasLogo {
 		height += logo.art.cells().Y + gap
 	}
 	top := max(0, (space.Y-height)/2)
-	if hasLogo {
-		logo.stamp(background, image.Pt((space.X-logo.art.cells().X)/2, top))
+	p.sign(logo, image.Pt((space.X-logo.art.cells().X)/2, top))
+	return p.signed.canvas, placeAt(window, image.Pt((space.X-size.X)/2, top+height-size.Y))
+}
+
+// sign puts the logo on the landscape. An empty one leaves it as it is.
+func (p *titleScreen) sign(logo sign, corner image.Point) {
+	wanted := signedLand{land: p.landscape, size: p.size, logo: logo.art.size, corner: corner, canvas: p.signed.canvas}
+	if p.signed == wanted && wanted.canvas != nil {
+		return
 	}
-	return background, placeAt(window, image.Pt((space.X-size.X)/2, top+height-size.Y))
+	wanted.canvas = lipgloss.NewCanvas(p.size.X, p.size.Y)
+	if p.landscape != nil {
+		p.landscape.Draw(wanted.canvas, wanted.canvas.Bounds())
+	}
+	logo.stamp(wanted.canvas, corner)
+	p.signed = wanted
 }
 
 func (p *titleScreen) drawCard(b brush, space image.Point, isFocused bool, footer func(width int) string) widget.Block {

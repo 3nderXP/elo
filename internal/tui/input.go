@@ -22,23 +22,26 @@ func isInput(message tea.Msg) bool {
 	return false
 }
 
-func (a *App) press(message tea.KeyPressMsg) {
+// press tells whether what has the focus may be gone.
+func (a *App) press(message tea.KeyPressMsg) (mayLoseFocus bool) {
 	key := message.String()
 	// Always available. What is running is cancelled, and deletes its unfinished files.
 	if key == "ctrl+c" {
 		a.do(tea.Quit)
-		return
+		return false
 	}
 	if a.isWorking {
 		a.pressWhileWorking(key)
-		return
+		return false
 	}
-	a.toast = nil
+	if a.toast != nil {
+		a.toast, a.isArranged = nil, false
+	}
 	if a.write(message) {
-		return
+		return false
 	}
 	a.act(key)
-	a.keepFocus()
+	return true
 }
 
 func (a *App) pressWhileWorking(key string) {

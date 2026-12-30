@@ -5,6 +5,7 @@ import (
 	"maps"
 	"slices"
 	"strings"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
@@ -24,17 +25,27 @@ func (s *board) isTooSmall() bool {
 // keepsPage tells whether a message changes nothing inside of the window. Drawing it again takes most
 // of a frame.
 func (a *App) keepsPage(message tea.Msg) bool {
-	switch message.(type) {
-	case frame:
-		return true
-	case tea.MouseMotionMsg:
-		return a.mouse.bar == nil
+	_, isMotion := message.(tea.MouseMotionMsg)
+	return isMotion && a.mouse.bar == nil
+}
+
+// keepsLayers tells whether a message changes only what is lit.
+func (a *App) keepsLayers(message tea.Msg) bool {
+	return a.keepsPage(message) && !a.desktop.IsDragging()
+}
+
+// disarrange is for what changes after the message that it came from.
+func (a *App) disarrange() { a.isArranged, a.isPageDrawn = false, false }
+
+func (a *App) keepArranged() {
+	if !a.isArranged {
+		a.arrangeLayers()
 	}
-	return false
 }
 
 // openGallery is called again when the user changes the size of the font.
 func (a *App) openGallery(support tea.ImageSupportMsg) {
+	a.forgetMarks()
 	a.gallery = newGallery(image.Point{})
 	if support.Protocol != tea.ImageProtocolHalfBlocks {
 		a.gallery = newGallery(image.Pt(support.CellWidth, support.CellHeight))
@@ -80,7 +91,7 @@ func (a *App) hotbarStyle() hotbarStyle {
 func (a *App) slotArea(section int) image.Rectangle {
 	bar := a.hotbar()
 	bar.isSunk = false
-	return bar.draw(a.brush()).Targets[section].Area.Add(a.raisedDock().Min)
+	return a.drawBar(bar).Targets[section].Area.Add(a.raisedDock().Min)
 }
 
 // workspace is what the hotbar leaves for a window.
@@ -116,8 +127,10 @@ func (s *board) windowArea() image.Rectangle {
 }
 
 func (a *App) View() tea.View {
-	if a.isStale {
+	if a.isStale && !a.pace.isEarly {
+		a.pace.started = time.Now()
 		a.frame, a.isStale = a.compose(), false
+		a.pace.ended = time.Now()
 	}
 	return a.frame
 }
@@ -155,14 +168,25 @@ func (a *App) drawScreen() (text string, pictures []tea.Image, writing *image.Po
 		a.layers, a.belowMenu = nil, nil
 		return a.askForSpace(), nil, nil
 	}
-	a.gallery.tidy()
-	background := a.arrangeLayers()
+	if a.gallery.isFull() {
+		a.gallery.clear()
+		a.forgetMarks()
+	}
+	a.keepArranged()
 	a.mouse.over = a.answerAt(a.mouse.point)
-	screen := widget.Arrange(a.size, background, a.litAt(a.mouse.point), a.layers...)
-	a.orbs.draw(screen, a.palette().Accent, a.palette().Selection)
-	pictures, writing = a.gallery.take(screen)
-	a.isSteady = false
-	return screen.Render(), pictures, writing
+	text, marks := a.screen.Draw(widget.Frame{
+		Size: a.size, Behind: a.background, Blocks: a.layers, Lit: a.litAt(a.mouse.point),
+		Dots: a.orbs.dots(a.palette().Accent, a.palette().Selection), Fill: a.gallery.fill,
+	})
+	pictures, writing = a.gallery.take(marks)
+	return text, pictures, writing
+}
+
+// forgetMarks is for a gallery that starts again, where the same marks are of other pictures.
+func (a *App) forgetMarks() {
+	a.disarrange()
+	a.screen.Forget()
+	a.bar = drawnBar{}
 }
 
 // askForSpace also fits where only a few words do.
@@ -177,16 +201,17 @@ func (a *App) isScenic() bool {
 	return isAble && open.isScenic()
 }
 
-// arrangeLayers puts everything at its place, and returns what is behind.
-func (a *App) arrangeLayers() (background *lipgloss.Canvas) {
-	background = a.landscape
+// arrangeLayers puts everything at its place.
+func (a *App) arrangeLayers() {
+	a.background, a.isArranged = a.landscape, true
+	a.gallery.stored = nil
 	if a.size == (image.Point{}) || a.isTooSmall() {
 		a.layers, a.belowMenu = nil, nil
-		return background
+		return
 	}
 	var screen []widget.Placed
 	if !a.isScenic() {
-		background, screen = a.arrangePage()
+		a.background, screen = a.arrangePage()
 	}
 	if a.toast != nil {
 		screen = append(screen, a.drawToast())
@@ -199,10 +224,10 @@ func (a *App) arrangeLayers() (background *lipgloss.Canvas) {
 	}
 	a.belowMenu = screen
 	if a.menu != nil {
-		screen = append(screen, a.unfolded(a.drawMenu(screen)))
+		a.menuAtRest = a.drawMenu(screen)
+		screen = append(screen, a.unfolded(a.menuAtRest))
 	}
 	a.layers = screen
-	return background
 }
 
 func (a *App) arrangePage() (background *lipgloss.Canvas, screen []widget.Placed) {
@@ -217,12 +242,12 @@ func (a *App) arrangePage() (background *lipgloss.Canvas, screen []widget.Placed
 
 // drawPage is the inside of the window.
 func (a *App) drawPage(palette theme.Palette, size image.Point, _ bool) widget.Block {
-	if a.isSteady && size == a.drawnFor {
+	if a.isPageDrawn && size == a.drawnFor {
 		return a.drawn
 	}
 	a.pageWidth = size.X
 	shown := map[bool]content{true: a.workshop, false: a.sectionPage()}[a.at.isInOne]
-	a.drawn, a.drawnFor = shown.draw(a.brushWith(palette, a.focused()), size), size
+	a.drawn, a.drawnFor, a.isPageDrawn = shown.draw(a.brushWith(palette, a.focused()), size), size, true
 	return a.drawn
 }
 
@@ -237,14 +262,47 @@ func (a *App) sectionPage() page {
 
 func (a *App) drawHotbar() []widget.Placed {
 	bar, area, b := a.hotbar(), a.hotbarArea(), a.brush()
-	layers := []widget.Placed{placeAt(bar.draw(b), area.Min)}
+	drawn := a.drawBar(bar)
+	layers := []widget.Placed{placeAt(drawn, area.Min)}
 	if bar.style != iconsOnly || bar.isSunk || a.focus.id != slotTarget {
 		return layers
 	}
 	// As in the game, the name appears above while the user goes through the slots.
-	slot := bar.draw(b).Targets[a.focus.index].Area.Add(area.Min)
+	slot := drawn.Targets[a.focus.index].Area.Add(area.Min)
 	name := widget.Text(ink(b.Text).Background(b.Ink).Bold(true).Render(" " + bar.slots[a.focus.index].label + " "))
 	return append(layers, placeAt(name, image.Pt(slot.Min.X+(slot.Dx()-sizeOf(name).X)/2, area.Min.Y-1)))
+}
+
+// drawnBar keeps the hotbar, which every screen has and almost nothing changes.
+type drawnBar struct {
+	barKey
+	block widget.Block
+}
+
+// barKey is everything that the hotbar depends on.
+type barKey struct {
+	palette                  theme.Palette
+	gallery                  *gallery
+	slots                    *slot
+	icon                     image.Point
+	style                    hotbarStyle
+	focused                  spot
+	chosen, waiting, percent int
+	isSunk, isShort          bool
+}
+
+func (a *App) drawBar(bar hotbar) widget.Block {
+	key := barKey{
+		palette: a.palette(), gallery: a.gallery, slots: &a.slots[0], icon: bar.icon, style: bar.style,
+		chosen: bar.chosen, waiting: bar.waiting, percent: bar.percent, isSunk: bar.isSunk, isShort: bar.isShort,
+	}
+	if a.focus.id == slotTarget {
+		key.focused = a.focus
+	}
+	if a.bar.block.Text == "" || a.bar.barKey != key {
+		a.bar = drawnBar{key, bar.draw(a.brush())}
+	}
+	return a.bar.block
 }
 
 // percent of the operation that is running.

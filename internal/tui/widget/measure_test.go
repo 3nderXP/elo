@@ -18,3 +18,11 @@ func TestWidthIsTheOneOfLipGloss(t *testing.T) {
 		}
 	}
 }
+
+func TestEverySimpleCharacterTakesOneColumn(t *testing.T) {
+	for character := rune(' '); character <= LastMark; character++ {
+		if text := "a" + string(character) + "a"; takesOneColumn(character) && lipgloss.Width(text) != len("aaa") {
+			t.Errorf("%U takes %d columns", character, lipgloss.Width(text)-len("aa"))
+		}
+	}
+}

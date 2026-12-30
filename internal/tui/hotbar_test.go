@@ -122,7 +122,7 @@ func TestOrbsFallInTheHotbar(t *testing.T) {
 	}
 	steps := 0
 	for ; len(u.app.orbs) > 0 && steps < 1000; steps++ {
-		u.app.step(frame{time.Now().Add(-motion.Frame)})
+		u.app.advance(frame{time.Now().Add(-motion.Frame)})
 	}
 	if spent := time.Duration(steps) * motion.Frame; spent > 2*time.Second {
 		t.Errorf("they flew for %v", spent)

@@ -56,7 +56,7 @@ func mix(from, to color.Color, share int) color.Color {
 
 func (b brush) has(id string, index int) bool { return b.focus == spot{id, index} }
 
-func ink(c color.Color) lipgloss.Style { return lipgloss.NewStyle().Foreground(c) }
+func ink(c color.Color) widget.Ink { return widget.Ink{}.Foreground(c) }
 
 func (b brush) title(text string) string   { return ink(b.Text).Bold(true).Render(text) }
 func (b brush) quiet(text string) string   { return ink(b.Muted).Render(text) }
@@ -94,7 +94,7 @@ func (b brush) area(content widget.Block, size image.Point, face, behind color.C
 	content = widget.Row(0, widget.Text(strings.Repeat(" ", padding)), content)
 	return widget.Stack(
 		widget.Text(b.edge("▄", size.X, face, behind)),
-		widget.Block{Text: paint(content.Text, space, b.Text, face), Targets: visible(content.Targets, space)},
+		widget.Block{Text: widget.Paint(content.Text, space, b.Text, face), Targets: visible(content.Targets, space)},
 		widget.Text(b.edge("▀", size.X, face, behind)),
 	)
 }
@@ -352,24 +352,6 @@ func wrap(text string, width, height int) string {
 	last := ansi.Truncate(lines[height-1], max(1, width-1), "")
 	lines[height-1] = strings.TrimSuffix(last, ".") + "…"
 	return strings.Join(lines[:height], "\n")
-}
-
-// paint gives a size and the colors to everything that has none, as the widgets do.
-func paint(text string, size image.Point, foreground, background color.Color) string {
-	colors, reset, _ := strings.Cut(ink(foreground).Background(background).Render(" "), " ")
-	source := strings.Split(text, "\n")
-	lines := make([]string, max(0, size.Y))
-	for i := range lines {
-		line := ""
-		if i < len(source) {
-			line = source[i]
-		}
-		lines[i] = fit(line, size.X)
-		if colors != "" {
-			lines[i] = colors + strings.ReplaceAll(lines[i], reset, reset+colors) + reset
-		}
-	}
-	return strings.Join(lines, "\n")
 }
 
 func sizeOf(block widget.Block) image.Point {

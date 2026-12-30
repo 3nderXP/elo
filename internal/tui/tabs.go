@@ -5,8 +5,6 @@ import (
 	"image/color"
 	"strings"
 
-	"charm.land/lipgloss/v2"
-
 	"github.com/3nderXP/elo/internal/tui/theme"
 	"github.com/3nderXP/elo/internal/tui/widget"
 )
@@ -87,7 +85,7 @@ func tabNames(parts []slot, chosen, width int) []string {
 // tabLook has a light above only for the chosen tab, which makes it one pixel taller.
 type tabLook struct {
 	face, light color.Color
-	style       lipgloss.Style
+	style       widget.Ink
 }
 
 func (b brush) tab(at spot, label string, isChosen bool, height int) []string {

@@ -125,9 +125,31 @@ func (u *user) do(command tea.Cmd) {
 
 // send also draws, as Bubble Tea does after each message.
 func (u *user) send(message tea.Msg) {
+	u.Helper()
 	_, next := u.app.Update(message)
 	u.app.View()
+	u.requireFresh()
 	u.do(next)
+}
+
+// requireFresh compares the screen, which keeps most of the last one, with one made from nothing.
+func (u *user) requireFresh() {
+	u.Helper()
+	kept := u.app.View()
+	u.app.forgetMarks()
+	u.app.home.signed, u.app.settings.shown = signedLand{}, shownTheme{}
+	u.app.isStale = true
+	made := u.app.View()
+	if made.Content != kept.Content {
+		u.Fatalf("the screen has something old. It is\n%s\nand should be\n%s", ansi.Strip(kept.Content), ansi.Strip(made.Content))
+	}
+	if !slices.EqualFunc(kept.Images, made.Images, isSamePlace) {
+		u.Fatalf("the screen has %d pictures and should have %d, or they are at other places", len(kept.Images), len(made.Images))
+	}
+}
+
+func isSamePlace(one, other tea.Image) bool {
+	return one.X == other.X && one.Y == other.Y && one.Width == other.Width && one.Height == other.Height && *one.Clip == *other.Clip
 }
 
 // press uses the names of the keys, and types everything else.

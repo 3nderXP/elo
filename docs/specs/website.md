@@ -234,6 +234,10 @@ until the guide is back.
   the question of Windows would scare who does not expect it.
 - A phone gets a notice, because Elo is for the computer.
 
+Below the steps, outside of what the window borrows, are the [recommended addons](addons.md#recommended-addons), for
+who installed Elo and does not know what to play. Each card has `data-recommended` with the key of the addon, its
+icon in `assets/img/addons/`, and a link to its page. Its links are never green, because installing Elo is still the main action.
+
 ## Interactive terminal
 
 The hero terminal is a live simulation, not a recording. It is a sketch of the program:

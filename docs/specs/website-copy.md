@@ -171,6 +171,8 @@ up while writing the copy, and each one is a trap:
 - **Do not say that an update never breaks anything.** Elo shows what the mods say about
   themselves, and some say nothing.
 - **Do not promise output for other programs.** What the commands print is for people. There is no JSON.
+- **Do not call a recommended addon a partner**, and say when who makes Elo also helps to make it
+  ([recommended addons](addons.md#recommended-addons)).
 - **Elo does not replace a launcher, and must not say it does.** It never
   touches Java, accounts or the game, and in the list of installations of a launcher it only adds the
   loader. It relinks five folders

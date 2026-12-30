@@ -245,6 +245,12 @@ window.ELO_I18N["pt-BR"] = {
   "it.l2": "readme ↗",
   "it.l3": "issues ↗",
 
+  "re.title": "Sem ideia do que jogar?",
+  "re.potato.by": "modpack de oDetri",
+  "re.potato.d": "Vanilla mais leve e mais bonito, até em PC batata. Quem criou o Elo também ajuda a fazer.",
+  "re.see": "Ver no Modrinth ↗",
+  "re.note": "No programa, o que o Elo recomenda vem primeiro e tem uma ★. Ninguém paga pra estar aqui.",
+
   "pe.title": "Quem ajuda ganha retrato",
   "pe.lede": "Código, problema avisado ou uma ideia: tudo conta. Estas são as pessoas por trás do Elo.",
   "pe.you": "Seu lugar aqui",

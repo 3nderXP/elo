@@ -3644,6 +3644,74 @@ kbd {
   justify-content: center;
 }
 
+.recommended {
+  width: 100%;
+  max-width: 720px;
+  margin-top: 3rem;
+}
+
+.recommended h3 {
+  font-size: 18px;
+}
+
+.recommended__list {
+  display: grid;
+  gap: 0.75rem;
+  margin: 1rem 0 0;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+}
+
+.recommended__list li {
+  display: flex;
+  align-items: center;
+  gap: 1.1rem;
+  padding: 1rem 1.1rem 1.1rem;
+  background: var(--well);
+  box-shadow: inset 3px 3px 0 var(--edge-dark), inset -3px -3px 0 var(--edge-lit);
+}
+
+.recommended__list img {
+  flex: none;
+  border: 3px solid var(--ink);
+  image-rendering: pixelated;
+}
+
+.recommended__list b {
+  display: block;
+  font-family: var(--pixel);
+  font-weight: 400;
+  font-size: 15px;
+  color: var(--oak);
+}
+
+.recommended__list span {
+  display: block;
+  margin-top: 0.4rem;
+  font-size: 13.5px;
+  color: var(--muted);
+}
+
+.recommended__list .recommended__by {
+  margin-top: 0;
+  font-size: 12.5px;
+  color: var(--dim);
+}
+
+.recommended__list a {
+  display: inline-block;
+  margin-top: 0.5rem;
+  font-size: 13.5px;
+  color: var(--sky);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.recommended .note {
+  max-width: none;
+}
+
 /* XP bar: scroll progress, sitting on the hotbar */
 
 .xp {

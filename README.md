@@ -27,9 +27,9 @@
   </p>
 
   <p>
-    <a href="https://www.youtube.com/watch?v=VIDEO_ID"><img src="assets/branding/video.jpg" width="640" alt="Pixel art of a Minecraft-like field: the sign of Elo, a glowing chest in a minecart, and the words &quot;All your modpacks. One Minecraft.&quot;"></a>
+    <a href="https://www.youtube.com/watch?v=MV1GAM4cBx8"><img src="assets/branding/video.jpg" width="640" alt="Pixel art of a Minecraft-like field: the sign of Elo, a glowing chest in a minecart, and the words &quot;All your modpacks. One Minecraft.&quot;"></a>
     <br>
-    <a href="https://www.youtube.com/watch?v=VIDEO_ID">▶ Watch Elo in 3 minutes</a>
+    <a href="https://www.youtube.com/watch?v=MV1GAM4cBx8">▶ Watch Elo in 3 minutes</a>
   </p>
 </div>
 

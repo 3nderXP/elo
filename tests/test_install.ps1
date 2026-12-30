@@ -68,6 +68,7 @@ try {
     $minecraft = Join-Path $env:APPDATA '.minecraft'
     $null = New-Item -ItemType Directory -Force -Path $env:TEMP, (Join-Path $minecraft 'mods')
     [IO.File]::WriteAllText((Join-Path $minecraft 'mods\original.jar'), 'original')
+    [IO.File]::WriteAllText((Join-Path $minecraft 'options.txt'), 'fov:0.5')
     $folder = Join-Path $env:LOCALAPPDATA 'Programs\elo'
     $elo = Join-Path $folder 'bin\elo.exe'
     $link = Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs\Elo.lnk'
@@ -103,7 +104,8 @@ try {
     & $elo uninstall --yes
     Assert ($LASTEXITCODE -eq 0 -and -not (Test-Path -LiteralPath $folder)) 'the program removes itself'
     Assert ((Get-SearchPath) -notcontains (Split-Path $elo)) 'the PATH is as it was'
-    Assert ([IO.File]::ReadAllText((Join-Path $minecraft 'mods\original.jar')) -eq 'original') 'Minecraft is as it was'
+    Assert ([IO.File]::ReadAllText((Join-Path $minecraft 'mods\original.jar')) -eq 'original') 'the mods are as they were'
+    Assert ([IO.File]::ReadAllText((Join-Path $minecraft 'options.txt')) -eq 'fov:0.5') 'the settings are as they were'
     Assert (Test-Path -LiteralPath (Join-Path $person '.elo\instances\first')) 'the instances stay'
 }
 finally {

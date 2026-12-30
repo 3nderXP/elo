@@ -64,8 +64,8 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: ./tests/test_install.ps1
-      # The one that comes with Windows.
+      # The one that comes with Windows. A failure in the other one does not hide this result.
       - name: Installer in Windows PowerShell
-        if: runner.os == 'Windows'
+        if: runner.os == 'Windows' && !cancelled()
         shell: powershell
         run: ./tests/test_install.ps1

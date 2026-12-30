@@ -33,7 +33,7 @@ telemetry.
 | --- | --- | --- |
 | `ci.yml` | each pull request, and each push to `develop` and `main` | the Go checks on Linux and Windows, and on macOS only after a merge; the shell suites on Linux and macOS, and `test_install.ps1` on Windows, in both versions of PowerShell. Windows takes about ten minutes, and the others about one |
 | `labels.yml` | an issue or a pull request opens or changes | labels, from the answers of the form and from the files that changed |
-| `contributors.yml` | every Monday | writes the wall of the site, and opens a pull request when somebody is new |
+| `contributors.yml` | each push to `develop`, and every hour | writes who helps into [the wall of the site and the program](website.md#wall-of-contributors), and opens a pull request when somebody is new |
 | `og-banner.yml` | a stable version is published, or the template of the banner changes in `develop` | writes the version and the banner into the site, and opens a pull request |
 | `discord.yml` | a stable version is published, or by hand with the tag of one | tells Discord about it, with the introduction of the notes and the name of each thing that changed |
 | `release.yml` | a tag `v*` | builds the files, and leaves them in a draft of the release, and the package for winget in the page of the run |

@@ -253,6 +253,8 @@ dd code {
 .ico--apple { --icon: 27; }
 .ico--window { --icon: 28; }
 .ico--clapper { --icon: 29; }
+.ico--tv { --icon: 30; }
+.ico--camera { --icon: 31; }
 
 .btn,
 .copy,
@@ -1788,6 +1790,30 @@ kbd {
 
 .footer__line {
   font-family: var(--pixel);
+}
+
+.social {
+  margin-bottom: 1.5rem;
+}
+
+.social__title {
+  font-family: var(--pixel);
+  font-size: 15px;
+}
+
+.social__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-top: 0.6rem;
+  padding: 0;
+  list-style: none;
+}
+
+.social .btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
 }
 
 .footer__line--muted {

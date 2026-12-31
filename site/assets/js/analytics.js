@@ -94,6 +94,8 @@
       track("language_change", { to: language.dataset.lang });
       return;
     }
+    const social = target.closest("[data-social]");
+    if (social) track("social_click", { network: social.dataset.social });
     const link = target.closest('a[href^="https://github.com/"]');
     if (link) track("github_click", { page: new URL(link.href).pathname, place: placeOf(link) });
   }

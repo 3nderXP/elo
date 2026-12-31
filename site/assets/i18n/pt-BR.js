@@ -254,6 +254,9 @@ window.ELO_I18N["pt-BR"] = {
   "pe.third": "3º lugar",
   "pe.vacant": "Vaga livre",
 
+  "so.label": "Redes sociais do Elo",
+  "so.title": "Siga o Elo",
+
   "ft.1": "elo — gerenciador de instâncias do minecraft",
   "ft.2": "GPL-3.0",
   "ft.3": "html estático, sem build, sem cookies",

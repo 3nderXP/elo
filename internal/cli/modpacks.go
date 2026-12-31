@@ -147,19 +147,18 @@ func (a App) installPack(ctx context.Context, installation modpack.Installation,
 
 func (a App) showPack(installation modpack.Installation) {
 	text, pack := a.Messages.Modpacks, installation.Pack
-	fmt.Fprintf(a.Console.Stdout, "%s\n", text.Plan)
-	for _, line := range [][2]string{
+	a.Console.Stdout.block(text.Plan)
+	details := [][2]string{
 		{text.PackLabel, fmt.Sprintf("%s (%s)", pack.Name, pack.Version)},
 		{text.InstanceLabel, string(installation.Name)},
 		{text.MinecraftLabel, string(pack.Target.Version)},
 		{text.LoaderLabel, string(pack.Target.Loader)},
 		{text.DownloadsLabel, fmt.Sprint(installation.Downloads())},
-	} {
-		fmt.Fprintf(a.Console.Stdout, "  %s: %s\n", line[0], line[1])
 	}
 	if count := pack.OptionalFiles(); count > 0 {
-		fmt.Fprintf(a.Console.Stdout, "  %s: %d\n", text.OptionalLabel, count)
+		details = append(details, [2]string{text.OptionalLabel, fmt.Sprint(count)})
 	}
+	a.Console.Stdout.detail(details)
 	if kept := explain.KeptByPack(installation, text); kept != "" {
 		a.inform(kept)
 	}
@@ -176,7 +175,7 @@ func (a App) explainPack(installation modpack.Installation) {
 	if pack.HasServerFiles {
 		a.inform(text.ServerFilesIgnored)
 	}
-	a.inform(text.Installed(string(installation.Name)))
+	a.succeed(text.Installed(string(installation.Name)))
 	if found, err := a.library().Find(installation.Name); err == nil && found.Active && len(pack.Extras()) > 0 {
 		a.warn(text.ActivateAgain(string(installation.Name)))
 	}

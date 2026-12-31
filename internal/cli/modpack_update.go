@@ -2,7 +2,6 @@ package cli
 
 import (
 	"context"
-	"fmt"
 	"strings"
 
 	"github.com/spf13/cobra"
@@ -85,15 +84,14 @@ func (a App) explainNewestPack(name instance.Name) error {
 	if err != nil {
 		return err
 	}
-	a.inform(a.Messages.Updates.PackUpToDate(installed.Modpack, installed.Version))
+	a.succeed(a.Messages.Updates.PackUpToDate(installed.Modpack, installed.Version))
 	return nil
 }
 
 func (a App) showPackUpdate(planned modpack.Update, options packUpdateOptions) {
 	text := a.Messages.Updates
-	fmt.Fprintf(a.Console.Stdout, "%s\n\n%s\n\n",
-		text.PackPlan(planned.Pack.Name, planned.Installed.Version, planned.Pack.Version),
-		explain.PackUpdate(planned, text))
+	a.Console.Stdout.block(text.PackPlan(planned.Pack.Name, planned.Installed.Version, planned.Pack.Version) +
+		"\n\n" + explain.PackUpdate(planned, text) + "\n")
 	if options.showsNews {
 		a.showChangelog(planned.Pack.Name, planned.Pack.Version, planned.Pack.Changelog)
 	}
@@ -121,7 +119,7 @@ func (a App) applyPackUpdate(ctx context.Context, planned modpack.Update, option
 	if err != nil {
 		return err
 	}
-	a.inform(text.PackUpdated(planned.Pack.Name, planned.Pack.Version))
+	a.succeed(text.PackUpdated(planned.Pack.Name, planned.Pack.Version))
 	a.inform(a.Messages.Addons.CanUndo)
 	if found, err := a.library().Find(planned.Instance); err == nil && found.Active && planned.ChangesLinks() {
 		a.warn(a.Messages.Modpacks.ActivateAgain(name))

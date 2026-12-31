@@ -2,14 +2,11 @@ package cli
 
 import (
 	"cmp"
-	"fmt"
 
 	"github.com/spf13/cobra"
 
 	"github.com/3nderXP/elo/internal/explain"
 )
-
-const statusRow = "%-16s %-20s %-14s %s\n"
 
 func (a App) newStatusCommand() *cobra.Command {
 	return &cobra.Command{
@@ -29,16 +26,20 @@ func (a App) showStatus() error {
 		return err
 	}
 	text, stdout := a.Messages.Status, a.Console.Stdout
-	fmt.Fprintln(stdout, text.Minecraft(status.Minecraft))
-	fmt.Fprintln(stdout, text.ActiveInstance(cmp.Or(string(status.Active), "-")))
-	fmt.Fprintf(stdout, statusRow, text.FolderColumn, text.LinkColumn, text.OriginalColumn, text.StateColumn)
-	for _, listed := range status.Paths {
-		fmt.Fprintf(stdout, statusRow,
-			listed.Path,
-			cmp.Or(string(listed.Instance), "-"),
-			explain.Original(listed.Original, text.Originals),
-			explain.State(listed.State, text.States))
+	stdout.fact(text.Minecraft(status.Minecraft))
+	stdout.fact(text.ActiveInstance(cmp.Or(string(status.Active), nothing)))
+	shown := table{
+		columns:     []column{{text.FolderColumn, 16}, {text.LinkColumn, 20}, {text.OriginalColumn, 14}, {text.StateColumn, 0}},
+		keepsLonger: true,
 	}
+	for _, listed := range status.Paths {
+		shown.add(
+			plain(string(listed.Path)),
+			plain(cmp.Or(string(listed.Instance), nothing)),
+			plain(explain.Original(listed.Original, text.Originals)),
+			tag(explain.State(listed.State, text.States), toneOfLink(listed.State)))
+	}
+	stdout.show(shown)
 	if err := a.warnInterrupted(); err != nil {
 		return err
 	}

@@ -35,13 +35,15 @@ func TestExportAndImport(t *testing.T) {
 	s.mustRun(t, "instances", "export", "first", filepath.Join(t.TempDir(), "friends.elo"), "--share", "--include-worlds", "--yes")
 
 	refused := map[string][]string{
-		"already exists":            {"instances", "export", "first", complete, "--yes"},
-		"must end with":             {"instances", "export", "first", "first.zip", "--yes"},
-		"need --share":              {"instances", "export", "first", complete + ".elo", "--include-worlds"},
-		"--without-settings need":   {"instances", "export", "first", complete + ".elo", "--without-settings"},
-		"only for .mrpack":          {"instances", "export", "first", complete + ".elo", "--share", "--pack-version", "2"},
-		"Tell the version of":       {"instances", "export", "first", pack + ".mrpack"},
-		"Instance 'second' already": {"instances", "import", "second", complete, "--yes"},
+		"already exists":              {"instances", "export", "first", complete, "--yes"},
+		"must end with":               {"instances", "export", "first", "first.zip", "--yes"},
+		"need --share":                {"instances", "export", "first", complete + ".elo", "--include-worlds"},
+		"--without-settings need":     {"instances", "export", "first", complete + ".elo", "--without-settings"},
+		"only for .mrpack":            {"instances", "export", "first", complete + ".elo", "--share", "--pack-version", "2"},
+		"Tell the version of":         {"instances", "export", "first", pack + ".mrpack"},
+		"Instance 'second' already":   {"instances", "import", "second", complete, "--yes"},
+		"File not found: gone.elo":    {"instances", "import", "third", "gone.elo", "--yes"},
+		"File not found: gone.mrpack": {"instances", "import", "third", "gone.mrpack", "--yes"},
 	}
 	for want, args := range refused {
 		if got := s.run(args...); got.code == exitOK || !strings.Contains(got.stderr, want) {

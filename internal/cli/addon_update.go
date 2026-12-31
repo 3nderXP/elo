@@ -112,7 +112,7 @@ func (a App) updateAll(ctx context.Context, updates addon.Updates, options updat
 	text := a.Messages.Updates
 	a.tellWhatStays(updates)
 	if len(updates.Available) == 0 {
-		a.inform(text.UpToDate)
+		a.succeed(text.UpToDate)
 		return nil
 	}
 	plan, left, err := updates.PlanSafe(ctx, options.includeModpack)
@@ -179,18 +179,19 @@ func (a App) listUpdates(updates addon.Updates, options updateOptions) {
 	text := a.Messages.Updates
 	a.tellWhatStays(updates)
 	if len(updates.Available) == 0 {
-		a.inform(text.UpToDate)
+		a.succeed(text.UpToDate)
 		return
 	}
 	name := string(updates.Instance)
-	fmt.Fprintf(a.Console.Stdout, "%s\n\n", text.Available(name, len(updates.Available)))
-	columns := table{{a.Messages.Addons.NameColumn, 36}, {text.CurrentColumn, 28}, {text.NewColumn, 28}, {text.ResultColumn, 18}}
-	columns.writeHeader(a.Console.Stdout)
-	columns.writeRule(a.Console.Stdout)
+	a.Console.Stdout.head(text.Available(name, len(updates.Available)))
+	shown := table{hasRule: true, columns: []column{
+		{a.Messages.Addons.NameColumn, 36}, {text.CurrentColumn, 28}, {text.NewColumn, 28}, {text.ResultColumn, 18},
+	}}
 	for _, update := range updates.Available {
-		columns.writeRow(a.Console.Stdout, update.Current.Name, update.Current.ReleaseNumber,
-			update.Release.Number, explain.Verdict(update, text))
+		shown.add(plain(update.Current.Name), plain(update.Current.ReleaseNumber), plain(update.Release.Number),
+			tag(explain.Verdict(update, text), toneOfUpgrade(update)))
 	}
+	a.Console.Stdout.show(shown)
 	fmt.Fprintln(a.Console.Stdout)
 	for _, update := range updates.Available {
 		a.explainUpdate(update)
@@ -243,5 +244,5 @@ func (a App) showChangelog(name, version, changelog string) {
 	if changelog == "" {
 		changelog = text.NoNews
 	}
-	fmt.Fprintf(a.Console.Stdout, "%s\n  %s\n\n", text.WhatsNew(name, version), strings.ReplaceAll(changelog, "\n", "\n  "))
+	a.Console.Stdout.block(text.WhatsNew(name, version) + "\n  " + strings.ReplaceAll(changelog, "\n", "\n  ") + "\n")
 }

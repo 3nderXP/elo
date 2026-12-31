@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/3nderXP/elo/internal/modpack"
+	"github.com/3nderXP/elo/internal/storage"
 )
 
 func openError(t *testing.T, path string) error {
@@ -83,7 +84,7 @@ func TestOtherFilesAreNotModpacks(t *testing.T) {
 		}
 		requireError[modpack.InvalidArchiveError](t, openError(t, path))
 	}
-	requireError[modpack.InvalidArchiveError](t, openError(t, filepath.Join(directory, "missing.mrpack")))
+	requireError[storage.FileNotFoundError](t, openError(t, filepath.Join(directory, "missing.mrpack")))
 }
 
 func TestDamagedOverrideIsRefused(t *testing.T) {

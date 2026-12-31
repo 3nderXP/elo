@@ -110,11 +110,8 @@ func (a App) listTerminals() error {
 		return nil
 	}
 	for position, terminal := range choices.Terminals {
-		mark := " "
-		if position == choices.Current {
-			mark = "*"
-		}
-		fmt.Fprintln(a.Console.Stdout, strings.TrimRight(fmt.Sprintf("%s %-22s %s %s", mark, terminal.Name(), terminal.Command, terminal.Arguments), " "))
+		text := fmt.Sprintf("%-22s %s %s", terminal.Name(), terminal.Command, terminal.Arguments)
+		a.Console.Stdout.choice(position == choices.Current, strings.TrimRight(text, " "))
 	}
 	return nil
 }
@@ -227,6 +224,6 @@ func (a App) removeShortcut() error {
 	if err := installed.ChangeTerminal(a.Program.Desktop, update.Terminal{}); err != nil {
 		return err
 	}
-	a.inform(a.Messages.Shortcut.Removed)
+	a.succeed(a.Messages.Shortcut.Removed)
 	return nil
 }

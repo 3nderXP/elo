@@ -1,8 +1,6 @@
 package cli
 
 import (
-	"fmt"
-
 	"github.com/spf13/cobra"
 
 	"github.com/3nderXP/elo/internal/explain"
@@ -10,8 +8,6 @@ import (
 )
 
 const (
-	fileRow = "%-32s %s\n"
-
 	separateExamples = "  elo files separate xaero"
 	shareExamples    = "  elo files share options.txt"
 )
@@ -57,10 +53,11 @@ func (a App) listFiles() error {
 		a.inform(text.None)
 		return nil
 	}
-	fmt.Fprintf(a.Console.Stdout, fileRow, text.FileColumn, text.OwnerColumn)
+	shown := table{columns: []column{{text.FileColumn, 32}, {text.OwnerColumn, 0}}, keepsLonger: true}
 	for _, listed := range files {
-		fmt.Fprintf(a.Console.Stdout, fileRow, listed.Path, explain.Ownership(listed.Ownership, text))
+		shown.add(plain(string(listed.Path)), tag(explain.Ownership(listed.Ownership, text), toneOfOwnership(listed.Ownership)))
 	}
+	a.Console.Stdout.show(shown)
 	return nil
 }
 
@@ -69,6 +66,6 @@ func (a App) chooseOwnership(path string, chosen instance.Ownership) error {
 		return err
 	}
 	text := a.Messages.Files
-	a.inform(text.Chosen(path, explain.Ownership(chosen, text)))
+	a.succeed(text.Chosen(path, explain.Ownership(chosen, text)))
 	return nil
 }

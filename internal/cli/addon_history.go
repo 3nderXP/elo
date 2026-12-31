@@ -48,7 +48,7 @@ func (a App) undoChange(nameText string, dryRun, assumeYes bool) error {
 	if err := undo.Apply(); err != nil {
 		return err
 	}
-	a.inform(text.Undone(change))
+	a.succeed(text.Undone(change))
 	return nil
 }
 
@@ -83,12 +83,12 @@ func (a App) listChanges(nameText string) error {
 
 func (a App) showHistory(points []history.Point) {
 	text := a.Messages.History
-	columns := table{{text.WhenColumn, 14}, {text.SizeColumn, 10}, {text.ChangeColumn, 90}}
-	columns.writeHeader(a.Console.Stdout)
+	shown := table{columns: []column{{text.WhenColumn, 14}, {text.SizeColumn, 10}, {text.ChangeColumn, 90}}}
 	for _, point := range points {
-		columns.writeRow(a.Console.Stdout, point.At.Local().Format(text.DateLayout),
-			a.Messages.Replicas.Size(point.Size), explain.ChangeSummary(point.Summary, text))
+		shown.add(plain(point.At.Local().Format(text.DateLayout)),
+			plain(a.Messages.Replicas.Size(point.Size)), plain(explain.ChangeSummary(point.Summary, text)))
 	}
+	a.Console.Stdout.show(shown)
 }
 
 // warnInterrupted finds a change that the computer did not finish.

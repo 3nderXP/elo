@@ -12,6 +12,10 @@ type FileExistsError struct{ Path string }
 
 func (e FileExistsError) Error() string { return "file already exists: " + e.Path }
 
+type FileNotFoundError struct{ Path string }
+
+func (e FileNotFoundError) Error() string { return "file not found: " + e.Path }
+
 type FolderMissingError struct{ Path string }
 
 func (e FolderMissingError) Error() string { return "folder does not exist: " + e.Path }

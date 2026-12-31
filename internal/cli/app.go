@@ -5,7 +5,6 @@ package cli
 import (
 	"context"
 	"errors"
-	"fmt"
 	"time"
 
 	"github.com/3nderXP/elo/internal/addon"
@@ -75,11 +74,11 @@ func (a App) Run(args []string) int {
 	}
 
 	for _, problem := range explain.Separate(err) {
-		fmt.Fprintln(a.Console.Stderr, a.Messages.Prefixes.Error, describe(problem, a.Messages))
+		a.Console.Stderr.say(failure, a.Messages.Prefixes.Error, describe(problem, a.Messages))
 	}
 
 	if unknown, ok := errors.AsType[unknownCommandError](err); ok {
-		fmt.Fprintln(a.Console.Stderr, a.Messages.Help.SeeCommands(unknown.parent))
+		a.Console.Stderr.point(a.Messages.Help.SeeCommands(unknown.parent))
 		return exitUnknownCommand
 	}
 	return exitFailure
@@ -94,11 +93,16 @@ func (a App) links() link.Manager {
 }
 
 func (a App) inform(text string) {
-	fmt.Fprintln(a.Console.Stdout, a.Messages.Prefixes.Info, text)
+	a.Console.Stdout.say(notice, a.Messages.Prefixes.Info, text)
+}
+
+// succeed says that what the user asked for is done. A program reads it as any other information.
+func (a App) succeed(text string) {
+	a.Console.Stdout.say(done, a.Messages.Prefixes.Info, text)
 }
 
 func (a App) warn(text string) {
-	fmt.Fprintln(a.Console.Stderr, a.Messages.Prefixes.Warning, text)
+	a.Console.Stderr.say(warning, a.Messages.Prefixes.Warning, text)
 }
 
 // confirm returns nil only when the user, or --yes, accepted the question.

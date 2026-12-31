@@ -1,7 +1,6 @@
 package cli
 
 import (
-	"fmt"
 	"slices"
 
 	"github.com/spf13/cobra"
@@ -63,17 +62,16 @@ func (a App) showProvider() error {
 }
 
 func (a App) listProviders() error {
-	fmt.Fprintln(a.Console.Stdout, a.Messages.Addons.Providers)
+	var names []string
 	known := a.addons().Providers()
 	withMods := known.NamesFor(addon.Mod)
-	for _, name := range withMods {
-		fmt.Fprintln(a.Console.Stdout, name)
-	}
+	names = append(names, withMods...)
 	for _, name := range known.Names() {
 		if !slices.Contains(withMods, name) {
-			fmt.Fprintln(a.Console.Stdout, a.Messages.Addons.ModpacksOnly(name))
+			names = append(names, a.Messages.Addons.ModpacksOnly(name))
 		}
 	}
+	a.Console.Stdout.list(a.Messages.Addons.Providers, names)
 	return nil
 }
 
@@ -88,6 +86,6 @@ func (a App) setProvider(name string, assumeYes bool) error {
 	if err := a.addons().SetPreferredProvider(name); err != nil {
 		return err
 	}
-	a.inform(messages.Preferred(name))
+	a.succeed(messages.Preferred(name))
 	return nil
 }

@@ -3,7 +3,6 @@ package cli
 import (
 	"cmp"
 	"context"
-	"fmt"
 
 	"github.com/spf13/cobra"
 
@@ -72,7 +71,7 @@ func (a App) captureMinecraft(ctx context.Context, text string, options replicaO
 	if err != nil {
 		return err
 	}
-	fmt.Fprintln(a.Console.Stdout, target)
+	a.Console.Stdout.block(target.String())
 	return a.makeReplica(ctx, planned, explain.LeftBehind(found, options.includesUnknown, a.Messages.Replicas), options)
 }
 
@@ -112,9 +111,9 @@ func (a App) makeReplica(ctx context.Context, planned replica.Replica, notes str
 	ctx, stop := stopWhenAsked(ctx)
 	defer stop()
 	text := a.Messages.Replicas
-	fmt.Fprintln(a.Console.Stdout, explain.Replica(planned, text))
+	a.Console.Stdout.block(explain.Replica(planned, text))
 	if notes != "" {
-		fmt.Fprintln(a.Console.Stdout, notes)
+		a.Console.Stdout.block(notes)
 	}
 	if options.dryRun {
 		return nil
@@ -130,6 +129,6 @@ func (a App) makeReplica(ctx context.Context, planned replica.Replica, notes str
 	if err != nil {
 		return err
 	}
-	a.inform(a.Messages.Instances.Created(string(planned.Name)))
+	a.succeed(a.Messages.Instances.Created(string(planned.Name)))
 	return nil
 }

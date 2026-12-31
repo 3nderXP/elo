@@ -14,21 +14,20 @@ import (
 // showPlan has a row for each addon that changes, or that the user asked for.
 func (a App) showPlan(title string, plan addon.Plan) {
 	text := a.Messages.Addons
-	fmt.Fprintf(a.Console.Stdout, "%s\n\n", title)
-	columns := table{
+	a.Console.Stdout.head(title)
+	shown := table{hasRule: true, columns: []column{
 		{text.KindColumn, 12}, {text.NameColumn, 34}, {a.Messages.Updates.CurrentColumn, 30}, {text.VersionColumn, 30},
 		{text.TypeColumn, 12}, {text.ActionColumn, 18},
-	}
-	columns.writeHeader(a.Console.Stdout)
-	columns.writeRule(a.Console.Stdout)
+	}}
 	for _, step := range plan.Steps {
-		kind := text.Dependency
+		kind := tag(text.Dependency, faint)
 		if step.IsRequested {
-			kind = text.Requested
+			kind = tag(text.Requested, naming)
 		}
-		columns.writeRow(a.Console.Stdout, kind, step.Name, cmp.Or(step.Previous.ReleaseNumber, "-"),
-			step.ReleaseNumber, string(step.File.Type), explain.AddonAction(step.Action, a.Messages))
+		shown.add(kind, plain(step.Name), plain(cmp.Or(step.Previous.ReleaseNumber, nothing)), plain(step.ReleaseNumber),
+			tag(string(step.File.Type), news), tag(explain.AddonAction(step.Action, a.Messages), toneOfAction(step.Action)))
 	}
+	a.Console.Stdout.show(shown)
 	fmt.Fprintln(a.Console.Stdout)
 }
 
@@ -75,13 +74,13 @@ func (a App) applyPlan(ctx context.Context, plan addon.Plan) error {
 		case addon.Reuse:
 			a.warn(text.Reused(step.File.Name))
 		case addon.Download:
-			a.inform(text.Installed(step.Name, step.File.Name))
+			a.succeed(text.Installed(step.Name, step.File.Name))
 		case addon.Replace:
-			a.inform(a.Messages.Updates.Updated(step.Name, step.ReleaseNumber))
+			a.succeed(a.Messages.Updates.Updated(step.Name, step.ReleaseNumber))
 		case addon.TurnOff:
-			a.inform(a.Messages.Switch.TurnedOff([]string{step.Name}))
+			a.succeed(a.Messages.Switch.TurnedOff([]string{step.Name}))
 		case addon.TurnOn:
-			a.inform(a.Messages.Switch.TurnedOn([]string{step.Name}))
+			a.succeed(a.Messages.Switch.TurnedOn([]string{step.Name}))
 		}
 	}
 	return nil

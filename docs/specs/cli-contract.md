@@ -53,7 +53,10 @@ one. Replace mode and purge are the second answer of the questions to activate a
 uninstall, and ask again. A command is never paginated, so it works in pipes.
 
 Output follows the user's [language](localization.md). In English, messages use
-the `info:`, `warning:`, and `error:` prefixes.
+the `info:`, `warning:`, and `error:` prefixes. This, the fixed columns of the tables, and everything else
+that this contract says about the output are for what programs read, and only change with the
+[number of the version](../skills/release.md#versioning) of a break. A terminal shows
+[the same words in another way](#in-a-terminal).
 General and command-specific help must explain required fields, defaults,
 risks, and examples.
 
@@ -81,8 +84,9 @@ has for itself" in [linking.md](linking.md). `create --default-settings` starts 
 Both show each path with its size before they ask, and only read the originals. Without
 `--version` or `--loader`, `capture` uses the installed version that most mods accept, because
 the last game may have been with an instance. Without mods, it uses what the last game wrote in
-its log, and then the last profile of the official launcher. When nothing tells the version, it
-is required. It refuses to run while an instance is active, because `.minecraft` then shows the files of that
+its log, and then the last profile of the official launcher. The newest version, which that launcher
+starts by default, is the one of its own list, and only counts when it is installed. When nothing tells
+the version, it is required. It refuses to run while an instance is active, because `.minecraft` then shows the files of that
 instance. What Elo does not know is listed and left out, unless `--include-unknown` is used.
 
 `export` chooses the format by the extension, shows what goes in the file before it asks, and
@@ -345,3 +349,27 @@ warns about a directory that still has other files. An installation that comes f
 Bash version may have a private Gum, which leaves with the last release that uses it. If a
 global `gum` command is a link to it, Elo leaves a copy, so that other programs do not
 break.
+
+## In a terminal
+
+What goes to a terminal has marks and colors, and what goes to a file, a pipe, or a script never has. Each of
+stdout and stderr is looked at alone. The words, the order, and the exit codes are the same, so the look can
+change in any version, and what programs read cannot.
+
+| Mark | Meaning | For programs |
+| --- | --- | --- |
+| `[+]` | what the user asked for is done | `info:` |
+| `[*]` | information | `info:` |
+| `[!]` | something to be careful about | `warning:` |
+| `[x]` | an error | `error:` |
+| `[?]` | a question, which waits on the same line | only the question |
+
+- Titles are `─[ Title ]`. Values that come from a short list, such as a state, a loader, or a kind, go in
+  brackets, and so do names that a message has between quotes. A command keeps its quotes, because it is
+  there to be copied.
+- Tables are as wide as their content. When the window is narrower, the widest columns are cut first, with
+  `…`. With `| cat`, the table is the one of the programs.
+- A long task has a bar, such as `[########------------]`, always on the same line.
+- The colors are the 16 of the terminal, which the user already chose to be readable, and not the ones of the
+  theme. What a color means is always written too, and `NO_COLOR=1` turns them off.
+- `internal/cli/paint.go` and `table.go` have all of it. A command never writes a color or a mark by itself.

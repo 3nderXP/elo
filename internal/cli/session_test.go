@@ -61,8 +61,8 @@ func (s session) run(args ...string) result {
 		Gifts:     gift.NewManager(s.home, s.gifts, func([]byte) (string, error) { return "Desert", nil }),
 		Console: Console{
 			Input:  fakeInput{Reader: strings.NewReader(s.answer), terminal: s.answer != ""},
-			Stdout: &stdout,
-			Stderr: &stderr,
+			Stdout: Output{Writer: &stdout},
+			Stderr: Output{Writer: &stderr},
 		},
 	}
 	code := app.Run(args)

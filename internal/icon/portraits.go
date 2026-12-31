@@ -28,10 +28,6 @@ type NotAnImageError struct{ Path string }
 
 func (e NotAnImageError) Error() string { return fmt.Sprintf("%s is not an image", e.Path) }
 
-type FileNotFoundError struct{ Path string }
-
-func (e FileNotFoundError) Error() string { return "file not found: " + e.Path }
-
 // TooLargeError means that an image would take too much memory.
 type TooLargeError struct {
 	Path string
@@ -131,7 +127,7 @@ func portraitFrom(path string) ([]byte, error) {
 func readImageFile(path string) ([]byte, error) {
 	description, err := os.Stat(path)
 	if errors.Is(err, fs.ErrNotExist) {
-		return nil, FileNotFoundError{Path: path}
+		return nil, storage.FileNotFoundError{Path: path}
 	}
 	if err != nil {
 		return nil, err

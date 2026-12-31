@@ -1,8 +1,6 @@
 package cli
 
 import (
-	"fmt"
-
 	"github.com/spf13/cobra"
 
 	"github.com/3nderXP/elo/internal/addon"
@@ -32,7 +30,7 @@ func (a App) checkAddons(nameText string) error {
 		return err
 	}
 	if len(findings) == 0 {
-		a.inform(a.Messages.Problems.None)
+		a.succeed(a.Messages.Problems.None)
 		return nil
 	}
 	a.showFindings(findings)
@@ -52,7 +50,7 @@ func (a App) showFindings(findings []addon.Finding) {
 		}
 		tell(explain.Finding(finding, text))
 		for _, way := range explain.WaysOut(finding, text) {
-			fmt.Fprintln(a.Console.Stderr, "  "+way)
+			a.Console.Stderr.hang(way)
 		}
 	}
 }

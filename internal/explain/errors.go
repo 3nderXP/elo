@@ -121,6 +121,7 @@ func explanations(text i18n.ErrorMessages) []Explanation {
 		When(func(e instance.ActiveError) string { return text.InstanceActive(string(e.Name)) }),
 
 		When(func(e storage.FileExistsError) string { return text.FileExists(e.Path) }),
+		When(func(e storage.FileNotFoundError) string { return text.FileNotFound(e.Path) }),
 		When(func(e storage.FolderMissingError) string { return text.FolderMissing(e.Path) }),
 		When(func(e parcel.InvalidParcelError) string { return text.InvalidParcel(e.Path) }),
 		When(func(parcel.NewerFormatError) string { return text.NewerParcel }),
@@ -179,7 +180,6 @@ func explanations(text i18n.ErrorMessages) []Explanation {
 		When(func(addon.HistoryChangedError) string { return text.HistoryChanged }),
 		When(func(e history.InterruptedError) string { return text.ChangeInterrupted(e.Instance) }),
 
-		When(func(e icon.FileNotFoundError) string { return text.FileNotFound(e.Path) }),
 		When(func(e icon.NotAnImageError) string { return text.NotAnImage(e.Path) }),
 		When(func(e icon.TooLargeError) string { return text.ImageTooLarge(e.Path, e.Side) }),
 

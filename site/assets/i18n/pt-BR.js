@@ -207,7 +207,7 @@ window.ELO_I18N["pt-BR"] = {
 
   "vi.watch": "Ver o vídeo",
   "vi.title": "O Elo em 3 minutos",
-  "vi.note": "O Elo abre assim, numa janela de terminal: use o mouse ou as setas, sem decorar comandos. O vídeo é em inglês, sem ninguém falando, e só vem do YouTube depois do play.",
+  "vi.note": "O Elo abre assim, numa janela de terminal: use o mouse ou as setas, sem decorar comandos.",
   "vi.play": "Assistir ao vídeo do Elo, 3 minutos",
   "vi.stop": "Parar o vídeo",
 

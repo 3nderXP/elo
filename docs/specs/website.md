@@ -273,7 +273,8 @@ bandwidth of Netlify.
 - **Watch the video**, beside **Install Elo**, goes to the window and plays it. Without JavaScript, it only goes there.
 - YouTube refuses to play when it does not know which site asks, so the page opened from the disk shows an error
   in the player. Test it from a local server, or at the preview of the pull request.
-- The video is in English, and the Portuguese text says it.
+- The video is in English, and nobody speaks in it. The caption only says how Elo opens: the language and YouTube
+  are not what the visitor wants to know there.
 - The picture is a frame with the real program, because it is the only place where the visitor sees it. So it must be
   on the first screen: a laptop gets a smaller sign, and where there is only one column, the video comes before the
   text. The one of the README, `assets/branding/video.jpg`, repeats the sign and the title, which the hero already

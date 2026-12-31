@@ -209,7 +209,7 @@ window.ELO_I18N["pt-BR"] = {
   "vi.title": "O Elo em 3 minutos",
   "vi.note": "O Elo abre assim, numa janela de terminal: use o mouse ou as setas, sem decorar comandos.",
   "vi.play": "Assistir ao vídeo do Elo, 3 minutos",
-  "vi.stop": "Parar o vídeo",
+  "vi.stop": "Fechar o vídeo",
 
   "ig.title": "Instalar o Elo",
   "ig.system": "Seu sistema",

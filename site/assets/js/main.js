@@ -232,9 +232,9 @@
       play();
     });
 
-    // Taking the player out is what stops the video.
+    // Taking the player out is what stops the video. The large window closes without one too, in motion.js.
     $("[data-reel-stop]", reel).addEventListener("click", function () {
-      $("iframe", screen).remove();
+      $$("iframe", screen).forEach(function (frame) { frame.remove(); });
       reel.classList.remove("is-playing");
       poster.focus({ preventScroll: true });
     });

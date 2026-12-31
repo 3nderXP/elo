@@ -664,7 +664,7 @@ dd code {
   margin-block: 10px;
 }
 
-/* As tall as with the button that stops the video, so nothing moves when it plays. */
+/* As tall as with the button that closes the video, so nothing moves when it appears. */
 .reel .term__bar {
   min-height: 40px;
 }
@@ -745,7 +745,7 @@ dd code {
   outline-offset: -8px;
 }
 
-.reel:not(.is-playing) .reel__stop,
+.reel:not(.is-playing, .is-open) .reel__stop,
 .reel.is-playing .reel__poster {
   display: none;
 }

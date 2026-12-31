@@ -269,7 +269,9 @@ bandwidth of Netlify.
 - The picture is a link to YouTube, and its `href` is the only place of the page with the address. The README has it
   too. With JavaScript, the player from `www.youtube-nocookie.com` takes the place of the picture.
 - Nothing is asked from YouTube before the click: the picture is of the site. The click starts the video, and nothing
-  else does. The button of the window takes the player out, which stops it.
+  else does.
+- The button of the window appears while the window is large or the video plays. It takes the player out, which stops
+  the video, and puts a large window back in its place.
 - **Watch the video**, beside **Install Elo**, goes to the window and plays it. Without JavaScript, it only goes there.
 - YouTube refuses to play when it does not know which site asks, so the page opened from the disk shows an error
   in the player. Test it from a local server, or at the preview of the pull request.

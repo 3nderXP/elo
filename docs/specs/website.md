@@ -232,6 +232,7 @@ Beside the automatic events (visits, clicks, heatmap, and loading times):
 | `section_view` | a section stayed on the screen for one second | `section` |
 | `question_open` | an answer of the FAQ, or the list of other programs, was opened | `question`, `text` |
 | `github_click` | a link to GitHub was opened | `page`, `place` |
+| `social_click` | a social network of Elo was opened | `network` |
 | `language_change` | another language was chosen | `to` |
 
 All of them have `language`, the one on the screen. A new event needs a line here.
@@ -281,6 +282,12 @@ lights the lamps, and then puts everything back (`CINEMA` in `motion.js`). It ch
 player chooses its quality by its size. The hero is held with `.hold`, as the other sections, and its ground grows to
 the end of the screen (`--floor`). On a phone and with `prefers-reduced-motion`, the window stays in its place, with
 the lamps lit.
+
+## Social networks
+
+The footer has the accounts of Elo, and never the ones of a person. To add one, write its link in `.social__list`, with
+`data-social`, and its address in `sameAs` of the JSON-LD. The icon is an object drawn for Elo, such as a television
+for the videos, because the logo of a company is not ours to redraw. The name of the network is always written beside it.
 
 ## The `elo status` that breaks
 

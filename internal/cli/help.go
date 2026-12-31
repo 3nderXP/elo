@@ -1,6 +1,12 @@
 package cli
 
 import (
+	"bytes"
+	"fmt"
+	"regexp"
+	"slices"
+	"strings"
+
 	"github.com/spf13/cobra"
 
 	"github.com/3nderXP/elo/internal/i18n"
@@ -45,4 +51,60 @@ func usageTemplate(messages i18n.HelpMessages) string {
 ` + messages.MoreAbout + `
   {{.CommandPath}} [command] --help{{end}}
 `
+}
+
+const sign = `
+  █▀▀ █   █▀█
+  █▀▀ █   █ █
+  ▀▀▀ ▀▀▀ ▀▀▀
+`
+
+func (o Output) drawSign() {
+	for line := range strings.SplitSeq(sign, "\n") {
+		fmt.Fprintln(o, o.paint(line, good))
+	}
+}
+
+// drawHelp gives the same help as usual, with titles and colors in a terminal.
+func (a App) drawHelp(usual func(*cobra.Command, []string)) func(*cobra.Command, []string) {
+	return func(command *cobra.Command, args []string) {
+		output := a.Console.Stdout
+		if !output.IsTerminal {
+			usual(command, args)
+			return
+		}
+		var text bytes.Buffer
+		command.SetOut(&text)
+		usual(command, args)
+		command.SetOut(output)
+		if !command.HasParent() {
+			output.drawSign()
+		}
+		for line := range strings.SplitSeq(strings.TrimRight(text.String(), "\n"), "\n") {
+			fmt.Fprintln(output, output.helpLine(line, a.Messages.Help))
+		}
+	}
+}
+
+var (
+	helpOfCommand = regexp.MustCompile(`^  ([a-z][\w-]*)(\s{2,}\S.*)$`)
+	helpOfFlag    = regexp.MustCompile(`^(\s+)((?:-\w, )?--[\w-]+)( \S+)?(\s{2,}\S.*)$`)
+	exampleOfUse  = regexp.MustCompile(`^  elo\b`)
+)
+
+func (o Output) helpLine(line string, titles i18n.HelpMessages) string {
+	known := []string{titles.Usage, titles.Commands, titles.Examples, titles.Flags, titles.GlobalFlags, titles.MoreAbout}
+	if slices.Contains(known, line) {
+		return o.title(strings.TrimSuffix(line, ":"))
+	}
+	if exampleOfUse.MatchString(line) {
+		return o.paint(line, naming)
+	}
+	if parts := helpOfCommand.FindStringSubmatch(line); parts != nil {
+		return "  " + o.paint(parts[1], good) + parts[2]
+	}
+	if parts := helpOfFlag.FindStringSubmatch(line); parts != nil {
+		return parts[1] + o.paint(parts[2], good) + o.paint(parts[3], faint) + parts[4]
+	}
+	return line
 }

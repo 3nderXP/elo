@@ -21,6 +21,7 @@ func (a App) newRootCommand() *cobra.Command {
 	root.Flags().BoolP("version", "v", false, a.Messages.Flags.Version)
 	root.SetVersionTemplate(versionTemplate)
 	root.SetUsageTemplate(usageTemplate(a.Messages.Help))
+	root.SetHelpFunc(a.drawHelp(root.HelpFunc()))
 	root.SetHelpCommand(a.newHelpCommand())
 	root.AddCommand(
 		a.newAddonsCommand(),
@@ -48,7 +49,7 @@ func (a App) openInterface(*cobra.Command, []string) error {
 }
 
 func (a App) canOpenInterface() bool {
-	return a.Console.Input.IsTerminal() && a.Console.ShowsScreens
+	return a.Console.Input.IsTerminal() && a.Console.Stdout.IsTerminal
 }
 
 func showHelp(cmd *cobra.Command, _ []string) error {

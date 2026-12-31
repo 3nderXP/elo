@@ -7,8 +7,6 @@ import (
 	"runtime"
 	"time"
 
-	"golang.org/x/term"
-
 	"github.com/3nderXP/elo/assets/branding"
 	"github.com/3nderXP/elo/internal/addon"
 	"github.com/3nderXP/elo/internal/album"
@@ -104,11 +102,9 @@ func main() {
 		Loaders:      loaders,
 		Gifts:        gifts,
 		Console: cli.Console{
-			Input:        cli.FileInput{File: os.Stdin},
-			Stdout:       os.Stdout,
-			Stderr:       os.Stderr,
-			ShowsScreens: term.IsTerminal(int(os.Stdout.Fd())),
-			ShowsNotices: term.IsTerminal(int(os.Stdout.Fd())) && term.IsTerminal(int(os.Stderr.Fd())),
+			Input:  cli.FileInput{File: os.Stdin},
+			Stdout: cli.NewOutput(os.Stdout, os.Environ()),
+			Stderr: cli.NewOutput(os.Stderr, os.Environ()),
 		},
 		Program:       newProgram(),
 		OpenInterface: interactive.Run,

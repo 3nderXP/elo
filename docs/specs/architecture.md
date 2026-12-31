@@ -77,8 +77,8 @@ A new module needs a reason in the pull request. Accepted:
 | `golang.org/x/image` | WebP, the format of most icons, and good scaling |
 | `golang.org/x/sys` | What only Windows has: locks, rights, the registry, and shortcuts |
 | `golang.org/x/mod` | Order of versions, with pre-releases |
-| `golang.org/x/term` | Tells whether a person can answer a question |
-| `charm.land/bubbletea/v2`, `lipgloss/v2` | Interactive interface |
+| `golang.org/x/term` | Tells whether a person can answer a question, and how wide the terminal is |
+| `charm.land/bubbletea/v2`, `lipgloss/v2` | Interactive interface, and colors in the Command Prompt of Windows |
 | `charm.land/bubbles/v2` | Text field, with editing keys and paste, and spinner |
 | `github.com/charmbracelet/harmonica` | Springs that move the windows |
 | `github.com/charmbracelet/colorprofile`, `x/ansi`, `ultraviolet` | What colors a terminal shows, cutting styled text, and placing it on the screen; already required by the two above |

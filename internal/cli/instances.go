@@ -3,7 +3,6 @@ package cli
 import (
 	"cmp"
 	"errors"
-	"fmt"
 
 	"github.com/spf13/cobra"
 
@@ -14,8 +13,6 @@ const (
 	createExamples = "  elo instances create fabric-1_21 --version 1.21 --loader fabric"
 	removeExamples = `  elo instances remove fabric-1_21
   elo instances remove fabric-1_21 --reset`
-
-	instanceRow = "%-24s %-12s %-12s %s\n"
 )
 
 func (a App) newInstancesCommand() *cobra.Command {
@@ -76,7 +73,7 @@ func (a App) createInstance(text string, version instance.MinecraftVersion, load
 			return err
 		}
 	}
-	a.inform(a.Messages.Instances.Created(text))
+	a.succeed(a.Messages.Instances.Created(text))
 	return nil
 }
 
@@ -98,15 +95,19 @@ func (a App) listInstances() error {
 		return err
 	}
 	text := a.Messages.Instances
-	fmt.Fprintf(a.Console.Stdout, instanceRow, text.NameColumn, text.VersionColumn, text.LoaderColumn, text.StatusColumn)
+	shown := table{
+		columns:     []column{{text.NameColumn, 24}, {text.VersionColumn, 12}, {text.LoaderColumn, 12}, {text.StatusColumn, 0}},
+		keepsLonger: true,
+	}
 	for _, listed := range instances {
-		status := "-"
+		status := nothing
 		if listed.Active {
 			status = text.Active
 		}
-		fmt.Fprintf(a.Console.Stdout, instanceRow,
-			listed.Name, cmp.Or(listed.MinecraftVersion, "-"), cmp.Or(listed.Loader, "-"), status)
+		shown.add(plain(string(listed.Name)), plain(cmp.Or(string(listed.MinecraftVersion), nothing)),
+			tag(cmp.Or(string(listed.Loader), nothing), news), tag(status, good))
 	}
+	a.Console.Stdout.show(shown)
 	if len(instances) == 0 {
 		a.inform(text.None)
 	}
@@ -152,6 +153,6 @@ func (a App) removeInstance(text string, resetFirst, assumeYes bool) error {
 	if err := removal.Apply(); err != nil {
 		return err
 	}
-	a.inform(messages.Removed(text))
+	a.succeed(messages.Removed(text))
 	return nil
 }

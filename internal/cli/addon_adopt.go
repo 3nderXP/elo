@@ -55,7 +55,7 @@ func (a App) adoptAddon(ctx context.Context, name instance.Name, path string, as
 	if err := adoption.Apply(); err != nil {
 		return err
 	}
-	a.inform(messages.Adopted(file.String()))
+	a.succeed(messages.Adopted(file.String()))
 	return nil
 }
 
@@ -75,7 +75,7 @@ func (a App) recognizeAddons(ctx context.Context, name instance.Name, assumeYes 
 		a.inform(messages.NoneRecognized)
 		return nil
 	}
-	fmt.Fprintf(a.Console.Stdout, "%s\n\n", messages.Recognized(len(found.Records)))
+	a.Console.Stdout.head(messages.Recognized(len(found.Records)))
 	a.showRecords(found.Records)
 	if err := a.confirm(messages.ConfirmRecognized(len(found.Records)), assumeYes, messages.AdoptionCancelled); err != nil {
 		return err
@@ -83,18 +83,17 @@ func (a App) recognizeAddons(ctx context.Context, name instance.Name, assumeYes 
 	if err := found.Apply(); err != nil {
 		return err
 	}
-	a.inform(messages.RecognizedDone(len(found.Records)))
+	a.succeed(messages.RecognizedDone(len(found.Records)))
 	return nil
 }
 
 func (a App) showRecords(records []addon.Record) {
 	text := a.Messages.Addons
-	columns := table{{text.NameColumn, 36}, {text.VersionColumn, 28}, {text.FileColumn, 51}}
-	columns.writeHeader(a.Console.Stdout)
-	columns.writeRule(a.Console.Stdout)
+	shown := table{hasRule: true, columns: []column{{text.NameColumn, 36}, {text.VersionColumn, 28}, {text.FileColumn, 51}}}
 	for _, record := range records {
-		columns.writeRow(a.Console.Stdout, record.Name, cmp.Or(record.ReleaseNumber, "-"), record.File.String())
+		shown.add(plain(record.Name), plain(cmp.Or(record.ReleaseNumber, nothing)), plain(record.File.String()))
 	}
+	a.Console.Stdout.show(shown)
 	fmt.Fprintln(a.Console.Stdout)
 }
 

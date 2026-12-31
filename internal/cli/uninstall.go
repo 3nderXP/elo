@@ -64,8 +64,8 @@ func (a App) reportRemoval(removal update.Removal, left []string) {
 		a.warn(text.LeftBehind(folder))
 	}
 	if removal.DeletesData {
-		a.inform(text.Purged)
+		a.succeed(text.Purged)
 		return
 	}
-	a.inform(text.Uninstalled(string(a.Home)))
+	a.succeed(text.Uninstalled(string(a.Home)))
 }

@@ -69,15 +69,15 @@ func (a App) searchAddons(ctx context.Context, query string, options searchOptio
 
 func (a App) showResults(results []addon.Result) {
 	text := a.Messages.Addons
-	columns := table{
+	shown := table{columns: []column{
 		{text.IDColumn, 10}, {text.SlugColumn, 32}, {text.TypeColumn, 12},
 		{text.NameColumn, 40}, {text.DownloadsColumn, 12},
-	}
-	columns.writeHeader(a.Console.Stdout)
+	}}
 	for _, result := range results {
-		columns.writeRow(a.Console.Stdout,
-			result.ID, result.Slug, string(result.Type), result.Name, strconv.Itoa(result.Downloads))
+		shown.add(plain(result.ID), cell{text: result.Slug, tone: naming}, tag(string(result.Type), news),
+			plain(result.Name), plain(strconv.Itoa(result.Downloads)))
 	}
+	a.Console.Stdout.show(shown)
 	if len(results) == 0 {
 		a.inform(text.NoneFound)
 	}

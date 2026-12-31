@@ -1,7 +1,6 @@
 package cli
 
 import (
-	"fmt"
 	"io"
 	"os"
 	"slices"
@@ -29,20 +28,18 @@ func (f FileInput) IsTerminal() bool {
 
 type Console struct {
 	Input  Input
-	Stdout io.Writer
-	Stderr io.Writer
-	// ShowsScreens tells whether Stdout is a terminal.
-	ShowsScreens bool
-	// ShowsNotices tells whether everything goes to a terminal, so nobody reads the output
-	// with a program.
-	ShowsNotices bool
+	Stdout Output
+	Stderr Output
 }
 
-func (c Console) ask(question string, messages i18n.ConfirmationMessages) (accepted bool, err error) {
+// isForAPerson tells whether everything goes to a terminal, so no program reads the output.
+func (c Console) isForAPerson() bool { return c.Stdout.IsTerminal && c.Stderr.IsTerminal }
+
+func (c Console) ask(asked string, messages i18n.ConfirmationMessages) (accepted bool, err error) {
 	if !c.Input.IsTerminal() {
-		return false, confirmationNeededError{question: question}
+		return false, confirmationNeededError{question: asked}
 	}
-	fmt.Fprint(c.Stderr, question, " ", messages.Hint, " ")
+	c.Stderr.ask(asked+" ", messages.Hint)
 	answer, err := readLine(c.Input)
 	if err != nil {
 		return false, err
@@ -51,11 +48,8 @@ func (c Console) ask(question string, messages i18n.ConfirmationMessages) (accep
 }
 
 // choose returns the position of one of the options. An empty answer is the first one.
-func (c Console) choose(question string, options []string, hint string) (int, error) {
-	fmt.Fprintln(c.Stderr, question)
-	for index, option := range options {
-		fmt.Fprintf(c.Stderr, "  %d) %s\n", index+1, option)
-	}
+func (c Console) choose(asked string, options []string, hint string) (int, error) {
+	c.Stderr.offer(asked, options)
 	for {
 		answer, err := c.prompt(hint)
 		if err != nil || answer == "" {
@@ -67,8 +61,8 @@ func (c Console) choose(question string, options []string, hint string) (int, er
 	}
 }
 
-func (c Console) prompt(question string) (string, error) {
-	fmt.Fprint(c.Stderr, question, " ")
+func (c Console) prompt(asked string) (string, error) {
+	c.Stderr.ask(asked, "")
 	answer, err := readLine(c.Input)
 	return strings.TrimSpace(answer), err
 }

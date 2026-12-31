@@ -73,9 +73,9 @@ func (a App) removeAddon(ctx context.Context, args []string, options removeOptio
 		return err
 	}
 	text := a.Messages.Addons
-	a.inform(text.Removed(explain.Names(removal.Records)[0]))
+	a.succeed(text.Removed(explain.Names(removal.Records)[0]))
 	if len(removal.Unused) > 0 {
-		a.inform(text.RemovedTogether(explain.Names(removal.Unused)))
+		a.succeed(text.RemovedTogether(explain.Names(removal.Unused)))
 	}
 	a.inform(text.CanUndo)
 	return nil
@@ -132,6 +132,6 @@ func (a App) explainDependencies(removal addon.Removal) {
 
 func (a App) listRecords(records []addon.Record) {
 	for _, record := range records {
-		fmt.Fprintf(a.Console.Stderr, "  %s (%s)\n", record.Name, record.Key)
+		a.Console.Stderr.hang(fmt.Sprintf("%s (%s)", record.Name, record.Key))
 	}
 }

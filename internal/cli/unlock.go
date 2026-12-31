@@ -28,7 +28,7 @@ func (a App) unlock(command *cobra.Command, code string) error {
 		return err
 	}
 	text := a.Messages.Gifts
-	a.inform(text.NewTheme(opened.Name))
+	a.succeed(text.NewTheme(opened.Name))
 	a.inform(text.HowToUse)
 	return nil
 }

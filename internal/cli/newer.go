@@ -1,7 +1,6 @@
 package cli
 
 import (
-	"fmt"
 	"slices"
 
 	"github.com/spf13/cobra"
@@ -36,7 +35,7 @@ func (a App) newLookCommand() *cobra.Command {
 
 // lookForNewer returns what tells about a new version when the command ends.
 func (a App) lookForNewer(command *cobra.Command) (tell func()) {
-	if !a.Console.ShowsNotices || command.Hidden || slices.Contains(quietAboutNewer, command.CommandPath()) {
+	if !a.Console.isForAPerson() || command.Hidden || slices.Contains(quietAboutNewer, command.CommandPath()) {
 		return func() {}
 	}
 	updater, err := a.updater()
@@ -55,5 +54,5 @@ func (a App) tellNewer(updater update.Updater) {
 	if err != nil || version == "" {
 		return
 	}
-	fmt.Fprintln(a.Console.Stderr, a.Messages.Prefixes.Info, a.Messages.Program.HowToUpdate(string(version)))
+	a.Console.Stderr.say(notice, a.Messages.Prefixes.Info, a.Messages.Program.HowToUpdate(string(version)))
 }

@@ -900,6 +900,40 @@ accccccccccccbba
 021111yw11111100
 0200000000000000
 0000000000000000""",
+    "tv": """
+....0......0....
+.....0....0.....
+......0..0......
+.aaaaaaaaaaaaaa.
+aeeeeeeeeeeeeeca
+aeFFFFFFFFFFddca
+aeFHHHHHHHGFdyda
+aeFHH5HHHGGFddca
+aeFHH55HHGGFdwda
+aeFHH555HGGFddca
+aeFHH55HGGGFdada
+aeFHH5HGGGGFddca
+aeFHGGGGGGGFdada
+aeFFFFFFFFFFddca
+acccccccccccccba
+.aa..........aa.""",
+    "camera": """
+................
+................
+.....000000.....
+.kk..033330..00.
+0000003333000000
+0444444444444430
+0433300000033yw0
+0111034444301110
+011104BBBB301110
+011104BEDC301110
+011104BDCB301110
+011104BCBA301110
+0111033333301110
+0222200000022220
+0000000000000000
+................""",
 }
 # Each line is a material, from its outline to its highlight.
 KEY = {

@@ -60,8 +60,12 @@ have read the page and still asked what makes it better, so:
   section 03 on, where the drawing shows it. Commands are in the FAQ, for who writes scripts.
 - **The systems come at the top.** Who arrives finds out before reading the page that Elo works in their system.
 - **Windows asks for an administrator, and the page says it.** The installation does not need one, and opening Elo
-  does, because of the links. Never say "without an administrator" about all of Elo. The launcher and the game do not
-  receive these rights.
+  does, because of the links. Never say "without an administrator" about all of Elo, and leave the subject out of the
+  hero, where there is no space for both halves. The launcher and the game do not receive these rights. The guide also
+  says that the publisher is unknown, until Elo has [a signature](infrastructure.md#signature-on-windows).
+- **Say where Elo opens.** It is a terminal window with menus, for the mouse or the arrows, and nobody has to type a
+  command. "Windows and buttons" alone promises a native window. The caption of the video, the FAQ, and the guide say
+  it, and the hardcore mode is only about commands. "TUI" and "CLI" stay out: say menus and commands.
 - **A step says what to press.** The guide is for who never opened a terminal, so each step names the keys of
   that system, and only what is true for most of its users.
 - **Humor is welcome, and never explains.** A joke may close a text, as in the card of the hardcore

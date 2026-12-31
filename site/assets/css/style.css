@@ -260,6 +260,7 @@ dd code {
 .copy,
 .lang__btn,
 .links a,
+.guide__all summary,
 .qa summary {
   font-family: var(--pixel);
   color: #FFF;
@@ -276,6 +277,7 @@ dd code {
 .lang__btn:hover,
 .lang[open] .lang__btn,
 .links a:hover,
+.guide__all summary:hover,
 .qa summary:hover {
   color: #FFFFA0;
   background-color: var(--button-hover);
@@ -288,7 +290,7 @@ dd code {
   box-shadow: inset 2px 3px 0 var(--stone-low), inset -2px -2px 0 var(--stone-lit);
 }
 
-/* The main action of the page is the only button with this color. */
+/* The main action of the page is the only button with this color: installing, or on a phone, sending the link. */
 .btn--main {
   background-color: var(--go);
 }
@@ -884,9 +886,59 @@ dd code {
 }
 
 .guide__phone {
+  font-size: 13.5px;
+}
+
+.guide__phone b {
+  color: var(--alert);
+}
+
+.guide__send {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-top: 0.9rem;
+}
+
+.guide__send .btn {
+  flex: 1;
+  padding-block: 0.6rem 0.7rem;
+  font-size: 15px;
+  text-align: center;
+}
+
+/* Only a phone closes the steps, so only there something opens them. */
+.guide__all summary {
+  display: none;
+}
+
+.guide__phone:not([hidden]) + .guide__all summary {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-block: 0.7rem;
+  padding: 0.55rem 1rem 0.65rem;
+  font-size: 13px;
+  line-height: 1.5;
+  list-style: none;
+}
+
+.guide__all summary::-webkit-details-marker {
+  display: none;
+}
+
+.guide__all summary::after {
+  content: "+";
+}
+
+.guide__all[open] summary::after {
+  content: "-";
+}
+
+.guide__intro {
   margin-top: 1rem;
   font-size: 13.5px;
-  color: var(--alert);
+  color: var(--muted);
 }
 
 .guide__steps b {
@@ -3068,6 +3120,11 @@ html.has-motion {
     grid-template-columns: minmax(0, 1fr);
   }
 
+  /* The only place that shows the program comes before the text about it. */
+  .hero__demo {
+    order: -1;
+  }
+
   .splash {
     right: -0.5rem;
   }
@@ -3115,8 +3172,31 @@ html.has-motion {
   }
 }
 
-/* Laptops: tighten the pinned sections so they still fit between the bars. */
+/* Laptops: a smaller sign, so the program is on the first screen, and tighter pinned sections, so they still
+   fit between the bars. */
 @media (max-height: 820px) and (min-width: 561px) {
+  .hero {
+    padding-top: 1.1rem;
+  }
+
+  .sign {
+    width: 300px;
+  }
+
+  /* It must not hide the words of the sign. */
+  .splash {
+    bottom: 0;
+    font-size: 16px;
+  }
+
+  .hero__title {
+    margin-block: 0.9rem 1rem;
+  }
+
+  .start {
+    margin-bottom: 1.2rem;
+  }
+
   .relink.is-pinned .relink__head .lede {
     display: none;
   }
@@ -3180,6 +3260,15 @@ html.has-motion {
 }
 
 @media (max-height: 700px) and (min-width: 561px) {
+  .sign {
+    width: 230px;
+  }
+
+  .splash {
+    bottom: -0.3rem;
+    font-size: 14px;
+  }
+
   .relink.is-pinned .relink__stage {
     grid-template-rows: auto minmax(165px, 1fr);
     padding-block: 0.4rem;

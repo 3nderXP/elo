@@ -213,7 +213,7 @@
 
         <p class="lede" data-i18n="hero.lede">Play many modpacks without messing up your Minecraft, and without downloading another one. Each has its own mods, worlds and settings: choose one, press <b>Play</b>, and Elo opens the launcher you already use.</p>
         <p class="lede" data-i18n="hero.lede2">It is not another launcher to learn. You keep the same account, the same game, and the launcher that you like.</p>
-        <p class="lede" data-i18n="hero.foot">Free and open source. Installs without an administrator password, and never touches your <code>.minecraft</code> before you tell it to.</p>
+        <p class="lede" data-i18n="hero.foot">Free and open source, and never touches your <code>.minecraft</code> before you tell it to.</p>
 
         <p class="hero__meta">
           <a href="https://github.com/3nderXP/elo" target="_blank" rel="noopener">3nderXP/elo</a>
@@ -244,7 +244,7 @@
             <span class="reel__lamps" aria-hidden="true"></span>
           </div>
         </div>
-        <p class="caption" data-i18n="vi.note">The video comes from YouTube, and only after you press play.</p>
+        <p class="caption" data-i18n="vi.note">Elo opens like this, in a terminal window: use the mouse or the arrows, with no commands to remember. The video comes from YouTube, and only after you press play.</p>
       </div>
 
     </div>
@@ -298,9 +298,9 @@
             <dd data-i18n="why.d5.d">Export the instance and send only one file. Your friends import it in Elo, and have the same mods and settings as you. Your worlds do not go along.</dd>
           </div>
           <div class="def">
-            <dt data-i18n="why.d8.t">Hardcore mode: only the terminal</dt>
+            <dt data-i18n="why.d8.t">Hardcore mode: only commands</dt>
             <dd class="def__icon" aria-hidden="true"><span class="slot"><span class="ico ico--terminal"></span></span></dd>
-            <dd data-i18n="why.d8.d">For those who think that a mouse is easy mode: all of Elo runs in the terminal, even over SSH, on a server without a screen. Use its menus, or solve it with one command. We do not judge.</dd>
+            <dd data-i18n="why.d8.d">For those who think that menus are easy mode: what you do with instances and mods also has a command, for scripts or over SSH, on a server without a screen. We do not judge.</dd>
           </div>
           <div class="def">
             <dt data-i18n="why.d6.t">Try it without fear</dt>
@@ -703,7 +703,7 @@
           </details>
           <details class="qa">
             <summary data-i18n="fq.q15">Do I need to understand the terminal?</summary>
-            <p data-i18n="fq.a15">Only to install: copy one command and paste it. After that, Elo opens from the menu of your system, with windows and buttons that work with the mouse.</p>
+            <p data-i18n="fq.a15">Only to install: copy one command and paste it. After that, Elo opens from the menu of your system, in a terminal window with menus and buttons. Use only the mouse, or only the arrows and Enter, with no commands to type.</p>
           </details>
           <details class="qa">
             <summary data-i18n="fq.q16">Does Elo come with Minecraft? How much space does it take?</summary>
@@ -800,7 +800,7 @@
           </details>
           <details class="qa">
             <summary data-i18n="fq.q6">Does it need an administrator, or root?</summary>
-            <p data-i18n="fq.a6">Not to install, update, or uninstall. Only Windows asks for an administrator when you open Elo, because it does not let other people make the links that show an instance to the game. Your launcher and the game open without these rights.</p>
+            <p data-i18n="fq.a6">Not to install, update, or uninstall. Only Windows asks for an administrator when you open Elo, because it does not let other people make the links that show an instance to the game. It says that the publisher is unknown, because Elo has no digital signature yet. Your launcher and the game open without these rights.</p>
           </details>
       </div>
     </div>
@@ -828,13 +828,22 @@
         <!-- main.js takes the guide to its window while that is open, so its words exist only once. -->
         <div class="guide-home" data-guide-home>
           <div class="guide" data-guide>
+            <div class="guide__phone" data-guide-phone hidden>
+              <p data-i18n="ig.phone">Elo is for the computer where you play. Send this page there, or open <b>elomc.netlify.app</b> on it.</p>
+              <div class="guide__send">
+                <button class="btn btn--main" type="button" data-send data-i18n="ig.send">Send the link</button>
+                <a class="btn" href="#video" data-video-go data-i18n="vi.watch">Watch the video</a>
+              </div>
+            </div>
+            <details class="guide__all" data-guide-all open>
+            <summary data-i18n="ig.all">See the steps anyway</summary>
             <fieldset class="guide__systems">
               <legend class="vh" data-i18n="ig.system">Your system</legend>
               <label class="system"><input class="vh" type="radio" name="system" value="linux" checked><span class="slot" aria-hidden="true"><span class="ico ico--penguin"></span></span><span class="system__name">Linux</span></label>
               <label class="system"><input class="vh" type="radio" name="system" value="macos"><span class="slot" aria-hidden="true"><span class="ico ico--apple"></span></span><span class="system__name">macOS</span></label>
               <label class="system"><input class="vh" type="radio" name="system" value="windows"><span class="slot" aria-hidden="true"><span class="ico ico--window"></span></span><span class="system__name">Windows</span></label>
             </fieldset>
-            <p class="guide__phone" data-guide-phone data-i18n="ig.phone" hidden>You are on a phone. Elo is for the computer where you play: open this page there.</p>
+            <p class="guide__intro" data-i18n="ig.intro">You paste a command only this once. After that, Elo opens in a terminal window with menus, for the mouse or the arrows.</p>
             <ol class="guide__steps">
               <li>
                 <b data-i18n="ig.s1.t">Open the terminal</b>
@@ -864,10 +873,11 @@
                 <b data-i18n="ig.s3.t">Follow the guide</b>
                 <span data-only="linux" data-i18n="ig.s3.linux">It looks for your launcher and your Minecraft, and already suggests each answer. After that, Elo is in the menu of your system.</span>
                 <span data-only="macos" data-i18n="ig.s3.macos">It looks for your launcher and your Minecraft, and already suggests each answer. After that, Elo is in the Applications folder of your user.</span>
-                <span data-only="windows" data-i18n="ig.s3.windows">It looks for your launcher and your Minecraft, and already suggests each answer. After that, Elo is in the Start menu. When it opens, Windows asks if it can make changes: that is for the links, and your launcher does not receive this permission.</span>
+                <span data-only="windows" data-i18n="ig.s3.windows">It looks for your launcher and your Minecraft, and already suggests each answer. After that, Elo is in the Start menu. When you open it, Windows asks about an app from an “unknown publisher”, because Elo has no digital signature yet. Say yes only when you opened it yourself: the permission is for the links to your instances, and your launcher does not receive it.</span>
               </li>
             </ol>
-            <p class="guide__foot"><span data-i18n="ig.foot">Free, and installs without an administrator password.</span> <a data-only="linux macos" href="https://github.com/3nderXP/elo/blob/main/install.sh" target="_blank" rel="noopener" data-i18n="ig.read">Read what the command does ↗</a><a data-only="windows" href="https://github.com/3nderXP/elo/blob/main/install.ps1" target="_blank" rel="noopener" data-i18n="ig.read">Read what the command does ↗</a></p>
+            <p class="guide__foot"><span data-only="linux macos" data-i18n="ig.foot">Free, and installs without an administrator password.</span><span data-only="windows" data-i18n="ig.foot.windows">Free and open source.</span> <a data-only="linux macos" href="https://github.com/3nderXP/elo/blob/main/install.sh" target="_blank" rel="noopener" data-i18n="ig.read">Read what the command does ↗</a><a data-only="windows" href="https://github.com/3nderXP/elo/blob/main/install.ps1" target="_blank" rel="noopener" data-i18n="ig.read">Read what the command does ↗</a></p>
+            </details>
           </div>
         </div>
 
@@ -966,8 +976,9 @@
   <div class="toast__body">
     <span class="slot" aria-hidden="true"><span class="ico ico--quill"></span></span>
     <div role="status">
-      <p data-toast-ok hidden><b data-i18n="toast.ok.t">Command copied!</b><span data-i18n="toast.ok.d">Paste it into your terminal.</span></p>
-      <p data-toast-fail hidden><b data-i18n="toast.fail.t">Could not copy</b><span data-i18n="toast.fail.d">Select the command and copy it by hand.</span></p>
+      <p data-toast-text="ok" hidden><b data-i18n="toast.ok.t">Command copied!</b><span data-i18n="toast.ok.d">Paste it into your terminal.</span></p>
+      <p data-toast-text="link" hidden><b data-i18n="toast.link.t">Link copied!</b><span data-i18n="toast.link.d">Send it to yourself, and open it on the computer.</span></p>
+      <p data-toast-text="fail" hidden><b data-i18n="toast.fail.t">Could not copy</b><span data-i18n="toast.fail.d">Select the text and copy it by hand.</span></p>
     </div>
   </div>
 </div>

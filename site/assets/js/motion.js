@@ -490,7 +490,7 @@
       ScrollTrigger.refresh();
     });
   }
-  $$("details.qa").forEach(function (item) {
+  $$("details.qa, [data-guide-all]").forEach(function (item) {
     item.addEventListener("toggle", function () {
       ScrollTrigger.refresh();
     });

@@ -40,7 +40,7 @@ func (a App) initializeWithoutMinecraft() error {
 	if err := settings.InitializeWithoutMinecraft(a.Home); err != nil {
 		return err
 	}
-	a.inform(a.Messages.Setup.WithoutMinecraft)
+	a.succeed(a.Messages.Setup.WithoutMinecraft)
 	return nil
 }
 
@@ -55,7 +55,7 @@ func (a App) initialize(minecraftPath string) error {
 	if err != nil {
 		return err
 	}
-	a.inform(a.Messages.Setup.Initialized(minecraftPath))
+	a.succeed(a.Messages.Setup.Initialized(minecraftPath))
 	return nil
 }
 

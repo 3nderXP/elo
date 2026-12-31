@@ -47,6 +47,6 @@ func (a App) pinAddon(nameText, provider, idOrSlug string, isPinned bool) error 
 	if isPinned {
 		text = a.Messages.Updates.PinnedNow(record.Name, record.ReleaseNumber)
 	}
-	a.inform(text)
+	a.succeed(text)
 	return nil
 }

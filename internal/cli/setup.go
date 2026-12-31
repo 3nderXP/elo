@@ -65,12 +65,12 @@ func (a App) setUp(request update.Request) error {
 
 func (a App) reportSetup(version string, installed update.Installed) {
 	text := a.Messages.Program
-	a.inform(text.Installed(version, installed.Command))
+	a.succeed(text.Installed(version, installed.Command))
 	if installed.ShortcutProblem != nil {
 		a.warn(text.ShortcutFailed(describe(installed.ShortcutProblem, a.Messages)))
 	}
 	if installed.ShortcutProblem == nil && installed.Shortcut.IsEnabled {
-		a.inform(text.ShortcutCreated(installed.Shortcut.Path))
+		a.succeed(text.ShortcutCreated(installed.Shortcut.Path))
 	}
 	if installed.Shortcut.Terminal.IsGuess {
 		a.warn(a.Messages.Shortcut.Unproven + " " + a.Messages.Shortcut.HowToTest)

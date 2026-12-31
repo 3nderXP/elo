@@ -46,7 +46,7 @@ func (a App) chooseIcon(text, path string) error {
 	if err := a.portraits().Choose(name, path); err != nil {
 		return err
 	}
-	a.inform(a.Messages.Instances.IconChosen(text))
+	a.succeed(a.Messages.Instances.IconChosen(text))
 	return nil
 }
 
@@ -58,6 +58,6 @@ func (a App) removeIcon(text string) error {
 	if err := a.portraits().Remove(name); err != nil {
 		return err
 	}
-	a.inform(a.Messages.Instances.IconRemoved(text))
+	a.succeed(a.Messages.Instances.IconRemoved(text))
 	return nil
 }

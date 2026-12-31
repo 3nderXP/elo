@@ -55,7 +55,7 @@ func (a App) activateInstance(nameText, modeText string, assumeYes bool) error {
 	if err := activation.Apply(); err != nil {
 		return err
 	}
-	a.inform(a.Messages.Instances.Activated(nameText))
+	a.succeed(a.Messages.Instances.Activated(nameText))
 	return nil
 }
 
@@ -211,6 +211,6 @@ func (a App) resetInstances(assumeYes bool) error {
 	if err := reset.Apply(); err != nil {
 		return err
 	}
-	a.inform(messages.Reset)
+	a.succeed(messages.Reset)
 	return nil
 }

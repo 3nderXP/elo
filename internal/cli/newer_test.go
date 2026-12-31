@@ -18,7 +18,7 @@ import (
 	"github.com/3nderXP/elo/internal/update"
 )
 
-const newVersionLine = "info: Elo v2.0.0 is out. To install it, run: elo update\n"
+const newVersionLine = "[*] Elo v2.0.0 is out. To install it, run: elo update\n"
 
 type newestRelease struct {
 	update.Releases
@@ -69,7 +69,8 @@ func (u *installedUser) run(args ...string) result {
 		Home:     u.home,
 		Now:      func() time.Time { return u.now },
 		Console: Console{
-			Input: fakeInput{Reader: strings.NewReader(u.answer), terminal: u.answer != ""}, Stdout: &stdout, Stderr: &stderr, ShowsNotices: !u.isPiped,
+			Input:  fakeInput{Reader: strings.NewReader(u.answer), terminal: u.answer != ""},
+			Stdout: Output{Writer: &stdout, IsTerminal: !u.isPiped}, Stderr: Output{Writer: &stderr, IsTerminal: !u.isPiped},
 		},
 		Program: Program{
 			Executable: func() (string, error) { return u.program, nil },
@@ -108,7 +109,7 @@ func TestCommandsEndWithTheNewVersion(t *testing.T) {
 		t.Errorf("got %+v, want %+v", got, want)
 	}
 	failed := u.run("version", "extra")
-	if want := "error: Unexpected argument: extra\n" + newVersionLine; failed.stderr != want || failed.code != exitFailure {
+	if want := "[x] Unexpected argument: extra\n" + newVersionLine; failed.stderr != want || failed.code != exitFailure {
 		t.Errorf("got %+v, want %q", failed, want)
 	}
 }
@@ -167,7 +168,7 @@ func TestNewVersionIsNotToldTo(t *testing.T) {
 func TestUpdateWithoutAnythingNewerNamesTheVersionInUse(t *testing.T) {
 	u := newInstalledUser(t)
 	u.releases = newestRelease{version: "v0.9.0"}
-	if got, want := u.run("update"), (result{stdout: "info: Elo v1.0.0 is already the newest version.\n"}); got != want {
+	if got, want := u.run("update"), (result{stdout: "[+] Elo v1.0.0 is already the newest version.\n"}); got != want {
 		t.Errorf("got %+v, want %+v", got, want)
 	}
 }

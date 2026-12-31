@@ -289,6 +289,8 @@ what the program answers. `MOMENTS` has each situation, what was typed before it
 leads. Elo repairs the link that is gone, and refuses to touch the one that it did not make, so the demo
 proves two of the blocks around it. Each heart is one folder.
 
+The marks and the brackets are the ones that the program shows [in a terminal](cli-contract.md#in-a-terminal).
+
 It works without `acts.js`, which only listens to `elo:check` to move things. What answers a click moves
 only the terminal, its line, and its heart, never the other blocks, and a new answer ends the one before.
 Without JavaScript, the page has the output with everything in place, and no buttons. The terminal and the

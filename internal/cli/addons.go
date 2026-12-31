@@ -64,17 +64,17 @@ func (a App) listAddons(nameText string) error {
 		return err
 	}
 	text := a.Messages.Addons
-	columns := table{
+	shown := table{hasRule: true, columns: []column{
 		{text.SourceColumn, 22}, {text.NameColumn, 36}, {text.TypeColumn, 12},
 		{text.VersionColumn, 24}, {text.StateColumn, 20}, {text.FileColumn, 41},
-	}
-	columns.writeHeader(a.Console.Stdout)
-	columns.writeRule(a.Console.Stdout)
+	}}
 	for _, installed := range list {
-		columns.writeRow(a.Console.Stdout,
-			cmp.Or(string(installed.Key), "-"), installed.Name, string(installed.File.Type),
-			cmp.Or(installed.ReleaseNumber, "-"), explain.InstalledStateInFull(installed, a.Messages), installed.File.Name)
+		shown.add(
+			plain(cmp.Or(string(installed.Key), nothing)), plain(installed.Name), tag(string(installed.File.Type), news),
+			plain(cmp.Or(installed.ReleaseNumber, nothing)),
+			tag(explain.InstalledStateInFull(installed, a.Messages), toneOfInstalled(installed)), plain(installed.File.Name))
 	}
+	a.Console.Stdout.show(shown)
 	if len(list) == 0 {
 		a.inform(text.NoneInstalled)
 	}

@@ -2,7 +2,6 @@ package cli
 
 import (
 	"context"
-	"fmt"
 	"path/filepath"
 
 	"github.com/spf13/cobra"
@@ -95,7 +94,7 @@ func (a App) exportParcel(ctx context.Context, name instance.Name, path string, 
 	if err != nil {
 		return err
 	}
-	fmt.Fprintln(a.Console.Stdout, explain.ParcelExport(planned, a.Messages))
+	a.Console.Stdout.block(explain.ParcelExport(planned, a.Messages))
 	return a.write(ctx, planned, path, options)
 }
 
@@ -105,7 +104,7 @@ func (a App) exportModpack(ctx context.Context, name instance.Name, path string,
 	if err != nil {
 		return err
 	}
-	fmt.Fprintln(a.Console.Stdout, explain.ModpackExport(planned, a.Messages))
+	a.Console.Stdout.block(explain.ModpackExport(planned, a.Messages))
 	return a.write(ctx, planned, path, options)
 }
 
@@ -125,7 +124,7 @@ func (a App) write(ctx context.Context, planned writer, path string, options exp
 	if err != nil {
 		return err
 	}
-	a.inform(text.Done(path))
+	a.succeed(text.Done(path))
 	return nil
 }
 
@@ -141,7 +140,7 @@ func (a App) importParcel(ctx context.Context, name instance.Name, path string, 
 	if err != nil {
 		return err
 	}
-	fmt.Fprintln(a.Console.Stdout, explain.Parcel(opened, a.Messages))
+	a.Console.Stdout.block(explain.Parcel(opened, a.Messages))
 	text := a.Messages.Exports
 	err = unlessStopped(ctx, func() error {
 		return a.confirm(text.ConfirmImport(string(name), a.Messages.Replicas.Size(opened.Size())), assumeYes, a.Messages.Addons.InstallCancelled)
@@ -154,6 +153,6 @@ func (a App) importParcel(ctx context.Context, name instance.Name, path string, 
 	if err != nil {
 		return err
 	}
-	a.inform(a.Messages.Instances.Created(string(name)))
+	a.succeed(a.Messages.Instances.Created(string(name)))
 	return nil
 }

@@ -70,10 +70,9 @@ func TestNoArgumentsOpenTheInterfaceOnlyInATerminal(t *testing.T) {
 		app := App{
 			Messages: i18n.MessagesIn(i18n.English),
 			Console: Console{
-				Input:        fakeInput{terminal: true},
-				Stdout:       io.Discard,
-				Stderr:       io.Discard,
-				ShowsScreens: terminal,
+				Input:  fakeInput{terminal: true},
+				Stdout: Output{Writer: io.Discard, IsTerminal: terminal},
+				Stderr: Output{Writer: io.Discard},
 			},
 		}
 		opened := false
@@ -89,7 +88,7 @@ func TestInitWithoutAPathOpensTheGuide(t *testing.T) {
 	opened := false
 	app := App{
 		Messages:  i18n.MessagesIn(i18n.English),
-		Console:   Console{Input: fakeInput{terminal: true}, Stdout: io.Discard, Stderr: io.Discard, ShowsScreens: true},
+		Console:   Console{Input: fakeInput{terminal: true}, Stdout: Output{Writer: io.Discard, IsTerminal: true}, Stderr: Output{Writer: io.Discard}},
 		OpenGuide: func() error { opened = true; return nil },
 	}
 	if code := app.Run([]string{"init"}); code != exitOK || !opened {

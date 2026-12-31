@@ -82,18 +82,18 @@ func (a App) showMigration(migration addon.Migration) {
 		return
 	}
 	text := a.Messages.Migration
-	fmt.Fprintf(a.Console.Stdout, "%s\n\n", text.Analysis)
-	columns := table{
+	a.Console.Stdout.head(text.Analysis)
+	shown := table{columns: []column{
 		{text.StateColumn, 14}, {a.Messages.Addons.SourceColumn, 24}, {a.Messages.Addons.NameColumn, 30},
 		{text.CurrentColumn, 22}, {text.TargetColumn, 22}, {a.Messages.Addons.TypeColumn, 12},
-	}
-	columns.writeHeader(a.Console.Stdout)
+	}}
 	for _, change := range migration.Changes {
 		current := change.Current
-		columns.writeRow(a.Console.Stdout, explain.Fate(change.Fate, text),
-			cmp.Or(string(current.Key), "-"), current.Name, cmp.Or(current.ReleaseNumber, "-"),
-			cmp.Or(change.Target.ReleaseNumber, "-"), string(current.File.Type))
+		shown.add(tag(explain.Fate(change.Fate, text), toneOfFate(change.Fate)),
+			plain(cmp.Or(string(current.Key), nothing)), plain(current.Name), plain(cmp.Or(current.ReleaseNumber, nothing)),
+			plain(cmp.Or(change.Target.ReleaseNumber, nothing)), tag(string(current.File.Type), news))
 	}
+	a.Console.Stdout.show(shown)
 	fmt.Fprintln(a.Console.Stdout)
 }
 
@@ -131,7 +131,7 @@ func (a App) migrate(ctx context.Context, migration addon.Migration, options mig
 	if err != nil {
 		return err
 	}
-	a.inform(text.Migrated(string(migration.To)))
+	a.succeed(text.Migrated(string(migration.To)))
 	a.inform(a.Messages.Addons.CanUndo)
 	a.warnProblems(migration.Instance)
 	return nil

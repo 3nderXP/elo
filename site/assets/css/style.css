@@ -2661,13 +2661,14 @@ kbd {
 
 .out__cells {
   display: grid;
-  grid-template-columns: 17ch 21ch 15ch minmax(0, 1fr);
+  grid-template-columns: 15ch 12ch 15ch minmax(0, 1fr);
   margin-inline: -0.4rem;
-  padding-inline: 0.4rem;
+  padding-inline: calc(0.4rem + 2ch) 0.4rem;
   white-space: normal;
 }
 
 .out__cells--head {
+  border-bottom: 1px solid currentColor;
   color: var(--screen-muted);
 }
 
@@ -3454,6 +3455,7 @@ html.has-motion {
   /* Every folder comes from the same instance, and the state is what must fit. */
   .out__cells {
     grid-template-columns: 14ch 10ch minmax(0, 1fr);
+    padding-inline-start: 0.4rem;
   }
 
   .out__cells > :nth-child(2) {

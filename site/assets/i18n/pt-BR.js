@@ -133,7 +133,7 @@ window.ELO_I18N["pt-BR"] = {
   "sa.g7": "As últimas <b>cinco</b> mudanças nos mods de uma instância podem ser desfeitas.",
   "sa.g8": "Desinstalou o Elo? Suas instâncias ficam, a não ser que você peça pra apagar também.",
   "sa.fig.label": "elo status — de onde cada pasta vem agora",
-  "sa.fig.out": "Minecraft: /home/steve/.minecraft\nInstância ativa: cool-mine\nPASTA            VEM DE               SEUS ARQUIVOS  ESTADO\nmods             cool-mine            não havia      ok\nresourcepacks    cool-mine            não havia      ok\nshaderpacks      cool-mine            não havia      ok\nconfig           cool-mine            guardados      ok\nsaves            cool-mine            guardados      ok\noptions.txt      cool-mine            guardados      ok",
+  "sa.fig.out": "─[ Minecraft ]─[ /home/steve/.minecraft ]\n─[ Instância ativa ]─[ cool-mine ]\n  PASTA          VEM DE     SEUS ARQUIVOS  ESTADO\n  ─────────────  ─────────  ─────────────  ──────\n  mods           cool-mine  não havia      [ok]\n  resourcepacks  cool-mine  não havia      [ok]\n  shaderpacks    cool-mine  não havia      [ok]\n  config         cool-mine  guardados      [ok]\n  saves          cool-mine  guardados      [ok]\n  options.txt    cool-mine  guardados      [ok]",
   "sa.fig.note": "Com um comando, você vê de onde vem cada pasta. <code>guardados</code> quer dizer que seus arquivos originais estão em <code>~/.elo/backups/original</code>, prontos pra voltar. Se algo quebrou, sumiu ou foi alterado por outro programa, aparece aqui.",
   "sa.do.title": "Vai, quebra alguma coisa:",
   "sa.do.gone": "Apagar o link de saves",

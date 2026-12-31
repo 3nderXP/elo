@@ -17,8 +17,8 @@
   const text = () => words[document.documentElement.lang] || words.en;
   const typed = (command) => ({ kind: "typed", line: `$ ${command}` });
   const activate = () => typed(`elo instances activate ${INSTANCE}`);
-  const isActive = () => ({ kind: "said", line: `${text().info} ${text().activeInstance}: ${INSTANCE}` });
-  const refusal = () => ({ kind: "wrong", line: `${text().error} ${text().foreignLink(MODS, `${HOME}/other-mods`)}` });
+  const isActive = () => ({ kind: "said", line: `[+] ${text().activeInstance}: ${INSTANCE}` });
+  const refusal = () => ({ kind: "wrong", line: `[x] ${text().foreignLink(MODS, `${HOME}/other-mods`)}` });
 
   // Each moment says what is wrong, what was typed before, and where each button leads.
   const MOMENTS = {
@@ -57,7 +57,7 @@
     const { folder: broken, state } = MOMENTS[moment];
     const [absent, kept] = text().originals;
     const isBroken = folder === broken;
-    const row = drawRow([folder, INSTANCE, NEW_FOLDERS.includes(folder) ? absent : kept, isBroken ? text().states[state] : "ok"], isBroken ? "is-broken" : "");
+    const row = drawRow([folder, INSTANCE, NEW_FOLDERS.includes(folder) ? absent : kept, `[${isBroken ? text().states[state] : "ok"}]`], isBroken ? "is-broken" : "");
     row.dataset.folder = folder;
     return row;
   }
@@ -67,12 +67,12 @@
     const lines = [
       ...before().map(drawLine),
       drawLine(typed("elo status")),
-      drawLine({ kind: "said", line: `Minecraft: ${HOME}/.minecraft` }),
-      drawLine({ kind: "said", line: `${text().activeInstance}: ${INSTANCE}` }),
+      drawLine({ kind: "said", line: `─[ Minecraft ]─[ ${HOME}/.minecraft ]` }),
+      drawLine({ kind: "said", line: `─[ ${text().activeInstance} ]─[ ${INSTANCE} ]` }),
       drawRow(text().columns, "out__cells--head"),
       ...FOLDERS.map(drawFolder)
     ];
-    if (broken) lines.push(drawLine({ kind: "wrong", line: `${text().error} ${text().inconsistent}` }));
+    if (broken) lines.push(drawLine({ kind: "wrong", line: `[x] ${text().inconsistent}` }));
     out.replaceChildren(...lines);
   }
 

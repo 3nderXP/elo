@@ -284,6 +284,7 @@
     var screen = $("[data-reel-screen]", reel);
     var floor = 0;
     var place = { top: 0, start: 0, x: 0, y: 0, small: 0, large: 0 };
+    var length = CINEMA.open + CINEMA.stay + CINEMA.back;
 
     // Without the scroll, which moves what is sticky.
     function middleOf(element) {
@@ -310,7 +311,13 @@
       // The ground goes down to the end of the screen, or the page would show below the hero.
       floor = Math.max(0, window.innerHeight - place.top - (hero.offsetHeight - floor));
       hero.style.setProperty("--floor", floor + "px");
-      return { top: place.top, scroll: CINEMA.open + CINEMA.stay + CINEMA.back };
+      return { top: place.top, scroll: length };
+    }
+
+    // The large window has its close button, also before the video plays.
+    function markOpen(trigger) {
+      var at = trigger.progress * length;
+      reel.classList.toggle("is-open", at > CINEMA.open / 2 && at < length - CINEMA.back / 2);
     }
 
     hero.classList.add("is-pinned");
@@ -320,8 +327,8 @@
       scrollTrigger: {
         trigger: hero.parentNode,
         start: function () { return hero.parentNode.offsetTop - place.top; },
-        end: function () { return "+=" + (CINEMA.open + CINEMA.stay + CINEMA.back); },
-        scrub: true, invalidateOnRefresh: true
+        end: function () { return "+=" + length; },
+        scrub: true, invalidateOnRefresh: true, onUpdate: markOpen, onRefresh: markOpen
       }
     });
     function resize(size) {
@@ -353,8 +360,21 @@
     }
     document.addEventListener("click", onPlay);
 
+    // The window is small at both ends of its scroll. Closing goes to the one that does not make it grow first.
+    function onClose() {
+      if (!reel.classList.contains("is-open")) return;
+      var trigger = film.scrollTrigger;
+      var to = trigger.progress * length < CINEMA.open ? trigger.start : trigger.end;
+      if (lenis) lenis.scrollTo(to, { duration: 0.9 });
+      else window.scrollTo(0, to);
+    }
+    var close = $("[data-reel-stop]", reel);
+    close.addEventListener("click", onClose);
+
     return function () {
       document.removeEventListener("click", onPlay);
+      close.removeEventListener("click", onClose);
+      reel.classList.remove("is-open");
       delete pins.video;
       heldBy = neverHeld;
       release();
@@ -490,7 +510,7 @@
       ScrollTrigger.refresh();
     });
   }
-  $$("details.qa").forEach(function (item) {
+  $$("details.qa, [data-guide-all]").forEach(function (item) {
     item.addEventListener("toggle", function () {
       ScrollTrigger.refresh();
     });

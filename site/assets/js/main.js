@@ -22,14 +22,15 @@
       area.style.position = "fixed";
       area.style.top = "-1000px";
       area.style.opacity = "0";
-      document.body.appendChild(area);
+      // Outside of an open dialog nothing can be selected.
+      ($("dialog[open]") || document.body).appendChild(area);
       area.select();
       try {
         document.execCommand("copy") ? resolve() : reject(new Error("copy rejected"));
       } catch (err) {
         reject(err);
       } finally {
-        document.body.removeChild(area);
+        area.remove();
       }
     });
   }
@@ -42,15 +43,16 @@
     if (toast) toast.hidden = true;
   }
 
-  function showToast(ok) {
+  function showToast(result) {
     var toast = $("[data-toast]");
     if (!toast) return;
     // An open dialog covers everything outside of it.
     ($("dialog[open]") || document.body).appendChild(toast);
-    if (window.ELO_SOUND) window.ELO_SOUND.play(ok ? "pop" : "fail");
+    if (window.ELO_SOUND) window.ELO_SOUND.play(result === "fail" ? "fail" : "pop");
     toast.hidden = false;
-    $("[data-toast-ok]", toast).hidden = !ok;
-    $("[data-toast-fail]", toast).hidden = ok;
+    $$("[data-toast-text]", toast).forEach(function (text) {
+      text.hidden = text.getAttribute("data-toast-text") !== result;
+    });
     clearTimeout(toastTimer);
     toastTimer = setTimeout(hideToast, 4500);
   }
@@ -125,6 +127,37 @@
     return "linux";
   }
 
+  function pageLink() {
+    var page = $('link[hreflang="' + document.documentElement.lang + '"]') || $('link[rel="canonical"]');
+    return page.href + "?utm_source=phone";
+  }
+
+  function copyPage() {
+    copyText(pageLink()).then(
+      function () { showToast("link"); },
+      function () { showToast("fail"); }
+    );
+  }
+
+  function sendPage() {
+    if (!navigator.share) {
+      copyPage();
+      return;
+    }
+    navigator.share({ title: document.title, url: pageLink() }).catch(function (error) {
+      // Closing the list of apps is an answer, and not a failure.
+      if (error.name !== "AbortError") copyPage();
+    });
+  }
+
+  // Nobody installs Elo on a phone, so the guide offers what can be done there, and its steps start closed.
+  function initPhone(guide) {
+    if (!/Android|iPhone|iPad|Mobile/.test(navigator.userAgent)) return;
+    $("[data-guide-phone]", guide).hidden = false;
+    $("[data-guide-all]", guide).open = false;
+    $("[data-send]", guide).addEventListener("click", sendPage);
+  }
+
   // The guide is one element: its window borrows it from the section, and returns it. Without this
   // script, or in a browser without dialogs, the buttons go to the section.
   function initGuide() {
@@ -137,7 +170,7 @@
       $('input[value="' + system + '"]', guide).checked = true;
     }
 
-    $("[data-guide-phone]", guide).hidden = !/Android|iPhone|iPad|Mobile/.test(navigator.userAgent);
+    initPhone(guide);
     choose(visitorSystem());
     if (!setup.showModal) return;
 
@@ -150,7 +183,7 @@
       home.style.minHeight = home.offsetHeight + "px";
       $("[data-setup-body]", setup).appendChild(guide);
       setup.showModal();
-      $("input:checked", guide).focus();
+      $($("[data-guide-phone]", guide).hidden ? "input:checked" : "[data-send]", guide).focus();
     });
 
     setup.addEventListener("close", function () {
@@ -161,7 +194,7 @@
 
     // A click on the dialog itself is outside of its content, on the backdrop.
     setup.addEventListener("click", function (event) {
-      if (event.target === setup || event.target.closest("[data-setup-close]")) setup.close();
+      if (event.target === setup || event.target.closest("[data-setup-close], [data-video-go]")) setup.close();
     });
   }
 
@@ -199,9 +232,9 @@
       play();
     });
 
-    // Taking the player out is what stops the video.
+    // Taking the player out is what stops the video. The large window closes without one too, in motion.js.
     $("[data-reel-stop]", reel).addEventListener("click", function () {
-      $("iframe", screen).remove();
+      $$("iframe", screen).forEach(function (frame) { frame.remove(); });
       reel.classList.remove("is-playing");
       poster.focus({ preventScroll: true });
     });
@@ -220,11 +253,11 @@
         copyText(source).then(
           function () {
             button.classList.add("is-done");
-            showToast(true);
+            showToast("ok");
           },
           function () {
             button.classList.add("is-failed");
-            showToast(false);
+            showToast("fail");
           }
         );
         clearTimeout(timer);

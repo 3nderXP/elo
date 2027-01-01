@@ -69,8 +69,9 @@ time.
 
 `canonical`, `og:url` and the social image URLs are absolute and pinned to the
 production host, and so are `hreflang`, the JSON-LD, `robots.txt`, `sitemap.xml`, and
-`PRODUCTION` in `analytics.js`. A custom domain means changing the host in all of them, which
-`grep -rn elomc.netlify.app site` lists, and writing the translations again.
+`PRODUCTION` in `analytics.js`, and the notice for a phone (`ig.phone`). A custom domain means
+changing the host in all of them, which `grep -rn elomc.netlify.app site` lists, and writing the
+translations again.
 
 ## Images of the brand
 

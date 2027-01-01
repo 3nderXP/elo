@@ -213,7 +213,7 @@
 
         <p class="lede" data-i18n="hero.lede">Jogue vários modpacks sem bagunçar seu Minecraft nem baixar outro. Cada um tem seus próprios mods, mundos e configurações: escolha, aperte <b>Jogar</b>, e o Elo abre o launcher que você já usa.</p>
         <p class="lede" data-i18n="hero.lede2">Não é mais um launcher pra aprender. Continua a mesma conta, o mesmo jogo e o launcher que você gosta.</p>
-        <p class="lede" data-i18n="hero.foot">Grátis e de código aberto. Instala sem senha de administrador e nunca mexe no seu <code>.minecraft</code> sem você mandar.</p>
+        <p class="lede" data-i18n="hero.foot">Grátis e de código aberto, e nunca mexe no seu <code>.minecraft</code> sem você mandar.</p>
 
         <p class="hero__meta">
           <a href="https://github.com/3nderXP/elo" target="_blank" rel="noopener">3nderXP/elo</a>
@@ -231,7 +231,7 @@
                 <span class="term__title" data-reel-title data-i18n="vi.title">O Elo em 3 minutos</span>
                 <span class="term__size">3:00</span>
                 <span class="ctl reel__stop">
-                  <button class="ctl__btn ctl__btn--close" type="button" data-reel-stop data-i18n-aria-label="vi.stop" aria-label="Parar o vídeo"></button>
+                  <button class="ctl__btn ctl__btn--close" type="button" data-reel-stop data-i18n-aria-label="vi.stop" aria-label="Fechar o vídeo"></button>
                 </span>
               </div>
               <div class="reel__screen" data-reel-screen>
@@ -244,7 +244,7 @@
             <span class="reel__lamps" aria-hidden="true"></span>
           </div>
         </div>
-        <p class="caption" data-i18n="vi.note">O vídeo é em inglês, sem ninguém falando. Ele vem do YouTube, só depois do play.</p>
+        <p class="caption" data-i18n="vi.note">O Elo abre assim, numa janela de terminal: use o mouse ou as setas, sem decorar comandos.</p>
       </div>
 
     </div>
@@ -298,9 +298,9 @@
             <dd data-i18n="why.d5.d">Exporte a instância e mande um arquivo só. Seus amigos importam no Elo e ficam com os mesmos mods e configurações que você. Seus mundos não vão junto.</dd>
           </div>
           <div class="def">
-            <dt data-i18n="why.d8.t">Modo hardcore: só terminal</dt>
+            <dt data-i18n="why.d8.t">Modo hardcore: só comandos</dt>
             <dd class="def__icon" aria-hidden="true"><span class="slot"><span class="ico ico--terminal"></span></span></dd>
-            <dd data-i18n="why.d8.d">Pra quem acha que mouse é modo fácil: o Elo roda inteiro no terminal, até por SSH, num servidor sem tela. Use os menus dele ou resolva com um comando. A gente não julga.</dd>
+            <dd data-i18n="why.d8.d">Pra quem acha que menu é modo fácil: o que você faz com instâncias e mods também tem um comando, pra usar em scripts ou por SSH, num servidor sem tela. A gente não julga.</dd>
           </div>
           <div class="def">
             <dt data-i18n="why.d6.t">Teste sem medo</dt>
@@ -703,7 +703,7 @@
           </details>
           <details class="qa">
             <summary data-i18n="fq.q15">Preciso entender de terminal?</summary>
-            <p data-i18n="fq.a15">Só pra instalar: copie um comando e cole. Depois, o Elo abre pelo menu do seu sistema, com janelas e botões que funcionam com o mouse.</p>
+            <p data-i18n="fq.a15">Só pra instalar: copie um comando e cole. Depois, o Elo abre pelo menu do seu sistema, numa janela de terminal com menus e botões. Dá pra usar só o mouse, ou só as setas e o Enter, sem digitar comandos.</p>
           </details>
           <details class="qa">
             <summary data-i18n="fq.q16">O Elo vem com o Minecraft? Quanto espaço ele ocupa?</summary>
@@ -800,7 +800,7 @@
           </details>
           <details class="qa">
             <summary data-i18n="fq.q6">Precisa de administrador, ou de root?</summary>
-            <p data-i18n="fq.a6">Pra instalar, atualizar e desinstalar, não. Só o Windows pede um administrador quando você abre o Elo, porque não deixa outras pessoas criarem os links que mostram a instância pro jogo. Seu launcher e o jogo abrem sem essa permissão.</p>
+            <p data-i18n="fq.a6">Pra instalar, atualizar e desinstalar, não. Só o Windows pede um administrador quando você abre o Elo, porque não deixa outras pessoas criarem os links que mostram a instância pro jogo. Ele diz que o fornecedor é desconhecido, porque o Elo ainda não tem assinatura digital. Seu launcher e o jogo abrem sem essa permissão.</p>
           </details>
       </div>
     </div>
@@ -828,13 +828,22 @@
         <!-- main.js takes the guide to its window while that is open, so its words exist only once. -->
         <div class="guide-home" data-guide-home>
           <div class="guide" data-guide>
+            <div class="guide__phone" data-guide-phone hidden>
+              <p data-i18n="ig.phone">O Elo é pro computador em que você joga. Mande esta página pra lá, ou abra <b>elomc.netlify.app</b> nele.</p>
+              <div class="guide__send">
+                <button class="btn btn--main" type="button" data-send data-i18n="ig.send">Mandar o link</button>
+                <a class="btn" href="#video" data-video-go data-i18n="vi.watch">Ver o vídeo</a>
+              </div>
+            </div>
+            <details class="guide__all" data-guide-all open>
+            <summary data-i18n="ig.all">Ver os passos mesmo assim</summary>
             <fieldset class="guide__systems">
               <legend class="vh" data-i18n="ig.system">Seu sistema</legend>
               <label class="system"><input class="vh" type="radio" name="system" value="linux" checked><span class="slot" aria-hidden="true"><span class="ico ico--penguin"></span></span><span class="system__name">Linux</span></label>
               <label class="system"><input class="vh" type="radio" name="system" value="macos"><span class="slot" aria-hidden="true"><span class="ico ico--apple"></span></span><span class="system__name">macOS</span></label>
               <label class="system"><input class="vh" type="radio" name="system" value="windows"><span class="slot" aria-hidden="true"><span class="ico ico--window"></span></span><span class="system__name">Windows</span></label>
             </fieldset>
-            <p class="guide__phone" data-guide-phone data-i18n="ig.phone" hidden>Você está no celular. O Elo é pro computador em que você joga: abra esta página lá.</p>
+            <p class="guide__intro" data-i18n="ig.intro">Você só cola um comando desta vez. Depois, o Elo abre numa janela de terminal com menus, pra usar com o mouse ou as setas.</p>
             <ol class="guide__steps">
               <li>
                 <b data-i18n="ig.s1.t">Abra o terminal</b>
@@ -864,10 +873,11 @@
                 <b data-i18n="ig.s3.t">Siga o guia</b>
                 <span data-only="linux" data-i18n="ig.s3.linux">Ele procura seu launcher e seu Minecraft e já sugere cada resposta. Depois, o Elo fica no menu do seu sistema.</span>
                 <span data-only="macos" data-i18n="ig.s3.macos">Ele procura seu launcher e seu Minecraft e já sugere cada resposta. Depois, o Elo fica na pasta Aplicativos do seu usuário.</span>
-                <span data-only="windows" data-i18n="ig.s3.windows">Ele procura seu launcher e seu Minecraft e já sugere cada resposta. Depois, o Elo fica no menu Iniciar. Quando ele abre, o Windows pergunta se pode fazer alterações: é por causa dos links, e seu launcher não recebe essa permissão.</span>
+                <span data-only="windows" data-i18n="ig.s3.windows">Ele procura seu launcher e seu Minecraft e já sugere cada resposta. Depois, o Elo fica no menu Iniciar. Quando você abre, o Windows pergunta sobre um aplicativo de “fornecedor desconhecido”, porque o Elo ainda não tem assinatura digital. Só diga sim se foi você que abriu: a permissão é pros links das suas instâncias, e seu launcher não recebe ela.</span>
               </li>
             </ol>
-            <p class="guide__foot"><span data-i18n="ig.foot">Grátis, e instala sem senha de administrador.</span> <a data-only="linux macos" href="https://github.com/3nderXP/elo/blob/main/install.sh" target="_blank" rel="noopener" data-i18n="ig.read">Leia o que o comando faz ↗</a><a data-only="windows" href="https://github.com/3nderXP/elo/blob/main/install.ps1" target="_blank" rel="noopener" data-i18n="ig.read">Leia o que o comando faz ↗</a></p>
+            <p class="guide__foot"><span data-only="linux macos" data-i18n="ig.foot">Grátis, e instala sem senha de administrador.</span><span data-only="windows" data-i18n="ig.foot.windows">Grátis e de código aberto.</span> <a data-only="linux macos" href="https://github.com/3nderXP/elo/blob/main/install.sh" target="_blank" rel="noopener" data-i18n="ig.read">Leia o que o comando faz ↗</a><a data-only="windows" href="https://github.com/3nderXP/elo/blob/main/install.ps1" target="_blank" rel="noopener" data-i18n="ig.read">Leia o que o comando faz ↗</a></p>
+            </details>
           </div>
         </div>
 
@@ -965,8 +975,9 @@
   <div class="toast__body">
     <span class="slot" aria-hidden="true"><span class="ico ico--quill"></span></span>
     <div role="status">
-      <p data-toast-ok hidden><b data-i18n="toast.ok.t">Comando copiado!</b><span data-i18n="toast.ok.d">Agora é só colar no terminal.</span></p>
-      <p data-toast-fail hidden><b data-i18n="toast.fail.t">Não deu pra copiar</b><span data-i18n="toast.fail.d">Selecione o comando e copie na mão.</span></p>
+      <p data-toast-text="ok" hidden><b data-i18n="toast.ok.t">Comando copiado!</b><span data-i18n="toast.ok.d">Agora é só colar no terminal.</span></p>
+      <p data-toast-text="link" hidden><b data-i18n="toast.link.t">Link copiado!</b><span data-i18n="toast.link.d">Mande pra você e abra no computador.</span></p>
+      <p data-toast-text="fail" hidden><b data-i18n="toast.fail.t">Não deu pra copiar</b><span data-i18n="toast.fail.d">Selecione o texto e copie na mão.</span></p>
     </div>
   </div>
 </div>

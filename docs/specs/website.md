@@ -97,7 +97,8 @@ sky and grass through dirt and stone to deepslate.
   `.ctl` buttons are mac traffic lights on the right, GNOME style. Every popup,
   alert and toast uses them, and every button must do something: minimize,
   maximize or close. No decorative controls.
-- **Main action:** installing is the only button in green (`.btn--main`), at the top bar and in the hero.
+- **Main action:** installing is the only button in green (`.btn--main`), at the top bar and in the hero. In the guide
+  of a phone, sending the link takes its place.
   Every element with `data-install` opens the [guide](#guide-of-the-installation).
 - **Sound:** `assets/js/sound.js` synthesizes every effect with Web Audio. No
   samples, least of all from the game. Sound only answers a user action, never
@@ -226,7 +227,8 @@ Beside the automatic events (visits, clicks, heatmap, and loading times):
 | Event | When | Properties |
 | --- | --- | --- |
 | `install_open` | the guide of the installation was opened | `place`, `asked` (a system, or `own` for the one of the visitor) |
-| `video_open` | the video was opened | `way` (`button`, beside the installation, or `window`, on the picture) |
+| `video_open` | the video was opened | `way` (`button`, beside the installation, `window`, on the picture, or `phone`, in the guide) |
+| `page_send` | the button that sends the link to the computer was pressed, on a phone | `way` (`share`, with the list of apps, or `copy`) |
 | `install_copy` | the install command was copied, which is the goal of the site | `place`, `system`, `way` |
 | `command_copy` | another command was copied | `command`, `way` |
 | `section_view` | a section stayed on the screen for one second | `section` |
@@ -249,7 +251,10 @@ until the guide is back.
 - Without JavaScript, or in a browser without dialogs, the buttons go to the section.
 - Windows has a command of its own, for PowerShell, and its steps say why Elo asks for an administrator, because
   the question of Windows would scare who does not expect it.
-- A phone gets a notice, because Elo is for the computer.
+- Windows says that the publisher is unknown, and the steps say it before, for the same reason.
+- A phone cannot install Elo, so its guide starts with what can be done there (`data-guide-phone`): sending the link,
+  with the list of apps of the phone or by copying it, and watching the video. The steps start closed. The link has
+  `utm_source=phone`, so the visits that come back on a computer are counted, and nobody is followed.
 
 Below the steps, outside of what the window borrows, are the [recommended addons](addons.md#recommended-addons), for
 who installed Elo and does not know what to play. Each card has `data-recommended` with the key of the addon, its
@@ -264,13 +269,18 @@ bandwidth of Netlify.
 - The picture is a link to YouTube, and its `href` is the only place of the page with the address. The README has it
   too. With JavaScript, the player from `www.youtube-nocookie.com` takes the place of the picture.
 - Nothing is asked from YouTube before the click: the picture is of the site. The click starts the video, and nothing
-  else does. The button of the window takes the player out, which stops it.
+  else does.
+- The button of the window appears while the window is large or the video plays. It takes the player out, which stops
+  the video, and puts a large window back in its place.
 - **Watch the video**, beside **Install Elo**, goes to the window and plays it. Without JavaScript, it only goes there.
 - YouTube refuses to play when it does not know which site asks, so the page opened from the disk shows an error
   in the player. Test it from a local server, or at the preview of the pull request.
-- The video is in English, and the Portuguese text says it.
-- The picture is a frame with the real program, because it is the only place where the visitor sees it. The one of the
-  README, `assets/branding/video.jpg`, repeats the sign and the title, which the hero already has. When the video changes:
+- The video is in English, and nobody speaks in it. The caption only says how Elo opens: the language and YouTube
+  are not what the visitor wants to know there.
+- The picture is a frame with the real program, because it is the only place where the visitor sees it. So it must be
+  on the first screen: a laptop gets a smaller sign, and where there is only one column, the video comes before the
+  text. The one of the README, `assets/branding/video.jpg`, repeats the sign and the title, which the hero already
+  has. When the video changes:
 
   ```bash
   ffmpeg -ss 12 -i <video> -frames:v 1 -vf scale=1280:720 frame.png

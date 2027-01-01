@@ -71,6 +71,11 @@
     else track("command_copy", { command, way });
   }
 
+  function wayToVideo(link) {
+    if (link.closest("[data-guide]")) return "phone";
+    return link.matches("[data-video]") ? "window" : "button";
+  }
+
   function onClick({ target }) {
     if (!target.closest) return;
     const copy = target.closest("button[data-copy]");
@@ -86,7 +91,11 @@
     }
     const video = target.closest("[data-video], [data-video-go]");
     if (video) {
-      track("video_open", { way: video.matches("[data-video]") ? "window" : "button" });
+      track("video_open", { way: wayToVideo(video) });
+      return;
+    }
+    if (target.closest("[data-send]")) {
+      track("page_send", { way: navigator.share ? "share" : "copy" });
       return;
     }
     const language = target.closest("[data-lang]");
